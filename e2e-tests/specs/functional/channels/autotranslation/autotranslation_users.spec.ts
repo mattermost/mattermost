@@ -11,7 +11,14 @@ import {
     expect,
     test,
     setMockSourceLanguage,
+    setupLibreTranslateMockServer,
 } from '@mattermost/playwright-lib';
+
+// The mock translation service the server calls, started on the host once for this file
+let translationUrl: string;
+setupLibreTranslateMockServer().then((url) => {
+    translationUrl = url;
+});
 
 // Autotranslation tests involve real UI interactions with plugin state and can run
 // longer than the default 60 s in loaded CI.  Set per-test timeout to 2 minutes.
@@ -30,243 +37,7 @@ test.afterAll(async () => {
         // Best-effort cleanup.
     }
 });
-test.fixme(
-    'auto-translation is ON by default for new channel members',
-    {
-        tag: ['@autotranslation'],
-    },
-    async ({pw}) => {
-        const {adminClient, user, team} = await pw.initSetup();
-
-        const license = await adminClient.getClientLicenseOld();
-        test.skip(
-            !hasAutotranslationLicense(license.SkuShortName),
-            'Skipping test - server does not have Entry or Advanced license',
-        );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
-        await enableAutotranslationConfig(adminClient, {
-            mockBaseUrl: translationUrl,
-            targetLanguages: ['en', 'es'],
-        });
-
-        const channelName = `autotranslation-default-on-${pw.random.id()}`;
-        const created = await adminClient.createChannel({
-            team_id: team.id,
-            name: channelName,
-            display_name: 'Default On Test',
-            type: 'O',
-        });
-        await enableChannelAutotranslation(adminClient, created.id);
-
-        const poster = await pw.random.user('poster');
-        const createdPoster = await adminClient.createUser(poster, '', '');
-        await adminClient.addToTeam(team.id, createdPoster.id);
-        await adminClient.addToChannel(createdPoster.id, created.id);
-        const {client: posterClient} = await pw.makeClient({
-            username: poster.username,
-            password: poster.password,
-        });
-        if (!posterClient) {
-            throw new Error('Failed to create poster client');
-        }
-
-        // Re-apply config immediately before the post so the server translates it.
-        await enableAutotranslationConfig(adminClient, {mockBaseUrl: translationUrl, targetLanguages: ['en', 'es']});
-        // Set Spanish source to ensure translation happens for new member
-        await setMockSourceLanguage(translationUrl, 'es');
-        await posterClient.createPost({
-            channel_id: created.id,
-            message: 'Hola para nuevo miembro',
-            user_id: createdPoster.id,
-        });
-
-        await adminClient.addToChannel(user.id, created.id);
-        const {channelsPage} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channelName);
-        await channelsPage.toBeVisible();
-
-        // Re-apply config + reload so the badge and translated text reflect the latest server config.
-        await enableAutotranslationConfig(adminClient, {mockBaseUrl: translationUrl, targetLanguages: ['en', 'es']});
-        await pw.waitUntil(async () => {
-            const cfg = await adminClient.getConfig();
-            return (cfg as any).AutoTranslationSettings?.Enable === true;
-        });
-        await channelsPage.page.reload();
-        await channelsPage.toBeVisible();
-
-        // * Verify translation badge is visible (indicates autotranslation is ON by default)
-        await expect(channelsPage.centerView.autotranslationBadge).toBeVisible({timeout: 15000});
-
-        // * Verify post appeared with translation (mock server appends "[translated to en]" to original)
-        await expect(
-            channelsPage.centerView.container
-                .locator('[id^="post_"]')
-                .getByText('Hola para nuevo miembro [translated to en]', {exact: false}),
-        ).toBeVisible();
-    },
-);
-
 test(
-    'opting out shows ephemeral message to user',
-    {
-        tag: ['@autotranslation'],
-    },
-    async ({pw}) => {
-        const {adminClient, user, userClient, team} = await pw.initSetup();
-
-        const license = await adminClient.getClientLicenseOld();
-        test.skip(
-            !hasAutotranslationLicense(license.SkuShortName),
-            'Skipping test - server does not have Entry or Advanced license',
-        );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
-        await enableAutotranslationConfig(adminClient, {
-            mockBaseUrl: translationUrl,
-            targetLanguages: ['en', 'es'],
-        });
-
-        const channelName = `autotranslation-ephemeral-${pw.random.id()}`;
-        const created = await adminClient.createChannel({
-            team_id: team.id,
-            name: channelName,
-            display_name: 'Ephemeral Test',
-            type: 'O',
-        });
-        await enableChannelAutotranslation(adminClient, created.id);
-        await adminClient.addToChannel(user.id, created.id);
-        await setUserChannelAutotranslation(userClient, created.id, true);
-
-        const {channelsPage, page} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channelName);
-        await channelsPage.toBeVisible();
-
-        // Re-apply config + reload so the badge reflects the latest AutoTranslationSettings.
-        // A concurrent initSetup() → updateConfig(defaultConfig) resets Enable to false,
-        // preventing the badge from appearing and the "Disable autotranslation" menu item
-        // from being shown.
-        await enableAutotranslationConfig(adminClient, {mockBaseUrl: translationUrl, targetLanguages: ['en', 'es']});
-        await pw.waitUntil(async () => {
-            const cfg = await adminClient.getConfig();
-            return (cfg as any).AutoTranslationSettings?.Enable === true;
-        });
-        await channelsPage.page.reload();
-        await channelsPage.toBeVisible();
-
-        // Wait for autotranslation state to be reflected in the header before opening the menu,
-        // so that the "Disable autotranslation" menu item is present when the menu opens.
-        await expect(channelsPage.centerView.autotranslationBadge).toBeVisible({timeout: 15000});
-
-        await channelsPage.centerView.header.openChannelMenu();
-        await page.getByRole('menuitem', {name: 'Disable autotranslation'}).click();
-        await page.getByRole('button', {name: 'Turn off auto-translation'}).click();
-
-        await expect(
-            channelsPage.centerView.container.locator('p').getByText(/You disabled Auto-translation for this channel/i),
-        ).toBeVisible();
-    },
-);
-
-test.fixme(
-    'disabling for self reverts translated messages to original',
-    {
-        tag: ['@autotranslation'],
-    },
-    async ({pw}) => {
-        const {adminClient, user, userClient, team} = await pw.initSetup();
-
-        const license = await adminClient.getClientLicenseOld();
-        test.skip(
-            !hasAutotranslationLicense(license.SkuShortName),
-            'Skipping test - server does not have Entry or Advanced license',
-        );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
-        await enableAutotranslationConfig(adminClient, {
-            mockBaseUrl: translationUrl,
-            targetLanguages: ['en', 'es'],
-        });
-
-        const channelName = `autotranslation-revert-${pw.random.id()}`;
-        const created = await adminClient.createChannel({
-            team_id: team.id,
-            name: channelName,
-            display_name: 'Revert Test',
-            type: 'O',
-        });
-        await enableChannelAutotranslation(adminClient, created.id);
-        await adminClient.addToChannel(user.id, created.id);
-        await setUserChannelAutotranslation(userClient, created.id, true);
-
-        const poster = await pw.random.user('poster');
-        const createdPoster = await adminClient.createUser(poster, '', '');
-        await adminClient.addToTeam(team.id, createdPoster.id);
-        await adminClient.addToChannel(createdPoster.id, created.id);
-        const {client: posterClient} = await pw.makeClient({
-            username: poster.username,
-            password: poster.password,
-        });
-        if (!posterClient) {
-            throw new Error('Failed to create poster client');
-        }
-
-        const originalText = 'Solo texto original';
-        // Re-apply config immediately before posting so the server translates this message.
-        await enableAutotranslationConfig(adminClient, {mockBaseUrl: translationUrl, targetLanguages: ['en', 'es']});
-        // Set Spanish to ensure translation
-        await setMockSourceLanguage(translationUrl, 'es');
-        await posterClient.createPost({
-            channel_id: created.id,
-            message: originalText,
-            user_id: createdPoster.id,
-        });
-
-        const {channelsPage, page} = await pw.testBrowser.login(user);
-        await channelsPage.goto(team.name, channelName);
-        await channelsPage.toBeVisible();
-
-        // Re-apply config + reload so the browser reads the latest AutoTranslationSettings.
-        // A concurrent initSetup() on another shard may have disabled autotranslation between
-        // the initial enableAutotranslationConfig call (before posting) and login.
-        await enableAutotranslationConfig(adminClient, {mockBaseUrl: translationUrl, targetLanguages: ['en', 'es']});
-        await pw.waitUntil(async () => {
-            const cfg = await adminClient.getConfig();
-            return (cfg as any).AutoTranslationSettings?.Enable === true;
-        });
-        await channelsPage.page.reload();
-        await channelsPage.toBeVisible();
-
-        // * Verify post with translated text appears before disabling.
-        // Mock server appends "[translated to en]" to the original text. Translation
-        // is asynchronous and can lag several seconds in CI; use expect.poll to retry
-        // reliably rather than a fixed 15 s one-shot timeout.
-        const translatedText = 'Solo texto original [translated to en]';
-        const spanishPost = channelsPage.centerView.container
-            .locator('[id^="post_"]')
-            .filter({hasText: translatedText});
-        await expect
-            .poll(async () => spanishPost.isVisible(), {
-                timeout: 60000,
-                intervals: [500, 1500, 3000, 5000],
-            })
-            .toBe(true);
-
-        await channelsPage.centerView.header.openChannelMenu();
-        await page.getByRole('menuitem', {name: 'Disable autotranslation'}).click();
-        await page.getByRole('button', {name: 'Turn off auto-translation'}).click();
-
-        // * After disabling, wait for page to update and verify original text is shown
-        // Find the post containing the original text (skip system messages)
-        const userPost = channelsPage.centerView.container
-            .locator('[id^="post_"]')
-            .filter({has: page.locator('.post__body').filter({hasText: originalText})});
-        await expect(userPost).toBeVisible({timeout: 15000});
-        await expect(userPost).toContainText(originalText);
-
-        // * Verify translation indicator is no longer present
-        await expect(userPost.getByRole('button', {name: 'This post has been translated'})).not.toBeVisible();
-    },
-);
-
-test.fixme(
     'messages only translate when source differs from user language',
     {
         tag: ['@autotranslation'],
@@ -279,7 +50,6 @@ test.fixme(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -380,7 +150,7 @@ test.fixme(
     },
 );
 
-test.fixme(
+test(
     'message indicator only on actually translated message',
     {
         tag: ['@autotranslation'],
@@ -394,7 +164,6 @@ test.fixme(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],

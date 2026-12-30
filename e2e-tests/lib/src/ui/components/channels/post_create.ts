@@ -34,6 +34,18 @@ export default class ChannelsPostCreate {
     readonly selectedSuggestion;
     readonly filePreview;
     readonly filePreviewItems;
+    readonly fileInput;
+    readonly messageOptionsButton;
+    readonly fileUploadInput;
+    readonly uploadingText;
+    readonly errorText;
+    readonly filePreviewList;
+    readonly filePreviewThumbnail;
+    readonly filePreviewThumbnailImages;
+    readonly filePreviewThumbnailImage;
+    readonly filePreviewName;
+    readonly filePreviewType;
+    readonly filePreviewSize;
     readonly messageTooLongWarning;
     readonly previewButton;
     readonly previewArea;
@@ -73,6 +85,18 @@ export default class ChannelsPostCreate {
         this.selectedSuggestion = this.suggestionList.locator('.suggestion--selected');
         this.filePreview = container.getByTestId('file-preview-container');
         this.filePreviewItems = this.filePreview.getByTestId('file-preview-item');
+        this.fileInput = container.locator('input[type="file"]');
+        this.messageOptionsButton = container.page().getByRole('button', {name: 'Message options'});
+        this.fileUploadInput = container.locator('#fileUploadInput');
+        this.uploadingText = container.locator('.post-image__uploadingTxt');
+        this.errorText = container.locator('.has-error');
+        this.filePreviewList = container.locator('.file-preview__container');
+        this.filePreviewThumbnail = this.filePreview.locator('.post-image__thumbnail');
+        this.filePreviewThumbnailImages = this.filePreviewItems.locator('.post-image__thumbnail .post-image');
+        this.filePreviewThumbnailImage = this.filePreview.locator('.post-image__thumbnail > .post-image');
+        this.filePreviewName = this.filePreview.locator('.post-image__name');
+        this.filePreviewType = this.filePreview.locator('.post-image__type');
+        this.filePreviewSize = this.filePreview.locator('.post-image__size');
         this.messageTooLongWarning = container.getByText(/Your message is too long\. Character count:/);
         this.previewButton = container.getByRole('button', {name: 'preview'});
         this.previewArea = container.locator('.textbox-preview-area');
@@ -87,6 +111,69 @@ export default class ChannelsPostCreate {
         // of them is present rather than counting anonymous buttons.
         this.burnOnReadLabelRemoveButton = container.getByRole('button', {name: 'Remove burn-on-read'});
         this.removeAllLabelsButton = container.getByRole('button', {name: 'Remove all labels'});
+    }
+
+    /**
+     * Locates the user row in the open @mention suggestion list, optionally within a named group
+     * of the list such as "Channel Members".
+     * @param username
+     * @param group Accessible name of the suggestion group to look in.
+     */
+    mentionSuggestion(username: string, group?: string): Locator {
+        const scope = group ? this.suggestionList.getByRole('group', {name: group}) : this.suggestionList;
+        return scope.getByTestId(`mentionSuggestion_${username}`);
+    }
+
+    /**
+     * Locates a piece of text inside a user's @mention suggestion row.
+     */
+    mentionSuggestionText(username: string, text: string, exact = false): Locator {
+        return this.mentionSuggestion(username).getByText(text, {exact});
+    }
+
+    /** Any text in the open suggestion list, e.g. a command, sub command or argument value. */
+    suggestionText(text: string, exact = false): Locator {
+        return this.suggestionList.getByText(text, {exact});
+    }
+
+    /** Text shown by the first option of the open suggestion list. */
+    firstOptionText(text: string): Locator {
+        return this.suggestionOptions.first().getByText(text);
+    }
+
+    /** The first element in the open suggestion list that shows the given text. */
+    firstSuggestionText(text: string | RegExp): Locator {
+        return this.suggestionList.getByText(text).first();
+    }
+
+    /** The option(s) of the open suggestion list whose text contains the given text, e.g. a slash command trigger. */
+    suggestionOption(text: string): Locator {
+        return this.suggestionOptions.filter({hasText: text});
+    }
+
+    /** The title line of a slash command suggestion (the trigger and its hint), within the given scope or the list. */
+    slashCommandTitle(scope: Locator = this.suggestionList): Locator {
+        return scope.locator('.slash-command__title');
+    }
+
+    /** The description line of a slash command suggestion. */
+    slashCommandDescription(scope: Locator = this.suggestionList): Locator {
+        return scope.locator('.slash-command__desc');
+    }
+
+    /** The error shown when the typed slash command does not exist. */
+    unknownCommandError(command: string): Locator {
+        return this.container.getByText(`Command with a trigger of '/${command}' not found.`);
+    }
+
+    /** The link that sends an unknown slash command as a regular message. */
+    get sendAsMessageLink(): Locator {
+        return this.container.getByText('Click here to send as a message.');
+    }
+
+    /** The suggestion option of a user in the open suggestion list. */
+    suggestionItem(username: string) {
+        return this.suggestionList.getByText(`@${username}`).first();
     }
 
     async toBeVisible() {
@@ -345,6 +432,38 @@ export default class ChannelsPostCreate {
         );
         await fileChooser.setFiles(payloads);
         await this.waitUntilFilePreviewContains(selectedFiles.map((file) => file.name));
+    }
+
+    /**
+     * The raster thumbnail <img> of the file preview, shown for SVG files.
+     */
+    get filePreviewThumbnailSvg() {
+        return this.filePreview.locator('.post-image__thumbnail > img');
+    }
+
+    /**
+     * Text shown in the composer (for example a file name or type of a file preview).
+     */
+    text(text: string, exact = false) {
+        return this.container.getByText(text, {exact});
+    }
+
+    /**
+     * Scrolls the list of file previews all the way to the right.
+     */
+    async scrollFilePreviewsToEnd() {
+        await this.filePreviewList.evaluate((element: HTMLElement) => {
+            element.scrollLeft = element.scrollWidth;
+        });
+    }
+
+    /**
+     * The CSS background image of the first image file preview, which holds its thumbnail source.
+     */
+    async getFilePreviewBackgroundImage() {
+        return this.container
+            .locator('.post-image.normal')
+            .evaluate((element: HTMLElement) => getComputedStyle(element).backgroundImage);
     }
 
     getFilePreviewItem(fileName: string) {

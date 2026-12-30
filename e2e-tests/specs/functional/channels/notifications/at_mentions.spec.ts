@@ -94,10 +94,8 @@ test(
 
         // * The entire message is shown and the username is highlighted
         const lastPost = await channelsPage.getLastPost();
-        await expect(lastPost.container.getByTestId('post-message-text')).toHaveText(message);
-        await expect(lastPost.container.locator(`[data-mention="${receiver.username}"]`)).toHaveText(
-            `@${receiver.username}`,
-        );
+        await expect(lastPost.messageBody).toHaveText(message);
+        await expect(lastPost.markdown.mention(receiver.username)).toHaveText(`@${receiver.username}`);
     },
 );
 
@@ -128,8 +126,8 @@ test(
 
         // * The message is shown and the username is not highlighted
         const lastPost = await channelsPage.getLastPost();
-        await expect(lastPost.container.getByTestId('post-message-text')).toHaveText(message);
-        await expect(lastPost.container.locator(`[data-mention="${receiver.username}"]`)).toHaveCount(0);
+        await expect(lastPost.messageBody).toHaveText(message);
+        await expect(lastPost.markdown.mention(receiver.username)).toHaveCount(0);
     },
 );
 
@@ -164,8 +162,8 @@ test(
 
             // * The message is shown and the username is not highlighted
             const lastPost = await channelsPage.getLastPost();
-            await expect(lastPost.container.getByTestId('post-message-text')).toHaveText(message);
-            await expect(lastPost.container.locator(`[data-mention="${receiver.username}"]`)).toHaveCount(0);
+            await expect(lastPost.messageBody).toHaveText(message);
+            await expect(lastPost.markdown.mention(receiver.username)).toHaveCount(0);
         }
     },
 );
@@ -194,8 +192,8 @@ test('MM-T184 Words that trigger mentions support Chinese', {tag: '@notification
 
     // * The entire message is shown and the keyword is highlighted
     let lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByTestId('post-message-text')).toHaveText(message);
-    await expect(lastPost.container.locator('.mention--highlight')).toHaveText(customText);
+    await expect(lastPost.messageBody).toHaveText(message);
+    await expect(lastPost.markdown.highlightedMentions).toHaveText(customText);
 
     // # Another user posts a message containing the keyword in the test channel
     const message2 = "我爱吃番茄炒饭 I'm messaging you!";
@@ -209,6 +207,6 @@ test('MM-T184 Words that trigger mentions support Chinese', {tag: '@notification
 
     // * The entire message is shown and the keyword is highlighted
     lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByTestId('post-message-text')).toHaveText(message2);
-    await expect(lastPost.container.locator('.mention--highlight')).toHaveText(customText);
+    await expect(lastPost.messageBody).toHaveText(message2);
+    await expect(lastPost.markdown.highlightedMentions).toHaveText(customText);
 });

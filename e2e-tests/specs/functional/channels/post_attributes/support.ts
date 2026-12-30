@@ -8,7 +8,7 @@ import type {FieldType, PropertyField, PropertyIdentity, PropertyPermissionLevel
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {getAdminClient, optionId, test} from '@mattermost/playwright-lib';
+import {components, getAdminClient, optionId, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, ChannelsPost, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 export const GROUP = 'access_control';
@@ -506,81 +506,59 @@ export function sentValues(request: Request): SentValue[] | undefined {
 
 /**
  * The composer-side locators for one field, scoped to one composer (centre or thread
- * sidebar): both can be on screen at once and carry the same test ids.
+ * sidebar): both can be on screen at once and carry the same test ids. They live in the
+ * lib's `PostAttributesComposer`; these keep the field-based signatures the other specs use.
  */
 export function composerChips(scope: Locator) {
-    return scope.getByTestId('post-attributes-composer');
+    return new components.PostAttributesComposer(scope).chips;
 }
 
 export function composerChip(scope: Locator, field: PropertyField) {
-    return scope.getByTestId(`post-attribute-chip-${field.name}`);
+    return new components.PostAttributesComposer(scope).chip(field.name);
 }
 
 export function composerRest(scope: Locator, field: PropertyField) {
-    return scope.getByTestId(`post-attribute-rest-${field.name}`);
+    return new components.PostAttributesComposer(scope).rest(field.name);
 }
 
 export function composerTrigger(scope: Locator, field: PropertyField) {
-    return scope.getByTestId(`post-attribute-trigger-${field.name}`);
+    return new components.PostAttributesComposer(scope).trigger(field.name);
 }
 
 export function composerInput(scope: Locator, field: PropertyField) {
-    return scope.getByTestId(`post-attribute-input-${field.name}`);
+    return new components.PostAttributesComposer(scope).input(field.name);
 }
 
 export function composerRemove(scope: Locator, field: PropertyField) {
-    return scope.getByTestId(`post-attribute-remove-${field.name}`);
+    return new components.PostAttributesComposer(scope).remove(field.name);
 }
 
-// The picker's trigger. In the action row it is invisible, over the composer's + button,
-// so it is only there or not: the `Add attributes` row in the + menu is what a person
-// uses. The `+ Add` control that follows the chips shares this test id.
 export function composerPlus(scope: Locator) {
-    return scope.getByTestId('post-attributes-composer-add');
+    return new components.PostAttributesComposer(scope).plus;
 }
 
-// The `Add attributes` row of the composer's + menu, once that menu is open.
 export function addAttributesRow(scope: Locator) {
-    return scope.page().getByRole('menuitem', {name: /^Add attributes/});
+    return new components.PostAttributesComposer(scope).addAttributesRow;
 }
 
-/**
- * Opens the + menu if it is closed, and chooses `Add attributes`, which opens the
- * picker from the + button.
- */
 export async function openAttributesPicker(scope: Locator) {
-    const plus = scope.getByTestId('agent-composer-menu-button');
-    if ((await plus.getAttribute('aria-expanded')) !== 'true') {
-        await plus.click();
-    }
-    await addAttributesRow(scope).click();
+    await new components.PostAttributesComposer(scope).openPicker();
 }
 
 export function composerInlineAdd(scope: Locator) {
-    return scope.getByTestId('post-attributes-add');
+    return new components.PostAttributesComposer(scope).inlineAdd;
 }
 
-// The picker menu is portalled out of the composer, so it is found from the page.
 export function pickerItem(page: Page, field: PropertyField) {
-    return page.getByTestId(`post-attribute-add-${field.name}`);
+    return new components.PostAttributes(page).pickerItem(field.name);
 }
 
-/**
- * Stages a field by opening the picker from the + menu's `Add attributes` row and
- * choosing it from the picker. A select field's value menu opens by itself afterwards, and a text or user
- * field's control takes focus.
- */
 export async function stageField(page: Page, scope: Locator, field: PropertyField) {
-    await openAttributesPicker(scope);
-    await pickerItem(page, field).click();
+    await new components.PostAttributesComposer(scope).stage(field.name);
 }
 
-/**
- * Picks an option in the value menu a select, rank or multiselect chip has open. The
- * role differs by type: a multiselect's items are checkboxes and the others radios.
- */
 export async function chooseOption(page: Page, name: string, {multi = false}: {multi?: boolean} = {}) {
-    await page.getByRole(multi ? 'menuitemcheckbox' : 'menuitemradio', {name, exact: true}).click();
+    await new components.PostAttributes(page).chooseOption(name, {multi});
 }
 
 /**

@@ -43,6 +43,6 @@ test(
 
         // * Verify the thread is visible in the RHS
         const rhsRoot = await channelsPage.sidebarRight.getPostById(rootId ?? '');
-        await expect(rhsRoot.container.locator(`#rhsPostMessageText_${rootId}`)).toHaveText(message);
+        await expect(rhsRoot.messageTextById(rootId ?? '')).toHaveText(message);
     },
 );

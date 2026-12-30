@@ -6,7 +6,7 @@ import path from 'node:path';
 import type {Locator, Page} from '@playwright/test';
 
 import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 type Setting = {key: string; label: string};
 
@@ -58,19 +58,27 @@ const sidebarSettings: Setting[] = [
     {key: 'limitVisibleGMsDMs', label: 'Number of direct messages to show'},
 ];
 
-async function verifySettings(page: Page, container: Locator, settings: Setting[], extraFieldsAllowed = 0) {
+async function verifySettings(
+    page: Page,
+    accessibility: ChannelsPage['accessibility'],
+    container: Locator,
+    settings: Setting[],
+    extraFieldsAllowed = 0,
+) {
     for (const setting of settings) {
+        const editButton = accessibility.settingEditButton(setting.key);
+
         // # Tab past custom profile attribute fields the server may add between the standard ones
         for (let skipped = 0; skipped < extraFieldsAllowed; skipped++) {
-            if (await page.locator(`#${setting.key}Edit`).evaluate((el) => el === document.activeElement)) {
+            if (await editButton.evaluate((el: Element) => el === document.activeElement)) {
                 break;
             }
             await page.keyboard.press('Tab');
         }
 
         // * The focus is on the section's Edit button, which is labelled by the section title
-        await expect(page.locator(`#${setting.key}Edit`)).toBeFocused();
-        await expect(container.getByText(setting.label, {exact: true}).first()).toBeVisible();
+        await expect(editButton).toBeFocused();
+        await expect(accessibility.settingLabel(container, setting.label)).toBeVisible();
         await page.keyboard.press('Tab');
     }
 }
@@ -104,9 +112,9 @@ test.describe('Accessibility Support in different sections in Settings and Profi
             const profileModal = await channelsPage.openProfileModal();
 
             // * Each tab is labelled and arrow keys navigate to the next tab
-            await profileModal.container.getByRole('tab', {name: 'profile settings'}).focus();
+            await profileModal.profileSettingsTabControl.focus();
             for (const label of ['profile settings', 'security']) {
-                await expect(page.locator(':focus')).toHaveAttribute('aria-label', label);
+                await expect(channelsPage.accessibility.focused).toHaveAttribute('aria-label', label);
                 await page.keyboard.press('ArrowDown');
             }
             await profileModal.closeModal();
@@ -118,7 +126,7 @@ test.describe('Accessibility Support in different sections in Settings and Profi
             await settingsModal.notificationsTab.focus();
             await expect(settingsModal.notificationsTab).toBeFocused();
             for (const label of ['notifications', 'display', 'sidebar', 'advanced']) {
-                await expect(page.locator(':focus')).toHaveAttribute('aria-label', label);
+                await expect(channelsPage.accessibility.focused).toHaveAttribute('aria-label', label);
                 await page.keyboard.press('ArrowDown');
             }
         } finally {
@@ -141,14 +149,14 @@ test.describe('Accessibility Support in different sections in Settings and Profi
                 const profileContainer = profileModal.container;
 
                 // * Focus goes to the individual fields in the Profile section
-                await profileContainer.getByRole('tab', {name: 'profile settings'}).click();
+                await profileModal.profileSettingsTabControl.click();
                 await page.keyboard.press('Tab');
-                await verifySettings(page, profileContainer, profileSettings, 3);
+                await verifySettings(page, channelsPage.accessibility, profileContainer, profileSettings, 3);
 
                 // * Focus goes to the individual fields in the Security section
-                await profileContainer.getByRole('tab', {name: 'security'}).click();
+                await profileModal.securityTabControl.click();
                 await page.keyboard.press('Tab');
-                await verifySettings(page, profileContainer, securitySettings);
+                await verifySettings(page, channelsPage.accessibility, profileContainer, securitySettings);
                 await profileModal.closeModal();
 
                 // # Open the Settings modal
@@ -158,25 +166,25 @@ test.describe('Accessibility Support in different sections in Settings and Profi
                 // * Focus goes to the individual fields in the Notifications section
                 await settingsModal.notificationsTab.click();
                 await page.keyboard.press('Tab');
-                await expect(page.locator(':focus')).toHaveText('Learn more about notifications');
+                await expect(channelsPage.accessibility.focused).toHaveText('Learn more about notifications');
                 await page.keyboard.press('Tab');
-                await verifySettings(page, settingsContainer, notificationSettings);
+                await verifySettings(page, channelsPage.accessibility, settingsContainer, notificationSettings);
 
                 // * Focus goes to the individual fields in the Display section
                 await settingsModal.displayTab.click();
                 await page.keyboard.press('Tab');
-                await verifySettings(page, settingsContainer, displaySettings);
+                await verifySettings(page, channelsPage.accessibility, settingsContainer, displaySettings);
 
                 // * Focus goes to the individual fields in the Sidebar section
                 await settingsModal.sidebarTab.click();
                 await page.keyboard.press('Tab');
-                await verifySettings(page, settingsContainer, sidebarSettings);
+                await verifySettings(page, channelsPage.accessibility, settingsContainer, sidebarSettings);
 
                 // * Focus goes to the individual fields in the Advanced section
                 const isMac = await page.evaluate(() => navigator.platform.toUpperCase().includes('MAC'));
                 await settingsModal.advancedTab.click();
                 await page.keyboard.press('Tab');
-                await verifySettings(page, settingsContainer, [
+                await verifySettings(page, channelsPage.accessibility, settingsContainer, [
                     {key: 'advancedCtrlSend', label: `Send Messages on ${isMac ? '⌘+ENTER' : 'CTRL+ENTER'}`},
                     {key: 'formatting', label: 'Enable Post Formatting'},
                     {key: 'joinLeave', label: 'Enable Join/Leave Messages'},
@@ -199,20 +207,20 @@ test.describe('Accessibility Support in different sections in Settings and Profi
             try {
                 const profileModal = await channelsPage.openProfileModal();
 
-                for (const section of ['name', 'username', 'nickname', 'position', 'email']) {
+                for (const section of ['name', 'username', 'nickname', 'position', 'email'] as const) {
                     // # Open the section for editing
-                    await profileModal.container.locator(`#${section}Edit`).click();
+                    await profileModal.getSectionEditButton(section).click();
 
                     // * Each input in the section is labelled with its visible label
-                    const groups = profileModal.container.locator('.setting-list-item .form-group');
+                    const groups = profileModal.settingGroups;
                     const groupCount = await groups.count();
                     for (let index = 0; index < groupCount; index++) {
                         const group = groups.nth(index);
-                        const input = group.locator('input');
+                        const input = profileModal.groupInput(group);
                         if ((await input.count()) === 0) {
                             continue;
                         }
-                        const label = ((await group.locator('.control-label').textContent()) ?? '').trim();
+                        const label = ((await profileModal.groupLabel(group).textContent()) ?? '').trim();
                         await expect(input.first()).toHaveAttribute('aria-label', label);
                     }
                 }
@@ -230,25 +238,21 @@ test.describe('Accessibility Support in different sections in Settings and Profi
 
         try {
             const settingsModal = await channelsPage.globalHeader.openSettings();
-            await settingsModal.displayTab.click();
-            await settingsModal.container.locator('#languagesEdit').click();
+            const displaySettings = await settingsModal.openDisplayTab();
+            await displaySettings.languageEditButton.click();
 
             // * The language combobox is labelled
-            const input = settingsModal.container.getByRole('combobox', {
-                name: 'Dropdown selector to change the interface language',
-            });
+            const input = displaySettings.languageCombobox;
             await expect(input).toHaveAttribute('aria-autocomplete', 'list');
             await expect(input).toHaveAttribute('aria-labelledby', 'changeInterfaceLanguageLabel');
-            await expect(settingsModal.container.locator('#changeInterfaceLanguageLabel')).toHaveText(
-                'Change interface language',
-            );
+            await expect(displaySettings.languageLabel).toHaveText('Change interface language');
 
             // # Press Space on the dropdown to expand it
             await input.focus();
             await page.keyboard.press('Space');
 
             // * The menu is a listbox (rendered in a portal outside the dialog)
-            const listBox = page.locator('.react-select__menu-list');
+            const listBox = displaySettings.languageMenuList;
             await expect(listBox).toBeVisible();
             await expect(listBox).toHaveAttribute('role', 'listbox');
 
@@ -264,10 +268,12 @@ test.describe('Accessibility Support in different sections in Settings and Profi
             await page.keyboard.press('ArrowDown');
 
             // * The live region announces the focused option and the keyboard guidance
-            const liveRegion = settingsModal.container.locator('#displayLanguage').getByRole('log');
+            const liveRegion = displaySettings.languageLiveRegion;
             await expect(liveRegion).toHaveAttribute('aria-live', 'assertive');
-            await expect(liveRegion.locator('#aria-focused')).toContainText('option English (Australia) focused');
-            await expect(liveRegion.locator('#aria-guidance')).toContainText(
+            await expect(displaySettings.languageFocusedAnnouncement).toContainText(
+                'option English (Australia) focused',
+            );
+            await expect(displaySettings.languageGuidanceAnnouncement).toContainText(
                 'Use Up and Down to choose options, press Enter to select the currently focused option, press Escape to exit the menu, press Tab to select the option and exit the menu.',
             );
 
@@ -275,19 +281,21 @@ test.describe('Accessibility Support in different sections in Settings and Profi
             await page.keyboard.press('Space');
 
             // * The language is changed and the selection is announced
-            await expect(settingsModal.container.locator('#displayLanguage')).toContainText('English (Australia)');
-            await expect(liveRegion.locator('#aria-selection')).toContainText('option English (Australia) selected');
+            await expect(displaySettings.languageValue).toContainText('English (Australia)');
+            await expect(displaySettings.languageSelectionAnnouncement).toContainText(
+                'option English (Australia) selected',
+            );
 
             // # Press Down three times, then Up once, and press Space
             for (const key of ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp']) {
                 await page.keyboard.press(key);
             }
-            await expect(liveRegion.locator('#aria-focused')).toContainText('option English (US) focused');
+            await expect(displaySettings.languageFocusedAnnouncement).toContainText('option English (US) focused');
             await page.keyboard.press('Space');
 
             // * The language is changed back and the selection is announced
-            await expect(settingsModal.container.locator('#displayLanguage')).toContainText('English (US)');
-            await expect(liveRegion.locator('#aria-selection')).toContainText('option English (US) selected');
+            await expect(displaySettings.languageValue).toContainText('English (US)');
+            await expect(displaySettings.languageSelectionAnnouncement).toContainText('option English (US) selected');
         } finally {
             await restore();
         }
@@ -302,22 +310,21 @@ test.describe('Accessibility Support in different sections in Settings and Profi
         try {
             // # Go to Edit Profile picture
             const profileModal = await channelsPage.openProfileModal();
-            const container = profileModal.container;
-            await container.locator('#pictureEdit').click();
+            await profileModal.getSectionEditButton('picture').click();
 
             // * The profile image has an alt text
-            await expect(container.locator('.profile-img')).toHaveAttribute('alt', 'profile image');
+            await expect(profileModal.profileImage).toHaveAttribute('alt', 'profile image');
 
             // # Remove an existing picture if there is one
-            if ((await container.locator('.profile-img__remove').count()) > 0) {
+            if ((await profileModal.profileImageRemoveMarker.count()) > 0) {
                 await profileModal.pictureRemoveButton.click();
                 await profileModal.saveButton.click();
-                await container.locator('#pictureEdit').click();
+                await profileModal.getSectionEditButton('picture').click();
             }
 
             // * The buttons are labelled
-            const selectButton = container.getByTestId('inputSettingPictureButton');
-            const cancelButton = container.getByTestId('cancelSettingPicture');
+            const selectButton = profileModal.pictureSelectButton;
+            const cancelButton = profileModal.pictureCancelButton;
             await expect(selectButton).toHaveAttribute('aria-label', 'Select');
             await expect(profileModal.saveButton).toBeDisabled();
             await expect(cancelButton).toHaveAttribute('aria-label', 'Cancel');
@@ -327,10 +334,10 @@ test.describe('Accessibility Support in different sections in Settings and Profi
                 path.resolve(__dirname, '../../../asset/mattermost-icon.png'),
             );
             await profileModal.saveButton.click();
-            await container.locator('#pictureEdit').click();
+            await profileModal.getSectionEditButton('picture').click();
 
             // * The profile image has an alt text and the remove option is labelled
-            await expect(container.locator('.profile-img')).toHaveAttribute('alt', 'profile image');
+            await expect(profileModal.profileImage).toHaveAttribute('alt', 'profile image');
             await expect(profileModal.pictureRemoveButton).toHaveAttribute('aria-label', 'Remove Profile Picture');
 
             // # Tab through the controls
@@ -377,38 +384,37 @@ test.describe('Accessibility Support in different sections in Settings and Profi
         try {
             // # Go to Security Settings
             const profileModal = await channelsPage.openProfileModal();
-            const container = profileModal.container;
             await profileModal.securityButton.click();
 
             // # Open the MFA section and tab from the Password section
-            await container.locator('#mfaEdit').click();
-            await container.locator('#passwordEdit').focus();
+            await profileModal.getSectionEditButton('mfa').click();
+            await profileModal.getSectionEditButton('password').focus();
             await page.keyboard.press('Shift+Tab');
             await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
 
             // * The MFA Add/Remove button, then Cancel, are focused in order
-            const mfaButton = container.locator('.setting-list').getByRole('button', {name: /Add|Remove/i});
+            const mfaButton = profileModal.mfaActionButton;
             await expect(mfaButton).toHaveClass(/a11y--active/);
             await expect(mfaButton).toHaveClass(/a11y--focused/);
             await page.keyboard.press('Tab');
-            await expect(container.locator('#cancelSetting')).toHaveClass(/a11y--active/);
-            await expect(container.locator('#cancelSetting')).toHaveClass(/a11y--focused/);
+            await expect(profileModal.cancelSettingButton).toHaveClass(/a11y--active/);
+            await expect(profileModal.cancelSettingButton).toHaveClass(/a11y--focused/);
 
             // * The Sign-In Method section behaves the same if it is available
-            const signinEdit = container.locator('#signinEdit');
+            const signinEdit = profileModal.securityTab.editSignInMethod;
             if ((await signinEdit.count()) > 0) {
                 await signinEdit.click();
-                await container.locator('#mfaEdit').focus();
+                await profileModal.getSectionEditButton('mfa').focus();
                 await page.keyboard.press('Shift+Tab');
                 await page.keyboard.press('Tab');
                 await page.keyboard.press('Tab');
-                const link = container.locator('.setting-list').getByRole('link');
+                const link = profileModal.settingListLink;
                 await expect(link).toHaveClass(/a11y--active/);
                 await expect(link).toHaveClass(/a11y--focused/);
                 await page.keyboard.press('Tab');
-                await expect(container.locator('#cancelSetting')).toHaveClass(/a11y--active/);
-                await expect(container.locator('#cancelSetting')).toHaveClass(/a11y--focused/);
+                await expect(profileModal.cancelSettingButton).toHaveClass(/a11y--active/);
+                await expect(profileModal.cancelSettingButton).toHaveClass(/a11y--focused/);
             }
         } finally {
             await restore();

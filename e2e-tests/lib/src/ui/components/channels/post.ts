@@ -7,9 +7,13 @@ import {expect} from '@playwright/test';
 import BurnOnReadBadge from './burn_on_read_badge';
 import BurnOnReadConcealedPlaceholder from './burn_on_read_concealed_placeholder';
 import BurnOnReadTimerChip from './burn_on_read_timer_chip';
+import {getFileThumbnail} from './file_preview_modal';
 import PostMenu from './post_menu';
 import ThreadFooter from './thread_footer';
 import LinkPreview from './link_preview';
+import MmBlocks from './mm_blocks';
+import PostMarkdownContent from './post_markdown_content';
+import PostMessageAttachment from './post_message_attachment';
 
 import {duration, wait} from '@/util';
 
@@ -32,13 +36,24 @@ export async function expectFilesRedacted(scope: Locator) {
 export default class ChannelsPost {
     readonly container: Locator;
 
+    /** The rendered markdown of the message text (links, emphasis, code, mentions, emoji, BOT tag, header). */
+    readonly markdown: PostMarkdownContent;
+    /** The legacy Slack-style message attachment of the post. */
+    readonly attachment: PostMessageAttachment;
+
     readonly body;
     readonly profileIcon;
     readonly avatarImage;
     readonly emoticon;
     readonly messageText;
+    readonly messageBody;
+    readonly timestamp;
+    readonly timestampTooltip;
     readonly editedIndicator;
+    readonly translationButton;
+    readonly translatedText;
     readonly addReactionButton;
+    readonly reactionEmojiIcon;
 
     readonly removePostButton;
 
@@ -59,8 +74,36 @@ export default class ChannelsPost {
     readonly postPreview;
     readonly priorityLabel;
 
+    // Interactive message blocks, the author's name and the notice of an ephemeral post
+    readonly mmBlocks;
+    readonly authorPopover;
+    readonly onlyVisibleToYouNotice;
+    readonly updateStatusButton;
+    readonly attachmentNameLink;
+    readonly attachmentName;
+    readonly attachmentNameIcon;
+    readonly downloadLink;
+    readonly embedToggle;
+    readonly fileThumbnails;
+    readonly embeddedLinkImage;
+    readonly markdownLink;
+    readonly smallImageContainer;
+    readonly embedVisibilityToggle;
+    readonly embedContainer;
+    readonly playButton;
+    readonly playingVideoFrame;
+    readonly singleFileImage;
+    readonly imageLoading;
+    readonly attachments;
+    readonly addChannelMemberLink;
+    readonly reactionsGroup;
+    readonly galleryTiles;
+
     constructor(container: Locator) {
         this.container = container;
+
+        this.markdown = new PostMarkdownContent(container);
+        this.attachment = new PostMessageAttachment(container);
 
         this.body = container.getByTestId('post-body');
 
@@ -69,8 +112,15 @@ export default class ChannelsPost {
         this.fileAttachmentList = container.getByTestId('fileAttachmentList');
         this.emoticon = container.locator('.emoticon');
         this.messageText = container.locator('.post-message__text p');
+        this.messageBody = container.getByTestId('post-message-text');
+        this.timestamp = container.locator('time').first();
+        this.timestampTooltip = container.page().getByRole('tooltip').last();
         this.editedIndicator = container.getByText('Edited', {exact: true});
+        this.translationButton = container.getByRole('button', {name: 'This post has been translated'});
+        // The mock translation server appends this marker instead of really translating
+        this.translatedText = container.getByText(/\[translated to en\]/i);
         this.addReactionButton = container.getByRole('button', {name: 'Add a reaction', exact: true});
+        this.reactionEmojiIcon = container.getByTestId('post-reaction-emoji-icon');
 
         this.removePostButton = container.getByTestId('post-remove-button');
 
@@ -84,7 +134,6 @@ export default class ChannelsPost {
             container.getByTestId(/^burn-on-read-concealed-/),
         );
 
-        this.fileAttachmentList = container.getByTestId('fileAttachmentList');
         this.redactedFilesPlaceholder = container.getByTestId('redactedFilesPlaceholder');
 
         // An image embedded from a posted link, once loaded. Its loading placeholder is role="presentation"
@@ -95,6 +144,40 @@ export default class ChannelsPost {
         // only handle available.
         this.postPreview = container.locator('.post-preview');
         this.priorityLabel = container.getByTestId('post-priority-label');
+
+        this.mmBlocks = new MmBlocks(container);
+        this.authorPopover = container.locator('.post__header .user-popover');
+        this.onlyVisibleToYouNotice = container.getByText('(Only visible to you)', {exact: true});
+        this.updateStatusButton = container.getByRole('button', {name: 'Update your status'});
+        this.attachmentNameLink = container.locator('a.post-image__name');
+        this.attachmentName = container.locator('.post-image__name');
+        this.attachmentNameIcon = this.attachmentNameLink.locator('.icon');
+        this.downloadLink = container.getByLabel('download').first();
+        this.embedToggle = container.getByLabel('Toggle Embed Visibility');
+        this.fileThumbnails = container.getByLabel('file thumbnail');
+        this.embeddedLinkImage = container.locator('.post__embed-container img').first();
+        this.markdownLink = container.locator('.markdown__link');
+        this.smallImageContainer = container.locator('.small-image__container').first();
+        this.embedVisibilityToggle = container.locator('.post__embed-visibility');
+        this.embedContainer = container.locator('.post__embed-container');
+        this.playButton = container.locator('.play-button');
+        this.playingVideoFrame = container.locator('.video-playing iframe');
+        this.singleFileImage = container.locator('.file-view--single img');
+        this.imageLoading = container.locator('.image-loading__container');
+        this.reactionsGroup = container.getByLabel('reactions');
+        this.addChannelMemberLink = container.locator('a.PostBody_addChannelMemberLink');
+        this.attachments = this.fileAttachmentList.locator(':scope > *');
+        this.galleryTiles = this.fileAttachmentList.locator('[data-testid="media-gallery-tile"]');
+    }
+
+    /** The element of the post that shows the given text, e.g. a rendered link or an ephemeral system message. */
+    textWithin(text: string): Locator {
+        return this.container.getByText(text);
+    }
+
+    /** The avatar's status badge of the given status (e.g. "Away"). */
+    avatarStatus(status: string): Locator {
+        return this.container.locator('.post__img').getByLabel(status);
     }
 
     async toBeVisible() {
@@ -199,6 +282,56 @@ export default class ChannelsPost {
     }
 
     /**
+     * The message text of the given post id inside this post, as rendered in the RHS.
+     */
+    messageTextById(id: string): Locator {
+        return this.container.locator(`#rhsPostMessageText_${id}`);
+    }
+
+    /**
+     * The reaction button of an emoji the post was reacted with, by emoji name (without colons).
+     */
+    reactedWith(name: string): Locator {
+        const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return this.container.getByRole('button', {name: new RegExp(`reacted with :${escapedName}:`, 'i')});
+    }
+
+    /**
+     * Locates the thumbnail of a posted file by its file name (gallery tile or legacy thumbnail).
+     */
+    fileThumbnail(fileName: string): Locator {
+        return getFileThumbnail(this.container, fileName);
+    }
+
+    /**
+     * Locates text shown by the post's file attachments (file name), the first match.
+     */
+    attachmentText(text: string): Locator {
+        return this.container.getByText(text).first();
+    }
+
+    /**
+     * Locates the extension label of a file attachment bar.
+     */
+    attachmentExtension(extension: string): Locator {
+        return this.container.getByText(extension, {exact: true});
+    }
+
+    /**
+     * The details (name, type, size) of the n-th file attachment, zero based.
+     */
+    attachmentDetails(index: number): Locator {
+        return this.attachments.nth(index).locator('.post-image__details');
+    }
+
+    /**
+     * The thumbnail of the n-th file attachment, zero based.
+     */
+    attachmentThumbnail(index: number): Locator {
+        return this.attachments.nth(index).locator('.post-image__thumbnail');
+    }
+
+    /**
      * Downloads a sent post's file attachment via its rendered download link, returning the local
      * path the browser saved it to — confirms the file backend actually serves real content, not
      * just that a download-looking link is present in the DOM.
@@ -291,6 +424,20 @@ export default class ChannelsPost {
         const reaction = this.container.getByRole('button', {name: new RegExp(escapedName, 'i')});
         await expect(reaction).toBeVisible();
         await expect(reaction.locator('.Reaction__number--display')).toHaveText(String(count));
+    }
+
+    /**
+     * Locates a reaction on the post by the post id and the emoji name (as in `:name:`).
+     */
+    reaction(postId: string, emojiName: string): Locator {
+        return this.container.locator(`#postReaction-${postId}-${emojiName}`).first();
+    }
+
+    /**
+     * Locates the counter of a reaction on the post.
+     */
+    reactionCount(postId: string, emojiName: string): Locator {
+        return this.reaction(postId, emojiName).locator('.Reaction__number--display');
     }
 
     async toBeReplyNotification(message: string) {

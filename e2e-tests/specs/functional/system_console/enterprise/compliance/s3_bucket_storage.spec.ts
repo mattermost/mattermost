@@ -3,13 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {
-    doInitialExport,
-    downloadAndUnzipExportFile,
-    goToComplianceAndExport,
-    postImage,
-    setupComplianceExport,
-} from './compliance_helpers';
+import {doInitialExport, downloadAndUnzipExportFile, postImage, setupComplianceExport} from './compliance_helpers';
 
 /**
  * @objective Verify a compliance export can be downloaded when file storage is an S3 (Minio) bucket.
@@ -24,25 +18,26 @@ test(
         // # Point the server at Minio before anything is uploaded
         await pw.ensureMinio();
 
-        const {adminClient, townSquare, page, restoreConfig} = await setupComplianceExport(pw);
+        const {adminClient, townSquare, systemConsolePage, complianceExport, restoreConfig} =
+            await setupComplianceExport(pw);
 
         try {
-            await doInitialExport(page, adminClient, townSquare.id);
+            await doInitialExport(complianceExport, adminClient, townSquare.id);
 
             // # Go to file storage settings and test the S3 connection
-            await page.goto('/admin_console/environment/file_storage');
-            await expect(page.locator('.admin-console__header')).toHaveText('File Storage');
-            await page.getByRole('button', {name: 'Test Connection'}).click();
+            await systemConsolePage.fileStorage.goto();
+            await expect(systemConsolePage.header.title).toHaveText('File Storage');
+            await systemConsolePage.fileStorage.runTestConnection();
 
             // * The connection is successful
-            await expect(page.getByText('Connection was successful')).toBeVisible();
+            await expect(systemConsolePage.fileStorage.connectionMessage('Connection was successful')).toBeVisible();
 
             // # Post an attachment and export
             await postImage(adminClient, townSquare.id);
-            const firstRow = await goToComplianceAndExport(page);
+            const firstRow = await complianceExport.gotoAndExport();
 
             // * The export can be downloaded from the S3 bucket
-            const exported = await downloadAndUnzipExportFile(page, firstRow);
+            const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             exported.cleanup();
         } finally {
             await restoreConfig();

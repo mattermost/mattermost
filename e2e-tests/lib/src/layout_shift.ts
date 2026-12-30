@@ -12,6 +12,11 @@ export type SizeWatcher = {
      * changes made before this was called.
      */
     getObservations: () => Promise<SizeObservation[]>;
+    /**
+     * Returns the distinct heights the element had, in order. A width-only change (such as a scrollbar appearing)
+     * adds an observation but not a height, so one entry means the height never changed.
+     */
+    getDistinctHeights: () => Promise<number[]>;
     /** Callback that returns true if the watched element has been found. */
     isWatchingElement: () => Promise<boolean>;
 };
@@ -104,6 +109,12 @@ export async function watchElementSize(page: Page, elementId: string): Promise<S
         }, watcherKey);
     };
 
+    const getDistinctHeights = async () => {
+        const observations = await getObservations();
+
+        return observations.map((o) => o.height).filter((height, i, heights) => i === 0 || height !== heights[i - 1]);
+    };
+
     const isWatchingElement = async () => {
         return page.evaluate((watcherKey) => {
             const sizeWatcher: SizeWatcherInternal = (window as any)[watcherKey];
@@ -115,6 +126,7 @@ export async function watchElementSize(page: Page, elementId: string): Promise<S
     return {
         cleanup: cleanupWatcher,
         getObservations,
+        getDistinctHeights,
         isWatchingElement,
     };
 }

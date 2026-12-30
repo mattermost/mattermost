@@ -64,9 +64,10 @@ async function expectDemoEvent(
     text: string | RegExp,
     ...more: Array<string | RegExp>
 ) {
-    const posts = channelsPage.centerView.container.getByTestId('postView');
     for (const expected of [text, ...more]) {
-        await expect(posts.filter({hasText: expected}).first()).toBeVisible({timeout: duration.half_min});
+        await expect(channelsPage.centerView.postViewWithText(expected).first()).toBeVisible({
+            timeout: duration.half_min,
+        });
     }
 }
 

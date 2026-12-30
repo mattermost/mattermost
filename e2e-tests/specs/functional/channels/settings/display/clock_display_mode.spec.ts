@@ -1,10 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator} from '@playwright/test';
 import dayjs from 'dayjs';
 
-import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, ChannelsPost, PlaywrightExtended} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {openDisplaySettings} from './helpers';
@@ -24,13 +23,13 @@ async function setClockDisplay(channelsPage: ChannelsPage, format: '12' | '24') 
     await display.verifySectionIsExpanded('clockDisplay');
 
     // # Select the format and save
-    const radio = display.container.getByRole('radio', {name: format === '12' ? /12-hour clock/ : /24-hour clock/});
+    const radio = display.radio(format === '12' ? /12-hour clock/ : /24-hour clock/);
     await radio.check({force: true});
     await expect(radio).toBeChecked();
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
 
     // * The description shows the new format
-    await expect(display.container.locator('#clockDesc')).toHaveText(
+    await expect(display.sectionDescription('clock')).toHaveText(
         format === '12' ? '12-hour clock (example: 4:00 PM)' : '24-hour clock (example: 16:00)',
     );
 
@@ -40,19 +39,19 @@ async function setClockDisplay(channelsPage: ChannelsPage, format: '12' | '24') 
 
 // The RHS thread shows relative times ("now", "5 minutes ago"), so its clock format is read from the time tooltip,
 // which also shows the seconds.
-async function expectTooltipClockFormat(post: Locator, message: string, timeFormat: string) {
-    await expect(post.locator('.post-message__text').first()).toHaveText(message);
-    const time = post.locator('time').first();
+async function expectTooltipClockFormat(post: ChannelsPost, message: string, timeFormat: string) {
+    await expect(post.markdown.message.first()).toHaveText(message);
+    const time = post.timestamp;
     await expect(time).toHaveAttribute('datetime', /.+/);
     const datetime = (await time.getAttribute('datetime')) as string;
     const expected = dayjs(datetime).format(timeFormat.replace('mm', 'mm:ss'));
     await time.hover();
-    await expect(post.page().getByRole('tooltip').last()).toContainText(expected.replace(/\u202f|\u00a0/g, ' '));
+    await expect(post.timestampTooltip).toContainText(expected.replace(/\u202f|\u00a0/g, ' '));
 }
 
-async function expectClockFormat(post: Locator, message: string, timeFormat: string) {
-    await expect(post.locator('.post-message__text').first()).toHaveText(message);
-    const time = post.locator('time').first();
+async function expectClockFormat(post: ChannelsPost, message: string, timeFormat: string) {
+    await expect(post.markdown.message.first()).toHaveText(message);
+    const time = post.timestamp;
     await expect(time).toHaveAttribute('datetime', /.+/);
     const datetime = (await time.getAttribute('datetime')) as string;
     const expected = dayjs(datetime).format(timeFormat);
@@ -77,22 +76,19 @@ async function setup(pw: PlaywrightExtended) {
     // # Open the thread in the RHS
     await rootPost.reply();
     await channelsPage.sidebarRight.toBeVisible();
-    await expect(channelsPage.sidebarRight.container.getByTestId('rhsPostView')).toHaveCount(3);
+    await expect(channelsPage.sidebarRight.threadPosts).toHaveCount(3);
 
     return {team, user, adminClient, adminUser, channel, channelsPage, page};
 }
 
 async function verifyThread(channelsPage: ChannelsPage, timeFormat: string) {
-    const center = channelsPage.centerView.container.getByTestId('postView').filter({hasText: mainMessage});
-    const rhsPosts = channelsPage.sidebarRight.container.getByTestId('rhsPostView');
-
     // * The main message in the center channel uses the format
-    await expectClockFormat(center.last(), mainMessage, timeFormat);
+    await expectClockFormat(channelsPage.centerView.getPostView(mainMessage, true), mainMessage, timeFormat);
 
     // * The main message and both replies in the RHS use the format
-    await expectTooltipClockFormat(rhsPosts.filter({hasText: mainMessage}), mainMessage, timeFormat);
-    await expectTooltipClockFormat(rhsPosts.filter({hasText: replyMessage1}), replyMessage1, timeFormat);
-    await expectTooltipClockFormat(rhsPosts.filter({hasText: replyMessage2}), replyMessage2, timeFormat);
+    await expectTooltipClockFormat(channelsPage.sidebarRight.getThreadPost(mainMessage), mainMessage, timeFormat);
+    await expectTooltipClockFormat(channelsPage.sidebarRight.getThreadPost(replyMessage1), replyMessage1, timeFormat);
+    await expectTooltipClockFormat(channelsPage.sidebarRight.getThreadPost(replyMessage2), replyMessage2, timeFormat);
 }
 
 /**
@@ -147,7 +143,7 @@ test.describe('24-hour clock after 1pm', () => {
         // * The message shows a 24-hour timestamp
         const lastPost = await channelsPage.getLastPost();
         await expect(lastPost.container).toContainText('Hello from Jan 5, 2:37pm');
-        const time = lastPost.container.locator('time').first();
+        const time = lastPost.timestamp;
         await expect(time).toContainText('14:37');
         await expect(time).toHaveAttribute('datetime', `${nextYear}-01-05T14:37:00.000`);
     });

@@ -3,8 +3,6 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {STATISTICS_URL, readCount} from './statistics_helpers';
-
 /**
  * @objective Verify deactivating an active user decrements the Total, Daily and Monthly Active Users counts
  */
@@ -22,24 +20,24 @@ test(
 
         // # Open the System Statistics page as an admin
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const page = systemConsolePage.page;
-        await page.goto(STATISTICS_URL);
-        await expect(page.getByTestId('totalActiveUsers')).toHaveText(/\d/);
-        await expect(page.getByTestId('dailyActiveUsers')).toHaveText(/\d/);
-        await expect(page.getByTestId('monthlyActiveUsers')).toHaveText(/\d/);
+        const {siteStatistics} = systemConsolePage;
+        await siteStatistics.goto();
+        await expect(siteStatistics.stat('totalActiveUsers')).toHaveText(/\d/);
+        await expect(siteStatistics.stat('dailyActiveUsers')).toHaveText(/\d/);
+        await expect(siteStatistics.stat('monthlyActiveUsers')).toHaveText(/\d/);
 
         // # Read the initial counts
-        const total = await readCount(page, 'totalActiveUsers');
-        const daily = await readCount(page, 'dailyActiveUsers');
-        const monthly = await readCount(page, 'monthlyActiveUsers');
+        const total = await siteStatistics.readCount('totalActiveUsers');
+        const daily = await siteStatistics.readCount('dailyActiveUsers');
+        const monthly = await siteStatistics.readCount('monthlyActiveUsers');
 
         // # Deactivate the user and reload the page
         await adminClient.updateUserActive(user.id, false);
-        await page.reload();
+        await systemConsolePage.reload();
 
         // * Verify each count decreased by one
-        await expect.poll(() => readCount(page, 'totalActiveUsers')).toBe(total - 1);
-        await expect.poll(() => readCount(page, 'dailyActiveUsers')).toBe(daily - 1);
-        await expect.poll(() => readCount(page, 'monthlyActiveUsers')).toBe(monthly - 1);
+        await expect.poll(() => siteStatistics.readCount('totalActiveUsers')).toBe(total - 1);
+        await expect.poll(() => siteStatistics.readCount('dailyActiveUsers')).toBe(daily - 1);
+        await expect.poll(() => siteStatistics.readCount('monthlyActiveUsers')).toBe(monthly - 1);
     },
 );

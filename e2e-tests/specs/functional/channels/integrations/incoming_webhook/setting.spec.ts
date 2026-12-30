@@ -26,17 +26,18 @@ test(
         const hookUrl = `${testConfig.baseURL}/hooks/${hook.id}`;
         const postHook = (text: string) => postIncomingWebhook(hookUrl, {channel: otherChannel.name, text});
 
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+        const {channelsPage, integrationsPage, page} = await pw.testBrowser.login(adminUser!);
+        const {form} = integrationsPage;
 
         const setLock = async (lock: boolean) => {
-            await page.goto(`/${team.name}/integrations/incoming_webhooks/edit?id=${hook.id}`);
-            await expect(page.getByLabel('Lock to this channel')).toBeVisible();
+            await integrationsPage.gotoEditIncomingWebhook(team.name, hook.id);
+            await expect(form.channelLocked).toBeVisible();
             if (lock) {
-                await page.getByLabel('Lock to this channel').check();
+                await form.channelLocked.check();
             } else {
-                await page.getByLabel('Lock to this channel').uncheck();
+                await form.channelLocked.uncheck();
             }
-            await page.getByRole('button', {name: 'Update'}).click();
+            await form.saveWebhook.click();
             await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/incoming_webhooks$`));
         };
 
@@ -47,7 +48,7 @@ test(
         // * The message appears in the other channel
         await channelsPage.goto(team.name, otherChannel.name);
         await channelsPage.toBeVisible();
-        await expect(channelsPage.centerView.container.getByText(text1, {exact: true})).toBeVisible();
+        await expect(channelsPage.centerView.messageText(text1)).toBeVisible();
 
         // # Edit webhook to lock into the original channel
         await setLock(true);
@@ -69,6 +70,6 @@ test(
         // * The second message appears in the other channel
         await channelsPage.goto(team.name, otherChannel.name);
         await channelsPage.toBeVisible();
-        await expect(channelsPage.centerView.container.getByText(text2, {exact: true})).toBeVisible();
+        await expect(channelsPage.centerView.messageText(text2)).toBeVisible();
     },
 );

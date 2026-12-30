@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {getAsset} from '@/asset';
-import {ChannelsPage, expect, test} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 type WebserverMode = 'gzip' | 'uncompressed' | 'disabled';
@@ -16,17 +16,18 @@ async function verifyTeamIconWorksInMode(pw: PlaywrightExtended, mode?: {label: 
     const originalMode = (await adminClient.getConfig()).ServiceSettings.WebserverMode;
 
     try {
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {page, channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {webServerSettings} = systemConsolePage;
 
         // # Open Environment > Web Server
-        await page.goto('/admin_console/environment/web_server');
-        const modeDropdown = page.getByTestId('ServiceSettings.WebserverModedropdown');
+        await webServerSettings.goto();
+        const modeDropdown = webServerSettings.modeDropdown;
         await expect(modeDropdown).toBeVisible();
 
         if (mode) {
             // # Pick the Web Server mode and save
             await modeDropdown.selectOption({label: mode.label});
-            await page.getByTestId('saveSetting').click();
+            await systemConsolePage.saveButton.click();
 
             // * Verify the mode was saved
             await expect
@@ -38,7 +39,6 @@ async function verifyTeamIconWorksInMode(pw: PlaywrightExtended, mode?: {label: 
         }
 
         // # Open the team settings modal from the team's town square
-        const channelsPage = new ChannelsPage(page);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
         const teamSettings = await channelsPage.openTeamSettings();
@@ -54,9 +54,9 @@ async function verifyTeamIconWorksInMode(pw: PlaywrightExtended, mode?: {label: 
         await teamSettings.close();
 
         // * Verify the team icon image is displayed and its URL responds successfully with content
-        const icon = page.locator(`#${team.name}TeamButton`).getByTestId('teamIconImage');
+        const icon = channelsPage.teamSidebar.teamIcon(team.name);
         await expect(icon).toBeVisible();
-        const backgroundImage = await icon.evaluate((el) => getComputedStyle(el).backgroundImage);
+        const backgroundImage = await icon.evaluate((el: Element) => getComputedStyle(el).backgroundImage);
         const url = backgroundImage.split('"')[1];
         expect(url).toBeTruthy();
 
@@ -105,18 +105,19 @@ test('Web server mode can be set back to gzip and persists', {tag: '@system_cons
     try {
         // # Start from uncompressed mode
         await adminClient.patchConfig({ServiceSettings: {WebserverMode: 'uncompressed'}});
-        const {page} = await pw.testBrowser.login(adminUser);
-        await page.goto('/admin_console/environment/web_server');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {webServerSettings} = systemConsolePage;
+        await webServerSettings.goto();
 
         // # Select gzip and save
-        const modeDropdown = page.getByTestId('ServiceSettings.WebserverModedropdown');
+        const modeDropdown = webServerSettings.modeDropdown;
         await expect(modeDropdown).toHaveValue('uncompressed');
         await modeDropdown.selectOption('gzip');
-        await page.getByTestId('saveSetting').click();
+        await systemConsolePage.saveButton.click();
 
         // # Reload the page
         await expect.poll(async () => (await adminClient.getConfig()).ServiceSettings.WebserverMode).toBe('gzip');
-        await page.reload();
+        await systemConsolePage.reload();
 
         // * Verify gzip persisted in the UI and the config
         await expect(modeDropdown).toHaveValue('gzip');
@@ -131,14 +132,14 @@ test('Web server mode can be set back to gzip and persists', {tag: '@system_cons
  */
 test('MM-T963 Configuration - Purge caches', {tag: '@system_console'}, async ({pw}) => {
     const {adminUser} = await pw.initSetup();
-    const {systemConsolePage, page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
 
     // # Open Environment > Web Server and purge all caches
-    await page.goto('/admin_console/environment/web_server');
-    await page.getByRole('button', {name: 'Purge All Caches'}).click();
+    await systemConsolePage.webServerSettings.goto();
+    await systemConsolePage.webServerSettings.purgeCachesButton.click();
 
     // # Reload the page
-    await page.reload();
+    await systemConsolePage.reload();
 
     // * Verify the console keeps working and shows the Web Server header
     await systemConsolePage.header.toHaveTitle('Web Server');

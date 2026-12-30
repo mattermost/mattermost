@@ -20,12 +20,10 @@ test('MM-T1839 Bots have default profile image visible', {tag: '@bot_accounts'},
     const {page, channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
-    await page.goto(`/${team.name}/messages/@${bot.username}`);
+    await channelsPage.goto(team.name, `@${bot.username}`);
 
     // # Get the channel intro avatar and the bot avatars
-    const avatars = page.locator(
-        `#channelIntro .profile-icon > img.Avatar, img.Avatar[alt="${bot.username} profile image"]`,
-    );
+    const avatars = channelsPage.centerView.profileAvatars(bot.username);
     await expect(avatars.first()).toBeVisible();
     const expected = fs.readFileSync(path.join(assetPath, 'bot-default-avatar.png'));
 

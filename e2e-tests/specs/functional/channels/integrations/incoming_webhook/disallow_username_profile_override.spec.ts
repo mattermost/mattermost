@@ -37,7 +37,7 @@ test(
             await adminClient.updateIncomingWebhook({...hook, icon_url: iconUrl});
             expect((await adminClient.getIncomingWebhook(hook.id)).icon_url).toBe(iconUrl);
 
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
             await channelsPage.postMessage('a');
@@ -56,14 +56,12 @@ test(
             const post1 = await channelsPage.centerView.getPostByText(payload1.text);
 
             // * The username and icon are overridden per the payload
-            await expect(
-                post1.container.locator('.post__header').getByRole('button', {name: payload1.username}),
-            ).toBeVisible();
-            await expect(post1.profileIcon.locator('img')).toHaveAttribute('src', iconUrl);
+            await expect(post1.markdown.author(payload1.username, true)).toBeVisible();
+            await expect(post1.markdown.profileImage).toHaveAttribute('src', iconUrl);
 
             // # Disable username and icon override and reload the channel
             await setPostOverrides(adminClient, false, false);
-            await page.reload();
+            await channelsPage.reload();
             await channelsPage.toBeVisible();
             await channelsPage.postMessage('b');
 
@@ -74,17 +72,13 @@ test(
             // * The username and icon are the webhook creator's
             const creatorIcon = `${testConfig.baseURL}/api/v4/users/${adminUser.id}/image?_=0`;
             const post2 = await channelsPage.centerView.getPostByText(payload2.text);
-            await expect(
-                post2.container.locator('.post__header').getByRole('button', {name: adminUser.username}),
-            ).toBeVisible();
-            await expect(post2.profileIcon.locator('img')).toHaveAttribute('src', creatorIcon);
+            await expect(post2.markdown.author(adminUser.username, true)).toBeVisible();
+            await expect(post2.markdown.profileImage).toHaveAttribute('src', creatorIcon);
 
             // * The earlier webhook post also respects the new setting
             const post1Again = await channelsPage.centerView.getPostByText(payload1.text);
-            await expect(
-                post1Again.container.locator('.post__header').getByRole('button', {name: adminUser.username}),
-            ).toBeVisible();
-            await expect(post1Again.profileIcon.locator('img')).toHaveAttribute('src', creatorIcon);
+            await expect(post1Again.markdown.author(adminUser.username, true)).toBeVisible();
+            await expect(post1Again.markdown.profileImage).toHaveAttribute('src', creatorIcon);
         } finally {
             await restoreOverrides();
         }

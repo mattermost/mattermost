@@ -26,13 +26,13 @@ test('MM-T617 Delete outgoing webhook', {tag: '@integrations'}, async ({pw, requ
     expect((await adminClient.getOutgoingWebhook(hook.id)).id).toBe(hook.id);
 
     // # Delete the outgoing webhook as the sysadmin
-    const {page: adminPage} = await pw.testBrowser.login(adminUser!);
-    await adminPage.goto(`/${team.name}/integrations/outgoing_webhooks`);
-    await adminPage.getByText('Delete', {exact: true}).click();
-    await adminPage.locator('#confirmModalButton').click();
+    const {integrationsPage} = await pw.testBrowser.login(adminUser!);
+    await integrationsPage.gotoSection(team.name, 'outgoingWebhooks');
+    await integrationsPage.list.deleteText.click();
+    await integrationsPage.list.confirmDelete();
 
     // * The webhook is gone from the list and the API
-    await expect(adminPage.getByText('No outgoing webhooks found')).toBeVisible();
+    await expect(integrationsPage.list.text('No outgoing webhooks found')).toBeVisible();
     await expect(adminClient.getOutgoingWebhook(hook.id)).rejects.toMatchObject({status_code: 404});
 
     // # Create a second webhook with another trigger word as a control, then post both trigger words as the regular user

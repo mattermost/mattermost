@@ -4,6 +4,7 @@
 import path from 'node:path';
 
 import {
+    AboutBuildModal,
     assetPath,
     expect,
     getAdminClient,
@@ -11,8 +12,6 @@ import {
     test,
     restoreConfigSectionsAfterEach,
 } from '@mattermost/playwright-lib';
-
-import {gotoCustomization, saveConsoleSettings} from './customization_helpers';
 
 const BRAND_IMAGE = 'mattermost-icon_128x128.png';
 
@@ -48,25 +47,26 @@ test(
         await adminClient.patchConfig({TeamSettings: {EnableCustomBrand: false}});
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // * Verify the Site Name setting is visible
-        await expect(page.getByTestId('TeamSettings.SiteNamelabel')).toHaveText('Site Name:');
+        await expect(customization.siteNameLabel).toHaveText('Site Name:');
 
         // # Update both the Site Name and Description
         const siteName = 'Mattermost_Text';
         const siteDescription = 'This is a testing Mattermost site';
-        await page.getByTestId('TeamSettings.SiteNameinput').fill(siteName);
-        await page.getByTestId('TeamSettings.CustomDescriptionTextinput').fill(siteDescription);
+        await customization.siteNameInput.fill(siteName);
+        await customization.siteDescriptionInput.fill(siteDescription);
 
         // # Save and log out
-        await saveConsoleSettings(page);
+        await systemConsolePage.saveSettings();
         await systemConsolePage.logOut();
 
         // * Verify the login screen shows the updated name and description
         await expect(page).toHaveURL(/\/login/);
         await expect(systemConsolePage.loginPage.header.logo).toHaveText(siteName);
-        await expect(systemConsolePage.loginPage.bodyCard.getByText(siteDescription, {exact: true})).toBeVisible();
+        await expect(systemConsolePage.loginPage.bodyCardText(siteDescription)).toBeVisible();
     },
 );
 
@@ -78,16 +78,17 @@ test(
     {tag: ['@system_console', '@customization']},
     async ({pw}) => {
         const {adminUser} = await pw.initSetup();
-        const {page, channelsPage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        const {page, channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // * Verify the Site Name setting is visible
-        await expect(page.getByTestId('TeamSettings.SiteNamelabel')).toHaveText('Site Name:');
+        await expect(customization.siteNameLabel).toHaveText('Site Name:');
 
         // # Update the Site Name and save
         const siteName = "A team's instance";
-        await page.getByTestId('TeamSettings.SiteNameinput').fill(siteName);
-        await saveConsoleSettings(page);
+        await customization.siteNameInput.fill(siteName);
+        await systemConsolePage.saveSettings();
 
         // # Exit the System Console and open About from the product menu
         await channelsPage.goto();
@@ -95,9 +96,9 @@ test(
         await channelsPage.globalHeader.openSwitchProductMenu();
 
         // * Verify the menu item and the About modal use the new site name
-        await expect(channelsPage.page.getByRole('menuitem', {name: `About ${siteName}`})).toBeVisible();
+        await expect(channelsPage.switchProductMenu.aboutMenuItemFor(siteName)).toBeVisible();
         await channelsPage.switchProductMenu.openAbout();
-        await expect(channelsPage.page.getByRole('dialog', {name: `About ${siteName}`})).toBeVisible();
+        await expect(AboutBuildModal.forSiteName(page, siteName).container).toBeVisible();
     },
 );
 
@@ -109,15 +110,16 @@ test(
     {tag: ['@system_console', '@customization']},
     async ({pw}) => {
         const {adminUser, adminClient} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // * Verify the Site Name setting is visible
-        await expect(page.getByTestId('TeamSettings.SiteNamelabel')).toHaveText('Site Name:');
+        await expect(customization.siteNameLabel).toHaveText('Site Name:');
 
         // # Type the maximum number of characters (30) and then some more
         const siteName = 'Mattermost'.repeat(3);
-        const input = page.getByTestId('TeamSettings.SiteNameinput');
+        const input = customization.siteNameInput;
         await input.clear();
         await input.pressSequentially(siteName + 'something else');
 
@@ -125,7 +127,7 @@ test(
         await expect(input).toHaveValue(siteName);
 
         // # Save
-        await saveConsoleSettings(page);
+        await systemConsolePage.saveSettings();
 
         // * Verify the value was saved without the extra characters
         const config = await adminClient.getConfig();
@@ -146,18 +148,19 @@ test(
         await deleteBrandImageIfPresent(adminClient);
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // # Enable custom branding and save
-        await page.getByTestId('TeamSettings.EnableCustomBrandtrue').check();
-        await saveConsoleSettings(page);
+        await customization.enableCustomBrandTrue.check();
+        await systemConsolePage.saveSettings();
 
         // # Log out
         await systemConsolePage.logOut();
 
         // * Verify the login page has no brand image
         await expect(page).toHaveURL(/\/login/);
-        await expect(page.locator('.login-body-custom-branding-image')).toHaveCount(0);
+        await expect(systemConsolePage.loginPage.brandImage).toHaveCount(0);
     },
 );
 
@@ -175,29 +178,28 @@ test(
         await deleteBrandImageIfPresent(adminClient);
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // # Enable custom branding and upload an image
-        await page.getByTestId('TeamSettings.EnableCustomBrandtrue').check();
-        await page.getByTestId('CustomBrandImage').locator('input').setInputFiles(path.join(assetPath, BRAND_IMAGE));
+        await customization.enableCustomBrandTrue.check();
+        await customization.uploadBrandImage(path.join(assetPath, BRAND_IMAGE));
 
         // * Verify the custom brand text setting is visible
-        await expect(page.getByTestId('TeamSettings.CustomBrandTextlabel')).toHaveText('Custom Brand Text:');
+        await expect(customization.customBrandTextLabel).toHaveText('Custom Brand Text:');
 
         // # Update the custom brand text and save
         const customBrandText = 'This is a custom brand text';
-        await page.getByTestId('TeamSettings.CustomBrandTextinput').fill(customBrandText);
-        await saveConsoleSettings(page);
+        await customization.customBrandTextInput.fill(customBrandText);
+        await systemConsolePage.saveSettings();
 
         // # Log out
         await systemConsolePage.logOut();
 
         // * Verify the image and the custom brand text are shown
         await expect(page).toHaveURL(/\/login/);
-        await expect(page.locator('.login-body-custom-branding-image')).toBeVisible();
-        await expect(page.locator('.login-body-custom-branding-markdown').first().locator('p')).toHaveText(
-            customBrandText,
-        );
+        await expect(systemConsolePage.loginPage.brandImage).toBeVisible();
+        await expect(systemConsolePage.loginPage.brandText.paragraphs).toHaveText(customBrandText);
     },
 );
 
@@ -219,7 +221,8 @@ test(
         await adminClient.createCustomEmoji({name: emojiName, creator_id: adminUser.id}, getFileFromAsset(BRAND_IMAGE));
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // # Update the custom brand text with markdown and emoji
         const customBrandText = `\u200b\u200b\u200b\u200b:${emojiName}:
@@ -233,32 +236,32 @@ test(
 *This has been italicized*
 [This is a link to mattermost.com](https://mattermost.com)
 \`This is inline code\``;
-        await page.getByTestId('TeamSettings.CustomBrandTextinput').fill(customBrandText);
-        await saveConsoleSettings(page);
+        await customization.customBrandTextInput.fill(customBrandText);
+        await systemConsolePage.saveSettings();
 
         // # Log out
         await systemConsolePage.logOut();
         await expect(page).toHaveURL(/\/login/);
 
-        const brandText = page.locator('.login-body-custom-branding-markdown').first();
-        await expect(brandText).toBeVisible();
+        const brandText = systemConsolePage.loginPage.brandText;
+        await expect(brandText.container).toBeVisible();
 
         // * Verify the default emoji is rendered
-        await expect(brandText.locator('span.emoticon')).toHaveAttribute('aria-label', ':smile:');
+        await expect(brandText.emoji).toHaveAttribute('aria-label', ':smile:');
 
         // * Verify the list and its two bullets are rendered
-        const list = brandText.getByRole('list');
-        await expect(list).toBeVisible();
-        await expect(list.getByRole('listitem')).toHaveText(['This is a bullet point', 'This is another bullet point']);
+        await expect(brandText.list).toBeVisible();
+        await expect(brandText.listItems).toHaveText(['This is a bullet point', 'This is another bullet point']);
 
         // * Verify bold, strikethrough, italic, link and inline code are rendered
-        const paragraph = brandText.locator('ul + p');
-        await expect(paragraph.locator('strong')).toHaveText('This has been bolded');
-        await expect(paragraph.locator('del')).toHaveText('This has been strikethrough');
-        await expect(paragraph.locator('em')).toHaveText('This has been italicized');
-        const link = paragraph.getByRole('link', {name: 'This is a link to mattermost.com'});
-        await expect(link).toHaveAttribute('href', 'https://mattermost.com');
-        await expect(paragraph.locator('.codespan__pre-wrap')).toHaveText('This is inline code');
+        await expect(brandText.bold).toHaveText('This has been bolded');
+        await expect(brandText.strikethrough).toHaveText('This has been strikethrough');
+        await expect(brandText.italic).toHaveText('This has been italicized');
+        await expect(brandText.link('This is a link to mattermost.com')).toHaveAttribute(
+            'href',
+            'https://mattermost.com',
+        );
+        await expect(brandText.inlineCode).toHaveText('This is inline code');
     },
 );
 
@@ -276,29 +279,30 @@ test(
         await adminClient.uploadBrandImage(getFileFromAsset(BRAND_IMAGE));
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // * Verify the Site Name setting is visible
-        await expect(page.getByTestId('TeamSettings.SiteNamelabel')).toHaveText('Site Name:');
+        await expect(customization.siteNameLabel).toHaveText('Site Name:');
 
         // # Reset the Site Name and clear the Description
-        await page.getByTestId('TeamSettings.SiteNameinput').fill('Mattermost');
-        await page.getByTestId('TeamSettings.CustomDescriptionTextinput').clear();
+        await customization.siteNameInput.fill('Mattermost');
+        await customization.siteDescriptionInput.clear();
 
         // # Remove the brand image and turn custom branding off
-        await page.locator('button.remove-image__btn').click();
-        await page.getByTestId('TeamSettings.EnableCustomBrandfalse').check();
-        await saveConsoleSettings(page);
+        await customization.removeBrandImageButton.click();
+        await customization.enableCustomBrandFalse.check();
+        await systemConsolePage.saveSettings();
 
         // # Log out
         await systemConsolePage.logOut();
 
         // * Verify the login page shows the default logo and description and no custom branding
         await expect(page).toHaveURL(/\/login/);
-        await expect(systemConsolePage.loginPage.header.logo.locator('svg')).toBeVisible();
+        await expect(systemConsolePage.loginPage.header.logoIcon).toBeVisible();
         await expect(systemConsolePage.loginPage.subtitle).toBeVisible();
-        await expect(page.locator('.login-body-custom-branding-image')).toHaveCount(0);
-        await expect(page.locator('.login-body-custom-branding-markdown')).toHaveCount(0);
+        await expect(systemConsolePage.loginPage.brandImage).toHaveCount(0);
+        await expect(systemConsolePage.loginPage.brandMarkdown).toHaveCount(0);
     },
 );
 
@@ -315,16 +319,17 @@ test(
         await adminClient.patchConfig({TeamSettings: {SiteName: ''}});
 
         const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(page);
+        await systemConsolePage.gotoCustomization();
+        const customization = systemConsolePage.customization;
 
         // * Verify the Site Name shows its default, which the server applies when the name is empty
-        const siteNameInput = page.getByTestId('TeamSettings.SiteNameinput');
+        const siteNameInput = customization.siteNameInput;
         await expect(siteNameInput).toHaveValue('Mattermost');
 
         // # Configure a custom Site Name, save and log out
         const siteName = 'MM-T1282';
         await siteNameInput.fill(siteName);
-        await saveConsoleSettings(page);
+        await systemConsolePage.saveSettings();
         await systemConsolePage.logOut();
 
         // * Verify the custom Site Name is shown on the login page
@@ -333,32 +338,30 @@ test(
 
         // # Log back in as an administrator and open Customization
         const second = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(second.page);
+        await second.systemConsolePage.gotoCustomization();
 
         // * Verify the About modal renders the custom Site Name
         await second.systemConsolePage.sidebar.header.openAbout();
-        await expect(second.page.getByRole('dialog', {name: `About ${siteName}`})).toBeVisible();
-        await second.page
-            .getByRole('dialog', {name: `About ${siteName}`})
-            .getByRole('button', {name: 'Close'})
-            .click();
+        const aboutModal = AboutBuildModal.forSiteName(second.page, siteName);
+        await expect(aboutModal.container).toBeVisible();
+        await aboutModal.closeButton.click();
 
         // # Empty the Site Name, save and log out
-        await second.page.getByTestId('TeamSettings.SiteNameinput').clear();
-        await saveConsoleSettings(second.page);
+        await second.systemConsolePage.customization.siteNameInput.clear();
+        await second.systemConsolePage.saveSettings();
         await second.systemConsolePage.logOut();
 
         // * Verify the default logo is shown on the login page
         await expect(second.page).toHaveURL(/\/login/);
-        await expect(second.systemConsolePage.loginPage.header.logo.locator('svg')).toBeVisible();
+        await expect(second.systemConsolePage.loginPage.header.logoIcon).toBeVisible();
 
         // # Log back in as an administrator and open Customization
         const third = await pw.testBrowser.login(adminUser);
-        await gotoCustomization(third.page);
+        await third.systemConsolePage.gotoCustomization();
 
         // * Verify the About modal renders the default Site Name
         await third.systemConsolePage.sidebar.header.openAbout();
-        await expect(third.page.getByRole('dialog', {name: 'About Mattermost'})).toBeVisible();
+        await expect(AboutBuildModal.forSiteName(third.page, 'Mattermost').container).toBeVisible();
         expect((await adminClient.getConfig()).TeamSettings.SiteName).toBe('Mattermost');
     },
 );

@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
-import type {ChannelsPage} from '@mattermost/playwright-lib';
+import type {ChannelsPage, ChannelsPost} from '@mattermost/playwright-lib';
 
 import {
     enableGroupMention,
@@ -21,11 +19,11 @@ async function expectNoSuggestions(channelsPage: ChannelsPage, mentionName: stri
     await expect(channelsPage.centerView.postCreate.suggestionList).toHaveCount(0);
 }
 
-async function expectPlainMention(post: Locator, mentionName: string) {
+async function expectPlainMention(post: ChannelsPost, mentionName: string) {
     // * The group mention is shown as plain text: not highlighted and not rendered as a group mention link
-    await expect(post).toContainText(`@${mentionName}`);
-    await expect(post.locator('.mention--highlight')).toHaveCount(0);
-    await expect(post.locator('.group-mention-link')).toHaveCount(0);
+    await expect(post.container).toContainText(`@${mentionName}`);
+    await expect(post.markdown.highlightedMentions).toHaveCount(0);
+    await expect(post.markdown.groupMentionLink).toHaveCount(0);
 }
 
 /**
@@ -64,7 +62,7 @@ test('MM-T2450 - Group Mentions when user is a Channel Admin', {tag: '@group_men
 
     // * No system message is shown and the mention is plain text
     const lastPost = await channelsPage.getLastPost();
-    await expectPlainMention(lastPost.container, groupName);
+    await expectPlainMention(lastPost, groupName);
 
     // # Enable group mentions for channel admins and reload
     await setRolePermission(adminClient, 'channel_admin', permission, true);
@@ -84,7 +82,7 @@ test('MM-T2450 - Group Mentions when user is a Channel Admin', {tag: '@group_men
     await expect(post.container).toContainText(
         `@${board.user.username} did not get notified by this mention because they are not in the channel. Would you like to add them to the channel? They will have access to all message history.`,
     );
-    await expect(post.container.locator('a.PostBody_addChannelMemberLink')).toBeVisible();
+    await expect(post.addChannelMemberLink).toBeVisible();
 });
 
 /**
@@ -124,7 +122,7 @@ test('MM-T2451 - Group Mentions when user is a Team Admin', {tag: '@group_mentio
 
     // * No system message is shown and the mention is plain text
     const lastPost = await channelsPage.getLastPost();
-    await expectPlainMention(lastPost.container, groupName);
+    await expectPlainMention(lastPost, groupName);
 
     // # Enable group mentions for team admins and reload
     await setRolePermission(adminClient, 'team_admin', permission, true);
@@ -141,8 +139,8 @@ test('MM-T2451 - Group Mentions when user is a Team Admin', {tag: '@group_mentio
     // * A system message says the group has no members on this team, and the mention is a link but not highlighted
     const post = await channelsPage.getLastPost();
     await expect(post.container).toContainText(`@${groupName} has no members on this team`);
-    await expect(post.container.locator('.mention--highlight')).toHaveCount(0);
-    await expect(post.container.locator('.group-mention-link')).toBeVisible();
+    await expect(post.markdown.highlightedMentions).toHaveCount(0);
+    await expect(post.markdown.groupMentionLink).toBeVisible();
 });
 
 /**
@@ -183,7 +181,7 @@ test('MM-T2452 - Group Mentions when user is a Guest User', {tag: '@group_mentio
 
     // * No system message is shown and the mention is plain text
     const lastPost = await channelsPage.getLastPost();
-    await expectPlainMention(lastPost.container, groupName);
+    await expectPlainMention(lastPost, groupName);
 
     // # Enable group mentions for guests and reload
     await setRolePermission(adminClient, 'channel_guest', permission, true);
@@ -202,5 +200,5 @@ test('MM-T2452 - Group Mentions when user is a Guest User', {tag: '@group_mentio
     await expect(post.container).toContainText(
         `@${board.user.username} did not get notified by this mention because they are not in the channel.`,
     );
-    await expect(post.container.locator('a.PostBody_addChannelMemberLink')).toHaveCount(0);
+    await expect(post.addChannelMemberLink).toHaveCount(0);
 });

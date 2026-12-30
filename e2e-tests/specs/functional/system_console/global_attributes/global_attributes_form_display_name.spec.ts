@@ -66,9 +66,9 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 await channelsPage.openProfilePopover(lastPost);
 
                 // * The profile popover renders the display_name, not the internal name
-                await expect(
-                    channelsPage.page.locator(`#user-popover__custom_attributes-title-${userField.id}`),
-                ).toHaveText(displayName);
+                await expect(channelsPage.userProfilePopover.customAttributeTitle(userField.id)).toHaveText(
+                    displayName,
+                );
                 await channelsPage.userProfilePopover.close();
 
                 // * Account settings (Settings > Profile) also renders the display_name, both as
@@ -81,13 +81,12 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 // # Open the admin user detail page for the target user
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(`/admin_console/user_management/user/${user.id}`);
-                await systemConsolePage.users.userDetail.toBeVisible();
+                await systemConsolePage.gotoUser(user.id);
 
                 // * The admin user detail label also uses display_name
-                await expect(
-                    systemConsolePage.page.getByTestId(`user-detail-custom-attribute-label-${userField.id}`),
-                ).toContainText(displayName);
+                await expect(systemConsolePage.users.userDetail.customAttributeLabel(userField.id)).toContainText(
+                    displayName,
+                );
             } finally {
                 if (userField) {
                     await deleteLinkedDependentField(adminClient, userField.id);

@@ -6,7 +6,6 @@ import path from 'node:path';
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-import DeletePostConfirmationDialog from './delete_post_confirmation_dialog';
 import RestorePostConfirmationDialog from './restore_post_confirmation_dialog';
 
 import {assetPath} from '@/file';
@@ -21,7 +20,6 @@ export default class ChannelsPostEdit {
     readonly sendMessageButton;
     readonly suggestionList;
     readonly suggestionOptions;
-    readonly deleteConfirmationDialog;
     readonly restorePostConfirmationDialog;
 
     constructor(container: Locator) {
@@ -35,7 +33,6 @@ export default class ChannelsPostEdit {
         this.sendMessageButton = container.getByRole('button', {name: 'Save'});
         this.suggestionList = container.getByRole('listbox', {name: 'Suggestions'});
         this.suggestionOptions = this.suggestionList.getByRole('option');
-        this.deleteConfirmationDialog = new DeletePostConfirmationDialog(container.page().locator('#deletePostModal'));
         this.restorePostConfirmationDialog = new RestorePostConfirmationDialog(
             container.page().locator('#restorePostModal'),
         );

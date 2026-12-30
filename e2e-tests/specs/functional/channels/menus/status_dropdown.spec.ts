@@ -33,11 +33,11 @@ const statuses = [
 
 async function openOffTopic(pw: PlaywrightExtended) {
     const data = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(data.user);
+    const {channelsPage} = await pw.testBrowser.login(data.user);
     await channelsPage.goto(data.team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('hello');
-    return {...data, channelsPage, page};
+    return {...data, channelsPage};
 }
 
 async function stepThroughStatuses(channelsPage: ChannelsPage) {
@@ -45,15 +45,14 @@ async function stepThroughStatuses(channelsPage: ChannelsPage) {
         // # Open the user menu and choose the status
         const menu = await channelsPage.openUserAccountMenu();
         if (status.text === 'Do not disturb') {
-            await menu.dnd.hover();
-            await channelsPage.page.getByRole('menuitem', {name: '30 mins'}).click();
+            await menu.setDoNotDisturbFor30Minutes();
         } else {
-            await menu.container.getByRole('menuitemradio', {name: status.text}).click();
+            await menu.statusItem(status.text).click();
         }
 
         // * The status shown on the user's avatar button changes
-        await expect(channelsPage.userAccountMenuButton).toHaveAccessibleDescription(status.description);
-        await expect(channelsPage.userAccountMenuButton.locator(`.${status.badgeClass}`)).toHaveCount(1);
+        await expect(channelsPage.globalHeader.accountMenuButton).toHaveAccessibleDescription(status.description);
+        await expect(channelsPage.globalHeader.accountStatusBadge(status.badgeClass)).toHaveCount(1);
     }
 }
 
@@ -68,12 +67,9 @@ test('MM-T2927_1 Should show all available statuses with their icons', {tag: '@s
 
     // * Every status is listed with an icon
     for (const status of statuses) {
-        const item =
-            status.text === 'Do not disturb'
-                ? menu.dnd
-                : menu.container.getByRole('menuitemradio', {name: status.text});
+        const item = status.text === 'Do not disturb' ? menu.dnd : menu.statusItem(status.text);
         await expect(item).toBeVisible();
-        await expect(menu.container.locator(`.${status.iconClass}`)).toHaveCount(1);
+        await expect(menu.statusIcon(status.iconClass)).toHaveCount(1);
     }
 });
 
@@ -102,10 +98,10 @@ test('MM-T2927_3 Icons are visible in dark mode', {tag: '@status_menu'}, async (
         {user_id: user.id, category: 'display_settings', name: 'sync_theme_with_os', value: 'false'},
         {user_id: user.id, category: 'theme', name: '', value: JSON.stringify({type: 'Onyx'})},
     ]);
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
-    await expect(page.locator(':root')).toHaveCSS('--center-channel-bg', '#191b1f');
+    await expect(channelsPage.rootElement).toHaveCSS('--center-channel-bg', '#191b1f');
 
     // * Every status gets set correctly
     await stepThroughStatuses(channelsPage);
@@ -141,7 +137,7 @@ test(
         await adminClient.patchConfig({TeamSettings: {EnableCustomUserStatuses: false}});
 
         try {
-            await channelsPage.page.reload();
+            await channelsPage.reload();
             await channelsPage.toBeVisible();
 
             // # Open the user menu
@@ -165,7 +161,7 @@ test('MM-T4914 Profile menu header is clickable, opens Profile settings', {tag: 
     const menu = await channelsPage.openUserAccountMenu();
 
     // * The header is clickable
-    const header = menu.container.locator('li').first();
+    const header = menu.headerItem;
     await expect(header).toHaveCSS('cursor', 'pointer');
 
     // # Click the header

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, guestBadge, test} from '@mattermost/playwright-lib';
 
 import {createChannelWithGuest, useGuestConfig} from './guest_helpers';
 
@@ -29,11 +29,11 @@ test('MM-T1371 User profile popover shows guest badge', {tag: '@guest_account'},
     await guestPost.toBeVisible();
 
     // * The post header shows the Guest badge
-    await expect(guestPost.container.getByText('GUEST', {exact: true})).toBeVisible();
+    await expect(guestBadge(guestPost.container)).toBeVisible();
 
     // # Open the profile popover of the guest
     const popover = await channelsPage.openProfilePopover(guestPost);
 
     // * The popover shows the Guest badge
-    await expect(popover.container.getByText('GUEST', {exact: true})).toBeVisible();
+    await expect(guestBadge(popover.container)).toBeVisible();
 });

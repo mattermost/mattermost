@@ -22,24 +22,25 @@ test(
             pw.random.channel({teamId: team.id, name: 'test-channel', displayName: 'Test Channel', unique: true}),
         );
         expect(channel.type).toBe('O');
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {teamChannelConfiguration: config} = systemConsolePage;
 
         // # Make the channel private
-        await page.goto(`/admin_console/user_management/channels/${channel.id}`);
-        await expect(page.locator('#channel_profile')).toContainText(channel.display_name);
-        await page.getByTestId('allow-all-toggle-private').click({force: true});
-        await page.locator('#saveSetting').click();
-        await page.locator('#confirmModalButton').click();
+        await systemConsolePage.gotoChannelConfiguration(channel.id);
+        await expect(config.channelProfile).toContainText(channel.display_name);
+        await config.pressPrivacyButton('private');
+        await systemConsolePage.saveButton.click();
+        await systemConsolePage.confirmModal.confirmButton.click();
 
         // * Verify the channel is private
         await expect.poll(async () => (await adminClient.getChannel(channel.id)).type).toBe('P');
 
         // # Make the channel public again
-        await page.goto(`/admin_console/user_management/channels/${channel.id}`);
-        await expect(page.locator('#channel_profile')).toContainText(channel.display_name);
-        await page.getByTestId('allow-all-toggle-public').click({force: true});
-        await page.locator('#saveSetting').click();
-        await page.locator('#confirmModalButton').click();
+        await systemConsolePage.gotoChannelConfiguration(channel.id);
+        await expect(config.channelProfile).toContainText(channel.display_name);
+        await config.pressPrivacyButton('public');
+        await systemConsolePage.saveButton.click();
+        await systemConsolePage.confirmModal.confirmButton.click();
 
         // * Verify the channel is public
         await expect.poll(async () => (await adminClient.getChannel(channel.id)).type).toBe('O');
@@ -63,30 +64,29 @@ test(
             pw.random.channel({teamId: team.id, name: 'test-channel', displayName: 'Test Channel', unique: true}),
         );
         expect(channel.type).toBe('O');
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {teamChannelConfiguration: config} = systemConsolePage;
 
-        await page.goto(`/admin_console/user_management/channels/${channel.id}`);
-        await expect(page.locator('#channel_profile')).toContainText(channel.display_name);
-        const syncSwitch = page.getByTestId('syncGroupSwitch-button');
-        const allowAll = page.getByTestId('allow-all-toggle');
+        await systemConsolePage.gotoChannelConfiguration(channel.id);
+        await expect(config.channelProfile).toContainText(channel.display_name);
 
         // # Turn group sync on and off
-        await syncSwitch.click({force: true});
-        await syncSwitch.click({force: true});
+        await config.toggleSyncGroupMembers();
+        await config.toggleSyncGroupMembers();
 
         // * Verify the channel is still public
-        await expect(allowAll.getByText('Public channel or private channel')).toBeVisible();
-        await expect(page.getByTestId('allow-all-toggle-public')).toHaveAttribute('aria-pressed', 'true');
+        await expect(config.allowAllToggleLabel).toBeVisible();
+        await expect(config.publicButton).toHaveAttribute('aria-pressed', 'true');
 
         // # Make the channel private, then turn group sync on and off
-        await page.getByTestId('allow-all-toggle-private').click({force: true});
-        await syncSwitch.click({force: true});
-        await syncSwitch.click({force: true});
+        await config.pressPrivacyButton('private');
+        await config.toggleSyncGroupMembers();
+        await config.toggleSyncGroupMembers();
 
         // * Verify the channel is still private
-        await expect(allowAll.getByText('Public channel or private channel')).toBeVisible();
-        await expect(page.getByTestId('allow-all-toggle-public')).toHaveAttribute('aria-pressed', 'false');
-        await expect(page.getByTestId('allow-all-toggle-private')).toHaveAttribute('aria-pressed', 'true');
+        await expect(config.allowAllToggleLabel).toBeVisible();
+        await expect(config.publicButton).toHaveAttribute('aria-pressed', 'false');
+        await expect(config.privateButton).toHaveAttribute('aria-pressed', 'true');
     },
 );
 
@@ -101,19 +101,19 @@ test('MM-T4003_3 Verify that toggles are disabled for default channel', {tag: ld
     await requireLdapGroups(pw);
     const {adminClient, adminUser, team} = await pw.initSetup();
     const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {teamChannelConfiguration: config} = systemConsolePage;
 
     // # Open the channel configuration page of the default channel
-    await page.goto(`/admin_console/user_management/channels/${townSquare.id}`);
-    await expect(page.locator('#channel_profile')).toContainText('Town Square');
+    await systemConsolePage.gotoChannelConfiguration(townSquare.id);
+    await expect(config.channelProfile).toContainText('Town Square');
 
     // * Verify the toggles are disabled
-    const manage = page.locator('#channel_manage');
-    await manage.scrollIntoViewIfNeeded();
-    await expect(manage).toBeVisible();
-    await expect(manage.getByTestId('syncGroupSwitch').getByText('Sync Group Members')).toBeVisible();
-    await expect(manage.getByTestId('syncGroupSwitch-button')).toBeDisabled();
-    await expect(manage.getByTestId('allow-all-toggle').getByText('Public channel or private channel')).toBeVisible();
-    await expect(manage.getByTestId('allow-all-toggle-public')).toBeDisabled();
-    await expect(manage.getByTestId('allow-all-toggle-private')).toBeDisabled();
+    await config.channelManage.scrollIntoViewIfNeeded();
+    await expect(config.channelManage).toBeVisible();
+    await expect(config.syncGroupLabel).toBeVisible();
+    await expect(config.manageSyncGroupSwitch).toBeDisabled();
+    await expect(config.manageAllowAllToggleLabel).toBeVisible();
+    await expect(config.managePublicButton).toBeDisabled();
+    await expect(config.managePrivateButton).toBeDisabled();
 });

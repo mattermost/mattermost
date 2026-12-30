@@ -27,15 +27,15 @@ test('notify-all confirm modal title has correct line-height', {tag: ['@mentions
     await channelsPage.centerView.postCreate.sendMessage();
 
     // # Wait for the confirm modal
-    const confirmModal = channelsPage.page.locator('#confirmModal');
-    await confirmModal.waitFor({state: 'visible'});
+    const confirmModal = channelsPage.confirmModal;
+    await confirmModal.container.waitFor({state: 'visible'});
 
     // * Verify the modal has the correct title text
-    const modalTitle = confirmModal.locator('.modal-title');
+    const modalTitle = confirmModal.title;
     await expect(modalTitle).toContainText('Confirm sending notifications to entire channel');
 
     // * Read the computed line-height of the modal title and assert correct spacing.
-    const lineHeight = await modalTitle.evaluate((el) => {
+    const lineHeight = await modalTitle.evaluate((el: Element) => {
         return window.getComputedStyle(el).lineHeight;
     });
 

@@ -1,8 +1,40 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 import {expect} from '@playwright/test';
+
+/**
+ * The Save button the webapp's SaveButton component renders (data-testid and id `saveSetting`), shared by every System
+ * Console section. The one definition of its locator: pass the page, or a container to narrow the search.
+ */
+export function saveSettingButton(scope: Page | Locator): Locator {
+    return scope.getByTestId('saveSetting');
+}
+
+/** An item of an open radio menu (role menuitemradio), found by its exact label. */
+export function menuRadioItem(scope: Page | Locator, name: string): Locator {
+    return scope.getByRole('menuitemradio', {name, exact: true});
+}
+
+/** The error text the console's form footer shows when a save fails (data-testid `errorMessage`). */
+export function saveErrorMessage(scope: Page | Locator): Locator {
+    return scope.getByTestId('errorMessage');
+}
+
+/** The error text of the console's "Save changes" panel (data-testid `saveChangesPanel-errorMessage`). */
+export function saveChangesPanelError(scope: Page | Locator): Locator {
+    return scope.getByTestId('saveChangesPanel-errorMessage');
+}
+
+/**
+ * Clicks a console Save button once it is enabled and waits for it to go back to disabled (the save finished).
+ */
+export async function saveAndWaitForSettled(button: Locator) {
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(button).toBeDisabled();
+}
 
 /**
  * Radio Setting - represents a true/false radio button group

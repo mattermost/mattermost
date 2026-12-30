@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 /** Plugin bundles the plugin specs install. */
 export const demoPlugin = {
     id: 'com.mattermost.demo-plugin',
@@ -42,16 +40,3 @@ export const testPlugin = {
     version: '0.1.0',
     url: 'https://github.com/mattermost/mattermost-plugin-test/releases/download/v0.1.0/com.mattermost.test-plugin-0.1.0.tar.gz',
 };
-
-export function pluginEnableToggleTestId(pluginId: string) {
-    return `PluginSettings.PluginStates.${pluginId.replace(/\./g, '+')}.Enable-button`;
-}
-
-/** The Compass switch input is not the hit target; clicks go through the `<label for>` that wraps its track. */
-export function pluginEnableToggleLabel(page: Page, pluginId: string) {
-    return page.locator(`label[for="PluginSettings.PluginStates.${pluginId.replace(/\./g, '+')}.Enable"]`);
-}
-
-export function pluginSettingInputTestId(pluginId: string, settingKey: string) {
-    return `PluginSettings.Plugins.${pluginId.replace(/\./g, '+')}.${settingKey}input`;
-}

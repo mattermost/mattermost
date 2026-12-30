@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
@@ -31,25 +29,13 @@ const newLicense = buildLicense({
     users: 500,
 });
 
-async function selectLicenseFile(page: Page) {
-    await page
-        .getByTestId('EnterpriseEditionLeftPanel')
-        .locator('input[type="file"]')
-        .setInputFiles({
-            name: 'test-license.mattermost-license',
-            mimeType: 'application/octet-stream',
-            buffer: Buffer.from('dummy-license-content'),
-        });
-}
-
 async function setup(pw: PlaywrightExtended) {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
 
     const {adminUser} = await pw.initSetup();
 
-    const {page} = await pw.testBrowser.login(adminUser);
-    return page;
+    return pw.testBrowser.login(adminUser);
 }
 
 /**
@@ -59,7 +45,9 @@ test(
     'Shows the newly uploaded license tier on success and refreshes the page after closing',
     {tag: '@system_console'},
     async ({pw}) => {
-        const page = await setup(pw);
+        const {page, systemConsolePage} = await setup(pw);
+        const {editionAndLicense} = systemConsolePage;
+        const modal = editionAndLicense.uploadLicenseModal;
 
         // # Serve the displayed license from a mutable holder so the new license is only reported after the modal closes
         let clientLicense: Record<string, string> = currentClientLicense;
@@ -74,29 +62,28 @@ test(
             return route.fallback();
         });
 
-        await page.goto('/admin_console/about/license');
+        await systemConsolePage.gotoEditionAndLicense();
 
         // * The page initially shows the current Professional license
-        await expect(page.locator('.EnterpriseEditionLeftPanel__Title')).toContainText('Mattermost Professional');
+        await expect(editionAndLicense.leftPanelTitle).toContainText('Mattermost Professional');
 
         // # Select a license file to open the upload modal
-        await selectLicenseFile(page);
+        await editionAndLicense.selectLicenseFile();
 
         // * The diff view compares the current and new license tiers
-        const modal = page.locator('#UploadLicenseModal');
-        await expect(modal).toBeVisible();
-        await expect(modal.getByText('Review License Changes')).toBeVisible();
+        await expect(modal.container).toBeVisible();
+        await expect(modal.reviewTitle).toBeVisible();
         // # The license tier is the first row of the diff table
-        await expect(modal.locator('.diff-current').first()).toContainText('Professional');
-        await expect(modal.locator('.diff-new').first()).toContainText('Enterprise');
+        await expect(modal.currentLicenseDiff).toContainText('Professional');
+        await expect(modal.newLicenseDiff).toContainText('Enterprise');
 
         // # Apply the new license
-        await modal.locator('#confirm-button').click();
+        await modal.apply();
 
         // * The success screen reflects the newly uploaded tier, not the previous one
-        await expect(modal.getByText('New license successfully applied')).toBeVisible();
-        await expect(modal.locator('.subtitle')).toContainText('Enterprise');
-        await expect(modal.locator('.subtitle')).not.toContainText('Professional');
+        await expect(modal.successMessage).toBeVisible();
+        await expect(modal.subtitle).toContainText('Enterprise');
+        await expect(modal.subtitle).not.toContainText('Professional');
 
         // # By the time the admin closes the modal, the server reports the new license
         clientLicense = buildClientLicense({
@@ -105,11 +92,11 @@ test(
             skuShortName: 'enterprise',
             users: '500',
         });
-        await modal.locator('#done-button').click();
-        await expect(modal).not.toBeVisible();
+        await modal.close();
+        await expect(modal.container).not.toBeVisible();
 
         // * The License page refreshes to the new license without a manual reload
-        await expect(page.locator('.EnterpriseEditionLeftPanel__Title')).toContainText('Mattermost Enterprise');
+        await expect(editionAndLicense.leftPanelTitle).toContainText('Mattermost Enterprise');
     },
 );
 
@@ -120,7 +107,9 @@ test(
     'Warns when re-uploading the currently applied license and leaves it unchanged',
     {tag: '@system_console'},
     async ({pw}) => {
-        const page = await setup(pw);
+        const {page, systemConsolePage} = await setup(pw);
+        const {editionAndLicense} = systemConsolePage;
+        const modal = editionAndLicense.uploadLicenseModal;
 
         // # The displayed license stays Professional throughout
         await page.route('**/api/v4/license/client*', (route) => route.fulfill({json: currentClientLicense}));
@@ -140,26 +129,25 @@ test(
             return route.fallback();
         });
 
-        await page.goto('/admin_console/about/license');
-        await expect(page.locator('.EnterpriseEditionLeftPanel__Title')).toContainText('Mattermost Professional');
+        await systemConsolePage.gotoEditionAndLicense();
+        await expect(editionAndLicense.leftPanelTitle).toContainText('Mattermost Professional');
 
         // # Select the same license file to open the upload modal
-        await selectLicenseFile(page);
+        await editionAndLicense.selectLicenseFile();
 
         // * The diff view warns that the license is already active
-        const modal = page.locator('#UploadLicenseModal');
-        await expect(modal.getByText('This license is already active')).toBeVisible();
+        await expect(modal.alreadyActiveMessage).toBeVisible();
 
         // # Apply it anyway
-        await modal.locator('#confirm-button').click();
+        await modal.apply();
 
         // * The flow completes and the modal can be closed
-        await expect(modal.getByText('New license successfully applied')).toBeVisible();
-        await modal.locator('#done-button').click();
-        await expect(modal).not.toBeVisible();
+        await expect(modal.successMessage).toBeVisible();
+        await modal.close();
+        await expect(modal.container).not.toBeVisible();
 
         // * The applied license is unchanged and the page remains functional
-        await expect(page.locator('.EnterpriseEditionLeftPanel__Title')).toContainText('Mattermost Professional');
+        await expect(editionAndLicense.leftPanelTitle).toContainText('Mattermost Professional');
     },
 );
 

@@ -51,7 +51,6 @@ test('MM-T1718 Reaction icon should not be visible for archived channel posts', 
     await result.hover();
 
     // * Verify the reaction icon is no longer shown on the search result
-    const resultMenu = result.getByTestId(/^post-menu/);
-    await expect(resultMenu).toBeVisible();
-    await expect(resultMenu.getByRole('button', {name: 'add reaction'})).not.toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultPostMenu(message)).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultAddReactionButton(message)).not.toBeVisible();
 });

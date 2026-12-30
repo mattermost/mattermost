@@ -20,10 +20,10 @@ async function setup(pw: PlaywrightExtended) {
     await otherClient.createPost({channel_id: channel.id, message: 'Other message'} as any);
     await userClient.createPost({channel_id: channel.id, message: 'Test message'} as any);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
-    return {user, otherUser, channelsPage, page};
+    return {user, otherUser, channelsPage};
 }
 
 async function openMessageDisplay(channelsPage: ChannelsPage) {
@@ -38,7 +38,7 @@ async function saveAndClose(
     channelsPage: ChannelsPage,
     display: Awaited<ReturnType<typeof openMessageDisplay>>['display'],
 ) {
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
     await expect(display.messageDisplayEditButton).toBeVisible();
     await channelsPage.settingsModal.close();
 }
@@ -59,7 +59,7 @@ test(
         const {display} = await openMessageDisplay(channelsPage);
 
         // * The colorize option does not exist
-        await expect(display.container.getByRole('checkbox', {name: colorizeName})).toHaveCount(0);
+        await expect(display.checkbox(colorizeName)).toHaveCount(0);
 
         await saveAndClose(channelsPage, display);
     },
@@ -72,7 +72,7 @@ test(
     'MM-T4984_2 Message Display: colorize usernames option should exist in Compact mode and function as expected',
     {tag: '@account_setting'},
     async ({pw}) => {
-        const {user, otherUser, channelsPage, page} = await setup(pw);
+        const {user, otherUser, channelsPage} = await setup(pw);
 
         // # Select Compact display
         await setMessageDisplay(channelsPage, 'Compact');
@@ -81,13 +81,13 @@ test(
         const {display} = await openMessageDisplay(channelsPage);
 
         // * The colorize option exists and is checked by default
-        const checkbox = display.container.getByRole('checkbox', {name: colorizeName});
+        const checkbox = display.checkbox(colorizeName);
         await expect(checkbox).toBeChecked();
         await saveAndClose(channelsPage, display);
 
         // # Read the colors of both usernames
-        const firstName = channelsPage.centerView.container.getByText(user.username, {exact: true}).first();
-        const otherName = channelsPage.centerView.container.getByText(otherUser.username, {exact: true}).first();
+        const firstName = channelsPage.centerView.messageText(user.username).first();
+        const otherName = channelsPage.centerView.messageText(otherUser.username).first();
         const firstColor = await firstName.getAttribute('style');
         const otherColor = await otherName.getAttribute('style');
 
@@ -96,7 +96,7 @@ test(
         expect(firstColor).not.toEqual(otherColor);
 
         // # Reload
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * The colors are the same after reload
@@ -116,14 +116,14 @@ test(
 
         // # Record the default username color in Standard display
         await setMessageDisplay(channelsPage, 'Standard');
-        const firstName = channelsPage.centerView.container.getByText(user.username, {exact: true}).first();
-        const otherName = channelsPage.centerView.container.getByText(otherUser.username, {exact: true}).first();
+        const firstName = channelsPage.centerView.messageText(user.username).first();
+        const otherName = channelsPage.centerView.messageText(otherUser.username).first();
         const defaultColor = await firstName.evaluate((el: Element) => getComputedStyle(el).color);
 
         // # Select Compact display and uncheck colorize
         await setMessageDisplay(channelsPage, 'Compact');
         const {display} = await openMessageDisplay(channelsPage);
-        const checkbox = display.container.getByRole('checkbox', {name: colorizeName});
+        const checkbox = display.checkbox(colorizeName);
         await expect(checkbox).toBeChecked();
         await checkbox.uncheck({force: true});
         await expect(checkbox).not.toBeChecked();

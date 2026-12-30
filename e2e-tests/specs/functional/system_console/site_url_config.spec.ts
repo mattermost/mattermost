@@ -15,11 +15,12 @@ test('MM-T3279 - Does not allow clearing site URL in System Console', {tag: ['@s
     await adminClient.patchConfig({ServiceSettings: {SiteURL: testConfig.baseURL}});
 
     try {
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {webServerSettings} = systemConsolePage;
 
         // # Navigate to System Console > Environment > Web Server and note the site URL value
-        await page.goto('/admin_console/environment/web_server');
-        const siteUrlInput = page.getByTestId('ServiceSettings.SiteURLinput');
+        await webServerSettings.goto();
+        const siteUrlInput = webServerSettings.siteUrlInput;
         await expect(siteUrlInput).toBeVisible();
         const originalSiteURL = await siteUrlInput.inputValue();
 
@@ -28,18 +29,18 @@ test('MM-T3279 - Does not allow clearing site URL in System Console', {tag: ['@s
 
         // # Clear the Site URL and save
         await siteUrlInput.clear();
-        const saveButton = page.getByTestId('saveSetting');
+        const {saveButton} = systemConsolePage;
         await saveButton.click();
         await expect(saveButton).toHaveText('Save');
 
         // * Verify the error message is shown
-        await expect(page.getByTestId('errorMessage')).toContainText('Site URL cannot be cleared.');
+        await expect(webServerSettings.errorMessage).toContainText('Site URL cannot be cleared.');
 
         // # Reload the page
-        await page.goto('/admin_console/environment/web_server');
+        await webServerSettings.goto();
 
         // * Verify the setting still has the original value
-        await expect(page.getByTestId('ServiceSettings.SiteURLinput')).toHaveValue(originalSiteURL);
+        await expect(siteUrlInput).toHaveValue(originalSiteURL);
     } finally {
         // # Put the Site URL back to the value it had (the server refuses an empty one, so an unset value stays)
         if (originalConfigSiteURL) {

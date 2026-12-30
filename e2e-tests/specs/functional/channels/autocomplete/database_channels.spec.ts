@@ -88,11 +88,11 @@ test.describe('channel with', () => {
             await adminClient.addToChannel(user.id, channel.id);
             await searchForChannel(channelsPage, 'hellothere');
             await expect(channelsPage.findChannelsModal.getResult(channel.name)).toBeVisible();
-            await channelsPage.page.reload();
+            await channelsPage.reload();
 
             // # Change the display name to one with special characters
             await adminClient.patchChannel(channel.id, {display_name: name});
-            await channelsPage.page.reload();
+            await channelsPage.reload();
 
             // * Searching for the new name finds the channel
             await searchForChannel(channelsPage, name);

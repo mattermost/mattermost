@@ -3,26 +3,6 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-test.fixme('Base channel accessibility', async ({pw, axe}) => {
-    // # Create and sign in a new user
-    const {user} = await pw.initSetup();
-
-    // # Log in a user in new browser context
-    const {page, channelsPage} = await pw.testBrowser.login(user);
-
-    // # Visit a default channel page
-    await channelsPage.goto();
-    await channelsPage.toBeVisible();
-    await channelsPage.postMessage('hello');
-
-    // # Analyze the page
-    // Disable 'color-contrast'
-    const accessibilityScanResults = await axe.builder(page, {disableColorContrast: true}).analyze();
-
-    // * Should have no violation
-    expect(accessibilityScanResults.violations).toHaveLength(0);
-});
-
 test('Post actions tab support', async ({pw, axe}) => {
     // # Create and sign in a new user
     const {user, adminClient} = await pw.initSetup();

@@ -18,27 +18,28 @@ test('MM-T640 Cancel out of edit', {tag: ['@channels', '@integrations']}, async 
         display_name: 'Test Webhook Name',
     });
 
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
+    const {list, form} = integrationsPage;
 
     // # Visit the incoming webhooks page
-    await page.goto(`/${team.name}/integrations/incoming_webhooks`);
+    await integrationsPage.gotoSection(team.name, 'incomingWebhooks');
 
     // # Make edits to the webhook
-    await page.getByRole('link', {name: 'Edit'}).click();
-    await page.locator('#displayName').pressSequentially('name changed');
-    await page.locator('#description').pressSequentially('description changed ');
-    await page.locator('#channelSelect').selectOption({label: 'Town Square'});
-    await page.locator('#channelLocked').uncheck();
+    await list.editLink.click();
+    await form.displayName.pressSequentially('name changed');
+    await form.description.pressSequentially('description changed ');
+    await form.channelSelect.selectOption({label: 'Town Square'});
+    await form.channelLocked.uncheck();
 
     // # Cancel the edits
-    await page.getByRole('link', {name: 'Cancel'}).click();
+    await form.cancelLink.click();
 
     // * The webhook's previous values are still shown
-    await expect(page.getByText(hook.display_name, {exact: true})).toBeVisible();
-    await expect(page.getByText(hook.description, {exact: true})).toBeVisible();
-    await expect(page.getByText('Delete', {exact: true})).toBeVisible();
+    await expect(list.text(hook.display_name, true)).toBeVisible();
+    await expect(list.text(hook.description, true)).toBeVisible();
+    await expect(list.deleteText).toBeVisible();
 
     // * Channel lock is still checked when editing again
-    await page.getByRole('link', {name: 'Edit'}).click();
-    await expect(page.locator('#channelLocked')).toBeChecked();
+    await list.editLink.click();
+    await expect(form.channelLocked).toBeChecked();
 });

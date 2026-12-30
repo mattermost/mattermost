@@ -23,9 +23,7 @@ test(
         // # Turn off 'Enable Join/Leave Messages' in Settings > Advanced
         const settingsModal = await channelsPage.openSettings();
         await settingsModal.openAdvancedTab();
-        await settingsModal.advancedSettings.joinLeaveEditButton.click();
-        await settingsModal.container.getByRole('radio', {name: 'Off'}).click();
-        await settingsModal.container.getByRole('button', {name: 'Save'}).click();
+        await settingsModal.advancedSettings.turnOffJoinLeaveMessages();
         await settingsModal.close();
 
         // * Verify Town Square is marked as read

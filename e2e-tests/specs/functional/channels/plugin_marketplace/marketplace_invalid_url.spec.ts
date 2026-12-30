@@ -42,7 +42,7 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
 
         try {
             // * Verify there is an error connecting to the marketplace server
-            await expect(channelsPage.marketplaceModal.container.getByText(errorMessage)).toBeVisible();
+            await expect(channelsPage.marketplaceModal.text(errorMessage)).toBeVisible();
         } finally {
             await restore();
         }
@@ -59,7 +59,7 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
 
         try {
             const marketplace = channelsPage.marketplaceModal;
-            await expect(marketplace.container.getByText(errorMessage)).toBeVisible();
+            await expect(marketplace.text(errorMessage)).toBeVisible();
 
             // # Close and reopen the Marketplace
             await marketplace.close();
@@ -67,7 +67,7 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
             await channelsPage.globalHeader.openAppMarketplace();
 
             // * Verify there is still an error connecting to the marketplace server
-            await expect(marketplace.container.getByText(errorMessage)).toBeVisible();
+            await expect(marketplace.text(errorMessage)).toBeVisible();
         } finally {
             await restore();
         }
@@ -85,10 +85,10 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
 
             // * Verify the installed plugin shows up with a Configure link
             const marketplace = channelsPage.marketplaceModal;
-            await expect(marketplace.pluginRow(githubPlugin.id).getByRole('link', {name: 'Configure'})).toBeVisible();
+            await expect(marketplace.configureLink(githubPlugin.id)).toBeVisible();
 
             // * Verify there is an error connecting to the marketplace server
-            await expect(marketplace.container.getByText(errorMessage)).toBeVisible();
+            await expect(marketplace.text(errorMessage)).toBeVisible();
         } finally {
             await removePluginIfInstalled(adminClient, githubPlugin.id);
             await restore();

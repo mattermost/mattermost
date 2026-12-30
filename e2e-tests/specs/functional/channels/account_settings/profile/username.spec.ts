@@ -11,12 +11,12 @@ async function openUsernameEditor(pw: PlaywrightExtended) {
     const {adminClient, team, user} = await pw.initSetup();
     const otherUser = await pw.createNewUserProfile(adminClient, {prefix: 'other'});
     await adminClient.addToTeam(team.id, otherUser.id);
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     const profileModal = await channelsPage.openProfileModal();
     await profileModal.openSection('username');
-    return {adminClient, channelsPage, otherUser, page, profileModal, team, user};
+    return {adminClient, channelsPage, otherUser, profileModal, team, user};
 }
 
 test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
@@ -31,7 +31,7 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         await profileModal.usernameInput.blur();
 
         // * Error is shown
-        await expect(profileModal.container.locator('#error_username')).toContainText(invalidUsernameError);
+        await expect(profileModal.fieldError('username')).toContainText(invalidUsernameError);
     });
 
     /**
@@ -45,7 +45,7 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         await profileModal.usernameInput.blur();
 
         // * Error is shown
-        await expect(profileModal.container.locator('#error_username')).toContainText(invalidUsernameError);
+        await expect(profileModal.fieldError('username')).toContainText(invalidUsernameError);
     });
 
     /**
@@ -59,16 +59,14 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         await profileModal.saveButton.click();
 
         // * Error is shown
-        await expect(profileModal.container.locator('#serverError')).toContainText(
-            'An account with that username already exists.',
-        );
+        await expect(profileModal.serverError).toContainText('An account with that username already exists.');
     });
 
     /**
      * @objective Verify a username containing dash still shows up in mention search results.
      */
     test('MM-T2053 Username w/ dot, dash, underscore still searches', async ({pw}) => {
-        const {channelsPage, page, profileModal, team, user} = await openUsernameEditor(pw);
+        const {channelsPage, profileModal, team, user} = await openUsernameEditor(pw);
 
         // # Change the username to one with a dash prefix
         const newUsername = `a-${user.username}`;
@@ -80,9 +78,9 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         // * The new username is shown in the account menu
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        await channelsPage.userAccountMenuButton.click();
-        await expect(channelsPage.userAccountMenu.container.getByText(`@${newUsername}`)).toBeVisible();
-        await page.keyboard.press('Escape');
+        await channelsPage.globalHeader.accountMenuButton.click();
+        await expect(channelsPage.userAccountMenu.handle(newUsername)).toBeVisible();
+        await channelsPage.pressEscape();
 
         // # Post a message mentioning the new username
         const text = `${newUsername} test message!`;
@@ -92,9 +90,8 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         await channelsPage.globalHeader.openRecentMentions();
 
         // * The mention shows in the RHS
-        const results = channelsPage.searchResultsContainer;
-        await expect(results).toBeVisible();
-        await expect(results.getByText(text)).toBeVisible();
+        await expect(channelsPage.sidebarRight.searchItemsContainer).toBeVisible();
+        await expect(channelsPage.searchResultsPanel.getResultByText(text)).toBeVisible();
     });
 
     /**
@@ -109,7 +106,7 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
             await profileModal.usernameInput.blur();
 
             // * Error is shown
-            await expect(profileModal.container.locator('#error_username')).toContainText(invalidUsernameError);
+            await expect(profileModal.fieldError('username')).toContainText(invalidUsernameError);
         }
     });
 
@@ -128,7 +125,7 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
             await profileModal.usernameInput.blur();
 
             // * Error is shown
-            await expect(profileModal.container.locator('#error_username')).toContainText(
+            await expect(profileModal.fieldError('username')).toContainText(
                 'This username is reserved, please choose a new one.',
             );
         }
@@ -152,9 +149,7 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         await other.channelsPage.openProfilePopover(post);
 
         // * The popover shows the original username
-        await expect(other.channelsPage.userProfilePopover.container.locator('#userPopoverUsername')).toContainText(
-            user.username,
-        );
+        await expect(other.channelsPage.userProfilePopover.usernameText).toContainText(user.username);
 
         // # Test user changes their username
         const newUsername = `${user.username}-${pw.random.id()}`;
@@ -165,14 +160,12 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         await expect(modal.getSectionEditButton('username')).toBeVisible();
 
         // # Other user reloads
-        await other.page.reload();
+        await other.channelsPage.reload();
         await other.channelsPage.toBeVisible();
         post = await other.channelsPage.getLastPost();
         await other.channelsPage.openProfilePopover(post);
 
         // * The popover shows the new username
-        await expect(other.channelsPage.userProfilePopover.container.locator('#userPopoverUsername')).toContainText(
-            newUsername,
-        );
+        await expect(other.channelsPage.userProfilePopover.usernameText).toContainText(newUsername);
     });
 });

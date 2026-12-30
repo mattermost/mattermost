@@ -4,13 +4,13 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import ChannelBanner from './channel_banner';
 import {ChannelAttributeLabels, ChannelInfoAttributes} from './channel_attributes';
+import {getFileThumbnail} from './file_preview_modal';
 import ChannelsPostCreate from './post_create';
 import ChannelsPostEdit from './post_edit';
 import ChannelsPost from './post';
 import ScheduledPostIndicator from './scheduled_post_indicator';
-
-import {hexToRgb} from '@/util';
 
 export default class ChannelsSidebarRight {
     readonly container: Locator;
@@ -21,6 +21,8 @@ export default class ChannelsSidebarRight {
     readonly collapseButton;
     readonly manageMembersButton;
     readonly addMembersButton;
+    readonly manageLabel: Locator;
+    readonly membersHeading: Locator;
     readonly postCreate;
     readonly rhsPostBody;
     readonly scheduledPostIndicator;
@@ -31,15 +33,29 @@ export default class ChannelsSidebarRight {
     readonly postEdit;
     readonly currentVersionEditedPosttext;
     readonly restorePreviousPostVersionIcon;
-    readonly channelBanner;
+    readonly banner: ChannelBanner;
     readonly notificationSeparator;
     readonly mobileSearchInput;
+    readonly title;
+    readonly searchItemsContainer;
+    readonly loadingSpinner;
+    readonly followButton;
+    readonly threadNotificationSeparator;
+    readonly searchSuggestions;
+    readonly fileDataNames;
+    readonly filterButton;
+    readonly noFilesFound;
+    readonly fileDropTarget;
+    readonly threadPanel;
+    readonly threadPosts;
+    readonly threadPanelOnlyVisibleNotice;
     readonly attributes: ChannelInfoAttributes;
     readonly threadAttributes: ChannelAttributeLabels;
 
     constructor(container: Locator) {
         this.container = container;
 
+        this.threadPosts = container.getByTestId('rhsPostView');
         this.attributes = new ChannelInfoAttributes(container.getByTestId('channelInfoAttributes'));
 
         // The chips on the thread header, which merges the info and header slots.
@@ -48,14 +64,11 @@ export default class ChannelsSidebarRight {
             'info-header',
         );
 
-        this.scheduledPostIndicator = new ScheduledPostIndicator(container.getByTestId('scheduledPostIndicator'));
-        this.scheduledDraftChannelInfoMessage = container.getByTestId('scheduledPostIndicator').locator('span');
-        this.scheduledDraftSeeAllLink = container
-            .getByTestId('scheduledPostIndicator')
-            .getByRole('link', {name: 'See all.'});
-        this.scheduledDraftChannelInfoMessageText = container
-            .getByTestId('scheduledPostIndicator')
-            .getByText(/Message scheduled for/);
+        const scheduledIndicator = container.getByTestId('scheduledPostIndicator');
+        this.scheduledPostIndicator = new ScheduledPostIndicator(scheduledIndicator);
+        this.scheduledDraftChannelInfoMessage = scheduledIndicator.locator('span');
+        this.scheduledDraftSeeAllLink = scheduledIndicator.getByRole('link', {name: 'See all.'});
+        this.scheduledDraftChannelInfoMessageText = scheduledIndicator.getByText(/Message scheduled for/);
         this.rhsPostBody = container.getByTestId('post-message-text');
         this.postCreate = new ChannelsPostCreate(container.getByTestId('comment-create'), true);
         this.closeButton = container.getByRole('button', {name: 'Close'});
@@ -67,6 +80,8 @@ export default class ChannelsSidebarRight {
         // avatar buttons are named after random usernames (e.g. "user6567add profile image").
         this.manageMembersButton = container.getByRole('button', {name: 'Manage'});
         this.addMembersButton = container.getByRole('button', {name: 'Add', exact: true});
+        this.manageLabel = container.getByText('Manage', {exact: true});
+        this.membersHeading = container.getByText('Members', {exact: true}).first();
 
         this.editTextbox = container.locator('#edit_textbox');
         this.postEdit = new ChannelsPostEdit(container.getByTestId('post-edit-container'));
@@ -74,11 +89,96 @@ export default class ChannelsSidebarRight {
         this.restorePreviousPostVersionIcon = container.locator(
             'button[aria-label="Select to restore an old message."]',
         );
-        this.channelBanner = container.getByTestId('channel_banner_container');
+        this.banner = new ChannelBanner(container.getByTestId('channel_banner_container'));
         this.notificationSeparator = container.locator('.NotificationSeparator');
 
         // Search input shown in the RHS when opened from the mobile/narrow-width channel header.
         this.mobileSearchInput = container.locator('#sbrSearchBox');
+
+        // The heading of the panel, e.g. "Search Results" or "Recent Mentions"
+        this.title = container.locator('.sidebar--right__title');
+
+        // The files of a channel or search, listed in the RHS.
+        this.followButton = container.locator('.FollowButton');
+        this.threadNotificationSeparator = container.getByTestId('NotificationSeparator');
+        this.loadingSpinner = container.locator('#loadingSpinner');
+        this.searchSuggestions = container.page().getByRole('listbox');
+        this.searchItemsContainer = container.locator('#search-items-container');
+        this.fileDataNames = this.searchItemsContainer.locator('.fileDataName');
+        this.filterButton = container.getByRole('button', {name: 'Filter'});
+        this.noFilesFound = this.searchItemsContainer.getByText('No files found');
+        this.fileDropTarget = container.page().locator('.ThreadViewer');
+
+        // The RHS region while it shows a thread (its accessible name starts with "Thread")
+        this.threadPanel = container.page().getByRole('region', {name: /Thread/});
+        this.threadPanelOnlyVisibleNotice = this.threadPanel.getByText('(Only visible to you)', {exact: true});
+    }
+
+    /** The search result (or recent mention, pinned or saved post) row of the post with the given id. */
+    searchResultPost(postId: string) {
+        return new ChannelsPost(this.container.locator(`.post#searchResult_${postId}`));
+    }
+
+    /** Every member row of the channel members list (RHS), in the order displayed. */
+    get memberLines(): Locator {
+        return this.container.locator('[data-testid^="memberline-"]');
+    }
+
+    /** The member row of the channel members list (RHS) of the given user. */
+    memberLine(userId: string): Locator {
+        return this.container.getByTestId(`memberline-${userId}`);
+    }
+
+    /** The status badge of the given user's row in the members list. */
+    memberStatusBadge(userId: string): Locator {
+        return this.memberLine(userId).locator('.user-status-badge');
+    }
+
+    /** The role dropdown of the given user's row, shown in manage mode. */
+    memberRoleChooser(userId: string): Locator {
+        return this.memberLine(userId).getByTestId('rolechooser');
+    }
+
+    /** The "Remove from Channel" item of the opened role dropdown (renders in a portal outside the RHS). */
+    get removeFromChannelItem(): Locator {
+        return this.container.page().getByRole('menuitem', {name: 'Remove from Channel'});
+    }
+
+    /**
+     * The member line of the channel members list for the given username.
+     */
+    memberLineOfUsername(username: string): Locator {
+        return this.memberLines.filter({hasText: username});
+    }
+
+    /**
+     * Locates the given text anywhere in the right-hand side, e.g. a message in the recent
+     * mentions or saved messages list.
+     */
+    contentWithText(text: string): Locator {
+        return this.container.getByText(text);
+    }
+
+    /**
+     * An option of the open search autocomplete (for example a user after `from:`), found by its text.
+     */
+    searchSuggestionOption(text: string): Locator {
+        return this.searchSuggestions.getByRole('option').filter({hasText: text});
+    }
+
+    /**
+     * Picks a file type in the filter menu of the files list.
+     */
+    async filterFilesBy(option: string) {
+        await this.filterButton.click();
+        await this.container.page().getByRole('menuitem', {name: option, exact: true}).click();
+    }
+
+    /**
+     * Locates the thumbnail of a posted file by its file name within the RHS.
+     */
+    fileThumbnail(fileName: string): Locator {
+        return getFileThumbnail(this.container, fileName);
     }
 
     async toBeVisible() {
@@ -101,8 +201,12 @@ export default class ChannelsSidebarRight {
      * Returns the RHS post by post id
      * @param postId Just the ID without the prefix
      */
+    postById(postId: string): Locator {
+        return this.container.locator(`[id="rhsPost_${postId}"]`);
+    }
+
     async getPostById(postId: string) {
-        const post = this.container.locator(`[id="rhsPost_${postId}"]`);
+        const post = this.postById(postId);
         await post.waitFor();
         return new ChannelsPost(post);
     }
@@ -111,13 +215,28 @@ export default class ChannelsSidebarRight {
      * Return the last post in the RHS
      */
     async getLastPost() {
-        const post = this.container.getByTestId('rhsPostView').last();
+        const post = this.threadPosts.last();
         await post.waitFor();
         return new ChannelsPost(post);
     }
 
+    /** Text anywhere in the thread panel. */
+    threadPanelText(text: string | RegExp) {
+        return this.threadPanel.getByText(text);
+    }
+
+    /** The RHS thread row (root, reply or ephemeral) whose text matches. */
+    getThreadPost(text: string | RegExp) {
+        return new ChannelsPost(this.threadPosts.filter({hasText: text}));
+    }
+
+    /** The last RHS thread row whose text matches. */
+    getLastThreadPost(text: string | RegExp) {
+        return new ChannelsPost(this.threadPosts.filter({hasText: text}).last());
+    }
+
     async getFirstPost() {
-        const post = this.container.getByTestId('rhsPostView').first();
+        const post = this.threadPosts.first();
         await post.waitFor();
         return new ChannelsPost(post);
     }
@@ -154,22 +273,5 @@ export default class ChannelsSidebarRight {
     async restorePreviousPostVersion() {
         await this.restorePreviousPostVersionIcon.isVisible();
         await this.restorePreviousPostVersionIcon.click();
-    }
-
-    async assertChannelBanner(text: string, backgroundColor: string) {
-        await expect(this.channelBanner).toBeVisible();
-
-        const actualText = await this.channelBanner.textContent();
-        expect(actualText).toBe(text);
-
-        const actualBackgroundColor = await this.channelBanner.evaluate((el) => {
-            return window.getComputedStyle(el).getPropertyValue('background-color');
-        });
-
-        expect(actualBackgroundColor).toBe(hexToRgb(backgroundColor));
-    }
-
-    async assertChannelBannerNotVisible() {
-        await expect(this.channelBanner).not.toBeVisible();
     }
 }

@@ -35,7 +35,8 @@ test('MM-T625 Incoming webhook is image only', {tag: ['@channels', '@incoming_we
     });
 
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage, integrationsPage, page} = await pw.testBrowser.login(adminUser);
+        const {sidebar, list, form, confirmation} = integrationsPage;
 
         // # Go to Off-Topic, open the product menu and click "Integrations"
         await channelsPage.goto(team.name, 'off-topic');
@@ -45,19 +46,18 @@ test('MM-T625 Incoming webhook is image only', {tag: ['@channels', '@incoming_we
 
         // * It redirects to integrations. Click "Incoming Webhooks"
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations`));
-        await page.locator('.backstage-sidebar').getByText('Incoming Webhooks').click();
+        await sidebar.openWithTitle('Incoming Webhooks');
 
         // * It redirects to incoming webhooks. Click "Add Incoming Webhook"
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
-        await page.getByText('Add Incoming Webhook', {exact: true}).click();
+        await list.add('incomingWebhooks');
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks/add`));
 
         // # Enter webhook details and save
-        const form = page.locator('.backstage-form');
-        await form.locator('#displayName').fill('Webhook Title');
-        await form.locator('#description').fill('Webhook Description');
-        await form.locator('#channelSelect').selectOption({label: 'Off-Topic'});
-        await form.getByRole('button', {name: 'Save'}).click();
+        await form.displayName.fill('Webhook Title');
+        await form.description.fill('Webhook Description');
+        await form.channelSelect.selectOption({label: 'Off-Topic'});
+        await form.saveWebhook.click();
 
         // * It redirects to the confirmation page
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/confirm\\?type=incoming_webhooks&id=`));
@@ -65,15 +65,15 @@ test('MM-T625 Incoming webhook is image only', {tag: ['@channels', '@incoming_we
         const hookUrl = `${testConfig.baseURL}/hooks/${hookId}`;
 
         // * The hook URL and copy button are shown
-        await expect(page.getByText(hookUrl, {exact: true})).toBeVisible();
-        await expect(page.getByTestId('copyText')).toBeVisible();
+        await expect(confirmation.text(hookUrl, true)).toBeVisible();
+        await expect(confirmation.copyText).toBeVisible();
 
         // # Click "Done"
-        await page.getByRole('link', {name: 'Done'}).click();
+        await confirmation.done();
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
 
         // # Click back to the site name
-        await page.getByText(`Back to ${siteName}`).click();
+        await confirmation.backLink(siteName).click();
         await expect(page).toHaveURL(new RegExp(`${team.name}/channels/off-topic`));
 
         // # Post an image-only attachment through the webhook
@@ -85,7 +85,7 @@ test('MM-T625 Incoming webhook is image only', {tag: ['@channels', '@incoming_we
 
         // * The image is displayed in the last post
         const lastPost = await channelsPage.getLastPost();
-        await expect(lastPost.container.locator('.mm-blocks-image')).toBeVisible();
+        await expect(lastPost.attachment.blocksImage).toBeVisible();
     } finally {
         await restoreConfig();
     }

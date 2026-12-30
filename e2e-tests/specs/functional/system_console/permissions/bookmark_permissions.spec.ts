@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
 const bookmarkPermissionIds = [
     'all_users-public_channel-manage_public_channel_bookmarks-checkbox',
@@ -24,16 +22,16 @@ async function setup(pw: PlaywrightExtended) {
         await adminClient.deleteScheme(scheme.id);
     }
 
-    const {page} = await pw.testBrowser.login(adminUser!);
-    await page.goto('/admin_console/user_management/permissions');
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+    await systemConsolePage.permissionsSchemes.goto();
 
-    return {page};
+    return {systemConsolePage};
 }
 
-async function expectBookmarkPermissionsCheckedForAllUsers(page: Page) {
+async function expectBookmarkPermissionsCheckedForAllUsers(systemConsolePage: SystemConsolePage) {
     for (const id of bookmarkPermissionIds) {
-        await expect(page.getByTestId(id)).toBeVisible();
-        await expect(page.getByTestId(id)).toHaveClass(/checked/);
+        await expect(systemConsolePage.permissionsSchemes.permission(id)).toBeVisible();
+        await expect(systemConsolePage.permissionsSchemes.permission(id)).toHaveClass(/checked/);
     }
 }
 
@@ -44,13 +42,13 @@ test(
     'Channel Bookmarks permissions should be visible and set in the system scheme',
     {tag: '@permissions'},
     async ({pw}) => {
-        const {page} = await setup(pw);
+        const {systemConsolePage} = await setup(pw);
 
         // # Edit the System Scheme
-        await page.getByTestId('systemScheme-link').click();
+        await systemConsolePage.permissionsSchemes.systemSchemeLink.click();
 
         // * The manage bookmarks permissions are visible and set
-        await expectBookmarkPermissionsCheckedForAllUsers(page);
+        await expectBookmarkPermissionsCheckedForAllUsers(systemConsolePage);
     },
 );
 
@@ -61,19 +59,17 @@ test(
     'Channel Bookmarks permissions should be visible and set in a custom scheme',
     {tag: '@permissions'},
     async ({pw}) => {
-        const {page} = await setup(pw);
+        const {systemConsolePage} = await setup(pw);
         const schemeName = `custom test scheme ${pw.random.id()}`;
 
         // # Create a new team override scheme
-        await page.getByTestId('team-override-schemes-link').click();
-        await page.locator('#scheme-name').fill(schemeName);
-        await page.locator('#scheme-description').fill('description');
-        await page.locator('#saveSetting').click();
+        await systemConsolePage.permissionsSchemes.startTeamOverrideScheme(schemeName, 'description');
+        await systemConsolePage.permissionsSchemes.saveScheme();
 
         // # Edit the new scheme
-        await page.getByTestId(`${schemeName}-edit`).click();
+        await systemConsolePage.permissionsSchemes.editSchemeLink(schemeName).click();
 
         // * The manage bookmarks permissions are visible and set
-        await expectBookmarkPermissionsCheckedForAllUsers(page);
+        await expectBookmarkPermissionsCheckedForAllUsers(systemConsolePage);
     },
 );

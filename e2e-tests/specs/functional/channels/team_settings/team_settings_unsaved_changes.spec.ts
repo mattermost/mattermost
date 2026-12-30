@@ -36,7 +36,7 @@ test.describe('Team Settings Modal - Unsaved Changes', () => {
         await teamSettings.verifyUnsavedChanges();
 
         // * Verify Save button is visible
-        await expect(teamSettings.saveButton).toBeVisible();
+        await expect(teamSettings.saveChanges.saveButton).toBeVisible();
 
         // * Verify modal is still open
         await expect(teamSettings.container).toBeVisible();

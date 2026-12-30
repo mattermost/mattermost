@@ -10,6 +10,9 @@ export default class TeamMenu {
     readonly invitePeople: Locator;
     readonly teamSettings: Locator;
     readonly manageMembers: Locator;
+    readonly viewMembers: Locator;
+    readonly viewOrManageMembers: Locator;
+    readonly membersItem: Locator;
     readonly leaveTeam: Locator;
     readonly joinAnotherTeam: Locator;
     readonly createTeam: Locator;
@@ -21,6 +24,9 @@ export default class TeamMenu {
         this.invitePeople = container.getByRole('menuitem', {name: 'Invite people Add or invite people to the team'});
         this.teamSettings = container.getByRole('menuitem', {name: 'Team settings'});
         this.manageMembers = container.getByRole('menuitem', {name: 'Manage members'});
+        this.viewMembers = container.getByRole('menuitem', {name: /View members/});
+        this.viewOrManageMembers = container.getByRole('menuitem', {name: /(View|Manage) members/});
+        this.membersItem = container.getByRole('menuitem', {name: /^(View|Manage) members$/});
         this.leaveTeam = container.getByRole('menuitem', {name: 'Leave team'});
         this.joinAnotherTeam = container.getByRole('menuitem', {name: 'Join another team'});
         this.createTeam = container.getByRole('menuitem', {name: 'Create a team'});
@@ -33,6 +39,16 @@ export default class TeamMenu {
 
     async getContainerId() {
         return this.container.getAttribute('id');
+    }
+
+    /** A menu item by its name. */
+    getMenuItem(name: string | RegExp) {
+        return this.container.getByRole('menuitem', {name});
+    }
+
+    /** Closes the open menu with Escape. */
+    async close() {
+        await this.container.page().keyboard.press('Escape');
     }
 
     async clickInvitePeople() {

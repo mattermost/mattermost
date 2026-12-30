@@ -25,7 +25,8 @@ test(
             display_name: 'editing-webhook',
         });
 
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage, integrationsPage, page} = await pw.testBrowser.login(adminUser);
+        const {sidebar, list, form} = integrationsPage;
 
         // # Go to Town Square, open the product menu and click "Integrations"
         await channelsPage.goto(team.name, 'town-square');
@@ -35,14 +36,13 @@ test(
 
         // * It redirects to integrations. Click "Incoming Webhooks"
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations`));
-        await page.locator('.backstage-sidebar').getByText('Incoming Webhooks').click();
+        await sidebar.openWithTitle('Incoming Webhooks');
 
         // # Edit the webhook and change its channel to Town Square
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
-        await page.getByRole('link', {name: 'Edit'}).click();
-        const form = page.locator('.backstage-form');
-        await form.locator('#channelSelect').selectOption({label: 'Town Square'});
-        await form.getByRole('button', {name: 'Update'}).click();
+        await list.editLink.click();
+        await form.channelSelect.selectOption({label: 'Town Square'});
+        await form.saveWebhook.click();
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks$`));
 
         // # Go back to Town Square
@@ -84,10 +84,10 @@ test(
         const post = await channelsPage.centerView.getPostByText(
             'Optional text that appears above the attachment block',
         );
-        await expect(post.container.getByRole('link', {name: 'Testing Integration Attachments'})).toBeVisible();
-        await expect(post.container.locator('.mm-blocks-image').first()).toBeVisible();
+        await expect(post.markdown.authorButton('Testing Integration Attachments')).toBeVisible();
+        await expect(post.attachment.blocksImage.first()).toBeVisible();
         for (const label of ['Area', 'Iteration', 'State', 'Reason']) {
-            await expect(post.container.locator('.mm-blocks-field__label', {hasText: label})).toBeVisible();
+            await expect(post.attachment.blocksFieldLabel(label)).toBeVisible();
         }
     },
 );

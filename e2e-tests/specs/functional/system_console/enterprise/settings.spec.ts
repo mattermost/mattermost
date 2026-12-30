@@ -18,34 +18,32 @@ test(
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {complianceMonitoring} = systemConsolePage;
 
         const restore = await patchConfigWithRestore(adminClient, {ComplianceSettings: {Enable: false}});
 
         try {
             // # Enable compliance reporting from the console
-            await page.goto('/admin_console/compliance/monitoring');
-            await page.getByTestId('ComplianceSettings.Enabletrue').click();
-            const saveButton = page.getByTestId('saveSetting');
-            await expect(saveButton).toBeEnabled();
-            await saveButton.click();
-            await expect(saveButton).toBeDisabled();
+            await complianceMonitoring.goto();
+            await complianceMonitoring.enableTrue.click();
+            await systemConsolePage.save();
 
             // # Fill in the report job
             const reportName = `sample report ${pw.random.id()}`;
             const now = new Date();
             const yesterday = new Date(now);
             yesterday.setDate(yesterday.getDate() - 1);
-            await page.locator('#desc').fill(reportName);
-            await page.locator('#to').fill(formatDate(now));
-            await page.locator('#from').fill(formatDate(yesterday));
+            await complianceMonitoring.descriptionInput.fill(reportName);
+            await complianceMonitoring.toDateInput.fill(formatDate(now));
+            await complianceMonitoring.fromDateInput.fill(formatDate(yesterday));
 
             // # Run the report and reload the list of completed reports
-            await page.getByRole('button', {name: 'Run Compliance Report'}).click();
-            await page.getByRole('button', {name: 'Reload Completed Compliance Reports'}).click();
+            await complianceMonitoring.runReportButton.click();
+            await complianceMonitoring.reloadReportsButton.click();
 
             // * Verify the report appears in the table with a download link
-            const reportRow = page.locator('.compliance-panel__table tbody tr', {hasText: reportName});
+            const reportRow = complianceMonitoring.reportRow(reportName);
             await expect(reportRow).toBeVisible();
             await expect(reportRow).toContainText('Download');
         } finally {
@@ -68,24 +66,21 @@ test(
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'channel-list', displayName: 'Channel List', unique: true}),
         );
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {channelsList, channelDetail} = systemConsolePage;
 
         // # Open the channel list and search for a channel of the new team
-        await page.goto('/admin_console/user_management/channels');
-        await page.getByPlaceholder('Search').fill(channel.display_name);
-        const row = page
-            .getByTestId('dataGrid-rows')
-            .locator(':scope > *')
-            .filter({hasText: channel.display_name})
-            .first();
+        await channelsList.goto();
+        await channelsList.searchInput.fill(channel.display_name);
+        const row = channelsList.row(channel.display_name);
         await expect(row).toBeVisible();
 
         // # Read the team name shown in the row and open the channel
-        const teamName = (await row.locator('.group-description').first().innerText()).trim();
+        const teamName = (await channelsList.teamNameOfRow(row).innerText()).trim();
         expect(teamName.length).toBeGreaterThan(0);
-        await row.getByTestId('channel-display-name').click();
+        await channelsList.openRow(row);
 
         // * Verify the channel configuration page shows the same team
-        await expect(page.locator('#channel_profile .channel-team')).toHaveText(`Team${teamName}`);
+        await expect(channelDetail.teamName).toHaveText(`Team${teamName}`);
     },
 );

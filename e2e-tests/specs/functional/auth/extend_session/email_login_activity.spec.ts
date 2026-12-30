@@ -47,10 +47,10 @@ test.describe('MM-T2575 Extend Session - Email Login', () => {
         const expiredSession = initialSession.createAt + 1;
         const updatedSession = await expireSessionAt(adminClient, initialSession.id, expiredSession);
         expect(updatedSession.expiresAt).toBe(expiredSession);
-        await page.reload();
+        await channelsPage.reload();
 
         // * Verify the user is redirected to the login page due to the expired session
-        await page.goto(offTopicUrl);
+        await channelsPage.gotoUrl(offTopicUrl);
         await expect(page).toHaveURL(new RegExp(`/login\\?redirect_to=${offTopicUrl.replace(/\//g, '%2F')}`));
 
         // * Verify the user has no active session and the expired session was not extended
@@ -102,7 +102,7 @@ test.describe('MM-T2575 Extend Session - Email Login', () => {
                 const elapsedBelowThreshold =
                     initialSession.expiresAt - testCase.sessionLengthInHours * ONE_DAY * 0.0004;
                 const updatedSession = await expireSessionAt(adminClient, initialSession.id, elapsedBelowThreshold);
-                await page.reload();
+                await channelsPage.reload();
 
                 // # Visit a channel or post a message
                 if (testCase.action === 'visit') {
@@ -160,7 +160,7 @@ test.describe('MM-T2575 Extend Session - Email Login', () => {
                 const elapsedAboveThreshold =
                     initialSession.expiresAt - testCase.sessionLengthInHours * ONE_DAY * 0.011;
                 const updatedSession = await expireSessionAt(adminClient, initialSession.id, elapsedAboveThreshold);
-                await page.reload();
+                await channelsPage.reload();
 
                 // # Visit a channel or post a message
                 if (testCase.action === 'visit') {

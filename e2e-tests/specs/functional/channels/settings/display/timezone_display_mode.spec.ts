@@ -66,8 +66,8 @@ async function openTimezoneSection(channelsPage: ChannelsPage) {
 
 async function setTimezone(channelsPage: ChannelsPage, mode: {automatic: true} | {automatic: false; label: string}) {
     const {modal, display} = await openTimezoneSection(channelsPage);
-    const automatic = display.container.locator('#automaticTimezoneInput');
-    const timezoneSelect = display.container.getByRole('combobox', {name: 'Timezone'});
+    const automatic = display.automaticTimezoneCheckbox;
+    const timezoneSelect = display.timezoneSelect;
 
     // # Uncheck the automatic timezone checkbox
     await automatic.uncheck({force: true});
@@ -90,11 +90,11 @@ async function setTimezone(channelsPage: ChannelsPage, mode: {automatic: true} |
     }
 
     // # Save
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
 
     // * The description shows the timezone
     const expectedLabel = mode.automatic ? browserTzLabel : mode.label;
-    await expect(display.container.locator('#timezoneDesc')).toContainText(expectedLabel);
+    await expect(display.sectionDescription('timezone')).toContainText(expectedLabel);
 
     // # Close the Settings modal
     await modal.close();
@@ -102,22 +102,18 @@ async function setTimezone(channelsPage: ChannelsPage, mode: {automatic: true} |
 
 async function verifyPostTimes(channelsPage: ChannelsPage, timeZone: string) {
     for (const [index, date] of dates.entries()) {
-        const post = channelsPage.centerView.container.getByTestId('postView').filter({hasText: `Hello from ${index}`});
+        const post = channelsPage.centerView.getPostView(`Hello from ${index}`);
         await expect
-            .poll(async () =>
-                ((await post.locator('time').first().textContent()) ?? '').replace(/[\u00a0\u202f]/g, ' '),
-            )
+            .poll(async () => ((await post.timestamp.textContent()) ?? '').replace(/[\u00a0\u202f]/g, ' '))
             .toBe(formatTime(date, timeZone, true).replace(/^0/, ''));
     }
 }
 
 async function verifyPostTimes24(channelsPage: ChannelsPage, timeZone: string) {
     for (const [index, date] of dates.entries()) {
-        const post = channelsPage.centerView.container.getByTestId('postView').filter({hasText: `Hello from ${index}`});
+        const post = channelsPage.centerView.getPostView(`Hello from ${index}`);
         await expect
-            .poll(async () =>
-                ((await post.locator('time').first().textContent()) ?? '').replace(/[\u00a0\u202f]/g, ' '),
-            )
+            .poll(async () => ((await post.timestamp.textContent()) ?? '').replace(/[\u00a0\u202f]/g, ' '))
             .toBe(formatTime(date, timeZone, false));
     }
 }
@@ -161,7 +157,7 @@ test('MM-T301_1 Change timezone automatically', {tag: '@account_setting'}, async
     await userClient.patchMe({
         timezone: {automaticTimezone: '', manualTimezone: 'UTC', useAutomaticTimezone: 'false'},
     } as any);
-    await channelsPage.page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // # Set timezone display to automatic
@@ -185,7 +181,7 @@ test('MM-T301_2 Change timezone manually', {tag: '@account_setting'}, async ({pw
         await userClient.patchMe({
             timezone: {automaticTimezone: '', manualTimezone: '', useAutomaticTimezone: 'true'},
         } as any);
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // # Set the timezone manually
@@ -199,11 +195,11 @@ test('MM-T301_2 Change timezone manually', {tag: '@account_setting'}, async ({pw
     const savedTimezone = (await userClient.getMe()).timezone?.manualTimezone;
     expect(savedTimezone).toBeTruthy();
     const {modal, display} = await openTimezoneSection(channelsPage);
-    await display.container.locator('#automaticTimezoneInput').uncheck({force: true});
-    const timezoneSelect = display.container.getByRole('combobox', {name: 'Timezone'});
+    await display.automaticTimezoneCheckbox.uncheck({force: true});
+    const timezoneSelect = display.timezoneSelect;
     await expect(timezoneSelect).toBeEnabled();
     await timezoneSelect.fill('invalid');
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
 
     // * The timezone is unchanged
     const me = await userClient.getMe();

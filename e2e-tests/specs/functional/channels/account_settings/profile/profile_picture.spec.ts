@@ -18,7 +18,7 @@ test('MM-T2080 Can remove profile pic', {tag: '@account_setting'}, async ({pw}) 
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
-    const avatar = channelsPage.userAccountMenuButton.locator('img');
+    const avatar = channelsPage.globalHeader.accountAvatar;
 
     // * The default profile image is shown first
     await expect(avatar).not.toHaveAttribute('src', customImageMatch);
@@ -61,5 +61,5 @@ test('MM-T2077 Profile picture: non image file shows error', {tag: '@account_set
     await profileModal.pictureSaveButton.click();
 
     // * An error is shown
-    await expect(profileModal.container.getByText('Image limits check failed. Resolution is too high.')).toBeVisible();
+    await expect(profileModal.text('Image limits check failed. Resolution is too high.')).toBeVisible();
 });

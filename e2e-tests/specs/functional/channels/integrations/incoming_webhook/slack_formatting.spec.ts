@@ -143,8 +143,8 @@ test.describe('Incoming webhook Slack formatting', () => {
 
         // * The post shows the text and the attachment image
         const post = await channelsPage.centerView.getPostByText(text);
-        await expect(post.container.locator('.post-message__text')).toHaveText(text);
-        await expect(post.container.locator('.attachment__image')).toHaveAttribute('src', imageSrc);
+        await expect(post.markdown.message).toHaveText(text);
+        await expect(post.attachment.image).toHaveAttribute('src', imageSrc);
     });
 
     /**
@@ -162,12 +162,12 @@ test.describe('Incoming webhook Slack formatting', () => {
             attachments: [{fallback: 'fallback text', image_url: wideImageUrl}],
             icon_url: iconUrl,
         });
-        await channelsPage.page.goto(offTopicUrl);
+        await channelsPage.gotoUrl(offTopicUrl);
 
         // * The post shows the text and the attachment image
         const post = await channelsPage.centerView.getPostByText(text);
-        await expect(post.container.locator('.post-message__text')).toHaveText(text);
-        await expect(post.container.locator('.attachment__image')).toHaveAttribute('src', imageSrc);
+        await expect(post.markdown.message).toHaveText(text);
+        await expect(post.attachment.image).toHaveAttribute('src', imageSrc);
     });
 
     for (const {name, text, getUrl, width, height} of [
@@ -182,10 +182,10 @@ test.describe('Incoming webhook Slack formatting', () => {
             await postHook({text, attachments: [{image_url: getUrl()}]});
 
             const post = await channelsPage.centerView.getPostByText(text);
-            await expect(post.container.locator('.post-message__text')).toHaveText(text);
+            await expect(post.markdown.message).toHaveText(text);
 
             // * The image is rendered with the original aspect ratio
-            const image = post.container.locator('img.attachment__image');
+            const image = post.attachment.imageElement;
             await expect(image).toBeVisible();
             await expect
                 .poll(async () => {
@@ -212,7 +212,7 @@ test.describe('Incoming webhook Slack formatting', () => {
 
         // * Both mentions are rendered as highlighted mentions
         const post = await channelsPage.centerView.getPostByText(id);
-        const mentions = post.container.locator('.post-message__text .mention--highlight');
+        const mentions = post.markdown.highlightedMentions;
         await expect(mentions.nth(0)).toHaveText('@here');
         await expect(mentions.nth(1)).toHaveText('@channel');
     });
@@ -224,7 +224,7 @@ test.describe('Incoming webhook Slack formatting', () => {
         const id = 'MM-T629';
 
         // # Leave the channel view and post the webhook
-        await channelsPage.page.goto(offTopicUrl);
+        await channelsPage.gotoUrl(offTopicUrl);
         await postHook({
             channel: channel.name,
             attachments: [
@@ -241,18 +241,14 @@ test.describe('Incoming webhook Slack formatting', () => {
 
         // * The attachment renders the mention, emoji, title link, fields and thumbnail
         const post = await channelsPage.centerView.getPostByText(id);
-        const pretext = post.container.locator('.attachment__thumb-pretext');
+        const pretext = post.attachment.pretext;
         await expect(pretext).toContainText(id);
-        await expect(pretext.locator('span.mention-link')).toHaveText(`@${sysadmin.username}`);
-        await expect(pretext.locator('span[data-emoticon="eyes"]')).toBeVisible();
-        await expect(post.container.locator('a.attachment__title-link[href="https://www.google.com"]')).toHaveText(
-            'A slack attachment',
-        );
-        await expect(
-            post.container.locator('.attachment-field a.markdown__link[href="http://example.com"]'),
-        ).toHaveText('Link');
-        await expect(post.container.locator('.attachment-field span[data-emoticon="taco"]')).toBeVisible();
-        await expect(post.container.locator('.attachment__thumb-container .file-preview__button img')).toBeVisible();
+        await expect(post.attachment.pretextMention).toHaveText(`@${sysadmin.username}`);
+        await expect(post.attachment.pretextEmoji('eyes')).toBeVisible();
+        await expect(post.attachment.titleLink('https://www.google.com')).toHaveText('A slack attachment');
+        await expect(post.attachment.fieldLink('http://example.com')).toHaveText('Link');
+        await expect(post.attachment.fieldEmoji('taco')).toBeVisible();
+        await expect(post.attachment.thumbnailImage).toBeVisible();
     });
 
     /**
@@ -262,7 +258,7 @@ test.describe('Incoming webhook Slack formatting', () => {
         const id = 'MM-T630';
 
         // # Leave the channel view and post the webhook
-        await channelsPage.page.goto(offTopicUrl);
+        await channelsPage.gotoUrl(offTopicUrl);
         await postHook({
             channel: channel.name,
             attachments: [
@@ -279,19 +275,13 @@ test.describe('Incoming webhook Slack formatting', () => {
 
         // * The attachment renders the mention, emoji, title link, fields and thumbnail
         const post = await channelsPage.centerView.getPostByText(id);
-        await expect(post.container.locator('.attachment__thumb-pretext')).toContainText(id);
-        await expect(post.container.locator('.attachment__thumb-pretext span[data-emoticon="eyes"]')).toBeVisible();
-        await expect(
-            post.container.locator('.attachment__body .post-message__text-container span.mention-link'),
-        ).toHaveText(`@${sysadmin.username}`);
-        await expect(post.container.locator('a.attachment__title-link[href="https://www.google.com"]')).toHaveText(
-            'A slack attachment',
-        );
-        await expect(
-            post.container.locator('.attachment-field a.markdown__link[href="http://example.com"]'),
-        ).toHaveText('Link');
-        await expect(post.container.locator('.attachment-field span[data-emoticon="taco"]')).toBeVisible();
-        await expect(post.container.locator('.attachment__thumb-container .file-preview__button img')).toBeVisible();
+        await expect(post.attachment.pretext).toContainText(id);
+        await expect(post.attachment.pretextEmoji('eyes')).toBeVisible();
+        await expect(post.attachment.bodyMention).toHaveText(`@${sysadmin.username}`);
+        await expect(post.attachment.titleLink('https://www.google.com')).toHaveText('A slack attachment');
+        await expect(post.attachment.fieldLink('http://example.com')).toHaveText('Link');
+        await expect(post.attachment.fieldEmoji('taco')).toBeVisible();
+        await expect(post.attachment.thumbnailImage).toBeVisible();
     });
 
     for (const {short, shouldShowShort, desc} of [
@@ -324,16 +314,11 @@ test.describe('Incoming webhook Slack formatting', () => {
                 });
 
                 const post = await channelsPage.centerView.getPostByText(currentID);
-                await expect(post.container.locator('.attachment__body .post-message__text-container p')).toContainText(
-                    currentID,
-                );
+                await expect(post.attachment.bodyParagraph).toContainText(currentID);
 
                 // * "Short 2" shares a table row with "Short 1" only when short is true
-                const short2Table = post.container
-                    .locator('table')
-                    .filter({has: channelsPage.page.getByRole('columnheader', {name: 'Short 2', exact: true})});
-                await expect(short2Table.getByRole('cell', {name: 'Another one'})).toBeVisible();
-                await expect(short2Table.getByRole('columnheader', {name: 'Short 1', exact: true})).toHaveCount(
+                await expect(post.attachment.fieldTableCell('Short 2', 'Another one')).toBeVisible();
+                await expect(post.attachment.fieldTableHeader('Short 2', 'Short 1')).toHaveCount(
                     shouldShowShort ? 1 : 0,
                 );
             },
@@ -351,7 +336,7 @@ test.describe('Incoming webhook Slack formatting', () => {
 
         // * The text is rendered unchanged
         const post = await channelsPage.centerView.getPostByText('MM-T632');
-        await expect(post.container.locator('.post__body p')).toHaveText(text);
+        await expect(post.markdown.bodyParagraph).toHaveText(text);
     });
 
     for (const id of [
@@ -368,18 +353,18 @@ test.describe('Incoming webhook Slack formatting', () => {
             await postHook({text: shortId, attachments: [actionsAttachment]});
 
             const post = await channelsPage.centerView.getPostByText(shortId);
-            await expect(post.container.locator('.post-message__text')).toHaveText(shortId);
+            await expect(post.markdown.message).toHaveText(shortId);
 
             // * Two select menus with placeholders and two action buttons are rendered
-            const selectors = post.container.getByTestId('autoCompleteSelector');
+            const selectors = post.attachment.selectors;
             await expect(selectors).toHaveCount(2);
-            await expect(selectors.nth(0).locator('input')).toHaveAttribute('placeholder', 'Select an option...');
-            await expect(selectors.nth(1).locator('input')).toHaveAttribute('placeholder', 'Select an option...');
+            await expect(post.attachment.selectorInput(0)).toHaveAttribute('placeholder', 'Select an option...');
+            await expect(post.attachment.selectorInput(1)).toHaveAttribute('placeholder', 'Select an option...');
 
-            const ephemeral = post.container.getByRole('button', {name: 'Ephemeral Message', exact: true});
+            const ephemeral = post.attachment.actionButton('Ephemeral Message');
             await expect(ephemeral).toBeVisible();
             await expect(ephemeral).toHaveAttribute('data-action-id', /.+/);
-            const update = post.container.getByRole('button', {name: 'Update', exact: true});
+            const update = post.attachment.actionButton('Update');
             await expect(update).toBeVisible();
             await expect(update).toHaveAttribute('data-action-id', /.+/);
         });

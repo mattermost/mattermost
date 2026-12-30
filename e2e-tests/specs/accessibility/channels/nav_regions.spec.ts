@@ -50,7 +50,8 @@ test.describe('Quick navigation support across different regions in the app', ()
         {tag: ['@accessibility', '@navigation']},
         async ({pw}) => {
             const {channelsPage, page} = await setup(pw);
-            const postTextBox = page.locator('#post_textbox');
+            const postTextBox = channelsPage.centerView.postCreate.input;
+            const accessibility = channelsPage.accessibility;
 
             // # Shift focus to the last post
             await postTextBox.focus();
@@ -60,11 +61,7 @@ test.describe('Quick navigation support across different regions in the app', ()
             await page.keyboard.press('ArrowDown');
 
             // * The post region reads out correctly
-            await expectNavRegion(
-                channelsPage.centerView.container.locator('#virtualizedPostListContent > div'),
-                'message list main region',
-                '1',
-            );
+            await expectNavRegion(accessibility.messageListRegion, 'message list main region', '1');
 
             // # Shift focus to the post input
             await postTextBox.focus();
@@ -72,7 +69,7 @@ test.describe('Quick navigation support across different regions in the app', ()
             await page.keyboard.press('Shift+Tab');
 
             // * The post input region reads out correctly
-            await expectNavRegion(page.locator('#advancedTextEditorCell'), 'message input complementary region', '2');
+            await expectNavRegion(accessibility.centerEditorCell, 'message input complementary region', '2');
         },
     );
 
@@ -91,8 +88,8 @@ test.describe('Quick navigation support across different regions in the app', ()
             await lastPost.postMenu.reply();
             await channelsPage.sidebarRight.postMessage('A reply to an older post');
 
-            const rhs = channelsPage.sidebarRight.container;
-            const replyTextBox = rhs.locator('#reply_textbox');
+            const accessibility = channelsPage.accessibility;
+            const replyTextBox = channelsPage.sidebarRight.postCreate.input;
 
             // # Shift the focus to the last post
             await replyTextBox.focus();
@@ -100,7 +97,7 @@ test.describe('Quick navigation support across different regions in the app', ()
             await page.keyboard.press('ArrowUp');
 
             // * The RHS post region reads out correctly
-            await expectNavRegion(rhs.locator('.post-right__content'), 'message details complementary region', '3');
+            await expectNavRegion(accessibility.rhsPostRegion, 'message details complementary region', '3');
 
             // # Shift the focus to the RHS input
             await replyTextBox.focus();
@@ -108,7 +105,7 @@ test.describe('Quick navigation support across different regions in the app', ()
             await page.keyboard.press('Shift+Tab');
 
             // * The RHS input region reads out correctly
-            const editorCell = rhs.locator('#advancedTextEditorCell');
+            const editorCell = accessibility.rhsEditorCell;
             await expect(editorCell).toHaveAttribute(
                 'aria-label',
                 /^(Login Successful )?message input complementary region$/,
@@ -127,16 +124,16 @@ test.describe('Quick navigation support across different regions in the app', ()
         'MM-T1460_5 Verify Navigation Support in LHS Sidebar',
         {tag: ['@accessibility', '@navigation']},
         async ({pw}) => {
-            const {page} = await setup(pw);
+            const {channelsPage, page} = await setup(pw);
 
             // # Move the focus from the Add channel button to the next control
-            await page.locator('#browseOrAddChannelMenuButton').focus();
+            await channelsPage.sidebarLeft.browseOrCreateChannelButton.focus();
             await page.keyboard.press('Shift+Tab');
             await page.keyboard.press('Tab');
             await page.keyboard.press('Tab');
 
             // * The channel navigator region reads out correctly
-            await expectNavRegion(page.locator('#lhsNavigator'), 'channel navigator region', '6');
+            await expectNavRegion(channelsPage.sidebarLeft.navigatorRegion, 'channel navigator region', '6');
 
             // # Move the focus into the channel sidebar
             for (let index = 0; index < 4; index++) {
@@ -144,7 +141,7 @@ test.describe('Quick navigation support across different regions in the app', ()
             }
 
             // * The channel sidebar region reads out correctly
-            await expectNavRegion(page.locator('#sidebar-left'), 'channel sidebar region', '7');
+            await expectNavRegion(channelsPage.sidebarLeft.leftSidebarRegion, 'channel sidebar region', '7');
         },
     );
 
@@ -155,15 +152,15 @@ test.describe('Quick navigation support across different regions in the app', ()
         'MM-T1460_6 Verify Navigation Support in Channel Header',
         {tag: ['@accessibility', '@navigation']},
         async ({pw}) => {
-            const {page} = await setup(pw);
+            const {channelsPage, page} = await setup(pw);
 
             // # Move the focus into the channel header
-            await page.locator('#toggleFavorite').focus();
+            await channelsPage.centerView.header.favoriteToggle.focus();
             await page.keyboard.press('Shift+Tab');
             await page.keyboard.press('Tab');
 
             // * The channel header region reads out correctly
-            await expectNavRegion(page.locator('#channel-header'), 'channel header region', '8');
+            await expectNavRegion(channelsPage.centerView.header.container, 'channel header region', '8');
         },
     );
 
@@ -180,8 +177,7 @@ test.describe('Quick navigation support across different regions in the app', ()
             await channelsPage.searchFor('hello');
 
             // # Move the focus into the search results
-            const results = channelsPage.searchResultsPanel.container;
-            await results.locator('button.sidebar--right__expand').focus();
+            await channelsPage.accessibility.searchResultsExpandButton.focus();
             await page.keyboard.press('Shift+Tab');
             await page.keyboard.press('Tab');
             for (let index = 0; index < 4; index++) {
@@ -191,7 +187,11 @@ test.describe('Quick navigation support across different regions in the app', ()
             await page.keyboard.press('ArrowUp');
 
             // * The search results region reads out correctly
-            await expectNavRegion(page.locator('#search-items-container'), 'Search Results complementary region', '3');
+            await expectNavRegion(
+                channelsPage.sidebarRight.searchItemsContainer,
+                'Search Results complementary region',
+                '3',
+            );
         },
     );
 });

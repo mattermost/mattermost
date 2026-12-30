@@ -1,13 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
 import type {Client4, ClientError} from '@mattermost/client';
 import type {Bot} from '@mattermost/types/bots';
 import type {Post} from '@mattermost/types/posts';
 
 import {expect, makeTokenClient} from '@mattermost/playwright-lib';
-import type {PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {IntegrationsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 export const BOT_TOKEN_REGEX = /Token: [a-zA-Z0-9]{26}/;
 
@@ -54,15 +53,18 @@ export async function createBotAsBot(token: string, bot: Pick<Bot, 'username' | 
 }
 
 /** Fills and submits the add bot form, then verifies the confirmation page. */
-export async function submitBotForm(page: Page, teamName: string, username: string, displayName = 'Test Bot') {
-    await page.locator('#username').fill(username);
-    await page.locator('#displayName').fill(displayName);
-    await page.locator('#saveBot').click();
+export async function submitBotForm(
+    integrationsPage: IntegrationsPage,
+    teamName: string,
+    username: string,
+    displayName = 'Test Bot',
+) {
+    await integrationsPage.bots.fillAndSave(username, displayName);
 
     // * Verify the confirmation page and token
-    await expect(page).toHaveURL(new RegExp(`/${teamName}/integrations/confirm`));
-    expect(page.url()).not.toMatch(/[?&]token=/);
-    const confirmation = page.locator('div.backstage-form');
+    await expect(integrationsPage.page).toHaveURL(new RegExp(`/${teamName}/integrations/confirm`));
+    expect(integrationsPage.page.url()).not.toMatch(/[?&]token=/);
+    const confirmation = integrationsPage.confirmation.container;
     await expect(confirmation).toContainText('Setup Successful');
     await expect(confirmation).toContainText(BOT_TOKEN_REGEX);
 }

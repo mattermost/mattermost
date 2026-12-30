@@ -95,7 +95,7 @@ test('MM-T72 @here. @all. @channel. (containing a period) still highlight', {tag
 
     // * Verify the sentence keeps the periods and only the mentions are highlighted
     await expect(post.messageText).toHaveText('@here. @all. @channel.');
-    await expect(post.container.locator('.mention--highlight')).toHaveText(['@here', '@all', '@channel']);
+    await expect(post.markdown.highlightedMentions).toHaveText(['@here', '@all', '@channel']);
 });
 
 /**

@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import SaveChangesPanel from '../save_changes_panel';
+
 import InfoSettings from './info_settings';
 import ConfigurationSettings from './configuration_settings';
 
@@ -11,7 +13,7 @@ export default class ChannelSettingsModal {
     readonly container: Locator;
 
     readonly closeButton;
-    readonly saveButton;
+    readonly saveChanges: SaveChangesPanel;
 
     readonly infoTab;
     readonly configurationTab;
@@ -23,7 +25,7 @@ export default class ChannelSettingsModal {
         this.container = container;
 
         this.closeButton = container.getByRole('button', {name: 'Close'});
-        this.saveButton = container.getByTestId('SaveChangesPanel__save-btn');
+        this.saveChanges = new SaveChangesPanel(container);
 
         this.infoTab = container.getByRole('tab', {name: 'info'});
         this.configurationTab = container.getByRole('tab', {name: 'configuration'});
@@ -57,8 +59,7 @@ export default class ChannelSettingsModal {
     }
 
     async save() {
-        await expect(this.saveButton).toBeVisible();
-        await this.saveButton.click();
+        await this.saveChanges.save();
     }
 
     async openInfoTab(): Promise<InfoSettings> {

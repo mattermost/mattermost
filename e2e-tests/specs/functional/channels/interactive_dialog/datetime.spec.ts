@@ -1,12 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {APIRequestContext, Page} from '@playwright/test';
+import type {APIRequestContext} from '@playwright/test';
 
-import {expect, getDayPickerDayCell, goToDisplayedMonth, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {appsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 
 async function setupDateTimeDialog(pw: PlaywrightExtended, request: APIRequestContext) {
     const setup = await setupDialogCommand(pw, request, {
@@ -35,49 +35,23 @@ async function openDateTimeDialog(
             },
         ]);
     }
-    const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
+    const {channelsPage} = await loginAndOpenTeam(pw, user, team.name);
     await postSlashCommand(channelsPage, `/${command.trigger} ${variant}`);
-    await expect(appsModal(page)).toBeVisible();
-    return {channelsPage, page, command, user, team, userClient};
+    await expect(channelsPage.appsModal.container).toBeVisible();
+    return {channelsPage, dialog: channelsPage.appsModal, command, user, team, userClient};
 }
 
 /** Re-opens the dialog on an already logged-in page. */
-async function reopenDateTimeDialog(
-    channelsPage: Parameters<typeof postSlashCommand>[0],
-    page: Page,
-    trigger: string,
-    variant = '',
-) {
+async function reopenDateTimeDialog(channelsPage: ChannelsPage, trigger: string, variant = '') {
     await postSlashCommand(channelsPage, `/${trigger} ${variant}`);
-    await expect(appsModal(page)).toBeVisible();
+    await expect(channelsPage.appsModal.container).toBeVisible();
 }
-
-const formGroup = (page: Page, name: string) => appsModal(page).locator('.form-group').filter({hasText: name});
 
 // Offset from today (default 2 days) to avoid midnight boundary issues.
 function getSelectableDate(daysFromToday = 2) {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysFromToday);
 }
-
-const datePicker = (page: Page) => page.locator('.rdp');
-
-async function selectDateFromPicker(page: Page, date: Date) {
-    await goToDisplayedMonth(datePicker(page), date);
-    await getDayPickerDayCell(datePicker(page), date.getDate()).click();
-}
-
-async function openDatePicker(page: Page, groupName: string, selector = '.date-time-input') {
-    await formGroup(page, groupName).locator(selector).first().click();
-    await expect(datePicker(page)).toBeVisible();
-}
-
-async function openTimeMenu(page: Page, groupName: string) {
-    await formGroup(page, groupName).locator('.dateTime__time button[data-testid="time_button"]').click();
-    await expect(page.locator('[id="expiryTimeMenu"]')).toBeVisible();
-}
-
-const timeOptions = (page: Page) => page.locator('[id^="time_option_"]');
 
 const isLondon = () => {
     const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -88,55 +62,54 @@ const isLondon = () => {
  * @objective Verify the date field renders with its label and help text and a picked date appears in the field
  */
 test('MM-T2530A - Date field UI and basic functionality', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openDateTimeDialog(pw, request, 'basic');
+    const {dialog} = await openDateTimeDialog(pw, request, 'basic');
 
-    await expect(appsModal(page).locator('#appsModalLabel')).toContainText('DateTime Fields Test');
+    await expect(dialog.title).toContainText('DateTime Fields Test');
 
     // * Verify the Event Date form group
-    const group = formGroup(page, 'Event Date');
-    await expect(group).toBeVisible();
-    await expect(group.locator('label')).toContainText('Event Date');
-    await expect(group.locator('.help-text')).toContainText('Select the date for your event');
-    await expect(group.locator('.date-time-input')).toBeVisible();
+    const group = dialog.field('Event Date');
+    await expect(group.container).toBeVisible();
+    await expect(group.label).toContainText('Event Date');
+    await expect(group.helpText).toContainText('Select the date for your event');
+    await expect(group.dateInput).toBeVisible();
 
     // # Open date picker and select a date
-    await openDatePicker(page, 'Event Date');
-    await selectDateFromPicker(page, getSelectableDate());
+    await dialog.openDatePicker('Event Date');
+    await dialog.dateTimePicker.selectDate(getSelectableDate());
 
     // * The selected date appears in the field
-    await expect(group.locator('.date-time-input__value')).toBeVisible();
-    await expect(group.locator('.date-time-input__value')).not.toBeEmpty();
+    await expect(group.dateValue).toBeVisible();
+    await expect(group.dateValue).not.toBeEmpty();
 });
 
 /**
  * @objective Verify the datetime field renders date and time parts and allows picking both
  */
 test('MM-T2530B - DateTime field UI and functionality', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openDateTimeDialog(pw, request);
+    const {dialog} = await openDateTimeDialog(pw, request);
 
     // * Verify the Meeting Time datetime field
-    const group = formGroup(page, 'Meeting Time');
-    await expect(group).toBeVisible();
-    await expect(group.locator('label')).toContainText('Meeting Time');
-    await expect(group.locator('.help-text')).toContainText('Select the date and time for your meeting');
-    await expect(group.locator('.apps-form-datetime-input')).toBeVisible();
+    const group = dialog.field('Meeting Time');
+    await expect(group.container).toBeVisible();
+    await expect(group.label).toContainText('Meeting Time');
+    await expect(group.helpText).toContainText('Select the date and time for your meeting');
+    await expect(group.dateTimeInput).toBeVisible();
 
     // * Verify datetime input structure
-    const input = group.locator('.apps-form-datetime-input');
-    await expect(input.locator('.dateTime')).toBeVisible();
-    await expect(input.locator('.dateTime__date')).toBeVisible();
-    await expect(input.locator('.dateTime__time')).toBeVisible();
+    await expect(group.dateTimeRoot).toBeVisible();
+    await expect(group.dateTimeDatePart).toBeVisible();
+    await expect(group.dateTimeTimePart).toBeVisible();
 
     // # Open date picker and select date
-    await openDatePicker(page, 'Meeting Time', '.dateTime__date .date-time-input');
-    await selectDateFromPicker(page, getSelectableDate(3));
+    await dialog.openDatePicker('Meeting Time', true);
+    await dialog.dateTimePicker.selectDate(getSelectableDate(3));
 
     // # Open time menu and select time
-    await openTimeMenu(page, 'Meeting Time');
-    await timeOptions(page).first().click();
+    await dialog.openTimeMenu('Meeting Time');
+    await dialog.dateTimePicker.timeOptions.first().click();
 
     // * The time menu closes after choosing
-    await expect(page.locator('[id="expiryTimeMenu"]')).toBeHidden();
+    await expect(dialog.dateTimePicker.timeMenu).toBeHidden();
 });
 
 /**
@@ -146,35 +119,35 @@ test(
     'MM-T2530C - Date field validation with min_date constraint',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page} = await openDateTimeDialog(pw, request, 'mindate');
+        const {dialog} = await openDateTimeDialog(pw, request, 'mindate');
 
         // * Verify the Future Date Only field
-        const group = formGroup(page, 'Future Date Only');
-        await expect(group).toBeVisible();
-        await expect(group.locator('label')).toContainText('Future Date Only');
-        await expect(group.locator('.help-text')).toContainText('Must be today or later');
+        const group = dialog.field('Future Date Only');
+        await expect(group.container).toBeVisible();
+        await expect(group.label).toContainText('Future Date Only');
+        await expect(group.helpText).toContainText('Must be today or later');
 
         // # Open the date picker for the constrained field
-        await openDatePicker(page, 'Future Date Only');
+        await dialog.openDatePicker('Future Date Only');
 
         // * A past date is disabled (2 days ago to avoid the midnight boundary)
         const pastDate = getSelectableDate(-2);
-        await goToDisplayedMonth(datePicker(page), pastDate);
-        const pastCell = getDayPickerDayCell(datePicker(page), pastDate.getDate());
+        await dialog.dateTimePicker.showMonthOf(pastDate);
+        const pastCell = dialog.dateTimePicker.dayCell(pastDate);
         await expect(pastCell).toHaveClass(/rdp-day_disabled/);
         await expect(pastCell).toBeDisabled();
 
         // * A future date is enabled and can be selected
         const futureDate = getSelectableDate(2);
-        await goToDisplayedMonth(datePicker(page), futureDate);
-        const futureCell = getDayPickerDayCell(datePicker(page), futureDate.getDate());
+        await dialog.dateTimePicker.showMonthOf(futureDate);
+        const futureCell = dialog.dateTimePicker.dayCell(futureDate);
         await expect(futureCell).not.toHaveClass(/rdp-day_disabled/);
         await expect(futureCell).toBeEnabled();
         await futureCell.click();
 
         // * The date selection is shown
-        await expect(group.locator('.date-time-input__value')).toBeVisible();
-        await expect(group.locator('.date-time-input__value')).not.toBeEmpty();
+        await expect(group.dateValue).toBeVisible();
+        await expect(group.dateValue).not.toBeEmpty();
     },
 );
 
@@ -182,18 +155,18 @@ test(
  * @objective Verify a datetime field with a custom time interval offers time options in its menu
  */
 test('MM-T2530D - DateTime field with custom time interval', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openDateTimeDialog(pw, request, 'interval');
+    const {dialog} = await openDateTimeDialog(pw, request, 'interval');
 
     // * Verify the custom interval datetime field
-    const group = formGroup(page, 'Custom Interval Time');
-    await group.scrollIntoViewIfNeeded();
-    await expect(group.locator('.apps-form-datetime-input')).toBeVisible();
+    const group = dialog.field('Custom Interval Time');
+    await group.container.scrollIntoViewIfNeeded();
+    await expect(group.dateTimeInput).toBeVisible();
 
     // # Open the time menu
-    await openTimeMenu(page, 'Custom Interval Time');
+    await dialog.openTimeMenu('Custom Interval Time');
 
     // * The menu lists time options
-    await expect(timeOptions(page).first()).toBeVisible();
+    await expect(dialog.dateTimePicker.timeOptions.first()).toBeVisible();
 });
 
 /**
@@ -203,15 +176,15 @@ test(
     'MM-T2530E - Form submission with date and datetime values',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {channelsPage, page} = await openDateTimeDialog(pw, request, 'basic');
+        const {channelsPage, dialog} = await openDateTimeDialog(pw, request, 'basic');
 
         // # Select a date and submit
-        await openDatePicker(page, 'Event Date');
-        await selectDateFromPicker(page, getSelectableDate());
-        await appsModal(page).locator('#appsModalSubmit').click();
+        await dialog.openDatePicker('Event Date');
+        await dialog.dateTimePicker.selectDate(getSelectableDate());
+        await dialog.submit();
 
         // * The dialog closes and the submission is acknowledged
-        await expect(appsModal(page)).toHaveCount(0);
+        await expect(dialog.container).toHaveCount(0);
         await expect((await channelsPage.getLastPost()).container).toContainText('Form submitted successfully');
     },
 );
@@ -221,18 +194,18 @@ test(
  */
 test('MM-T2530F - Relative date values functionality', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     // # Open the dialog with relative default values
-    const {page} = await openDateTimeDialog(pw, request, 'relative');
+    const {dialog} = await openDateTimeDialog(pw, request, 'relative');
 
     // * The relative date field with 'today' default is pre-populated
-    const dateGroup = formGroup(page, 'Relative Date Example');
-    await dateGroup.scrollIntoViewIfNeeded();
-    await expect(dateGroup.locator('.date-time-input__value')).toBeVisible();
-    await expect(dateGroup.locator('.date-time-input__value')).not.toBeEmpty();
+    const dateGroup = dialog.field('Relative Date Example');
+    await dateGroup.container.scrollIntoViewIfNeeded();
+    await expect(dateGroup.dateValue).toBeVisible();
+    await expect(dateGroup.dateValue).not.toBeEmpty();
 
     // * The relative datetime field with '+1d' default is pre-populated
-    const dateTimeGroup = formGroup(page, 'Relative DateTime Example');
-    await dateTimeGroup.scrollIntoViewIfNeeded();
-    await expect(dateTimeGroup.locator('.apps-form-datetime-input')).not.toBeEmpty();
+    const dateTimeGroup = dialog.field('Relative DateTime Example');
+    await dateTimeGroup.container.scrollIntoViewIfNeeded();
+    await expect(dateTimeGroup.dateTimeInput).not.toBeEmpty();
 });
 
 /**
@@ -240,15 +213,15 @@ test('MM-T2530F - Relative date values functionality', {tag: '@interactive_dialo
  */
 test('MM-T2530G - Date field locale formatting', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     // The Playwright browser runs with the en-US locale by default.
-    const {page} = await openDateTimeDialog(pw, request, 'basic');
+    const {dialog} = await openDateTimeDialog(pw, request, 'basic');
 
     // # Open the date picker and select a date
-    await openDatePicker(page, 'Event Date');
+    await dialog.openDatePicker('Event Date');
     const selectedDate = getSelectableDate();
-    await selectDateFromPicker(page, selectedDate);
+    await dialog.dateTimePicker.selectDate(selectedDate);
 
     // * The value uses en-US formatting (e.g. "Aug 10, 2025") with the selected day
-    const value = formGroup(page, 'Event Date').locator('.date-time-input__value');
+    const value = dialog.field('Event Date').dateValue;
     await expect(value).toHaveText(/^\s*[A-Z][a-z]{2} \d{1,2}, \d{4}\s*$/);
     const text = ((await value.textContent()) ?? '').trim();
     const match = text.match(/^[A-Z][a-z]{2} (\d{1,2}), \d{4}$/);
@@ -263,43 +236,41 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         // # Set the user preference to 24-hour time and open the dialog
-        const {channelsPage, page, command, user, userClient} = await openDateTimeDialog(pw, request, '', {
+        const {channelsPage, dialog, command, user, userClient} = await openDateTimeDialog(pw, request, '', {
             use24Hour: true,
         });
 
         // # Select a date and open the time menu
-        await openDatePicker(page, 'Meeting Time', '.dateTime__date .date-time-input');
-        await selectDateFromPicker(page, getSelectableDate());
-        await openTimeMenu(page, 'Meeting Time');
+        await dialog.openDatePicker('Meeting Time', true);
+        await dialog.dateTimePicker.selectDate(getSelectableDate());
+        await dialog.openTimeMenu('Meeting Time');
 
         // * The dropdown shows 24-hour times (e.g. "14:00")
-        await expect(timeOptions(page).first()).toHaveText(/^\d{2}:\d{2}$/);
+        await expect(dialog.dateTimePicker.timeOptions.first()).toHaveText(/^\d{2}:\d{2}$/);
 
         // # Select a time
-        await timeOptions(page).nth(5).click();
+        await dialog.dateTimePicker.timeOptions.nth(5).click();
 
         // * The selected time is shown in 24-hour format
-        await expect(formGroup(page, 'Meeting Time').locator('.dateTime__time .date-time-input__value')).toHaveText(
-            /^\d{2}:\d{2}$/,
-        );
+        await expect(dialog.field('Meeting Time').dateTimePicker.timeValue).toHaveText(/^\d{2}:\d{2}$/);
 
         // # Close the dialog and switch to 12-hour time
-        await appsModal(page).locator('#appsModalCancel').click();
-        await expect(appsModal(page)).toHaveCount(0);
+        await dialog.cancel();
+        await expect(dialog.container).toHaveCount(0);
         await userClient.savePreferences(user.id, [
             {user_id: user.id, category: 'display_settings', name: 'use_military_time', value: 'false'},
         ]);
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // # Open the dialog again, select a date and open the time menu
-        await reopenDateTimeDialog(channelsPage, page, command.trigger);
-        await openDatePicker(page, 'Meeting Time', '.dateTime__date .date-time-input');
-        await selectDateFromPicker(page, getSelectableDate(3));
-        await openTimeMenu(page, 'Meeting Time');
+        await reopenDateTimeDialog(channelsPage, command.trigger);
+        await dialog.openDatePicker('Meeting Time', true);
+        await dialog.dateTimePicker.selectDate(getSelectableDate(3));
+        await dialog.openTimeMenu('Meeting Time');
 
         // * The dropdown shows 12-hour times (e.g. "2:00 PM")
-        await expect(timeOptions(page).first()).toHaveText(/\d{1,2}:\d{2} [AP]M/);
+        await expect(dialog.dateTimePicker.timeOptions.first()).toHaveText(/\d{1,2}:\d{2} [AP]M/);
     },
 );
 
@@ -307,17 +278,17 @@ test(
  * @objective Verify a time can be typed into the manual entry field and is normalized
  */
 test('MM-T2530O - Manual time entry (basic functionality)', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openDateTimeDialog(pw, request, 'timezone-manual');
+    const {dialog} = await openDateTimeDialog(pw, request, 'timezone-manual');
 
-    await expect(appsModal(page).locator('#appsModalLabel')).toContainText('Timezone & Manual Entry Demo');
+    await expect(dialog.title).toContainText('Timezone & Manual Entry Demo');
 
     // * The local manual entry field exists
-    const group = formGroup(page, 'Your Local Time (Manual Entry)');
-    await expect(group).toBeVisible();
-    await expect(group.locator('.help-text')).toContainText('Type any time');
+    const group = dialog.field('Your Local Time (Manual Entry)');
+    await expect(group.container).toBeVisible();
+    await expect(group.helpText).toContainText('Type any time');
 
     // # Type a time in the manual entry field
-    const input = group.locator('input#time_input');
+    const input = group.manualTimeInput;
     await expect(input).toBeVisible();
     await input.fill('3:45pm');
     await input.blur();
@@ -327,18 +298,18 @@ test('MM-T2530O - Manual time entry (basic functionality)', {tag: '@interactive_
     await expect(input).toHaveValue('3:45 PM');
 
     // # Submit the form
-    await appsModal(page).locator('#appsModalSubmit').click();
+    await dialog.submit();
 
     // * The dialog closes
-    await expect(appsModal(page)).toHaveCount(0);
+    await expect(dialog.container).toHaveCount(0);
 });
 
 /**
  * @objective Verify manual time entry accepts several input formats and normalizes them to 12h
  */
 test('MM-T2530P - Manual time entry (multiple formats)', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openDateTimeDialog(pw, request, 'timezone-manual');
-    const input = formGroup(page, 'Your Local Time (Manual Entry)').locator('input#time_input');
+    const {dialog} = await openDateTimeDialog(pw, request, 'timezone-manual');
+    const input = dialog.field('Your Local Time (Manual Entry)').manualTimeInput;
 
     const testFormats = [
         {input: '12a', expected12h: '12:00 AM'},
@@ -360,8 +331,8 @@ test('MM-T2530P - Manual time entry (multiple formats)', {tag: '@interactive_dia
  * @objective Verify an invalid manual time shows an error state that clears once a valid time is entered
  */
 test('MM-T2530Q - Manual time entry (invalid format)', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openDateTimeDialog(pw, request, 'timezone-manual');
-    const input = formGroup(page, 'Your Local Time (Manual Entry)').locator('input#time_input');
+    const {dialog} = await openDateTimeDialog(pw, request, 'timezone-manual');
+    const input = dialog.field('Your Local Time (Manual Entry)').manualTimeInput;
 
     // # Type an invalid time
     await input.fill('abc');
@@ -385,28 +356,28 @@ test('MM-T2530R - Timezone support (dropdown)', {tag: '@interactive_dialog'}, as
     // Timezone conversion can't be observed when the browser already runs in London time
     test.skip(isLondon(), 'Browser timezone is London, so timezone conversion cannot be tested');
 
-    const {page} = await openDateTimeDialog(pw, request, 'timezone-manual');
+    const {dialog} = await openDateTimeDialog(pw, request, 'timezone-manual');
 
     // * The timezone indicator is shown
-    const group = formGroup(page, 'London Office Hours (Dropdown)');
-    await expect(group.getByText('Times in GMT')).toBeVisible();
+    const group = dialog.field('London Office Hours (Dropdown)');
+    await expect(group.timezoneIndicator('Times in GMT')).toBeVisible();
 
     // # Select a date
-    await openDatePicker(page, 'London Office Hours (Dropdown)', '.dateTime__date .date-time-input');
-    await selectDateFromPicker(page, getSelectableDate());
+    await dialog.openDatePicker('London Office Hours (Dropdown)', true);
+    await dialog.dateTimePicker.selectDate(getSelectableDate());
 
     // # Open the time dropdown
-    await openTimeMenu(page, 'London Office Hours (Dropdown)');
+    await dialog.openTimeMenu('London Office Hours (Dropdown)');
 
     // * The dropdown starts at midnight (London time)
-    await expect(timeOptions(page).first()).toHaveText(/^(12:00 AM|00:00)$/);
+    await expect(dialog.dateTimePicker.timeOptions.first()).toHaveText(/^(12:00 AM|00:00)$/);
 
     // # Select a time and submit
-    await timeOptions(page).nth(5).click();
-    await appsModal(page).locator('#appsModalSubmit').click();
+    await dialog.dateTimePicker.timeOptions.nth(5).click();
+    await dialog.submit();
 
     // * The dialog closes (UTC conversion is verified server-side)
-    await expect(appsModal(page)).toHaveCount(0);
+    await expect(dialog.container).toHaveCount(0);
 });
 
 /**
@@ -415,18 +386,18 @@ test('MM-T2530R - Timezone support (dropdown)', {tag: '@interactive_dialog'}, as
 test('MM-T2530S - Timezone support (manual entry)', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     test.skip(isLondon(), 'Browser timezone is London, so timezone conversion cannot be tested');
 
-    const {page} = await openDateTimeDialog(pw, request, 'timezone-manual');
+    const {dialog} = await openDateTimeDialog(pw, request, 'timezone-manual');
 
     // * The timezone indicator is shown
-    const group = formGroup(page, 'London Office Hours (Manual Entry)');
-    await expect(group.getByText('Times in GMT')).toBeVisible();
+    const group = dialog.field('London Office Hours (Manual Entry)');
+    await expect(group.timezoneIndicator('Times in GMT')).toBeVisible();
 
     // # Select a date
-    await openDatePicker(page, 'London Office Hours (Manual Entry)', '.dateTime__date .date-time-input');
-    await selectDateFromPicker(page, getSelectableDate());
+    await dialog.openDatePicker('London Office Hours (Manual Entry)', true);
+    await dialog.dateTimePicker.selectDate(getSelectableDate());
 
     // # Type a time in manual entry
-    const input = group.locator('input#time_input');
+    const input = group.manualTimeInput;
     await input.fill('2:30pm');
     await input.blur();
 
@@ -434,8 +405,8 @@ test('MM-T2530S - Timezone support (manual entry)', {tag: '@interactive_dialog'}
     await expect(input).not.toHaveClass(/error/);
 
     // # Submit the form
-    await appsModal(page).locator('#appsModalSubmit').click();
+    await dialog.submit();
 
     // * The dialog closes (timezone conversion happens server-side)
-    await expect(appsModal(page)).toHaveCount(0);
+    await expect(dialog.container).toHaveCount(0);
 });

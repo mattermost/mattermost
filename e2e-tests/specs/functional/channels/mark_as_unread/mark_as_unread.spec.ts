@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
+import type {Locator} from '@playwright/test';
 
 import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
@@ -38,13 +38,12 @@ async function setup(pw: PlaywrightExtended) {
 /**
  * Verifies the extra top/bottom spacing of the new messages line sits around the given posts.
  */
-async function expectSeparatorSpacing(page: Page, topMessage: string, bottomMessage: string) {
-    await expect(page.locator('.post-row__padding.top').filter({hasText: topMessage})).toBeVisible();
-    await expect(page.locator('.post-row__padding.bottom').filter({hasText: bottomMessage})).toBeVisible();
+async function expectSeparatorSpacing(channelsPage: ChannelsPage, topMessage: string, bottomMessage: string) {
+    await expect(channelsPage.centerView.postRowPaddingTop(topMessage)).toBeVisible();
+    await expect(channelsPage.centerView.postRowPaddingBottom(bottomMessage)).toBeVisible();
 }
 
-async function expectPointerCursor(channelsPage: ChannelsPage, selector: string, expected: boolean) {
-    const post = channelsPage.page.locator(selector);
+async function expectPointerCursor(post: Locator, expected: boolean) {
     if (expected) {
         await expect(post).toHaveClass(/cursor--pointer/);
     } else {
@@ -107,8 +106,7 @@ test(
         await switchToChannel(channelsPage, channelB);
 
         // # Mark channel A as unread with the LHS "Mark as Unread" option
-        await channelsPage.sidebarLeft.openChannelMenu(channelA.name);
-        await channelsPage.page.getByRole('menuitem', {name: 'Mark as Unread'}).click();
+        await channelsPage.sidebarLeft.markChannelAsUnread(channelA.name);
 
         // * Verify channel A appears unread
         await channelsPage.sidebarLeft.assertItemUnread(channelA.name);
@@ -163,7 +161,7 @@ test('MM-T257 Mark as Unread when bringing window into focus', {tag: '@mark_as_u
     await channelsPage.sidebarLeft.assertItemUnread(channelB.name);
 
     // # Navigate to the integrations screen (away from chat), then back to the main screen
-    await channelsPage.page.goto(`/${team.name}/integrations/`);
+    await channelsPage.gotoUrl(`/${team.name}/integrations/`);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -218,7 +216,7 @@ test('New messages line should remain after switching back to channel', {tag: '@
  * @objective Verify the extra space around the New Messages line moves with it when marking different posts as unread.
  */
 test('MM-T260 Mark as Unread New Messages line extra space moves with it', {tag: '@mark_as_unread'}, async ({pw}) => {
-    const {channelsPage, page, channelA, post1, post2, post3} = await setup(pw);
+    const {channelsPage, channelA, post1, post2, post3} = await setup(pw);
 
     await switchToChannel(channelsPage, channelA);
 
@@ -227,21 +225,21 @@ test('MM-T260 Mark as Unread New Messages line extra space moves with it', {tag:
 
     // * Verify the New Messages line and its spacing are around post2 and post1
     await expectSeparatorAbove(channelsPage, 'post2');
-    await expectSeparatorSpacing(page, 'post2', 'post1');
+    await expectSeparatorSpacing(channelsPage, 'post2', 'post1');
 
     // # Mark post1 as unread
     await markAsUnreadWithAltClick(channelsPage, post1.id);
 
     // * Verify the New Messages line and its spacing are around post1 and the system message
     await expectSeparatorAbove(channelsPage, 'post1');
-    await expectSeparatorSpacing(page, 'post1', 'System');
+    await expectSeparatorSpacing(channelsPage, 'post1', 'System');
 
     // # Mark post3 as unread
     await markAsUnreadWithAltClick(channelsPage, post3.id);
 
     // * Verify the New Messages line and its spacing are around post3 and post2
     await expectSeparatorAbove(channelsPage, 'post3');
-    await expectSeparatorSpacing(page, 'post3', 'post2');
+    await expectSeparatorSpacing(channelsPage, 'post3', 'post2');
 });
 
 /**
@@ -277,12 +275,12 @@ test('Should be able to mark channel as unread by alt-clicking on RHS', {tag: '@
 test('Should show cursor pointer when holding down alt', {tag: '@mark_as_unread'}, async ({pw}) => {
     const {channelsPage, channelA, post1, post2, post3} = await setup(pw);
 
-    const selectors = [
-        `#post_${post1.id}`,
-        `#post_${post2.id}`,
-        `#post_${post3.id}`,
-        `#rhsPost_${post1.id}`,
-        `#rhsPost_${post3.id}`,
+    const posts = [
+        channelsPage.centerView.postById(post1.id),
+        channelsPage.centerView.postById(post2.id),
+        channelsPage.centerView.postById(post3.id),
+        channelsPage.sidebarRight.postById(post1.id),
+        channelsPage.sidebarRight.postById(post3.id),
     ];
 
     await switchToChannel(channelsPage, channelA);
@@ -294,49 +292,46 @@ test('Should show cursor pointer when holding down alt', {tag: '@mark_as_unread'
     await channelsPage.sidebarRight.toBeVisible();
 
     // Start hovering over each post and hold Alt afterwards
-    for (const selector of selectors) {
-        const post = channelsPage.page.locator(selector);
+    for (const post of posts) {
         await post.scrollIntoViewIfNeeded();
 
         // # Hover over the post
         await post.hover();
 
         // * Verify the pointer is not shown on hover
-        await expectPointerCursor(channelsPage, selector, false);
+        await expectPointerCursor(post, false);
 
         // # Press Alt
-        await channelsPage.page.keyboard.down('Alt');
+        await channelsPage.holdAlt();
 
         // * Verify the pointer is shown after pressing Alt
-        await expectPointerCursor(channelsPage, selector, true);
+        await expectPointerCursor(post, true);
 
         // # Release Alt
-        await channelsPage.page.keyboard.up('Alt');
+        await channelsPage.releaseAlt();
 
         // * Verify the pointer stops being shown after releasing Alt
-        await expectPointerCursor(channelsPage, selector, false);
+        await expectPointerCursor(post, false);
 
         // # Move the mouse away from the post
-        await channelsPage.page.mouse.move(0, 0);
+        await channelsPage.centerView.moveMouseAway();
     }
 
     // Hold Alt and then hover over each post
-    for (const selector of selectors) {
-        const post = channelsPage.page.locator(selector);
-
+    for (const post of posts) {
         // # Hold Alt and hover over the post
-        await channelsPage.page.keyboard.down('Alt');
+        await channelsPage.holdAlt();
         await post.hover();
 
         // * Verify the pointer is shown
-        await expectPointerCursor(channelsPage, selector, true);
+        await expectPointerCursor(post, true);
 
         // # Move the mouse away from the post
-        await channelsPage.page.mouse.move(0, 0);
-        await channelsPage.page.keyboard.up('Alt');
+        await channelsPage.centerView.moveMouseAway();
+        await channelsPage.releaseAlt();
 
         // * Verify the pointer is no longer shown
-        await expectPointerCursor(channelsPage, selector, false);
+        await expectPointerCursor(post, false);
     }
 });
 
@@ -428,7 +423,7 @@ test('MM-T244 Webapp: Post menu item `Mark as Unread` appearance', {tag: '@mark_
     await expect(menu.markAsUnreadMenuItem).toBeVisible();
 
     // # Shrink the window to the mobile view (the open menu is dismissed by the resize), then open the post menu again
-    await channelsPage.page.keyboard.press('Escape');
+    await menu.close();
     await channelsPage.page.setViewportSize({width: 320, height: 568});
     await lastPost.hover();
     await lastPost.postMenu.dotMenuButton.click();
@@ -437,11 +432,9 @@ test('MM-T244 Webapp: Post menu item `Mark as Unread` appearance', {tag: '@mark_
     await expect(menu.markAsUnreadMenuItem).toBeVisible();
 
     // * Verify there are no extra divider lines at the start, at the end or in a row in the menu
-    const entries = await menu.container
-        .locator('[role="menuitem"], hr, [role="separator"]')
-        .evaluateAll((elements: Element[]) =>
-            elements.map((element: Element) => (element.getAttribute('role') === 'menuitem' ? 'item' : 'divider')),
-        );
+    const entries = await menu.entries.evaluateAll((elements: Element[]) =>
+        elements.map((element: Element) => (element.getAttribute('role') === 'menuitem' ? 'item' : 'divider')),
+    );
     expect(entries[0]).toBe('item');
     expect(entries[entries.length - 1]).toBe('item');
     expect(entries.join(',')).not.toContain('divider,divider');

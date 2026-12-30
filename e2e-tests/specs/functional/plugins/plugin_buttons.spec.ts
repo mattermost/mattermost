@@ -35,10 +35,11 @@ test(
             await adminClient.disablePlugin(demoPluginId);
             await removePluginIfInstalled(adminClient, testPlugin.id);
 
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, 'town-square');
             await channelsPage.toBeVisible();
-            const headerIcons = page.locator('.channel-header__icon');
+            const {header} = channelsPage.centerView;
+            const headerIcons = header.pluginIcons;
             const baseline = await headerIcons.count();
 
             // # Install and enable the test plugin, which adds 15 channel header icons
@@ -54,14 +55,14 @@ test(
             await expect(headerIcons).toHaveCount(icons - (maxPluginHeaderCount - 1));
 
             // * The plugin count is 16 (15 from the test plugin and 1 from the demo plugin)
-            await expect(page.locator('#pluginCount')).toHaveText(String(maxPluginHeaderCount + 1));
+            await expect(header.pluginCount).toHaveText(String(maxPluginHeaderCount + 1));
 
             // # Click the collapsed plugin channel header button
-            await page.locator('#pluginChannelHeaderButtonDropdown').click();
+            await header.pluginDropdownButton.click();
 
             // * The dropdown menu exists
-            await expect(page.locator('ul.dropdown-menu.channel-header_plugin-dropdown')).toBeVisible();
-            await page.keyboard.press('Escape');
+            await expect(header.pluginDropdownMenu).toBeVisible();
+            await header.closePluginDropdown();
 
             // # Disable the demo plugin
             await adminClient.disablePlugin(demoPluginId);

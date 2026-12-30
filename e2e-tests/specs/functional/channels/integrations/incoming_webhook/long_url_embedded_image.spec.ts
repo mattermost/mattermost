@@ -51,13 +51,13 @@ test(
             const post = await channelsPage.centerView.getPostByText('Hey attachments');
 
             // * The embedded image renders from its full long URL and actually loads
-            const image = post.container.getByLabel('file thumbnail');
+            const image = post.fileThumbnails;
             await expect(image).toBeVisible();
             await expect(image).toHaveAttribute('src', url);
             await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 
             // # Expand the post with the Show more button
-            const showMore = post.container.locator('#showMoreButton');
+            const showMore = post.attachment.showMoreButton;
             await showMore.scrollIntoViewIfNeeded();
             await expect(showMore).toContainText('Show more');
             await showMore.click();

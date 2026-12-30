@@ -35,24 +35,23 @@ test('MM-T2088 View and Logout of Active Sessions (Se)', {tag: '@account_setting
     // # Open Profile > Security > View and Log Out of Active Sessions
     const profileModal = await channelsPage.openProfileModal();
     await profileModal.openSecurityTab();
-    await profileModal.container.getByText('View and Log Out of Active Sessions').click();
-    const modal = page.locator('#activityLogModal');
-    await expect(modal).toBeVisible();
+    const modal = await profileModal.openActiveSessions();
+    await expect(modal.container).toBeVisible();
 
     // * An appropriate platform is shown
-    await expect(modal.locator('.report__platform').first()).toContainText(new RegExp(platforms.join('|')));
+    await expect(modal.platforms.first()).toContainText(new RegExp(platforms.join('|')));
 
     // # Click More info for the login session
-    await modal.getByRole('link', {name: 'More info'}).first().click();
+    await modal.moreInfoLinks.first().click();
 
     // * The session info is displayed
-    const info = modal.locator('.report__info').first();
+    const info = modal.sessionInfos.first();
     for (const label of ['Last activity:', 'First time active:', 'OS:', 'Browser:', 'Session ID:']) {
         await expect(info).toContainText(label);
     }
 
     // # Log out of the session
-    await modal.getByRole('button', {name: 'Log Out'}).first().click();
+    await modal.logOutButtons.first().click();
 
     // * The user is logged out and can log back in
     const loginPage = new LoginPage(page);

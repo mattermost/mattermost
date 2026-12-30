@@ -34,16 +34,16 @@ test('MM-T2263 - Paste image in message box and post', {tag: '@file_attachments'
 
         // * Verify the file preview is shown with the right type and size and a thumbnail
         await expect(postCreate.filePreview).toBeVisible();
-        await expect(postCreate.filePreview.locator('.post-image__type')).toContainText('PNG');
-        await expect(postCreate.filePreview.locator('.post-image__size')).toContainText('13KB');
-        await expect(postCreate.filePreview.locator('.post-image__thumbnail > .post-image')).toBeAttached();
+        await expect(postCreate.filePreviewType).toContainText('PNG');
+        await expect(postCreate.filePreviewSize).toContainText('13KB');
+        await expect(postCreate.filePreviewThumbnailImage).toBeAttached();
 
         // # Post the message
         await channelsPage.postMessage('hello');
         const post = await channelsPage.getLastPost();
 
         // * Verify the image of the post keeps its aspect ratio
-        await expectSquareImage(post.body.locator('.file-view--single img'));
+        await expectSquareImage(post.singleFileImage);
 
         // # Open the post in the RHS
         await post.reply();
@@ -51,6 +51,6 @@ test('MM-T2263 - Paste image in message box and post', {tag: '@file_attachments'
         const rhsPost = await channelsPage.sidebarRight.getPostById(await post.getId());
 
         // * Verify the image of the post keeps its aspect ratio in the RHS
-        await expectSquareImage(rhsPost.container.locator('.file-view--single img'));
+        await expectSquareImage(rhsPost.singleFileImage);
     });
 });

@@ -42,7 +42,7 @@ export async function expectLastPostText(channelsPage: ChannelsPage, text: strin
  */
 export async function expectEphemeralMessage(channelsPage: ChannelsPage, text: string | RegExp) {
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByText('(Only visible to you)')).toBeVisible();
+    await expect(lastPost.onlyVisibleToYouNotice).toBeVisible();
     await expect(lastPost.container).toContainText(text);
 }
 

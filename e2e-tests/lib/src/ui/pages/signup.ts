@@ -24,6 +24,8 @@ export default class SignupPage {
     readonly createAccountButton;
     readonly loginLink;
     readonly emailError;
+    readonly invalidSignupLinkError;
+    readonly emailAlreadyExistsError;
     readonly usernameError;
     readonly passwordError;
     readonly passwordLengthError;
@@ -35,7 +37,18 @@ export default class SignupPage {
     readonly emailAddressLabel;
     readonly choosePasswordPlaceholder;
     readonly adminChosenUsernameMessage;
+    readonly adLdapCredentialsLabel;
     readonly presetName;
+    readonly backButton;
+    readonly backButtonIcon;
+    readonly logoLink;
+    readonly bodyCardTitle;
+    readonly bodyMessageTitle;
+    readonly alternateLinkMessage;
+    readonly alternateLink;
+    readonly usernameHint;
+    readonly passwordHint;
+    readonly termsAgreementText;
 
     readonly header;
     readonly footer;
@@ -53,6 +66,8 @@ export default class SignupPage {
         this.passwordToggleButton = page.locator('#password_toggle');
         this.createAccountButton = page.getByRole('button', {name: 'Create account'});
         this.emailError = page.getByText('Please enter a valid email address');
+        this.invalidSignupLinkError = page.getByText('The signup link does not appear to be valid.');
+        this.emailAlreadyExistsError = page.getByText('An account with that email already exists.');
         this.usernameError = page.getByText(
             'Usernames have to begin with a lowercase letter and be 3-22 characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
         );
@@ -70,7 +85,18 @@ export default class SignupPage {
         this.emailAddressLabel = page.getByText('Email address');
         this.choosePasswordPlaceholder = page.getByPlaceholder('Choose a Password');
         this.adminChosenUsernameMessage = page.getByText('Your username was chosen by your admin.');
+        this.adLdapCredentialsLabel = page.getByText('AD/LDAP Credentials');
         this.presetName = page.getByTestId('signup-body-card-preset-name');
+        this.backButton = page.getByTestId('back_button');
+        this.backButtonIcon = page.locator('#back_button_icon');
+        this.logoLink = page.locator('.header-logo-link');
+        this.bodyCardTitle = page.locator('.signup-body-card-title');
+        this.bodyMessageTitle = page.locator('.signup-body-message-title');
+        this.alternateLinkMessage = page.locator('.alternate-link__message');
+        this.alternateLink = page.locator('.alternate-link__link');
+        this.usernameHint = page.getByText('You can use lowercase letters, numbers, periods, dashes, and underscores.');
+        this.passwordHint = page.getByText(/Your password must be \d+-72 characters long\./);
+        this.termsAgreementText = page.getByText(/I agree to the/i);
 
         const signupBodyCard = page.getByTestId('signup-body-card');
         this.termsAndPrivacyCheckBox = signupBodyCard.getByRole('checkbox', {
@@ -83,6 +109,13 @@ export default class SignupPage {
         this.footer = new components.Footer(page.getByTestId('hfroute-footer'));
     }
 
+    /** The error shown after signing up through an invite link with an email outside the team's allowed domains. */
+    invitedDomainRestrictionError(domain: string) {
+        return this.page.getByText(
+            `The following email addresses do not belong to an accepted domain: ${domain}. Please contact your System Administrator for details.`,
+        );
+    }
+
     async toBeVisible() {
         await this.page.waitForLoadState('networkidle');
         await this.page.waitForLoadState('domcontentloaded');
@@ -93,8 +126,20 @@ export default class SignupPage {
         await expect(this.passwordInput).toBeVisible();
     }
 
+    /** Drops the cookies of the browser context, ending any session in it. */
+    async clearCookies() {
+        await this.page.context().clearCookies();
+    }
+
     async goto(url = '/signup_user_complete') {
         await this.page.goto(url);
+    }
+
+    /**
+     * Verifies the address bar has no `undefined` in it, as when the team name of an invite link got lost.
+     */
+    async expectUrlWithoutUndefined() {
+        expect(this.page.url()).not.toContain('undefined');
     }
 
     async create(user: {email: string; username: string; password: string}, waitForRedirect = true) {

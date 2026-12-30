@@ -65,6 +65,28 @@ export default class DisplaySettings {
     readonly oneClickReactionsEditButton;
     readonly emojiPickerEditButton;
     readonly languageEditButton;
+    readonly languageCombobox;
+    readonly languageLabel;
+    readonly languageValue;
+    readonly languageLiveRegion;
+    readonly languageFocusedAnnouncement;
+    readonly languageGuidanceAnnouncement;
+    readonly languageSelectionAnnouncement;
+    readonly languageMenuList;
+
+    readonly saveButton;
+    readonly cancelButton;
+    readonly syncWithOsCheckbox;
+    readonly customThemeRadio;
+    readonly premadeThemesRadio;
+    readonly automaticTimezoneCheckbox;
+    readonly timezoneSelect;
+    readonly centerChannelStylesAccordion;
+    readonly codeThemeSelect;
+    readonly colorPopover;
+    readonly themePasteBox;
+    readonly teammateNameDisplayDescription;
+    readonly extraInfo;
 
     constructor(container: Locator) {
         this.container = container;
@@ -89,10 +111,101 @@ export default class DisplaySettings {
         this.oneClickReactionsEditButton = container.locator('#one_click_reactions_enabledEdit');
         this.emojiPickerEditButton = container.locator('#renderEmoticonsAsEmojiEdit');
         this.languageEditButton = container.locator('#languagesEdit');
+        this.languageCombobox = container.getByRole('combobox', {
+            name: 'Dropdown selector to change the interface language',
+        });
+        this.languageLabel = container.locator('#changeInterfaceLanguageLabel');
+        this.languageValue = container.locator('#displayLanguage');
+        this.languageLiveRegion = this.languageValue.getByRole('log');
+        this.languageFocusedAnnouncement = this.languageLiveRegion.locator('#aria-focused');
+        this.languageGuidanceAnnouncement = this.languageLiveRegion.locator('#aria-guidance');
+        this.languageSelectionAnnouncement = this.languageLiveRegion.locator('#aria-selection');
+        // The menu is rendered in a portal outside the dialog
+        this.languageMenuList = container.page().locator('.react-select__menu-list');
+
+        this.saveButton = container.getByRole('button', {name: 'Save', exact: true});
+        this.cancelButton = container.getByRole('button', {name: 'Cancel', exact: true});
+        this.syncWithOsCheckbox = container.getByRole('checkbox', {name: 'Sync with OS appearance'});
+        this.customThemeRadio = container.getByRole('radio', {name: /custom theme/i});
+        this.premadeThemesRadio = container.getByRole('radio', {name: /premade themes/i});
+        this.automaticTimezoneCheckbox = container.locator('#automaticTimezoneInput');
+        this.timezoneSelect = container.getByRole('combobox', {name: 'Timezone'});
+        this.centerChannelStylesAccordion = container.locator('#centerChannelStylesAccordion');
+        this.codeThemeSelect = container.locator('#codeThemeSelect');
+        this.colorPopover = container.getByTestId('color-popover');
+        this.themePasteBox = container.locator('#pasteBox');
+        this.teammateNameDisplayDescription = container.locator('#name_formatDesc');
+        // The note shown instead of the edit controls when a setting is locked by the System Administrator
+        this.extraInfo = container.locator('#extraInfo');
+    }
+
+    /** A radio option of the open section by its exact name, e.g. 'On' or 'Off'. */
+    exactRadio(name: string) {
+        return this.container.getByRole('radio', {name, exact: true});
+    }
+
+    /** A radio option of the open section by its name. */
+    radio(name: string | RegExp) {
+        return this.container.getByRole('radio', {name});
+    }
+
+    /** A checkbox of the open section by its name. */
+    checkbox(name: string | RegExp) {
+        return this.container.getByRole('checkbox', {name});
+    }
+
+    /** An exact text match in the tab, e.g. an option label of an open section. */
+    text(text: string) {
+        return this.container.getByText(text, {exact: true});
+    }
+
+    /** The collapsed title of a section by its webapp id, e.g. `channel_display_mode`, `clock`, `theme`. */
+    sectionTitle(id: string) {
+        return this.container.locator(`#${id}Title`);
+    }
+
+    /** The collapsed description of a section by its webapp id. */
+    sectionDescription(id: string) {
+        return this.container.locator(`#${id}Desc`);
+    }
+
+    /** The Edit button of a section by its webapp id. */
+    sectionEditButton(id: string) {
+        return this.container.locator(`#${id}Edit`);
+    }
+
+    /** The accordion header of a custom theme style group, e.g. "Sidebar Styles". */
+    styleGroup(name: string) {
+        return this.container.getByText(name, {exact: true});
+    }
+
+    /** The swatch toggle of a custom theme color, by its theme key (e.g. `sidebarBg`). */
+    colorSwatchToggle(key: string) {
+        return this.container.locator(`#${key}-squareColorIcon`);
+    }
+
+    /** The hex input of a custom theme color. */
+    colorInput(key: string) {
+        return this.container.locator(`#${key}-inputColorValue`);
+    }
+
+    /** The swatch that shows the current value of a custom theme color. */
+    colorSwatchValue(key: string) {
+        return this.container.locator(`#${key}-squareColorIconValue`);
+    }
+
+    /** Clicks a point in the open color popover. */
+    async pickColorAt(position: {x: number; y: number}) {
+        await this.colorPopover.click({position});
     }
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /** A radio option of the expanded Teammate Name Display section, e.g. 'Show first and last name'. */
+    teammateNameDisplayOption(label: string): Locator {
+        return this.container.getByRole('radio', {name: label, exact: true});
     }
 
     async expandSection(section: DisplaySettingsSection) {
@@ -111,9 +224,9 @@ export default class DisplaySettings {
     async selectPremadeTheme(theme: 'Denim' | 'Sapphire' | 'Quartz' | 'Indigo' | 'Onyx') {
         await this.themeEditButton.click();
         await this.verifySectionIsExpanded('theme');
-        await this.container.getByRole('checkbox', {name: 'Sync with OS appearance'}).uncheck();
-        await this.container.getByRole('radio', {name: theme}).click();
-        await this.container.getByRole('button', {name: 'Save', exact: true}).click();
+        await this.syncWithOsCheckbox.uncheck();
+        await this.radio(theme).click();
+        await this.saveButton.click();
         await expect(this.themeEditButton).toBeVisible();
     }
 }

@@ -7,23 +7,7 @@ import type {PropertyField} from '@mattermost/types/properties';
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {
-    chooseOption,
-    composerChip,
-    composerInlineAdd,
-    composerInput,
-    composerRemove,
-    composerRest,
-    composerTrigger,
-    createField,
-    deleteFields,
-    fieldName,
-    pickerItem,
-    purgeFields,
-    stageField,
-    skipIfNoPostAttributesLicense,
-} from './support';
-import {CHIPS, OPTION_CHIP, MULTIUSER_CHIP, postWithMessage} from './composer_helpers';
+import {createField, deleteFields, fieldName, purgeFields, skipIfNoPostAttributesLicense} from './support';
 
 // The same colour as `background`, an `rgba()` the chip draws at rest, at another alpha.
 function atAlpha(background: string, alpha: number) {
@@ -52,7 +36,7 @@ test('draws the × right against the value and the chip edge', {tag: '@post_attr
         const note = await createField(adminClient, fieldName('note', suffix), {type: 'text'});
         created.push(level, note);
 
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -60,20 +44,20 @@ test('draws the × right against the value and the chip edge', {tag: '@post_attr
         const scope = composer.container;
 
         // # Stage an option with a value, and a text value at rest
-        await stageField(page, scope, level);
-        await chooseOption(page, 'Low');
-        await stageField(page, scope, note);
-        await composerInput(scope, note).fill('Q3 planning');
-        await composerInput(scope, note).press('Enter');
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await channelsPage.postAttributes.chooseOption('Low');
+        await channelsPage.postAttributes.composer(scope).stage(note.name);
+        await channelsPage.postAttributes.composer(scope).input(note.name).fill('Q3 planning');
+        await channelsPage.postAttributes.composer(scope).input(note.name).press('Enter');
 
         // * Verify, for both, the × starts where the value ends and ends at the chip's 1px border
         for (const [field, value] of [
-            [level, composerTrigger(scope, level)],
-            [note, composerRest(scope, note)],
+            [level, channelsPage.postAttributes.composer(scope).trigger(level.name)],
+            [note, channelsPage.postAttributes.composer(scope).rest(note.name)],
         ] as const) {
-            const chipBox = await composerChip(scope, field).boundingBox();
+            const chipBox = await channelsPage.postAttributes.composer(scope).chip(field.name).boundingBox();
             const valueBox = await value.boundingBox();
-            const removeBox = await composerRemove(scope, field).boundingBox();
+            const removeBox = await channelsPage.postAttributes.composer(scope).remove(field.name).boundingBox();
             expect(
                 Math.abs(removeBox!.x - (valueBox!.x + valueBox!.width)),
                 `${field.name}: value to ×`,
@@ -118,17 +102,17 @@ test('darkens the whole composer chip on hover, with no outline', {tag: '@post_a
         const scope = composer.container;
 
         // # Stage an option with a value, and a text value at rest
-        await stageField(page, scope, level);
-        await chooseOption(page, 'Low');
-        await stageField(page, scope, note);
-        await composerInput(scope, note).fill('Q3 planning');
-        await composerInput(scope, note).press('Enter');
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await channelsPage.postAttributes.chooseOption('Low');
+        await channelsPage.postAttributes.composer(scope).stage(note.name);
+        await channelsPage.postAttributes.composer(scope).input(note.name).fill('Q3 planning');
+        await channelsPage.postAttributes.composer(scope).input(note.name).press('Enter');
 
         for (const [field, value] of [
-            [level, composerTrigger(scope, level)],
-            [note, composerRest(scope, note)],
+            [level, channelsPage.postAttributes.composer(scope).trigger(level.name)],
+            [note, channelsPage.postAttributes.composer(scope).rest(note.name)],
         ] as const) {
-            const chip = composerChip(scope, field);
+            const chip = channelsPage.postAttributes.composer(scope).chip(field.name);
 
             // # Move the pointer away, then read the chip at rest
             await page.mouse.move(0, 0);
@@ -143,7 +127,7 @@ test('darkens the whole composer chip on hover, with no outline', {tag: '@post_a
             await expect(value).toHaveCSS('box-shadow', 'none');
 
             // # Hover the ×
-            await composerRemove(scope, field).hover();
+            await channelsPage.postAttributes.composer(scope).remove(field.name).hover();
 
             // * Verify the chip stays dark
             await expect(chip).toHaveCSS('background-color', atAlpha(atRest, 0.16));
@@ -187,7 +171,7 @@ test('gives a multiuser composer chip up to 160px', {tag: '@post_attributes'}, a
             people.push(person);
         }
 
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -195,25 +179,25 @@ test('gives a multiuser composer chip up to 160px', {tag: '@post_attributes'}, a
         const scope = composer.container;
 
         // # Stage the multiuser and pick three people, the first with a long name
-        await stageField(page, scope, reviewers);
-        const input = composerChip(scope, reviewers).locator('input');
+        await channelsPage.postAttributes.composer(scope).stage(reviewers.name);
+        const input = channelsPage.postAttributes.composer(scope).chipInput(reviewers.name);
         for (const person of people) {
             await input.fill(person.username);
-            await page.getByRole('option', {name: new RegExp(person.username)}).click();
+            await channelsPage.postAttributes.userOption(person.username).click();
         }
         await composer.input.click();
 
         // * Verify the chip is wider than 124px and at most 160px, the name cut short and "+ 2 more" whole
-        const chip = composerChip(scope, reviewers).getByTestId(MULTIUSER_CHIP);
-        await expect(chip.locator('img')).toHaveCount(2);
+        const chip = channelsPage.postAttributes.composer(scope).multiuserChip(reviewers.name);
+        await expect(channelsPage.postAttributes.chip(chip).images).toHaveCount(2);
         const box = await chip.boundingBox();
         expect(box!.width).toBeGreaterThan(124.5);
         expect(box!.width).toBeLessThanOrEqual(160.5);
-        await expect(chip.locator('.PostAttributeChip__usersMore')).toHaveText('+ 2 more');
+        await expect(channelsPage.postAttributes.chip(chip).usersMore).toHaveText('+ 2 more');
         expect(
-            await chip
-                .locator('.PostAttributeChip__userName')
-                .evaluate((element: Element) => element.scrollWidth > element.clientWidth),
+            channelsPage.postAttributes
+                .chip(chip)
+                .userName.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
         ).toBe(true);
     } finally {
         await deleteFields(adminClient, created);
@@ -254,12 +238,12 @@ test('opens the composer\'s "Add" menu above it', {tag: '@post_attributes'}, asy
 
         const expectAddMenuAbove = async (scope: Locator) => {
             // # Stage one field, so "Add" shows after its chip, and open "Add"
-            await stageField(page, scope, level);
-            await chooseOption(page, 'Low');
-            const add = composerInlineAdd(scope);
+            await channelsPage.postAttributes.composer(scope).stage(level.name);
+            await channelsPage.postAttributes.chooseOption('Low');
+            const add = channelsPage.postAttributes.composer(scope).inlineAdd;
             await add.click();
 
-            const menu = page.locator('.MuiPaper-root').filter({has: pickerItem(page, area)});
+            const menu = channelsPage.postAttributes.menuPaperWith(channelsPage.postAttributes.pickerItem(area.name));
             await expect(menu).toBeVisible();
 
             // * Verify the menu ends at or above the top of "Add", which is still on screen, and
@@ -273,9 +257,9 @@ test('opens the composer\'s "Add" menu above it', {tag: '@post_attributes'}, asy
             expect(menuBox!.y).toBeGreaterThanOrEqual(0);
             expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(viewport.width);
 
-            await page.keyboard.press('Escape');
+            await channelsPage.postAttributes.dismissMenu();
             await expect(menu).toHaveCount(0);
-            await composerRemove(scope, level).click();
+            await channelsPage.postAttributes.composer(scope).remove(level.name).click();
         };
 
         // # The centre composer
@@ -329,15 +313,15 @@ test(
 
             const scope = channelsPage.centerView.postCreate.container;
 
-            const chip = composerChip(scope, reviewers);
-            const menu = page.locator('.UserMultiSelector__menu');
+            const chip = channelsPage.postAttributes.composer(scope).chip(reviewers.name);
+            const menu = channelsPage.postAttributes.userMenu;
             const viewport = page.viewportSize()!;
 
             // Once the results are in, the menu is entirely inside the window and ends at the chip's
             // top edge: it opened above the chip, where there is room, rather than below it.
             const expectMenuAboveChip = async () => {
                 await expect(menu).toBeVisible();
-                await expect(page.getByRole('option').first()).toBeVisible();
+                await expect(channelsPage.postAttributes.userOptions.first()).toBeVisible();
 
                 const menuBox = await menu.boundingBox();
                 const chipBox = await chip.boundingBox();
@@ -347,15 +331,15 @@ test(
             };
 
             // # Stage the field, search for "a" and pick the first match
-            await stageField(page, scope, reviewers);
-            const input = chip.locator('input');
+            await channelsPage.postAttributes.composer(scope).stage(reviewers.name);
+            const input = channelsPage.postAttributes.composer(scope).chipInput(reviewers.name);
             await expect(input).toBeFocused();
             await input.pressSequentially('a');
 
             // * Verify the first search already opened the menu above the chip
             await expectMenuAboveChip();
-            await page.keyboard.press('Enter');
-            await expect(composerChip(scope, reviewers)).toBeVisible();
+            await input.press('Enter');
+            await expect(channelsPage.postAttributes.composer(scope).chip(reviewers.name)).toBeVisible();
 
             const before = await scope.boundingBox();
 
@@ -408,10 +392,10 @@ test('caps and scrolls a long option menu above the composer chip', {tag: '@post
         // # Stage the field with its menu open, in a tall window and then a short one
         for (const height of [1000, 600]) {
             await page.setViewportSize({width: 1600, height});
-            await stageField(page, scope, tags);
+            await channelsPage.postAttributes.composer(scope).stage(tags.name);
 
-            const paper = page.locator('.MuiPaper-root').filter({has: page.getByRole('menu')});
-            const list = page.getByRole('menu');
+            const paper = channelsPage.postAttributes.menuPaper();
+            const list = channelsPage.postAttributes.menu;
             await expect(paper).toBeVisible();
 
             // * Verify the menu is no taller than min(320px, half the window)
@@ -419,25 +403,25 @@ test('caps and scrolls a long option menu above the composer chip', {tag: '@post
             expect(paperBox!.height).toBeLessThanOrEqual(Math.min(320, height / 2) + 0.5);
 
             // * Verify it is inside the window and ends at or above the chip's top edge
-            const chipBox = await composerChip(scope, tags).boundingBox();
+            const chipBox = await channelsPage.postAttributes.composer(scope).chip(tags.name).boundingBox();
             expect(paperBox!.y).toBeGreaterThanOrEqual(0);
             expect(paperBox!.y + paperBox!.height).toBeLessThanOrEqual(height);
             expect(paperBox!.y + paperBox!.height).toBeLessThanOrEqual(chipBox!.y + 1);
 
             // * Verify the list scrolls rather than growing, and scrolling reveals the last option
-            const overflow = await list.evaluate((element) => element.scrollHeight - element.clientHeight);
+            const overflow = await list.evaluate((element: Element) => element.scrollHeight - element.clientHeight);
             expect(overflow).toBeGreaterThan(0);
-            await list.evaluate((element) => {
+            await list.evaluate((element: Element) => {
                 element.scrollTop = element.scrollHeight;
             });
-            const last = page.getByRole('menuitemcheckbox', {name: 'Option 25', exact: true});
+            const last = channelsPage.postAttributes.valueOption('Option 25', {multi: true});
             await expect(last).toBeInViewport();
             const lastBox = await last.boundingBox();
             expect(lastBox!.y + lastBox!.height).toBeLessThanOrEqual(paperBox!.y + paperBox!.height + 1);
 
             // # Close the menu, which un-stages the empty chip, ready for the next size
-            await page.keyboard.press('Escape');
-            await expect(composerChip(scope, tags)).toHaveCount(0);
+            await channelsPage.postAttributes.dismissMenu();
+            await expect(channelsPage.postAttributes.composer(scope).chip(tags.name)).toHaveCount(0);
         }
     } finally {
         await deleteFields(adminClient, created);
@@ -540,45 +524,47 @@ test(
                 .toBe('#191b1f');
 
             // # Stage an option with a value, a text value and a multiuser with two people
-            await stageField(page, scope, level);
-            await chooseOption(page, 'Low');
-            await stageField(page, scope, note);
-            await composerInput(scope, note).fill('Q3 planning');
-            await composerInput(scope, note).press('Enter');
-            await stageField(page, scope, reviewers);
-            const reviewersInput = composerChip(scope, reviewers).locator('input');
+            await channelsPage.postAttributes.composer(scope).stage(level.name);
+            await channelsPage.postAttributes.chooseOption('Low');
+            await channelsPage.postAttributes.composer(scope).stage(note.name);
+            await channelsPage.postAttributes.composer(scope).input(note.name).fill('Q3 planning');
+            await channelsPage.postAttributes.composer(scope).input(note.name).press('Enter');
+            await channelsPage.postAttributes.composer(scope).stage(reviewers.name);
+            const reviewersInput = channelsPage.postAttributes.composer(scope).chipInput(reviewers.name);
             await reviewersInput.fill(alice.username);
-            await page.getByRole('option', {name: new RegExp(alice.username)}).click();
+            await channelsPage.postAttributes.userOption(alice.username).click();
             await reviewersInput.fill(bob.username);
-            await page.getByRole('option', {name: new RegExp(bob.username)}).click();
+            await channelsPage.postAttributes.userOption(bob.username).click();
             await composer.input.click();
 
             // # Stage an empty option chip and leave its menu open
-            await stageField(page, scope, empty);
-            const menu = page.locator('.MuiPaper-root').filter({has: page.getByRole('menu')});
+            await channelsPage.postAttributes.composer(scope).stage(empty.name);
+            const menu = channelsPage.postAttributes.menuPaper();
             await expect(menu).toBeVisible();
 
             // * Verify the chip text is the theme's text colour, and the chip background that colour at 8%
-            const levelChip = composerChip(scope, level);
-            await expect(levelChip.locator('.PostAttributeChip')).toHaveCSS('color', ONYX_COLOUR);
+            const levelChip = channelsPage.postAttributes.composer(scope).chip(level.name);
+            await expect(channelsPage.postAttributes.chip(levelChip).inner).toHaveCSS('color', ONYX_COLOUR);
             await expect(levelChip).toHaveCSS('background-color', onyxColourAt(0.08));
 
             // * Verify the empty chip's outline is dashed in the theme's text colour (at 32%), with no fill
-            const emptyChip = composerChip(scope, empty);
+            const emptyChip = channelsPage.postAttributes.composer(scope).chip(empty.name);
             await expect(emptyChip).toHaveCSS('border-top-style', 'dashed');
             await expect(emptyChip).toHaveCSS('border-top-color', onyxColourAt(0.32));
             await expect(emptyChip).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
             // * Verify the multiuser avatar ring is the theme's background
-            const ring = composerChip(scope, reviewers).locator('.PostAttributeChip__avatars .Avatar').nth(1);
-            expect(await ring.evaluate((element) => getComputedStyle(element).boxShadow)).toContain(ONYX_BG);
+            const ring = channelsPage.postAttributes
+                .chip(channelsPage.postAttributes.composer(scope).chip(reviewers.name))
+                .avatarRing(1);
+            expect(await ring.evaluate((element: Element) => getComputedStyle(element).boxShadow)).toContain(ONYX_BG);
 
             // * Verify the menu above the chip uses the theme's background
             await expect(menu).toHaveCSS('background-color', ONYX_BG);
 
             // # Look at it
             await page.screenshot({path: testInfo.outputPath('dark-composer-menu.png')});
-            await page.keyboard.press('Escape');
+            await channelsPage.postAttributes.dismissMenu();
             await expect(emptyChip).toHaveCount(0);
             await scope.screenshot({path: testInfo.outputPath('dark-composer.png')});
 
@@ -586,16 +572,18 @@ test(
             const message = `dark ${suffix}`;
             await composer.writeMessage(message);
             await composer.sendMessage();
-            const sent = postWithMessage(channelsPage.centerView.container, message);
-            const chips = sent.getByTestId(CHIPS);
-            await expect(chips.getByTestId(MULTIUSER_CHIP)).toHaveCount(1);
+            const sent = channelsPage.centerView.postViewWithText(message);
+            const postChips = channelsPage.postAttributes.onPost(sent);
+            await expect(postChips.multiuserChip).toHaveCount(1);
 
             // * Verify the chips under the post follow the theme too
-            const postOption = chips.getByTestId(OPTION_CHIP);
+            const postOption = postChips.optionChip;
             await expect(postOption).toHaveCSS('color', ONYX_COLOUR);
             await expect(postOption).toHaveCSS('background-color', onyxColourAt(0.08));
-            const postRing = chips.locator('.PostAttributeChip__avatars .Avatar').nth(1);
-            expect(await postRing.evaluate((element) => getComputedStyle(element).boxShadow)).toContain(ONYX_BG);
+            const postRing = postChips.avatarRing(1);
+            expect(await postRing.evaluate((element: Element) => getComputedStyle(element).boxShadow)).toContain(
+                ONYX_BG,
+            );
 
             await sent.screenshot({path: testInfo.outputPath('dark-post.png')});
             await testInfo.attach('dark-composer-menu', {path: testInfo.outputPath('dark-composer-menu.png')});

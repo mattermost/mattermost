@@ -19,14 +19,14 @@ test(
         // # Open Plugin Management
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
         await systemConsolePage.gotoPluginManagement();
-        const marketplaceUrl = systemConsolePage.page.getByTestId('marketplaceUrlinput');
+        const marketplaceUrl = systemConsolePage.pluginManagement.marketplaceUrlInput;
 
         // * Verify the marketplace URL is disabled
         await expect(marketplaceUrl).toBeDisabled();
 
         // # Enable plugin uploads and reload
         await pw.ensureServerEnv('MM_PLUGINSETTINGS_ENABLEUPLOADS', 'true');
-        await systemConsolePage.page.reload();
+        await systemConsolePage.reload();
 
         // * Verify the marketplace URL is enabled
         await expect(marketplaceUrl).toBeEnabled();

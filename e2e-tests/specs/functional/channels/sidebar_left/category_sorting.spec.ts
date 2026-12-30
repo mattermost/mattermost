@@ -3,35 +3,32 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {categoryHeaderButton} from './sidebar_helpers';
-
 /**
  * @objective Verify the Create Category modal rejects names over the character limit and accepts a name once it is
  * shortened.
  */
 test('MM-T3916 Create Category character limit', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Click on the sidebar menu dropdown and select Create Category
     await channelsPage.sidebarLeft.browseOrCreateChannelButton.click();
-    await page.getByRole('menuitem', {name: 'Create new category'}).click();
+    await channelsPage.sidebarLeft.openCreateCategoryModal();
 
     // # Enter a category name 26 characters in length
-    const modal = page.locator('#editCategoryModal');
-    await expect(modal).toBeVisible();
-    await expect(modal.getByText('Create New Category', {exact: true})).toBeVisible();
-    const input = modal.getByPlaceholder('Name your category');
+    const modal = channelsPage.sidebarLeft.categoryModal;
+    await expect(modal.title).toBeVisible();
+    const input = modal.nameInput;
     await input.fill('abcdefghijklmnopqrstuvwxyz');
 
     // * Verify the error state and the negative character count at the end of the textbox
-    await expect(modal.locator('.MaxLengthInput.has-error')).toBeVisible();
-    await expect(modal.locator('.MaxLengthInput__validation')).toContainText('-4');
+    await expect(modal.nameInputError).toBeVisible();
+    await expect(modal.nameInputValidation).toContainText('-4');
 
     // * Verify the Create button is disabled
-    const createButton = modal.getByRole('button', {name: 'Create', exact: true});
+    const createButton = modal.createButton;
     await expect(createButton).toBeDisabled();
 
     // # Use backspace to remove 4 characters
@@ -40,8 +37,8 @@ test('MM-T3916 Create Category character limit', {tag: '@channel_sidebar'}, asyn
     }
 
     // * Verify the error state and the negative character count are no longer displayed
-    await expect(modal.locator('.MaxLengthInput.has-error')).toHaveCount(0);
-    await expect(modal.locator('.MaxLengthInput__validation')).toHaveCount(0);
+    await expect(modal.nameInputError).toHaveCount(0);
+    await expect(modal.nameInputValidation).toHaveCount(0);
 
     // * Verify the Create button is enabled
     await expect(createButton).toBeEnabled();
@@ -50,7 +47,7 @@ test('MM-T3916 Create Category character limit', {tag: '@channel_sidebar'}, asyn
     await createButton.click();
 
     // * Verify the new category is created
-    await expect(categoryHeaderButton(channelsPage, 'abcdefghijklmnopqrstuv')).toBeVisible();
+    await expect(channelsPage.sidebarLeft.categoryHeader('abcdefghijklmnopqrstuv')).toBeVisible();
 });
 
 /**
@@ -97,12 +94,12 @@ test('MM-T3864 Sticky category headers', {tag: '@channel_sidebar'}, async ({pw})
         channel_ids: channelIds.slice(10),
     });
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
-    const scroller = channelsPage.sidebarLeft.container.locator('.simplebar-content-wrapper');
-    const favoritesHeader = categoryHeaderButton(channelsPage, 'FAVORITES');
+    const scroller = channelsPage.sidebarLeft.scroller;
+    const favoritesHeader = channelsPage.sidebarLeft.categoryHeader('FAVORITES');
 
     // * Verify the Favorites header is visible while the list is at the top
     await expect(favoritesHeader).toBeInViewport();
@@ -111,6 +108,6 @@ test('MM-T3864 Sticky category headers', {tag: '@channel_sidebar'}, async ({pw})
     await scroller.evaluate((element: HTMLElement) => element.scrollTo(0, element.scrollHeight));
 
     // * Verify the "More Unreads" indicator is visible but the Favorites header scrolled out of view
-    await expect(page.locator('#unreadIndicatorTop')).toBeVisible();
+    await expect(channelsPage.sidebarLeft.unreadIndicatorTop).toBeVisible();
     await expect(favoritesHeader).not.toBeInViewport();
 });

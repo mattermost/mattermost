@@ -8,7 +8,7 @@ import {expect, test} from '@mattermost/playwright-lib';
  */
 test('should create a new channel when using the new channel dropdown', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -20,11 +20,9 @@ test('should create a new channel when using the new channel dropdown', {tag: '@
     await channelsPage.newChannel(channelName, 'O');
 
     // * Verify the new channel is in the sidebar and is active
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/test-channel`));
+    await channelsPage.expectOnTeamChannel(team.name, 'test-channel');
     await channelsPage.centerView.header.toHaveTitle(channelName);
-    await expect(
-        channelsPage.sidebarLeft.container.locator('.SidebarChannel.active').filter({hasText: channelName}),
-    ).toBeVisible();
+    await expect(channelsPage.sidebarLeft.activeChannel(channelName)).toBeVisible();
 });
 
 /**
@@ -35,7 +33,7 @@ test(
     {tag: '@channel_sidebar'},
     async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         await channelsPage.centerView.header.toHaveTitle('Off-Topic');
@@ -46,7 +44,7 @@ test(
 
         // * Verify we switched to Town Square
         await channelsPage.centerView.header.toHaveTitle('Town Square');
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
+        await channelsPage.expectOnTeamChannel(team.name, 'town-square');
 
         // # Click on the sidebar menu dropdown and select browse channels
         const browseModal = await channelsPage.openBrowseChannelsModal();
@@ -55,10 +53,8 @@ test(
         await browseModal.getChannelRow('Off-Topic').click();
 
         // * Verify the Off-Topic channel is in the sidebar and is active
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/off-topic`));
+        await channelsPage.expectOnTeamChannel(team.name, 'off-topic');
         await channelsPage.centerView.header.toHaveTitle('Off-Topic');
-        await expect(
-            channelsPage.sidebarLeft.container.locator('.SidebarChannel.active').filter({hasText: 'Off-Topic'}),
-        ).toBeVisible();
+        await expect(channelsPage.sidebarLeft.activeChannel('Off-Topic')).toBeVisible();
     },
 );

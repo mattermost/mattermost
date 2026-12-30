@@ -33,12 +33,12 @@ test('MM-T2503 Boolean value check', {tag: '@interactive_dialog'}, async ({pw}) 
     });
 
     // * Check that the apps form modal from the plugin opens up
-    const modal = page.locator('#appsModal');
-    await expect(modal).toBeVisible();
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
 
     // * Verify each boolean checkbox shows its placeholder and its default state, then check it
     for (const element of booleanElements) {
-        const checkbox = modal.locator(`#${element.name}`);
+        const checkbox = modal.form.input(element.name);
         await checkbox.scrollIntoViewIfNeeded();
         await expect(checkbox).toBeVisible();
         if (element.checked) {
@@ -46,26 +46,24 @@ test('MM-T2503 Boolean value check', {tag: '@interactive_dialog'}, async ({pw}) 
         } else {
             await expect(checkbox).not.toBeChecked();
         }
-        await expect(modal.locator('.checkbox').filter({has: page.locator(`#${element.name}`)})).toHaveText(
-            element.placeholder,
-        );
+        await expect(modal.checkboxContaining(element.name)).toHaveText(element.placeholder);
         await checkbox.check();
     }
 
     // # Fill the remaining required fields
-    await modal.locator('#someemail').fill('test@test.com');
-    await modal.locator('#somepassword').fill('test');
-    await modal.locator('#somenumber').fill('42');
-    await modal.getByRole('combobox').nth(2).click();
-    await page.getByRole('option', {name: 'Option1'}).first().click();
-    await modal.getByRole('radio', {name: 'Option1'}).click({force: true});
+    await modal.form.input('someemail').fill('test@test.com');
+    await modal.form.input('somepassword').fill('test');
+    await modal.form.input('somenumber').fill('42');
+    await modal.combobox(2).click();
+    await modal.selectOptionByName('Option1').first().click();
+    await modal.radioByName('Option1').click({force: true});
 
     // # Submit the form of the interactive dialog
     const submitResponse = page.waitForRequest('**/api/v4/actions/dialogs/submit');
-    await modal.locator('#appsModalSubmit').click();
+    await modal.submit();
 
     // * The apps form modal should not be visible anymore
-    await expect(modal).not.toBeVisible();
+    await expect(modal.container).not.toBeVisible();
 
     // * Verify that submitted values are boolean and not strings
     const submission = (await submitResponse).postDataJSON().submission as Record<string, unknown>;

@@ -21,7 +21,8 @@ test('MM-T645 Delete Incoming Webhook', {tag: ['@channels', '@incoming_webhook']
     const restoreOverrides = await setPostOverrides(adminClient, true, true);
 
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage, integrationsPage, page} = await pw.testBrowser.login(adminUser);
+        const {sidebar, list, form, confirmation} = integrationsPage;
 
         // # Go to the channel, open the product menu and click "Integrations"
         await channelsPage.goto(team.name, channel.name);
@@ -31,19 +32,18 @@ test('MM-T645 Delete Incoming Webhook', {tag: ['@channels', '@incoming_webhook']
 
         // * It redirects to integrations. Click "Incoming Webhooks"
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations`));
-        await page.locator('.backstage-sidebar').getByText('Incoming Webhooks').click();
+        await sidebar.openWithTitle('Incoming Webhooks');
 
         // * It redirects to incoming webhooks. Click "Add Incoming Webhook"
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
-        await page.getByText('Add Incoming Webhook', {exact: true}).click();
+        await list.add('incomingWebhooks');
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks/add`));
 
         // # Enter webhook details and save
-        const form = page.locator('.backstage-form');
-        await form.locator('#displayName').fill('Webhook Title');
-        await form.locator('#description').fill('Webhook Description');
-        await form.locator('#channelSelect').selectOption({label: channel.display_name});
-        await form.getByRole('button', {name: 'Save'}).click();
+        await form.displayName.fill('Webhook Title');
+        await form.description.fill('Webhook Description');
+        await form.channelSelect.selectOption({label: channel.display_name});
+        await form.saveWebhook.click();
 
         // * It redirects to the confirmation page
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/confirm\\?type=incoming_webhooks&id=`));
@@ -51,15 +51,15 @@ test('MM-T645 Delete Incoming Webhook', {tag: ['@channels', '@incoming_webhook']
         const hookUrl = `${testConfig.baseURL}/hooks/${hookId}`;
 
         // * The hook URL and copy button are shown
-        await expect(page.getByText(hookUrl, {exact: true})).toBeVisible();
-        await expect(page.getByTestId('copyText')).toBeVisible();
+        await expect(confirmation.text(hookUrl, true)).toBeVisible();
+        await expect(confirmation.copyText).toBeVisible();
 
         // # Click "Done"
-        await page.getByRole('link', {name: 'Done'}).click();
+        await confirmation.done();
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
 
         // # Click back to the site name
-        await page.getByText(`Back to ${siteName}`).click();
+        await confirmation.backLink(siteName).click();
         await expect(page).toHaveURL(new RegExp(`${team.name}/channels/${channel.name}`));
 
         // # Post an incoming webhook
@@ -68,21 +68,21 @@ test('MM-T645 Delete Incoming Webhook', {tag: ['@channels', '@incoming_webhook']
 
         // * The message is posted as the last post
         const lastPost = await channelsPage.getLastPost();
-        await expect(lastPost.container.getByText(text)).toBeVisible();
+        await expect(lastPost.textWithin(text)).toBeVisible();
 
         // # Open Integrations again and go to Incoming Webhooks
         const productMenu2 = await channelsPage.globalHeader.openSwitchProductMenu();
         await productMenu2.openIntegrations();
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations`));
-        await page.locator('.backstage-sidebar').getByText('Incoming Webhooks').click();
+        await sidebar.openWithTitle('Incoming Webhooks');
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
 
         // # Delete the webhook and confirm
-        await page.getByText('Delete', {exact: true}).click();
-        await page.locator('#confirmModalButton').click();
+        await list.deleteText.click();
+        await list.confirmDelete();
 
         // # Click back to the site name
-        await page.getByText(`Back to ${siteName}`).click();
+        await confirmation.backLink(siteName).click();
         await expect(page).toHaveURL(new RegExp(`${team.name}/channels/${channel.name}`));
 
         // # Post to the deleted webhook

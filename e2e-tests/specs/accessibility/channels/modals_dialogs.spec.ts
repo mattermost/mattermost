@@ -1,22 +1,25 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
+import type {ChannelsPage} from '@mattermost/playwright-lib';
 
-async function verifyModal(page: Page, openItem: () => Promise<void>, name: string | RegExp) {
+async function verifyModal(
+    accessibility: ChannelsPage['accessibility'],
+    openItem: () => Promise<void>,
+    name: string | RegExp,
+) {
     // # Click the menu item
     await openItem();
 
     // * The dialog and its heading are exposed with the expected name
-    const dialog = page.getByRole('dialog', {name});
+    const dialog = accessibility.dialog(name);
     await expect(dialog).toBeVisible();
     const headingName = typeof name === 'string' ? new RegExp(`^${name}$`, 'i') : name;
-    await expect(dialog.getByRole('heading', {name: headingName}).first()).toBeVisible();
+    await expect(accessibility.dialogHeading(dialog, headingName)).toBeVisible();
 
     // # Close the dialog
-    await dialog.getByRole('button', {name: 'Close'}).click();
+    await accessibility.dialogCloseButton(dialog).click();
     await expect(dialog).not.toBeVisible();
 }
 
@@ -31,35 +34,47 @@ test(
         await pw.skipIfNoLicense();
 
         const {adminUser, team} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+        const {channelsPage} = await pw.testBrowser.login(adminUser!);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
         // * Verify the accessibility support in the Profile dialog
         const userMenu = await channelsPage.openUserAccountMenu();
-        await expect(page.getByRole('menu').first()).toBeVisible();
-        await verifyModal(page, () => userMenu.profile.click(), 'Profile');
+        await expect(channelsPage.accessibility.firstMenu).toBeVisible();
+        await verifyModal(channelsPage.accessibility, () => userMenu.profile.click(), 'Profile');
 
         // * Verify the accessibility support in the Team Settings dialog
         await channelsPage.sidebarLeft.teamMenuButton.click();
-        await expect(page.getByRole('menu').first()).toBeVisible();
-        await verifyModal(page, () => channelsPage.teamMenu.teamSettings.click(), 'Team settings');
+        await expect(channelsPage.accessibility.firstMenu).toBeVisible();
+        await verifyModal(
+            channelsPage.accessibility,
+            () => channelsPage.teamMenu.teamSettings.click(),
+            'Team settings',
+        );
 
         // * Verify the accessibility support in the Manage Members dialog
         await channelsPage.sidebarLeft.teamMenuButton.click();
-        await expect(page.getByRole('menu').first()).toBeVisible();
-        await verifyModal(page, () => channelsPage.teamMenu.manageMembers.click(), `${team.display_name} Members`);
+        await expect(channelsPage.accessibility.firstMenu).toBeVisible();
+        await verifyModal(
+            channelsPage.accessibility,
+            () => channelsPage.teamMenu.manageMembers.click(),
+            `${team.display_name} Members`,
+        );
 
         // * Verify the accessibility support in the Edit Header dialog of a channel, opened with the /header command
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        await verifyModal(page, () => channelsPage.postMessage('/header'), 'Edit Header for Off-Topic');
+        await verifyModal(
+            channelsPage.accessibility,
+            () => channelsPage.postMessage('/header'),
+            'Edit Header for Off-Topic',
+        );
 
         // * Verify the accessibility support in the Channel Settings dialog, which now hosts rename and purpose editing
         await channelsPage.sidebarLeft.teamMenuButton.focus();
         const settingsMenu = await channelsPage.openChannelMenu();
-        await expect(page.getByRole('menu').first()).toBeVisible();
-        await verifyModal(page, () => settingsMenu.channelSettings.click(), /Channel Settings/);
+        await expect(channelsPage.accessibility.firstMenu).toBeVisible();
+        await verifyModal(channelsPage.accessibility, () => settingsMenu.channelSettings.click(), /Channel Settings/);
     },
 );
 
@@ -85,26 +100,26 @@ test(
         await channelMenu.members.click();
 
         // * The panel is exposed with its title and the members count
-        const panel = page.locator('#rhsContainer');
-        await expect(panel.locator('#rhsPanelTitle')).toBeVisible();
-        await expect(panel.getByText(/^\d+ members$/)).toBeVisible();
+        const accessibility = channelsPage.accessibility;
+        await expect(accessibility.rhsPanelTitle).toBeVisible();
+        await expect(accessibility.rhsPanelMemberCount).toBeVisible();
 
         // * Both channel members are listed with their avatar and username
-        const adminRow = panel.getByTestId(`memberline-${adminUser!.id}`);
-        const userRow = panel.getByTestId(`memberline-${user.id}`);
+        const adminRow = channelsPage.sidebarRight.memberLine(adminUser!.id);
+        const userRow = channelsPage.sidebarRight.memberLine(user.id);
         await expect(adminRow).toContainText(adminUser!.username);
         await expect(userRow).toContainText(user.username);
 
         // * The members search only appears once the channel has 20 or more members
-        await expect(panel.getByPlaceholder('Search members')).toHaveCount(0);
+        await expect(accessibility.rhsPanelMemberSearch).toHaveCount(0);
 
         // # Focus the first button of the panel and tab forward
-        const firstButton = panel.locator('button').first();
+        const firstButton = accessibility.rhsPanelFirstButton;
         await firstButton.focus();
         await expect(firstButton).toBeFocused();
         await page.keyboard.press('Tab');
 
         // * Focus stays inside the panel and lands on an interactive element
-        await expect(panel.locator(':focus')).toHaveCount(1);
+        await expect(accessibility.rhsPanelFocusedElement).toHaveCount(1);
     },
 );

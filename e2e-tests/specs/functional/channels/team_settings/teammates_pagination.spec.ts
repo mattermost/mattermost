@@ -33,28 +33,26 @@ test(
         // # Promote the test user to team admin
         await adminClient.updateTeamMemberSchemeRoles(team.id, user.id, true, true);
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
         // # Open the team menu and click 'Manage members'
-        await channelsPage.sidebarLeft.teamMenuButton.click();
-        await channelsPage.teamMenu.clickManageMembers();
+        const modal = await channelsPage.openTeamMembersModal();
 
         // * The Manage Members modal is shown with the first page of members
-        const modal = page.locator('#teamMembersModal');
-        await expect(modal).toBeVisible();
-        const total = modal.locator('#searchableUserListTotal');
+        await expect(modal.container).toBeVisible();
+        const total = modal.totalCount;
         await expect(total).toContainText('1 - 50 members of 60 total');
 
         // # Click Next
-        await modal.locator('#searchableUserListNextBtn').click();
+        await modal.nextButton.click();
 
         // * The list advances by one page
         await expect(total).toContainText('51 - 60 members of 60 total');
 
         // # Click Previous
-        await modal.locator('#searchableUserListPrevBtn').click();
+        await modal.previousButton.click();
 
         // * The list goes back by one page
         await expect(total).toContainText('1 - 50 members of 60 total');

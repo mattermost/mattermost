@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {menuRadioItem, saveSettingButton} from '@/ui/components/system_console/base_components';
+
 const USER_ATTRIBUTES_URL = '/admin_console/system_attributes/user_attributes';
 
 /**
@@ -24,7 +26,7 @@ export default class SystemProperties {
         this.page = container.page();
 
         this.addAttributeButton = this.container.getByRole('button', {name: 'Add attribute'});
-        this.saveButton = this.page.getByTestId('saveSetting');
+        this.saveButton = saveSettingButton(this.page);
     }
 
     // ── Visibility ──────────────────────────────────────────────────────
@@ -116,7 +118,7 @@ export default class SystemProperties {
 
     async selectType(nth: number, typeName: string) {
         await this.typeSelector(nth).click();
-        await this.page.getByRole('menuitemradio', {name: typeName, exact: true}).click();
+        await menuRadioItem(this.page, typeName).click();
     }
 
     async addOption(nth: number, value: string) {
@@ -133,7 +135,7 @@ export default class SystemProperties {
 
     async selectLastType(typeName: string) {
         await this.lastTypeSelector().click();
-        await this.page.getByRole('menuitemradio', {name: typeName, exact: true}).click();
+        await menuRadioItem(this.page, typeName).click();
     }
 
     async addOptionToLast(value: string) {
@@ -160,7 +162,7 @@ export default class SystemProperties {
             const value = await inputs.nth(i).inputValue();
             if (value === nameValue) {
                 await this.typeSelector(i).click();
-                await this.page.getByRole('menuitemradio', {name: typeName, exact: true}).click();
+                await menuRadioItem(this.page, typeName).click();
                 return;
             }
         }
@@ -345,7 +347,7 @@ export default class SystemProperties {
 
     async moveRankOptionToPosition(rankValue: number) {
         await this.rankPopoverRankSubmenu().hover();
-        await this.page.getByRole('menuitemradio', {name: String(rankValue), exact: true}).click();
+        await menuRadioItem(this.page, String(rankValue)).click();
     }
 
     async removeRankOptionFromPopover() {

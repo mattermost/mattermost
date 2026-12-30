@@ -46,18 +46,17 @@ test('MM-T1835 Channel Members list for BOTs', {tag: '@bot_accounts'}, async ({p
     await channelsPage.sidebarRight.toBeVisible();
 
     // * Verify every user and bot is listed
-    const rhs = channelsPage.sidebarRight.container;
-    const memberLines = rhs.locator('[data-testid^="memberline-"]');
+    const rhs = channelsPage.sidebarRight;
     for (const member of users) {
-        await expect(rhs.getByTestId(`memberline-${member.id}`)).toBeVisible();
+        await expect(rhs.memberLine(member.id)).toBeVisible();
     }
     for (const bot of bots) {
-        const row = rhs.getByTestId(`memberline-${bot.user_id}`);
+        const row = rhs.memberLine(bot.user_id);
         await row.scrollIntoViewIfNeeded();
         await expect(row).toBeVisible();
 
         // * Verify no status on bots
-        await expect(row.locator('.status-wrapper .user-status-badge')).toHaveCount(0);
+        await expect(rhs.memberStatusBadge(bot.user_id)).toHaveCount(0);
     }
 
     // * Verify the members are ordered like the API data sorted by channel admin first, then by username
@@ -70,7 +69,7 @@ test('MM-T1835 Channel Members list for BOTs', {tag: '@bot_accounts'}, async ({p
         .sort((a, b) => Number(isAdmin.get(b.id)) - Number(isAdmin.get(a.id)) || a.username.localeCompare(b.username))
         .map((profile) => profile.id);
     const renderedIds = await Promise.all(
-        (await memberLines.all()).map(async (row: Locator) =>
+        (await rhs.memberLines.all()).map(async (row: Locator) =>
             (await row.getAttribute('data-testid'))?.replace('memberline-', ''),
         ),
     );

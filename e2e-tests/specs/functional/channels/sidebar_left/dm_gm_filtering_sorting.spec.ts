@@ -4,16 +4,11 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage} from '@mattermost/playwright-lib';
 
-import {categoryChannelLinks, categoryHeaderButton} from './sidebar_helpers';
-
 async function setNumberOfDirectMessagesShown(channelsPage: ChannelsPage, option: string) {
     const settingsModal = await channelsPage.openSettings();
     const sidebarSettings = await settingsModal.openSidebarTab();
 
-    await sidebarSettings.limitVisibleDMsEditButton.click();
-    await sidebarSettings.container.locator('#limitVisibleGMsDMs').click();
-    await channelsPage.page.getByRole('option', {name: option, exact: true}).click();
-    await sidebarSettings.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await sidebarSettings.setNumberOfDirectMessagesShown(option);
     await settingsModal.closeButton.click();
 }
 
@@ -31,8 +26,8 @@ test('MM-T2003 Number of direct messages to show', {tag: '@channel_sidebar'}, as
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
-    const dmLinks = categoryChannelLinks(channelsPage, 'DIRECT MESSAGES');
-    const dmHeader = categoryHeaderButton(channelsPage, 'DIRECT MESSAGES');
+    const dmLinks = channelsPage.sidebarLeft.categoryChannelLinks('DIRECT MESSAGES');
+    const dmHeader = channelsPage.sidebarLeft.categoryHeader('DIRECT MESSAGES');
 
     // # Collapse the DM category so that all unread DMs can be checked quickly without the sidebar scrolling
     await dmHeader.click();
@@ -63,7 +58,7 @@ test('MM-T2003 Number of direct messages to show', {tag: '@channel_sidebar'}, as
     const sidebarSettings = await settingsModal.openSidebarTab();
 
     // * Verify the default setting for DMs shown is 40
-    await expect(sidebarSettings.container.locator('#limitVisibleGMsDMsDesc')).toContainText('40');
+    await expect(sidebarSettings.limitVisibleDMsDescription).toContainText('40');
     await settingsModal.closeButton.click();
 
     // # Change the value to 10

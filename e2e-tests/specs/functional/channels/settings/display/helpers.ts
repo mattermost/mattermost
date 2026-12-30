@@ -20,7 +20,7 @@ export async function openThemeSection(channelsPage: ChannelsPage) {
     const {modal, display} = await openDisplaySettings(channelsPage);
     await display.themeEditButton.click();
     await display.verifySectionIsExpanded('theme');
-    await display.container.getByRole('checkbox', {name: 'Sync with OS appearance'}).uncheck({force: true});
+    await display.syncWithOsCheckbox.uncheck({force: true});
     return {modal, display};
 }
 
@@ -29,7 +29,7 @@ export async function openThemeSection(channelsPage: ChannelsPage) {
  */
 export async function chooseCustomTheme(channelsPage: ChannelsPage) {
     const {modal, display} = await openThemeSection(channelsPage);
-    await display.container.getByRole('radio', {name: /custom theme/i}).check({force: true});
+    await display.customThemeRadio.check({force: true});
     return {modal, display};
 }
 
@@ -41,8 +41,8 @@ export async function setMessageDisplay(channelsPage: ChannelsPage, mode: 'Stand
     await display.messageDisplayEditButton.scrollIntoViewIfNeeded();
     await display.messageDisplayEditButton.click();
     await display.verifySectionIsExpanded('messageDisplay');
-    await display.container.getByRole('radio', {name: new RegExp(`^${mode}`)}).check({force: true});
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.radio(new RegExp(`^${mode}`)).check({force: true});
+    await display.saveButton.click();
     await expect(display.messageDisplayEditButton).toBeVisible();
     await modal.close();
 }

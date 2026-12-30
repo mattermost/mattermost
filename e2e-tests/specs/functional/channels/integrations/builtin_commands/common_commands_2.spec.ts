@@ -37,7 +37,7 @@ test('MM-T684 /me', {tag: '@integrations'}, async ({pw}) => {
 
     // * The message is posted by the user, formatted like a system message
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('button', {name: user.username}).first()).toBeVisible();
+    await expect(lastPost.markdown.authorButton(user.username, false).first()).toBeVisible();
     await expect(lastPost.messageText).toHaveText(message);
     await expect(lastPost.container).toHaveClass(/post--system/);
 });
@@ -55,7 +55,7 @@ test('MM-T685 /me not case-sensitive', {tag: '@integrations'}, async ({pw}) => {
 
     // * The message is posted by the user
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('button', {name: user.username}).first()).toBeVisible();
+    await expect(lastPost.markdown.authorButton(user.username, false).first()).toBeVisible();
     await expect(lastPost.messageText).toHaveText(message);
 });
 
@@ -85,7 +85,7 @@ test('MM-T2345 /me on RHS', {tag: '@integrations'}, async ({pw}) => {
         ]) {
             await expect(post.container).toHaveClass(/current--user/);
             await expect(post.container).toContainText(user.username);
-            await expect(post.container.getByText(rootMessage)).toHaveCSS('color', 'rgb(63, 67, 80)');
+            await expect(post.textWithin(rootMessage)).toHaveCSS('color', 'rgb(63, 67, 80)');
         }
 
         // # Post "/me reply" in the RHS
@@ -100,7 +100,7 @@ test('MM-T2345 /me on RHS', {tag: '@integrations'}, async ({pw}) => {
             await channelsPage.centerView.getPostById(replyId),
         ]) {
             await expect(post.container).toHaveClass(/current--user/);
-            await expect(post.container.getByText(message)).toHaveCSS('color', 'rgba(63, 67, 80, 0.75)');
+            await expect(post.textWithin(message)).toHaveCSS('color', 'rgba(63, 67, 80, 0.75)');
         }
     } finally {
         await restore();
@@ -126,7 +126,7 @@ test('MM-T710 /mute error message', {tag: '@integrations'}, async ({pw}) => {
 
     // * "channel handle" links to the docs
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('link', {name: 'channel handle'})).toHaveAttribute(
+    await expect(lastPost.markdown.links.filter({hasText: 'channel handle'})).toHaveAttribute(
         'href',
         'https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel',
     );
@@ -145,7 +145,7 @@ test('MM-T2834 Slash command help stays visible for system slash command', {tag:
 
     // * The [text] help is still visible in the suggestion list
     await expect(postCreate.suggestionList).toBeVisible();
-    await expect(postCreate.suggestionList.getByText('[text]').first()).toBeVisible();
+    await expect(postCreate.firstSuggestionText('[text]')).toBeVisible();
 
     // # Append Hello and hit enter
     await postCreate.input.pressSequentially('Hello');

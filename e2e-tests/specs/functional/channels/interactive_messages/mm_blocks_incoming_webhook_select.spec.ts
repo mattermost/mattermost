@@ -57,32 +57,32 @@ test.describe('Interactive mm_blocks (incoming webhook select)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
+            const anchorPost = lastPost;
 
             await anchorPost.hover();
-            const replyOnRoot = anchorPost.getByRole('button', {name: 'reply'});
+            const replyOnRoot = anchorPost.postMenu.replyButton;
             await expect(replyOnRoot).toBeVisible();
             await replyOnRoot.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
             // CRT: root + mm_blocks live in RHS thread rows (`rhsPostView`), not center `postView`.
-            const rootInThread = threadPanel.getByTestId('rhsPostView').filter({hasText: marker}).last();
-            await expect(rootInThread).toBeVisible();
+            const rootInThread = channelsPage.sidebarRight.getLastThreadPost(marker);
+            await expect(rootInThread.container).toBeVisible();
 
-            const regionSelect = rootInThread.getByRole('combobox', {name: 'Pick a region'});
+            const regionSelect = rootInThread.mmBlocks.select('Pick a region');
             await expect(regionSelect).toBeVisible();
             await regionSelect.click();
             await regionSelect.fill('Sou');
 
-            await channelsPage.page.getByRole('option', {name: 'South'}).click();
+            await rootInThread.mmBlocks.option('South').click();
 
-            const integrationEphemeral = threadPanel
-                .getByTestId('rhsPostView')
-                .filter({hasText: /Playwright mm_blocks static_select OK \(selected_option: opt_south\)/});
-            await expect(integrationEphemeral).toBeVisible();
-            await expect(integrationEphemeral.getByText('(Only visible to you)', {exact: true})).toBeVisible();
+            const integrationEphemeral = channelsPage.sidebarRight.getThreadPost(
+                /Playwright mm_blocks static_select OK \(selected_option: opt_south\)/,
+            );
+            await expect(integrationEphemeral.container).toBeVisible();
+            await expect(integrationEphemeral.onlyVisibleToYouNotice).toBeVisible();
         },
     );
 
@@ -136,34 +136,33 @@ test.describe('Interactive mm_blocks (incoming webhook select)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
+            const anchorPost = lastPost;
 
             await anchorPost.hover();
-            const replyOnRoot = anchorPost.getByRole('button', {name: 'reply'});
+            const replyOnRoot = anchorPost.postMenu.replyButton;
             await expect(replyOnRoot).toBeVisible();
             await replyOnRoot.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
-            const rootInThread = threadPanel.getByTestId('rhsPostView').filter({hasText: marker}).last();
-            await expect(rootInThread).toBeVisible();
+            const rootInThread = channelsPage.sidebarRight.getLastThreadPost(marker);
+            await expect(rootInThread.container).toBeVisible();
 
-            const userSelect = rootInThread.getByRole('combobox', {name: 'Pick a user'});
+            const userSelect = rootInThread.mmBlocks.select('Pick a user');
             await expect(userSelect).toBeVisible();
             await userSelect.click();
             await userSelect.fill(user.username);
-            await channelsPage.page
-                .getByRole('option')
-                .filter({hasText: new RegExp(`@${user.username}\\b`)})
+            await rootInThread.mmBlocks
+                .optionWithText(new RegExp(`@${user.username}\\b`))
                 .first()
                 .click();
 
-            const integrationEphemeral = threadPanel.getByTestId('rhsPostView').filter({
-                hasText: new RegExp(`Playwright mm_blocks static_select OK \\(selected_option: ${user.id}\\)`),
-            });
-            await expect(integrationEphemeral).toBeVisible();
-            await expect(integrationEphemeral.getByText('(Only visible to you)', {exact: true})).toBeVisible();
+            const integrationEphemeral = channelsPage.sidebarRight.getThreadPost(
+                new RegExp(`Playwright mm_blocks static_select OK \\(selected_option: ${user.id}\\)`),
+            );
+            await expect(integrationEphemeral.container).toBeVisible();
+            await expect(integrationEphemeral.onlyVisibleToYouNotice).toBeVisible();
         },
     );
 
@@ -217,33 +216,33 @@ test.describe('Interactive mm_blocks (incoming webhook select)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
+            const anchorPost = lastPost;
 
             await anchorPost.hover();
-            const replyOnRoot = anchorPost.getByRole('button', {name: 'reply'});
+            const replyOnRoot = anchorPost.postMenu.replyButton;
             await expect(replyOnRoot).toBeVisible();
             await replyOnRoot.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
-            const rootInThread = threadPanel.getByTestId('rhsPostView').filter({hasText: marker}).last();
-            await expect(rootInThread).toBeVisible();
+            const rootInThread = channelsPage.sidebarRight.getLastThreadPost(marker);
+            await expect(rootInThread.container).toBeVisible();
 
-            const channelSelect = rootInThread.getByRole('combobox', {name: 'Pick a channel'});
+            const channelSelect = rootInThread.mmBlocks.select('Pick a channel');
             await expect(channelSelect).toBeVisible();
             await channelSelect.click();
             await channelSelect.fill('Town');
-            await channelsPage.page
-                .getByRole('option', {name: /Town Square/})
+            await rootInThread.mmBlocks
+                .option(/Town Square/)
                 .first()
                 .click();
 
-            const integrationEphemeral = threadPanel.getByTestId('rhsPostView').filter({
-                hasText: new RegExp(`Playwright mm_blocks static_select OK \\(selected_option: ${townSquare.id}\\)`),
-            });
-            await expect(integrationEphemeral).toBeVisible();
-            await expect(integrationEphemeral.getByText('(Only visible to you)', {exact: true})).toBeVisible();
+            const integrationEphemeral = channelsPage.sidebarRight.getThreadPost(
+                new RegExp(`Playwright mm_blocks static_select OK \\(selected_option: ${townSquare.id}\\)`),
+            );
+            await expect(integrationEphemeral.container).toBeVisible();
+            await expect(integrationEphemeral.onlyVisibleToYouNotice).toBeVisible();
         },
     );
 
@@ -302,29 +301,31 @@ test.describe('Interactive mm_blocks (incoming webhook select)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
+            const anchorPost = lastPost;
 
             await anchorPost.hover();
-            const replyOnRoot = anchorPost.getByRole('button', {name: 'reply'});
+            const replyOnRoot = anchorPost.postMenu.replyButton;
             await expect(replyOnRoot).toBeVisible();
             await replyOnRoot.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
-            const rootInThread = threadPanel.getByTestId('rhsPostView').filter({hasText: marker}).last();
-            await expect(rootInThread).toBeVisible();
+            const rootInThread = channelsPage.sidebarRight.getLastThreadPost(marker);
+            await expect(rootInThread.container).toBeVisible();
 
-            const regionSelect = rootInThread.getByRole('combobox', {name: 'Pick a region'});
+            const regionSelect = rootInThread.mmBlocks.select('Pick a region');
             await expect(regionSelect).toBeVisible();
             await regionSelect.click();
             await regionSelect.fill('Nor');
-            await channelsPage.page.getByRole('option', {name: 'North'}).click();
+            await rootInThread.mmBlocks.option('North').click();
 
             await expect(
-                threadPanel.getByText('Playwright mm_blocks query OK (cli=from_block&srv=from_action)'),
+                channelsPage.sidebarRight.threadPanelText(
+                    'Playwright mm_blocks query OK (cli=from_block&srv=from_action)',
+                ),
             ).toBeVisible();
-            await expect(threadPanel.getByText('(Only visible to you)', {exact: true})).toBeVisible();
+            await expect(channelsPage.sidebarRight.threadPanelOnlyVisibleNotice).toBeVisible();
         },
     );
 });

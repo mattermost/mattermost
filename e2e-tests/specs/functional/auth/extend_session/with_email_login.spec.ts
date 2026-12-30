@@ -32,12 +32,12 @@ test.describe('Extended Session Length - email login', () => {
 
             // # Log in as the email user
             await adminClient.revokeAllSessionsForUser(user.id);
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
 
             // * Verify the session is extended
             await verifyExtendedSession(
                 adminClient,
-                page,
+                channelsPage,
                 user.id,
                 sessionLengthInHours,
                 (message) => channelsPage.postMessage(message),
@@ -68,12 +68,12 @@ test.describe('Extended Session Length - email login', () => {
 
             // # Log in as the email user
             await adminClient.revokeAllSessionsForUser(user.id);
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
 
             // * Verify the session is not extended
             await verifyNotExtendedSession(
                 adminClient,
-                page,
+                channelsPage,
                 user.id,
                 (message) => channelsPage.postMessage(message),
                 async () => {

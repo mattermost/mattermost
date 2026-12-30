@@ -27,7 +27,7 @@ test('MM-T207 Input box on main thread can expand with RHS closed', {tag: '@mess
 
     // # Clear the composer, scroll to an older post, and grow it again
     await input.fill('');
-    await reveal(page, oldest);
+    await reveal(channelsPage, oldest);
     await growUntilMax(input);
 
     // * The older post is still visible

@@ -24,10 +24,10 @@ test.describe('Feature discovery self hosted', () => {
      * @objective Verify every feature discovery page exists and its calls to action open in a new tab with a link
      */
     test('MM-T4035 Make Sure All Feature Discoveries Exist', {tag: '@system_console'}, async ({pw}) => {
-        const {page} = await openConsoleOnUnlicensedSelfHosted(pw);
+        const {systemConsolePage} = await openConsoleOnUnlicensedSelfHosted(pw);
 
         // # Open the System Console
-        await page.goto('/admin_console');
+        await systemConsolePage.goto();
 
         for (const feature of [
             {sidebarName: 'AD/LDAP', featureDiscoveryTitle: 'LDAP'},
@@ -43,11 +43,10 @@ test.describe('Feature discovery self hosted', () => {
             {sidebarName: 'System-wide Notifications', featureDiscoveryTitle: 'custom announcement banners'},
             {sidebarName: 'Guest Access', featureDiscoveryTitle: 'guest accounts'},
         ]) {
-            await openFeatureDiscovery(page, feature);
+            await openFeatureDiscovery(systemConsolePage, feature);
 
             // * Verify each link-style call to action has a target and opens in a new tab
-            const links = page.locator('a[data-testid$="CallToAction"]');
-            for (const link of await links.all()) {
+            for (const link of await systemConsolePage.featureDiscovery.linkCallsToAction.all()) {
                 await expect(link).toHaveAttribute('href', /.+/);
                 await expect(link).toHaveAttribute('target', '_blank');
             }
@@ -64,19 +63,19 @@ test.describe('Feature discovery self hosted', () => {
         'MM-T5123 Self-Hosted | feature discovery shows option to start trial when no trial has ever been done before',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page, adminClient} = await openConsoleOnUnlicensedSelfHosted(pw);
+            const {page, systemConsolePage, adminClient} = await openConsoleOnUnlicensedSelfHosted(pw);
             const config = await adminClient.getClientConfig();
             test.skip(config.BuildEnterpriseReady !== 'true', 'Skipping test - Team Edition has no trial option');
 
             // # Mock that no trial was ever started, then open the System Console
             await mockPreviousTrial(page, false);
-            await page.goto('/admin_console');
+            await systemConsolePage.goto();
 
             for (const feature of [...professionalPaidFeatures, ...enterprisePaidFeatures]) {
-                await openFeatureDiscovery(page, feature);
+                await openFeatureDiscovery(systemConsolePage, feature);
 
                 // * Verify the Start trial button is offered
-                await expect(page.getByRole('button', {name: 'Start trial'})).toBeVisible();
+                await expect(systemConsolePage.featureDiscovery.startTrialButton).toBeVisible();
             }
         },
     );
@@ -90,18 +89,18 @@ test.describe('Feature discovery self hosted', () => {
         'MM-T5124 Self-Hosted | professional features show a purchase option when a trial has been done before',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page} = await openConsoleOnUnlicensedSelfHosted(pw);
+            const {page, systemConsolePage} = await openConsoleOnUnlicensedSelfHosted(pw);
 
             // # Mock that a trial was already used, then open the System Console
             await mockPreviousTrial(page, true);
-            await page.goto('/admin_console');
+            await systemConsolePage.goto();
 
             for (const feature of professionalPaidFeatures) {
-                await openFeatureDiscovery(page, feature);
+                await openFeatureDiscovery(systemConsolePage, feature);
 
                 // * Verify there is no trial button and the primary action is enabled
-                await expect(page.getByRole('button', {name: 'Start trial'})).toHaveCount(0);
-                await expect(page.getByTestId('featureDiscovery_primaryCallToAction')).toBeEnabled();
+                await expect(systemConsolePage.featureDiscovery.startTrialButton).toHaveCount(0);
+                await expect(systemConsolePage.featureDiscovery.primaryCallToAction).toBeEnabled();
             }
         },
     );
@@ -113,17 +112,17 @@ test.describe('Feature discovery self hosted', () => {
         'MM-T5125 Self-Hosted | enterprise features show Contact sales when a trial has been done before',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page} = await openConsoleOnUnlicensedSelfHosted(pw);
+            const {page, systemConsolePage} = await openConsoleOnUnlicensedSelfHosted(pw);
 
             // # Mock that a trial was already used, then open the System Console
             await mockPreviousTrial(page, true);
-            await page.goto('/admin_console');
+            await systemConsolePage.goto();
 
             for (const feature of enterprisePaidFeatures) {
-                await openFeatureDiscovery(page, feature);
+                await openFeatureDiscovery(systemConsolePage, feature);
 
                 // * Verify the primary action is an enabled Contact sales button
-                const primary = page.getByTestId('featureDiscovery_primaryCallToAction');
+                const primary = systemConsolePage.featureDiscovery.primaryCallToAction;
                 await expect(primary).toHaveText('Contact sales');
                 await expect(primary).toBeEnabled();
             }

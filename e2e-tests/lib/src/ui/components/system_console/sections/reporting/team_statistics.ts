@@ -54,6 +54,15 @@ export default class TeamStatistics {
         this.newlyCreatedUsers = new TableSection(container.getByTestId('newlyCreatedUsersChart'), 'newlyCreatedUsers');
     }
 
+    async goto() {
+        await this.container.page().goto('/admin_console/reporting/team_statistics');
+    }
+
+    /** The team names listed by the team filter, in the order shown. */
+    async getTeamOptions(): Promise<string[]> {
+        return this.teamFilterDropdown.locator('option').allTextContents();
+    }
+
     async toBeVisible() {
         await expect(this.container).toBeVisible();
         await expect(this.header).toBeVisible();
@@ -131,12 +140,14 @@ class TableSection {
     readonly container: Locator;
     readonly title: Locator;
     readonly table: Locator;
+    readonly firstRow: Locator;
 
     constructor(container: Locator, id: string) {
         this.container = container;
         // table_chart.tsx renders data-testid="{id}Title" and data-testid="{id}Content"
         this.title = container.getByTestId(id + 'Title');
         this.table = container.getByTestId(id + 'Content').locator('table');
+        this.firstRow = this.table.locator('tbody tr').first();
     }
 
     async toBeVisible() {

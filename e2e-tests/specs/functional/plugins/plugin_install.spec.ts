@@ -3,7 +3,7 @@
 
 import {downloadPluginBundle, expect, removePluginIfInstalled, test} from '@mattermost/playwright-lib';
 
-import {demoPlugin, pluginEnableToggleLabel, pluginEnableToggleTestId, pluginSettingInputTestId} from './helpers';
+import {demoPlugin} from './helpers';
 
 const longTimeout = 5 * 60 * 1000;
 
@@ -26,7 +26,7 @@ test.describe('Plugins Management', () => {
         const {adminUser} = await pw.initSetup();
         const bundlePath = await downloadPluginBundle(demoPlugin);
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page, pluginManagement} = systemConsolePage;
+        const {pluginManagement, pluginDetail} = systemConsolePage;
 
         // # Visit the plugin management page and upload the demo plugin
         await systemConsolePage.gotoPluginManagement();
@@ -35,40 +35,40 @@ test.describe('Plugins Management', () => {
         // * The plugin is listed in its initial disabled state
         const row = pluginManagement.pluginRow(demoPlugin.id);
         await expect(row).toBeVisible({timeout: longTimeout});
-        await expect(row.getByText('Enable', {exact: true})).toBeVisible();
-        await expect(row.getByText('Remove', {exact: true})).toBeVisible();
-        await expect(row.getByText('This plugin is not enabled.')).toBeVisible();
+        await expect(pluginManagement.rowAction(demoPlugin.id, 'Enable')).toBeVisible();
+        await expect(pluginManagement.rowAction(demoPlugin.id, 'Remove')).toBeVisible();
+        await expect(pluginManagement.notEnabledMessage(demoPlugin.id)).toBeVisible();
 
         // # Reload so the plugin's Settings link appears
-        await page.reload();
+        await systemConsolePage.reload();
 
         // * The disabled state shows Enable, Remove and Settings
         await expect(row).toBeVisible();
-        await expect(row.getByText('Enable', {exact: true})).toBeVisible();
-        await expect(row.getByText('Remove', {exact: true})).toBeVisible();
-        await expect(row.getByText('Settings', {exact: true})).toBeVisible();
-        await expect(row.getByText('This plugin is not enabled.')).toBeVisible();
+        await expect(pluginManagement.rowAction(demoPlugin.id, 'Enable')).toBeVisible();
+        await expect(pluginManagement.rowAction(demoPlugin.id, 'Remove')).toBeVisible();
+        await expect(pluginManagement.rowAction(demoPlugin.id, 'Settings')).toBeVisible();
+        await expect(pluginManagement.notEnabledMessage(demoPlugin.id)).toBeVisible();
 
         // # Enable the plugin
-        await row.getByText('Enable', {exact: true}).click();
+        await pluginManagement.rowAction(demoPlugin.id, 'Enable').click();
 
         // * It goes through the starting state to running
-        await expect(row.getByText('This plugin is running.')).toBeVisible({timeout: longTimeout});
+        await expect(pluginManagement.runningMessage(demoPlugin.id)).toBeVisible({timeout: longTimeout});
 
         // # Open the plugin settings page
-        await row.getByText('Settings', {exact: true}).click();
+        await pluginManagement.rowAction(demoPlugin.id, 'Settings').click();
 
         // * The status is also shown on the plugin settings page
-        await expect(page.getByTestId('plugin-metadata-panel')).toBeVisible();
-        await expect(page.getByText('Running', {exact: true})).toBeVisible();
+        await expect(pluginDetail.metadataPanel).toBeVisible();
+        await expect(pluginDetail.runningStatus).toBeVisible();
 
         // # Return to Plugin Management and disable the plugin
         await systemConsolePage.gotoPluginManagement();
-        await row.getByText('Disable', {exact: true}).click();
+        await pluginManagement.rowAction(demoPlugin.id, 'Disable').click();
 
         // * The final state is disabled again
-        await expect(row.getByText('This plugin is not enabled.')).toBeVisible({timeout: longTimeout});
-        await expect(row.getByText('Enable', {exact: true})).toBeVisible();
+        await expect(pluginManagement.notEnabledMessage(demoPlugin.id)).toBeVisible({timeout: longTimeout});
+        await expect(pluginManagement.rowAction(demoPlugin.id, 'Enable')).toBeVisible();
     });
 
     /**
@@ -83,38 +83,36 @@ test.describe('Plugins Management', () => {
             await adminClient.enablePlugin(demoPlugin.id);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            const {page} = systemConsolePage;
-            await page.goto(`/admin_console/plugins/plugin_${demoPlugin.id}`);
+            const {pluginDetail} = systemConsolePage;
+            await systemConsolePage.gotoPluginDetail(demoPlugin.id);
 
             // * The enable toggle reflects the running state
-            await expect(page.getByTestId('plugin-metadata-panel')).toBeVisible();
-            const toggle = page.getByTestId(pluginEnableToggleTestId(demoPlugin.id));
+            await expect(pluginDetail.metadataPanel).toBeVisible();
+            const toggle = pluginDetail.enableToggle(demoPlugin.id);
             await expect(toggle).toHaveAttribute('aria-checked', 'true');
             await expect(toggle).toHaveAttribute('aria-label', 'Disable plugin');
 
             // # Disable the plugin from the settings page
-            await pluginEnableToggleLabel(page, demoPlugin.id).click();
+            await pluginDetail.enableToggleLabel(demoPlugin.id).click();
 
             // * It disables in place, without needing Save
-            await expect(page.getByTestId('plugin-metadata-status')).toContainText('Not running');
+            await expect(pluginDetail.metadataStatus).toContainText('Not running');
             await expect(toggle).toHaveAttribute('aria-checked', 'false');
             await expect(toggle).toHaveAttribute('aria-label', 'Enable plugin');
 
             // # Re-enable the plugin from the settings page
-            await pluginEnableToggleLabel(page, demoPlugin.id).click();
-            await expect(page.getByTestId('plugin-metadata-status')).toContainText('Running');
+            await pluginDetail.enableToggleLabel(demoPlugin.id).click();
+            await expect(pluginDetail.metadataStatus).toContainText('Running');
 
             // # Uninstall the plugin from the settings page
-            await page.locator(`[id="plugin-actions-menu-button-${demoPlugin.id}"]`).click();
-            await page.locator(`[id="plugin-actions-uninstall-${demoPlugin.id}"]`).click();
+            await pluginDetail.clickUninstall(demoPlugin.id);
 
             // * The confirmation dialog is shown
-            const dialog = page.getByRole('dialog', {name: 'Remove plugin?'});
-            await expect(dialog).toBeVisible();
-            await dialog.locator('#confirmModalButton').click();
+            await expect(pluginDetail.removePluginDialog).toBeVisible();
+            await systemConsolePage.confirmModal.confirmButton.click();
 
             // * It redirects to Plugin Management and the plugin is gone
-            await expect(page).toHaveURL(/\/admin_console\/plugins\/plugin_management/);
+            await expect(systemConsolePage.page).toHaveURL(/\/admin_console\/plugins\/plugin_management/);
             await expect(systemConsolePage.pluginManagement.pluginRow(demoPlugin.id)).toHaveCount(0);
         },
     );
@@ -131,27 +129,26 @@ test.describe('Plugins Management', () => {
             await adminClient.enablePlugin(demoPlugin.id);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            const {page} = systemConsolePage;
-            await page.goto(`/admin_console/plugins/plugin_${demoPlugin.id}`);
+            const {pluginDetail} = systemConsolePage;
+            await systemConsolePage.gotoPluginDetail(demoPlugin.id);
 
             // # Dirty a plugin setting without saving
-            await page.getByTestId(pluginSettingInputTestId(demoPlugin.id, 'channelname')).fill('a_new_channel_name');
+            await pluginDetail.settingInput(demoPlugin.id, 'channelname').fill('a_new_channel_name');
 
             // # Attempt to disable the plugin while unsaved changes exist
-            const toggle = page.getByTestId(pluginEnableToggleTestId(demoPlugin.id));
-            await pluginEnableToggleLabel(page, demoPlugin.id).click();
+            const toggle = pluginDetail.enableToggle(demoPlugin.id);
+            await pluginDetail.enableToggleLabel(demoPlugin.id).click();
 
             // * The action is blocked with the expected warning and the plugin stays enabled
-            await expect(page.getByText('Please save unsaved changes first')).toBeVisible();
+            await expect(pluginDetail.unsavedChangesWarning).toBeVisible();
             await expect(toggle).toHaveAttribute('aria-checked', 'true');
 
             // # Attempt to uninstall the plugin while unsaved changes exist
-            await page.locator(`[id="plugin-actions-menu-button-${demoPlugin.id}"]`).click();
-            await page.locator(`[id="plugin-actions-uninstall-${demoPlugin.id}"]`).click();
+            await pluginDetail.clickUninstall(demoPlugin.id);
 
             // * The action is still blocked: no confirmation dialog, warning still shown
-            await expect(page.getByRole('dialog', {name: 'Remove plugin?'})).toHaveCount(0);
-            await expect(page.getByText('Please save unsaved changes first')).toBeVisible();
+            await expect(pluginDetail.removePluginDialog).toHaveCount(0);
+            await expect(pluginDetail.unsavedChangesWarning).toBeVisible();
         },
     );
 });

@@ -6,6 +6,8 @@ import {expect} from '@playwright/test';
 
 import SystemConsoleSidebarHeader from './sidebar_header';
 
+import {escapeRegExp} from '@/util';
+
 export default class SystemConsoleSidebar {
     readonly container: Locator;
     readonly header: SystemConsoleSidebarHeader;
@@ -47,12 +49,37 @@ export default class SystemConsoleSidebar {
         await expect(this.searchInput).toBeVisible();
     }
 
+    /** A category or section of the sidebar, found by its test id (e.g. 'user_management'). */
+    item(testId: string): Locator {
+        return this.container.getByTestId(testId);
+    }
+
+    /** A section link of the sidebar, found by its exact name. */
+    link(name: string): Locator {
+        return this.container.getByRole('link', {name, exact: true});
+    }
+
     async search(text: string) {
         await this.searchInput.fill(text);
     }
 
+    /**
+     * Locates the highlighted search match inside the sidebar entry with the given element id.
+     */
+    searchMatch(sidebarId: string): Locator {
+        return this.container.locator(`[id="${sidebarId}"] mark`).first();
+    }
+
     async clearSearch() {
         await this.searchInput.clear();
+    }
+
+    /**
+     * Locates a sidebar link by its whole name. A server without a license adds a lock icon glyph after the name of
+     * gated links, which the pattern allows for.
+     */
+    linkWithName(name: string): Locator {
+        return this.container.getByRole('link', {name: new RegExp(`^${escapeRegExp(name)}\\s*\\p{Co}?$`, 'u')});
     }
 
     // Convenience shortcuts
@@ -247,6 +274,7 @@ class SiteConfigurationCategory extends SidebarCategory {
     readonly fileSharingAndDownloads: SidebarSection;
     readonly publicLinks: SidebarSection;
     readonly notices: SidebarSection;
+    readonly connectedWorkspaces: SidebarSection;
 
     constructor(container: Locator) {
         super(container);
@@ -261,6 +289,10 @@ class SiteConfigurationCategory extends SidebarCategory {
         this.fileSharingAndDownloads = this.section('File Sharing and Downloads');
         this.publicLinks = this.section('Public Links');
         this.notices = this.section('Notices');
+        this.connectedWorkspaces = new SidebarSection(
+            this.sections,
+            this.sections.locator("a[id='site_config/secure_connections']"),
+        );
     }
 }
 

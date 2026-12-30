@@ -17,11 +17,11 @@ async function setup(pw: PlaywrightExtended) {
     );
     await adminClient.addToChannel(user.id, testChannel.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
-    await page.goto(offTopicUrl);
+    const {channelsPage, page, threadsPage} = await pw.testBrowser.login(user);
+    await channelsPage.gotoUrl(offTopicUrl);
     await channelsPage.toBeVisible();
 
-    return {teamA, teamB, testChannel, channelsPage, page};
+    return {teamA, teamB, testChannel, channelsPage, page, threadsPage};
 }
 
 /**
@@ -36,7 +36,7 @@ test('MM-T4887 should stay on threads view when switching teams', {tag: '@collap
     await channelsPage.toBeVisible();
 
     // # Switch to team B
-    await channelsPage.switchToTeam(teamB.name);
+    await channelsPage.teamSidebar.switchToTeam(teamB.name);
 
     // * Verify the team display name changes correctly
     await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(teamB.display_name);
@@ -46,7 +46,7 @@ test('MM-T4887 should stay on threads view when switching teams', {tag: '@collap
     await expect(page).toHaveURL(new RegExp(`/${teamB.name}/threads`));
 
     // # Switch back to team A
-    await channelsPage.switchToTeam(teamA.name);
+    await channelsPage.teamSidebar.switchToTeam(teamA.name);
 
     // * Verify the URL is set to the landing channel
     await expect(page).toHaveURL(new RegExp(`/${teamA.name}/channels/town-square`));
@@ -59,22 +59,22 @@ test(
     'MM-T4843_1 should go to threads view when switching a team if that was the last view on that team',
     {tag: '@collapsed_reply_threads'},
     async ({pw}) => {
-        const {teamA, teamB, channelsPage, page} = await setup(pw);
+        const {teamA, teamB, channelsPage, page, threadsPage} = await setup(pw);
 
         // # Go to the Threads view on team A
         await channelsPage.sidebarLeft.goToItem('threads');
 
         // * Wait for the view to mount, since that is what records threads as the team's last viewed type
-        await expect(page.locator('.GlobalThreads')).toBeVisible();
+        await expect(threadsPage.globalThreads).toBeVisible();
 
         // # Switch to team B
-        await channelsPage.switchToTeam(teamB.name);
+        await channelsPage.teamSidebar.switchToTeam(teamB.name);
 
         // * Verify the team display name changes correctly
         await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(teamB.display_name);
 
         // # Switch back to team A
-        await channelsPage.switchToTeam(teamA.name);
+        await channelsPage.teamSidebar.switchToTeam(teamA.name);
 
         // * Verify the URL is set up for the threads view
         await expect(page).toHaveURL(new RegExp(`/${teamA.name}/threads`));
@@ -88,11 +88,11 @@ test(
     'MM-T4843_2 should go to threads view when threads view is the penultimate view and leave the current channel',
     {tag: '@collapsed_reply_threads'},
     async ({pw}) => {
-        const {teamA, testChannel, channelsPage, page} = await setup(pw);
+        const {teamA, testChannel, channelsPage, page, threadsPage} = await setup(pw);
 
         // # Go to the Threads view on team A
         await channelsPage.sidebarLeft.goToItem('threads');
-        await expect(page.locator('.GlobalThreads')).toBeVisible();
+        await expect(threadsPage.globalThreads).toBeVisible();
 
         // # Switch to the test channel
         await channelsPage.sidebarLeft.goToItem(testChannel.name);

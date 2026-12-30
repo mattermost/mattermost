@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import SaveChangesPanel from '../save_changes_panel';
+
 import InfoSettings from './info_settings';
 import AccessSettings from './access_settings';
 
@@ -16,8 +18,7 @@ export default class TeamSettingsModal {
     readonly accessTab;
     readonly accessPoliciesTab;
 
-    readonly saveButton;
-    readonly undoButton;
+    readonly saveChanges: SaveChangesPanel;
 
     readonly policyChannelRemoveLink;
 
@@ -33,8 +34,7 @@ export default class TeamSettingsModal {
         this.accessTab = container.getByTestId('access-tab-button');
         this.accessPoliciesTab = container.getByTestId('access_policies-tab-button');
 
-        this.saveButton = container.getByTestId('SaveChangesPanel__save-btn');
-        this.undoButton = container.getByTestId('SaveChangesPanel__cancel-btn');
+        this.saveChanges = new SaveChangesPanel(container);
 
         // Exact link match: the policy editor's delete subtitle also starts with "Remove".
         this.policyChannelRemoveLink = container.getByRole('link', {name: 'Remove', exact: true});
@@ -49,6 +49,10 @@ export default class TeamSettingsModal {
 
     async close() {
         await this.closeButton.click();
+    }
+
+    async closeWithEscape() {
+        await this.container.page().keyboard.press('Escape');
     }
 
     async openInfoTab(): Promise<InfoSettings> {
@@ -71,13 +75,11 @@ export default class TeamSettingsModal {
     }
 
     async save() {
-        await expect(this.saveButton).toBeVisible();
-        await this.saveButton.click();
+        await this.saveChanges.save();
     }
 
     async undo() {
-        await expect(this.undoButton).toBeVisible();
-        await this.undoButton.click();
+        await this.saveChanges.reset();
     }
 
     async verifySavedMessage() {

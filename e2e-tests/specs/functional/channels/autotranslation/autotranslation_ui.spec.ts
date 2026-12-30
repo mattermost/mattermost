@@ -12,7 +12,14 @@ import {
     expect,
     test,
     setMockSourceLanguage,
+    setupLibreTranslateMockServer,
 } from '@mattermost/playwright-lib';
+
+// The mock translation service the server calls, started on the host once for this file
+let translationUrl: string;
+setupLibreTranslateMockServer().then((url) => {
+    translationUrl = url;
+});
 
 // Autotranslation tests involve real UI interactions with plugin state and can run
 // longer than the default 60 s in loaded CI.  Set per-test timeout to 2 minutes.
@@ -44,7 +51,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -73,17 +79,6 @@ test(
             const cfg = await adminClient.getConfig();
             return (cfg as any).AutoTranslationSettings?.Enable === true;
         });
-        // Verify the mock translation service is reachable before attempting to use it.
-        try {
-            await fetch(translationUrl, {signal: AbortSignal.timeout(3000)});
-        } catch {
-            test.skip(
-                true,
-                `Mock translation service not reachable at ${translationUrl}. ` +
-                    'Start the service or set TRANSLATION_SERVICE_URL to run this test.',
-            );
-            return;
-        }
         // Set Spanish source so the mock returns source='es', triggering es→en translation.
         await setMockSourceLanguage(translationUrl, 'es');
 
@@ -184,7 +179,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -236,19 +230,6 @@ test(
             return (cfg as any).AutoTranslationSettings?.Enable === true;
         });
         // Verify the mock translation service is reachable before attempting to use it.
-        // setMockSourceLanguage() swallows connection errors internally, so we probe the
-        // service directly. If it is not running, skip rather than fail — the service is
-        // an external dependency started by CI but not typically present in local runs.
-        try {
-            await fetch(translationUrl, {signal: AbortSignal.timeout(3000)});
-        } catch {
-            test.skip(
-                true,
-                `Mock translation service not reachable at ${translationUrl}. ` +
-                    'Start the service or set TRANSLATION_SERVICE_URL to run this test.',
-            );
-            return;
-        }
         // Set Spanish source so the mock returns source='es', triggering es→en translation.
         await setMockSourceLanguage(translationUrl, 'es');
         // Post Spanish message that's long enough for reliable detection.
@@ -326,7 +307,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -401,7 +381,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -469,7 +448,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         // Target languages intentionally exclude 'en' so the test user's default locale is
         // unsupported. Changing the user's own locale instead (e.g. to 'fr') would also switch
         // the webapp UI language, breaking the literal English text assertions below as soon as

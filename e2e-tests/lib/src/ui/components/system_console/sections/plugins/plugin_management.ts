@@ -4,7 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-import {ConfirmModal} from '@/ui/components/system_console/base_modal';
+import {saveAndWaitForSettled, saveSettingButton} from '@/ui/components/system_console/base_components';
+import ConfirmModal from '@/ui/components/confirm_modal';
 import {duration} from '@/util';
 
 /**
@@ -16,10 +17,23 @@ export default class PluginManagement {
     readonly pluginFileInput: Locator;
     readonly uploadButton: Locator;
     readonly saveButton: Locator;
+    readonly marketplaceUrlInput: Locator;
+
+    readonly enablePluginsTrue: Locator;
+    readonly enablePluginsFalse: Locator;
+    readonly enableMarketplaceTrue: Locator;
+    readonly enableMarketplaceFalse: Locator;
 
     readonly restrictUnauthenticatedWebappPluginsTrue: Locator;
     readonly restrictUnauthenticatedWebappPluginsFalse: Locator;
     readonly restrictUnauthenticatedWebappPluginsHelpText: Locator;
+
+    readonly installedPluginsHeading: Locator;
+    readonly uploadSuccessMessage: Locator;
+    readonly uploadDropzoneHint: Locator;
+    readonly overwriteReview: Locator;
+    readonly overwriteReviewUpgradeNotice: Locator;
+    readonly overwriteSuccessMessage: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -27,7 +41,23 @@ export default class PluginManagement {
         // A plain <input type="file">, no testid/id — exactly one on this page.
         this.pluginFileInput = container.locator('input[type="file"]');
         this.uploadButton = container.locator('#uploadPlugin');
-        this.saveButton = container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(container);
+        this.marketplaceUrlInput = container.getByTestId('marketplaceUrlinput');
+
+        this.enablePluginsTrue = container.getByTestId('enabletrue');
+        this.enablePluginsFalse = container.getByTestId('enablefalse');
+        this.enableMarketplaceTrue = container.getByTestId('enableMarketplacetrue');
+        this.enableMarketplaceFalse = container.getByTestId('enableMarketplacefalse');
+
+        this.installedPluginsHeading = container.page().getByText(/Installed Plugins/);
+        this.uploadSuccessMessage = container.page().getByText(/Successfully uploaded plugin/);
+        this.uploadDropzoneHint = container.page().getByText('Click or drop plugin bundle to upload');
+        this.overwriteReview = container.page().getByTestId('plugin-upload-overwrite-review');
+        this.overwriteReviewUpgradeNotice = this.overwriteReview.getByText('This upload upgrades the existing plugin.');
+        // Its wording depends on how the page compares the old and new versions, so only the outcome is matched
+        this.overwriteSuccessMessage = container
+            .page()
+            .getByText(/Successfully (upgraded|updated|replaced|downgraded) plugin/);
 
         this.restrictUnauthenticatedWebappPluginsTrue = container.getByTestId(
             'restrictUnauthenticatedWebappPluginstrue',
@@ -45,9 +75,7 @@ export default class PluginManagement {
     }
 
     async save() {
-        await expect(this.saveButton).toBeEnabled();
-        await this.saveButton.click();
-        await expect(this.saveButton).toBeDisabled();
+        await saveAndWaitForSettled(this.saveButton);
     }
 
     /**
@@ -106,5 +134,48 @@ export default class PluginManagement {
 
     async toBeEnabled(pluginId: string) {
         await expect(this.pluginRow(pluginId).getByText('Enable', {exact: true})).not.toBeVisible();
+    }
+
+    /** The title of an installed plugin's row. */
+    rowTitle(pluginId: string): Locator {
+        return this.pluginRow(pluginId).locator('strong');
+    }
+
+    /** A control of an installed plugin's row: Enable, Disable, Remove or Settings. They are not real buttons or links. */
+    rowAction(pluginId: string, action: 'Enable' | 'Disable' | 'Remove' | 'Settings'): Locator {
+        return this.pluginRow(pluginId).getByText(action, {exact: true});
+    }
+
+    /** Any text of an installed plugin's row, e.g. the reason a plugin failed to start. */
+    rowMessage(pluginId: string, text: string): Locator {
+        return this.pluginRow(pluginId).getByText(text);
+    }
+
+    notEnabledMessage(pluginId: string): Locator {
+        return this.rowMessage(pluginId, 'This plugin is not enabled.');
+    }
+
+    runningMessage(pluginId: string): Locator {
+        return this.rowMessage(pluginId, 'This plugin is running.');
+    }
+
+    failedToStartMessage(pluginId: string): Locator {
+        return this.rowMessage(pluginId, 'This plugin failed to start.');
+    }
+
+    /** The id or the version shown in an installed plugin's row. */
+    rowMetadata(pluginId: string, field: 'id' | 'version'): Locator {
+        return this.pluginRow(pluginId).getByTestId(`plugin-metadata-${field}`);
+    }
+
+    /** The line of the overwrite review that shows an upgrade from the given version, e.g. "v0.8.0 → v0.11.0". */
+    overwriteUpgradeLine(fromVersion: string): Locator {
+        return this.overwriteReview.getByText(
+            new RegExp(`^v${fromVersion.replace(/\./g, '\\.')} \u2192 v\\d+\\.\\d+\\.\\d+`),
+        );
+    }
+
+    async disablePlugin(pluginId: string) {
+        await this.rowAction(pluginId, 'Disable').click();
     }
 }

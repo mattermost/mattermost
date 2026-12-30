@@ -12,7 +12,7 @@ test('QuickInput clear X', {tag: '@search'}, async ({pw}) => {
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
-    const clearButton = channelsPage.globalHeader.searchBox.getByTestId('input-clear');
+    const clearButton = channelsPage.globalHeader.searchClearButton;
     const {searchInput} = channelsPage.searchBox;
 
     // * The clear button is not shown while the input is empty

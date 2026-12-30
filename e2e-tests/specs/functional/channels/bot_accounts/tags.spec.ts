@@ -36,9 +36,9 @@ async function setup(pw: PlaywrightExtended) {
 
 async function expectBotBadgeInRhs(channelsPage: ChannelsPage, heading: string, postId: string) {
     // * Verify the RHS title and the BOT tag on the post
-    await expect(channelsPage.page.locator('.sidebar--right__title')).toContainText(heading);
-    const result = channelsPage.page.locator(`.post#searchResult_${postId}`);
-    await expect(result.getByText('BOT', {exact: true})).toBeVisible();
+    await expect(channelsPage.sidebarRight.title).toContainText(heading);
+    const result = channelsPage.sidebarRight.searchResultPost(postId);
+    await expect(result.markdown.botTag).toBeVisible();
 }
 
 /**

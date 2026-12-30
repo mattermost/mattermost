@@ -12,7 +12,7 @@ const emailDomain = 'sample.mattermost.com';
 test(
     'MM-T387 Try to join a closed team from a NON-mattermost email address via "Get Team Invite Link"',
     {tag: '@team_settings'},
-    async ({pw, page}) => {
+    async ({pw}) => {
         const {adminClient, adminUser, team} = await pw.initSetup();
         const {restore} = await adminClient.patchConfig({
             GuestAccountsSettings: {Enable: false},
@@ -57,11 +57,7 @@ test(
             await pw.signupPage.createAccountButton.click();
 
             // * The domain restriction error is shown
-            await expect(
-                page.getByText(
-                    `The following email addresses do not belong to an accepted domain: ${emailDomain}. Please contact your System Administrator for details.`,
-                ),
-            ).toBeVisible();
+            await expect(pw.signupPage.invitedDomainRestrictionError(emailDomain)).toBeVisible();
         } finally {
             await restore();
         }
@@ -111,21 +107,17 @@ test(
             await adminClient.addToTeam(otherTeam.id, outsider.id);
 
             // # Log in as that user and open 'Join another team'
-            const {channelsPage: outsiderPage, page: outsiderBrowserPage} = await pw.testBrowser.login(outsider);
+            const {channelsPage: outsiderPage} = await pw.testBrowser.login(outsider);
             await outsiderPage.goto(otherTeam.name, 'town-square');
             await outsiderPage.toBeVisible();
             await outsiderPage.sidebarLeft.teamMenuButton.click();
             await outsiderPage.teamMenu.joinAnotherTeam.click();
 
             // # Try to join the restricted team
-            await outsiderBrowserPage.getByRole('link', {name: team.display_name}).click();
+            await outsiderPage.selectTeamPage.teamLink(team.display_name).click();
 
             // * The user cannot join because of the domain restriction
-            await expect(
-                outsiderBrowserPage.getByText(
-                    'The user cannot be added as the domain associated with the account is not permitted.',
-                ),
-            ).toBeVisible();
+            await expect(outsiderPage.selectTeamPage.joinNotPermittedError).toBeVisible();
         } finally {
             await restore();
         }

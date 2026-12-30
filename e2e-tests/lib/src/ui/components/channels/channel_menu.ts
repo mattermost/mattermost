@@ -27,6 +27,11 @@ export default class ChannelMenu {
     readonly convertToPrivate: Locator;
     readonly settings: Locator;
     readonly editHeader: Locator;
+    readonly addGroups: Locator;
+    readonly disableAutotranslation: Locator;
+    readonly enableAutotranslation: Locator;
+    readonly autotranslation: Locator;
+    readonly turnOffAutotranslationButton: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -50,6 +55,16 @@ export default class ChannelMenu {
         this.convertToPrivate = container.page().getByRole('menuitem', {name: 'Convert to Private Channel'});
         this.settings = this.item('Settings');
         this.editHeader = container.page().getByRole('menuitem', {name: 'Edit Header'});
+        this.addGroups = container.page().locator('#channelAddGroups');
+        this.disableAutotranslation = container.page().getByRole('menuitem', {name: 'Disable autotranslation'});
+        this.enableAutotranslation = container.page().getByRole('menuitem', {name: 'Enable autotranslation'});
+        this.autotranslation = container.page().getByRole('menuitem', {name: /Auto-translation/});
+        this.turnOffAutotranslationButton = container.page().getByRole('button', {name: 'Turn off auto-translation'});
+    }
+
+    /** Closes the open menu with Escape. */
+    async close() {
+        await this.container.page().keyboard.press('Escape');
     }
 
     async toBeVisible() {
@@ -69,6 +84,27 @@ export default class ChannelMenu {
     async openBookmarksSubmenu() {
         await this.bookmarksBar.hover();
         await expect(this.addBookmarkLink).toBeVisible();
+    }
+
+    /**
+     * The open channel menu located by its items rather than its accessible name, which differs when the
+     * auto-translation item is present.
+     */
+    menuWithAutotranslationOrSettings(): Locator {
+        const page = this.container.page();
+        return page
+            .getByRole('menu')
+            .filter({has: page.getByRole('menuitem', {name: /Auto-translation|Channel Settings/})});
+    }
+
+    /** The "Auto-translation" label of the menu located by `menuWithAutotranslationOrSettings`. */
+    autotranslationLabel(): Locator {
+        return this.menuWithAutotranslationOrSettings().getByText('Auto-translation', {exact: true});
+    }
+
+    /** The note shown when the user's language is not supported for auto-translation. */
+    languageNotSupportedNote(): Locator {
+        return this.menuWithAutotranslationOrSettings().getByText('Your language is not supported');
     }
 
     async openConvertToPrivate() {

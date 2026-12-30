@@ -56,8 +56,9 @@ test(
             await pw.signupPage.createInvitedUser(pw.newTestPassword());
 
             // * The new user lands in the team's Town Square
-            await expect(new ChannelsPage(page).sidebarLeft.teamMenuButton).toContainText(team.display_name);
-            await expect(page.locator('#channelIntro').getByRole('heading', {name: 'Town Square'})).toBeVisible();
+            const memberChannelsPage = new ChannelsPage(page);
+            await expect(memberChannelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
+            await expect(memberChannelsPage.centerView.channelIntroHeading('Town Square')).toBeVisible();
         } finally {
             await restore();
         }

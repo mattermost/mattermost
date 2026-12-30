@@ -11,7 +11,7 @@ test(
     {tag: ['@accessibility', '@rhs']},
     async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         await channelsPage.postMessage('hello');
@@ -24,15 +24,12 @@ test(
         await rhs.toBeVisible();
 
         // * The expand and close buttons have accessible labels
-        await expect(rhs.container.locator('button.sidebar--right__expand')).toHaveAttribute(
-            'aria-label',
-            'Expand Sidebar Icon',
-        );
-        await expect(rhs.container.locator('#rhsCloseButton')).toHaveAttribute('aria-label', 'Close');
+        await expect(channelsPage.accessibility.rhsExpandButton).toHaveAttribute('aria-label', 'Expand Sidebar Icon');
+        await expect(channelsPage.accessibility.rhsCloseButton).toHaveAttribute('aria-label', 'Close');
 
         // # Close the sidebar
-        await rhs.container.locator('#rhsCloseButton').click();
-        await expect(page.locator('#sidebar-right')).toHaveCount(0);
+        await channelsPage.accessibility.rhsCloseButton.click();
+        await expect(rhs.container).toHaveCount(0);
     },
 );
 
@@ -53,10 +50,10 @@ test(
         const lastPost = await channelsPage.getLastPost();
         await lastPost.hover();
         await lastPost.postMenu.openDotMenu();
-        await page.getByRole('menuitem', {name: 'Pin to Channel'}).click();
+        await channelsPage.postDotMenu.pinToChannelMenuItem.click();
 
-        const favoriteButton = page.locator('#toggleFavorite');
-        const pinButton = page.locator('#channelHeaderPinButton');
+        const favoriteButton = channelsPage.centerView.header.favoriteToggle;
+        const pinButton = channelsPage.centerView.header.pinnedMessagesButton;
 
         // * The header shows the pinned message before the keyboard moves through it, so it does not re-render midway
         await expect(pinButton).toContainText('1');

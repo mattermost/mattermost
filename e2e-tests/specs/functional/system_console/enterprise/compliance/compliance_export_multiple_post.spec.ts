@@ -3,13 +3,7 @@
 
 import {test} from '@mattermost/playwright-lib';
 
-import {
-    doInitialExport,
-    editLastPost,
-    expectExportedMessagesCount,
-    goToComplianceAndExport,
-    setupComplianceExport,
-} from './compliance_helpers';
+import {doInitialExport, editLastPost, exportUntilMessagesCount, setupComplianceExport} from './compliance_helpers';
 
 const tags = ['@system_console', '@enterprise', '@compliance_export'];
 
@@ -30,8 +24,8 @@ test.describe('Compliance Export - edited posts', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, townSquare, page} = setup;
-            await doInitialExport(page, adminClient, townSquare.id);
+            const {adminClient, townSquare, complianceExport} = setup;
+            await doInitialExport(complianceExport, adminClient, townSquare.id);
 
             // # Post messages and edit the last post
             await adminClient.createPost({channel_id: townSquare.id, message: 'Testing one'});
@@ -39,10 +33,8 @@ test.describe('Compliance Export - edited posts', () => {
             await editLastPost(adminClient, townSquare.id, 'This is Edit Post');
 
             // # Go to the compliance page and export
-            const firstRow = await goToComplianceAndExport(page);
-
             // * 3 messages are exported
-            await expectExportedMessagesCount(firstRow, 3);
+            await exportUntilMessagesCount(complianceExport, 3);
         },
     );
 
@@ -55,8 +47,8 @@ test.describe('Compliance Export - edited posts', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, townSquare, page} = setup;
-            await doInitialExport(page, adminClient, townSquare.id);
+            const {adminClient, townSquare, complianceExport} = setup;
+            await doInitialExport(complianceExport, adminClient, townSquare.id);
 
             // # Post a message, edit it and post another message
             await adminClient.createPost({channel_id: townSquare.id, message: 'Testing'});
@@ -64,10 +56,8 @@ test.describe('Compliance Export - edited posts', () => {
             await adminClient.createPost({channel_id: townSquare.id, message: 'This is Edit Two'});
 
             // # Go to the compliance page and export
-            const firstRow = await goToComplianceAndExport(page);
-
             // * 3 messages are exported
-            await expectExportedMessagesCount(firstRow, 3);
+            await exportUntilMessagesCount(complianceExport, 3);
         },
     );
 
@@ -80,19 +70,17 @@ test.describe('Compliance Export - edited posts', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, townSquare, page} = setup;
-            await doInitialExport(page, adminClient, townSquare.id);
+            const {adminClient, townSquare, complianceExport} = setup;
+            await doInitialExport(complianceExport, adminClient, townSquare.id);
 
             // # Post a message and export
             await adminClient.createPost({channel_id: townSquare.id, message: 'Testing'});
-            await goToComplianceAndExport(page);
+            await complianceExport.gotoAndExport();
 
             // # Edit the previously exported post and export again
             await editLastPost(adminClient, townSquare.id, 'This is Edit Three');
-            const firstRow = await goToComplianceAndExport(page);
-
             // * 2 messages are exported
-            await expectExportedMessagesCount(firstRow, 2);
+            await exportUntilMessagesCount(complianceExport, 2);
         },
     );
 
@@ -105,20 +93,18 @@ test.describe('Compliance Export - edited posts', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, townSquare, page} = setup;
-            await doInitialExport(page, adminClient, townSquare.id);
+            const {adminClient, townSquare, complianceExport} = setup;
+            await doInitialExport(complianceExport, adminClient, townSquare.id);
 
             // # Post a message and export
             await adminClient.createPost({channel_id: townSquare.id, message: 'Testing'});
-            await goToComplianceAndExport(page);
+            await complianceExport.gotoAndExport();
 
             // # Edit the exported post, post a new message and export again
             await editLastPost(adminClient, townSquare.id, 'This is Edit Three');
             await adminClient.createPost({channel_id: townSquare.id, message: 'This is the post'});
-            const firstRow = await goToComplianceAndExport(page);
-
             // * 3 messages are exported
-            await expectExportedMessagesCount(firstRow, 3);
+            await exportUntilMessagesCount(complianceExport, 3);
         },
     );
 
@@ -131,8 +117,8 @@ test.describe('Compliance Export - edited posts', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, townSquare, page} = setup;
-            await doInitialExport(page, adminClient, townSquare.id);
+            const {adminClient, townSquare, complianceExport} = setup;
+            await doInitialExport(complianceExport, adminClient, townSquare.id);
 
             // # Post a message and edit it twice
             await adminClient.createPost({channel_id: townSquare.id, message: 'Testing'});
@@ -140,10 +126,8 @@ test.describe('Compliance Export - edited posts', () => {
             await editLastPost(adminClient, townSquare.id, 'This is Edit Five');
 
             // # Go to the compliance page and export
-            const firstRow = await goToComplianceAndExport(page);
-
             // * 3 messages are exported
-            await expectExportedMessagesCount(firstRow, 3);
+            await exportUntilMessagesCount(complianceExport, 3);
         },
     );
 });

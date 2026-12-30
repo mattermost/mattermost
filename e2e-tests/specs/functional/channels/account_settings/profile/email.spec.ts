@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, extractEmailLink, getRecentEmail, test, LoginPage} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
@@ -26,21 +24,19 @@ function randomEmail(pw: PlaywrightExtended) {
     return {username, email: `${username}@example.com`};
 }
 
-const announcementBar = (page: Page) => page.locator('.announcement-bar');
-
 test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_verification_required']}, () => {
     /**
      * @objective Verify a user can "change" their email to the one they already have without triggering verification.
      */
     test('MM-T2065 Email: Can "change" to existing email address and save', async ({pw}) => {
-        const {page, profileModal, restore, user} = await setup(pw);
+        const {channelsPage, profileModal, restore, user} = await setup(pw);
         try {
             // # Edit email, type the same email and save
             await profileModal.changeEmail(user.email, user.password);
 
             // * No email verification message is shown
             await expect(profileModal.getSectionEditButton('email')).toBeVisible();
-            await expect(announcementBar(page)).toHaveCount(0);
+            await expect(channelsPage.announcementBar).toHaveCount(0);
         } finally {
             await restore();
         }
@@ -58,9 +54,7 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
             await profileModal.primaryEmailInput.blur();
 
             // * Validation error is shown
-            await expect(profileModal.container.locator('#error_primaryEmail')).toHaveText(
-                'Please enter a valid email address.',
-            );
+            await expect(profileModal.fieldError('primaryEmail')).toHaveText('Please enter a valid email address.');
         } finally {
             await restore();
         }
@@ -78,9 +72,7 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
             await profileModal.changeEmail(otherUser.email, user.password);
 
             // * Error is shown
-            await expect(profileModal.container.locator('#serverError')).toHaveText(
-                'An account with that email already exists.',
-            );
+            await expect(profileModal.serverError).toHaveText('An account with that email already exists.');
         } finally {
             await restore();
         }
@@ -102,7 +94,7 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
             await profileModal.currentPasswordInput.fill('randompass');
 
             // * Mismatch error is shown
-            await expect(profileModal.container.locator('#error_confirmEmail')).toHaveText(
+            await expect(profileModal.fieldError('confirmEmail')).toHaveText(
                 'The new emails you entered do not match.',
             );
         } finally {
@@ -115,7 +107,7 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
      */
     test('MM-T2069 Email: Can update email address and verify through email notification', async ({pw}) => {
         test.setTimeout(120000);
-        const {channelsPage, page, profileModal, restore, siteName, user} = await setup(pw);
+        const {channelsPage, profileModal, restore, siteName, user} = await setup(pw);
         try {
             const {email} = randomEmail(pw);
             const started = new Date();
@@ -127,16 +119,16 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
 
             // * The announcement bar asks to verify the address
             // The id fallback covers a webapp build whose loaded en catalog lacks this string and renders the raw message id
-            await expect(announcementBar(page)).toContainText(
+            await expect(channelsPage.announcementBar).toContainText(
                 /Check your email inbox to verify the address\.|announcement_bar\.error\.email_verification_required/,
             );
 
             // # Reload the page
-            await page.reload();
+            await channelsPage.reload();
 
             // * The verification message is no longer shown
             await channelsPage.toBeVisible();
-            await expect(announcementBar(page)).toHaveCount(0);
+            await expect(channelsPage.announcementBar).toHaveCount(0);
 
             // * The verification email has the expected subject and body
             const mail = await getRecentEmail(email, {receivedAfter: started});
@@ -144,7 +136,7 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
             expect(mail.body.text).toContain('You successfully updated your email');
 
             // # Follow the verification link
-            await page.goto(extractEmailLink(mail, '/do_verify_email'));
+            await channelsPage.gotoUrl(extractEmailLink(mail, '/do_verify_email'));
 
             // * The old address is notified of the change
             const changed = await getRecentEmail(user.email, {receivedAfter: started});
@@ -154,7 +146,7 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
             await channelsPage.goto();
             await channelsPage.toBeVisible();
             const modal = await channelsPage.openProfileModal();
-            await expect(modal.container.locator('#emailDesc')).toHaveText(email);
+            await expect(modal.sectionDescription('email')).toHaveText(email);
         } finally {
             await restore();
         }
@@ -182,20 +174,20 @@ test.describe('Profile Settings > Email', {tag: ['@account_setting', '@email_ver
             expect(mail.body.text).toContain('You successfully updated your email');
 
             // # Open the verification link
-            await page.goto(extractEmailLink(mail, '/do_verify_email'));
+            await channelsPage.gotoUrl(extractEmailLink(mail, '/do_verify_email'));
 
             // * The login page shows the email verified banner
-            await expect(page.locator('.AlertBanner.success')).toContainText('Email Verified');
+            const loginPage = new LoginPage(page);
+            await expect(loginPage.successBanner).toContainText('Email Verified');
 
             // # Log in with the new email
-            const loginPage = new LoginPage(page);
             await loginPage.loginInput.fill(email);
             await loginPage.passwordInput.fill(user.password);
             await loginPage.signInButton.click();
 
             // * No verification message is shown
             await channelsPage.toBeVisible();
-            await expect(announcementBar(page)).toHaveCount(0);
+            await expect(channelsPage.announcementBar).toHaveCount(0);
         } finally {
             await restore();
         }

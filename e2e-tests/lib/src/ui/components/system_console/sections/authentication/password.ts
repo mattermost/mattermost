@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveSettingButton} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Authentication -> Password
  */
@@ -29,7 +31,7 @@ export default class PasswordSettings {
         this.uppercase = container.getByRole('checkbox', {name: 'At least one uppercase letter'});
         this.number = container.getByRole('checkbox', {name: 'At least one number'});
         this.symbol = container.getByRole('checkbox', {name: 'At least one symbol (e.g. "~!@#$%^&*()")'});
-        this.saveButton = container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(container);
         this.lengthError = container.getByText(
             /Minimum password length must be a whole number greater than or equal to (5|14) and less than or equal to 72\./,
         );

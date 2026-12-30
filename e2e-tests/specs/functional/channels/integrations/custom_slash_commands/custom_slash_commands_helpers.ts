@@ -3,10 +3,9 @@
 
 import type {Client4} from '@mattermost/client';
 import type {Command} from '@mattermost/types/integrations';
-import type {Page} from '@playwright/test';
 
 import {expect} from '@mattermost/playwright-lib';
-import type {ChannelsPage} from '@mattermost/playwright-lib';
+import type {ChannelsPage, IntegrationsPage} from '@mattermost/playwright-lib';
 
 /**
  * Creates a custom slash command through the API.
@@ -31,21 +30,27 @@ export async function createCommand(
 /**
  * Creates a custom slash command through the "Add Slash Command" UI and verifies the confirmation page.
  */
-export async function addNewCommandViaUI(page: Page, teamName: string, trigger: string, url: string) {
+export async function addNewCommandViaUI(
+    integrationsPage: IntegrationsPage,
+    teamName: string,
+    trigger: string,
+    url: string,
+) {
+    const {list, form, confirmation, page} = integrationsPage;
+
     // # Open the slash commands page and start adding a command
-    await page.goto(`/${teamName}/integrations/commands/installed`);
-    await page.locator('#addSlashCommand').click();
+    await integrationsPage.gotoInstalledCommands(teamName);
+    await list.add('slashCommands');
 
     // # Fill in the trigger, display name and URL, then save
-    await page.locator('#trigger').fill(trigger);
-    await page.locator('#displayName').fill('Test Message');
-    await page.locator('#url').fill(url);
-    await page.locator('#saveCommand').click();
+    await form.trigger.fill(trigger);
+    await form.displayName.fill('Test Message');
+    await form.url.fill(url);
+    await form.saveCommand.click();
 
     // * The setup confirmation page is shown with the token
     await expect(page).toHaveURL(/\/integrations\/commands\/confirm/);
-    await expect(page.getByText('Setup Successful')).toBeVisible();
-    await expect(page.getByText('Token', {exact: true})).toBeVisible();
+    await confirmation.toShowToken();
 }
 
 /**
@@ -54,11 +59,11 @@ export async function addNewCommandViaUI(page: Page, teamName: string, trigger: 
 export async function runSlashCommand(
     channelsPage: ChannelsPage,
     teamName: string,
-    channelPath: string,
+    channelName: string,
     trigger: string,
 ) {
-    // # Go to the channel and run the command
-    await channelsPage.page.goto(`/${teamName}/${channelPath}`);
+    // # Go to the channel (or "@username" for a direct message) and run the command
+    await channelsPage.goto(teamName, channelName);
     await channelsPage.toBeVisible();
     const input = channelsPage.centerView.postCreate.input;
     await input.fill(`/${trigger}`);
@@ -71,5 +76,5 @@ export async function runSlashCommand(
 
     // * The response is posted with a BOT tag
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByText('BOT', {exact: true})).toBeVisible();
+    await expect(lastPost.markdown.botTag).toBeVisible();
 }

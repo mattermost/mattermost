@@ -3,8 +3,6 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-const HINT = 'Type to find a channel. Use UP/DOWN to browse, ENTER to select, ESC to dismiss.';
-
 /**
  * @objective Verify Cmd/Ctrl+Shift+L closes the channel switcher and moves focus to the post textbox.
  */
@@ -13,7 +11,7 @@ test(
     {tag: '@account_setting'},
     async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
@@ -21,7 +19,7 @@ test(
         await channelsPage.centerView.postCreate.input.press('ControlOrMeta+k');
 
         // * The channel switcher hint is visible
-        await expect(page.getByText(HINT)).toBeVisible();
+        await expect(channelsPage.findChannelsModal.hint).toBeVisible();
 
         // # Press Cmd/Ctrl+Shift+L in the switcher
         await channelsPage.findChannelsModal.input.press('ControlOrMeta+Shift+l');
@@ -44,7 +42,7 @@ test(
         // # Set the user's notification props
         await userClient.patchMe({notify_props: {first_name: 'false', mention_keys: user.username}} as any);
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
@@ -52,7 +50,7 @@ test(
         await channelsPage.centerView.postCreate.input.press('ControlOrMeta+k');
 
         // * The channel switcher hint is visible
-        await expect(page.getByText(HINT)).toBeVisible();
+        await expect(channelsPage.findChannelsModal.hint).toBeVisible();
 
         // # Press Cmd/Ctrl+Shift+M in the switcher
         await channelsPage.findChannelsModal.input.press('ControlOrMeta+Shift+m');

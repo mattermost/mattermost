@@ -6,6 +6,7 @@ import {expect} from '@playwright/test';
 
 import {ChannelInfoAttributes} from '../channel_attributes';
 import ConvertPrivateConfirmModal from '../convert_private_confirm_modal';
+import SaveChangesPanel from '../save_changes_panel';
 
 export default class InfoSettings {
     readonly container: Locator;
@@ -14,10 +15,10 @@ export default class InfoSettings {
     readonly headerInput: Locator;
     readonly urlLabel: Locator;
     readonly urlEditButton: Locator;
+    readonly urlDoneButton: Locator;
+    readonly errorAlert: Locator;
     readonly urlInput: Locator;
-    readonly saveChangesPanel: Locator;
-    readonly saveButton: Locator;
-    readonly resetButton: Locator;
+    readonly saveChanges: SaveChangesPanel;
     readonly attributes: ChannelInfoAttributes;
     readonly privateTypeButton: Locator;
     readonly convertConfirmModal: ConvertPrivateConfirmModal;
@@ -29,19 +30,19 @@ export default class InfoSettings {
         this.headerInput = container.getByPlaceholder('Enter a header for this channel');
         this.urlLabel = container.getByTestId('urlInputLabel');
         this.urlEditButton = container.getByRole('button', {name: 'Edit'});
+        this.urlDoneButton = container.getByRole('button', {name: 'Done'});
+        this.errorAlert = container.getByRole('alert');
         this.urlInput = container.getByTestId('channelURLInput');
-        this.saveChangesPanel = container.locator('.SaveChangesPanel');
-        this.saveButton = container.getByTestId('SaveChangesPanel__save-btn');
-        this.resetButton = container.getByTestId('SaveChangesPanel__cancel-btn');
+        this.saveChanges = new SaveChangesPanel(container);
 
         // Same component as the Channel Info RHS, but staged here: edits only
-        // reach the server on this tab's own Save (see saveChangesPanel).
+        // reach the server on this tab's own Save (see saveChanges).
         this.attributes = new ChannelInfoAttributes(container.getByTestId('channelInfoAttributes'));
 
         this.privateTypeButton = container.locator('#public-private-selector-button-P');
 
         // Rendered in a portal outside the tab, so it is located on the page.
-        this.convertConfirmModal = new ConvertPrivateConfirmModal(container.page().locator('#confirmModal'));
+        this.convertConfirmModal = new ConvertPrivateConfirmModal(container.page());
     }
 
     async toBeVisible() {
@@ -78,12 +79,10 @@ export default class InfoSettings {
     }
 
     async save() {
-        await expect(this.saveButton).toBeVisible();
-        await this.saveButton.click();
+        await this.saveChanges.save();
     }
 
     async resetChanges() {
-        await expect(this.resetButton).toBeVisible();
-        await this.resetButton.click();
+        await this.saveChanges.reset();
     }
 }

@@ -53,21 +53,23 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            await lastPost.container.getByRole('button', {name: 'Ping integration'}).click();
+            await lastPost.mmBlocks.clickButton('Ping integration');
 
             // With Collapsed Reply Threads (CRT) on, integration ephemerals carry root_id and are not inserted into
             // the main channel post list (postsInChannel), so assert the ephemeral in the thread panel.
             // Do not rely on a "1 reply" summary: it may not get an accessible name for ephemeral-only children;
             // use the post's Reply control (matches the product UI and is locale-stable in en tests).
-            const replyOnRoot = lastPost.container.getByRole('button', {name: 'reply'});
+            const replyOnRoot = lastPost.postMenu.replyButton;
             await expect(replyOnRoot).toBeVisible();
             await replyOnRoot.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
-            await expect(threadPanel.getByText('(Only visible to you)', {exact: true})).toBeVisible();
-            await expect(threadPanel.getByText(/Playwright mm_blocks integration OK \(user:/)).toBeVisible();
+            await expect(channelsPage.sidebarRight.threadPanelOnlyVisibleNotice).toBeVisible();
+            await expect(
+                channelsPage.sidebarRight.threadPanelText(/Playwright mm_blocks integration OK \(user:/),
+            ).toBeVisible();
         },
     );
 
@@ -120,9 +122,9 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            await lastPost.container.getByRole('button', {name: 'Apply update'}).click();
+            await lastPost.mmBlocks.clickButton('Apply update');
 
-            await expect(lastPost.container.getByText('PLAYWRIGHT_MM_BLOCKS_UPDATED')).toBeVisible();
+            await expect(lastPost.mmBlocks.text('PLAYWRIGHT_MM_BLOCKS_UPDATED')).toBeVisible();
         },
     );
 
@@ -180,17 +182,13 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
 
-            const author = lastPost.container.locator('.post__header .user-popover');
-            await expect(author).toContainText(overrideAuthorName);
+            await expect(lastPost.authorPopover).toContainText(overrideAuthorName);
 
-            await lastPost.container.getByRole('button', {name: 'Apply update'}).click();
+            await lastPost.mmBlocks.clickButton('Apply update');
 
-            const updated = channelsPage.centerView.container
-                .getByTestId('postView')
-                .filter({hasText: 'PLAYWRIGHT_MM_BLOCKS_UPDATED'})
-                .last();
-            await expect(updated).toBeVisible();
-            await expect(updated.locator('.post__header .user-popover')).toContainText(overrideAuthorName);
+            const updated = await channelsPage.centerView.getPostByText('PLAYWRIGHT_MM_BLOCKS_UPDATED');
+            await expect(updated.container).toBeVisible();
+            await expect(updated.authorPopover).toContainText(overrideAuthorName);
         },
     );
 
@@ -248,20 +246,20 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
-            await anchorPost.getByRole('button', {name: 'Verify context'}).click();
+            const anchorPost = lastPost;
+            await anchorPost.mmBlocks.clickButton('Verify context');
 
             await anchorPost.hover();
-            await anchorPost.getByRole('button', {name: 'reply'}).click();
+            await anchorPost.postMenu.replyButton.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
-            const integrationEphemeral = threadPanel
-                .getByTestId('rhsPostView')
-                .filter({hasText: `Playwright mm_blocks context OK (test_marker: ${contextMarker})`});
-            await expect(integrationEphemeral).toBeVisible();
-            await expect(integrationEphemeral.getByText('(Only visible to you)', {exact: true})).toBeVisible();
+            const integrationEphemeral = channelsPage.sidebarRight.getThreadPost(
+                `Playwright mm_blocks context OK (test_marker: ${contextMarker})`,
+            );
+            await expect(integrationEphemeral.container).toBeVisible();
+            await expect(integrationEphemeral.onlyVisibleToYouNotice).toBeVisible();
         },
     );
 
@@ -314,7 +312,7 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            await lastPost.container.getByRole('button', {name: 'Go to Off-Topic'}).click();
+            await lastPost.mmBlocks.clickButton('Go to Off-Topic');
 
             await expect(channelsPage.page).toHaveURL(/\/channels\/off-topic/);
             expect(new URL(channelsPage.page.url()).searchParams.get('mm_openurl')).toBe('from_action');
@@ -376,21 +374,23 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
-            await anchorPost.getByRole('button', {name: 'Run query merge'}).click();
+            const anchorPost = lastPost;
+            await anchorPost.mmBlocks.clickButton('Run query merge');
 
             await anchorPost.hover();
-            const replyOnRoot = anchorPost.getByRole('button', {name: 'reply'});
+            const replyOnRoot = anchorPost.postMenu.replyButton;
             await expect(replyOnRoot).toBeVisible();
             await replyOnRoot.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
+            const threadPanel = channelsPage.sidebarRight.threadPanel;
             await expect(threadPanel).toBeVisible();
 
             await expect(
-                threadPanel.getByText('Playwright mm_blocks query OK (cli=from_block&srv=from_action)'),
+                channelsPage.sidebarRight.threadPanelText(
+                    'Playwright mm_blocks query OK (cli=from_block&srv=from_action)',
+                ),
             ).toBeVisible();
-            await expect(threadPanel.getByText('(Only visible to you)', {exact: true})).toBeVisible();
+            await expect(channelsPage.sidebarRight.threadPanelOnlyVisibleNotice).toBeVisible();
         },
     );
 
@@ -445,14 +445,15 @@ test.describe('Interactive mm_blocks (incoming webhook button)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            const anchorPost = lastPost.container;
-            await anchorPost.getByRole('button', {name: 'Override dup key'}).click();
+            const anchorPost = lastPost;
+            await anchorPost.mmBlocks.clickButton('Override dup key');
 
             await anchorPost.hover();
-            await anchorPost.getByRole('button', {name: 'reply'}).click();
+            await anchorPost.postMenu.replyButton.click();
 
-            const threadPanel = channelsPage.page.getByRole('region', {name: /Thread/});
-            await expect(threadPanel.getByText('Playwright mm_blocks query OK (dup=from_block)')).toBeVisible();
+            await expect(
+                channelsPage.sidebarRight.threadPanelText('Playwright mm_blocks query OK (dup=from_block)'),
+            ).toBeVisible();
         },
     );
 });

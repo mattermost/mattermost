@@ -54,9 +54,8 @@ test('MM-T658 /invite - current channel', {tag: '@integrations'}, async ({pw}) =
     const {channelsPage: invitedPage} = await gotoChannelAs(pw, userToInvite, team.name, 'off-topic');
 
     // * The channel is in the sidebar with a mention badge
-    const channelLink = invitedPage.sidebarLeft.container.getByLabel(
+    const channelLink = invitedPage.sidebarLeft.channelLinkByLabel(
         `${channel.display_name.toLowerCase()} public channel 1 mention`,
-        {exact: true},
     );
     await expect(channelLink).toBeVisible();
     await channelLink.click();
@@ -110,9 +109,8 @@ test('MM-T659 /invite - other channel', {tag: '@integrations'}, async ({pw}) => 
     const {channelsPage: invitedPage} = await gotoChannelAs(pw, userToInvite, team.name, 'off-topic');
 
     // * The channel is in the sidebar with a mention badge
-    const channelLink = invitedPage.sidebarLeft.container.getByLabel(
+    const channelLink = invitedPage.sidebarLeft.channelLinkByLabel(
         `${channel.display_name.toLowerCase()} public channel 1 mention`,
-        {exact: true},
     );
     await expect(channelLink).toBeVisible();
     await channelLink.click();
@@ -224,7 +222,7 @@ test('MM-T660_4 /invite tests when used in DMs and GMs', {tag: '@integrations'},
 
     // * "channel handle" is a link to the docs
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByRole('link', {name: 'channel handle'}).first()).toHaveAttribute(
+    await expect(lastPost.markdown.links.filter({hasText: 'channel handle'}).first()).toHaveAttribute(
         'href',
         'https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel',
     );

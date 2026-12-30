@@ -1,11 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Page} from '@playwright/test';
-
+import type {InteractiveDialog} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {appsModal, closeAppsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 import {getMultiSelectDialog} from './dialog_payloads_fields';
 
 type Pw = Parameters<typeof setupDialogCommand>[0];
@@ -21,28 +20,24 @@ async function setup(pw: Pw, request: Req, includeDefaults: boolean) {
     });
     const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
     return {channelsPage, page, modal, dialog: getMultiSelectDialog(command.id, '', includeDefaults).dialog};
 }
 
-function group(modal: Locator, index: number) {
-    return modal.locator('.modal-body').locator('> .form-group').nth(index);
+async function openSelect(modal: InteractiveDialog, index: number) {
+    await modal.fieldAt(index).selectInput.click();
+    await expect(modal.selectMenu).toBeVisible();
 }
 
-async function openSelect(page: Page, modal: Locator, index: number) {
-    await group(modal, index).locator('[id^="MultiInput_"]').click();
-    await expect(page.locator('.react-select__menu')).toBeVisible();
+async function pickOption(modal: InteractiveDialog, index: number, text: string) {
+    await openSelect(modal, index);
+    await modal.selectOptionWithText(text).first().click();
 }
 
-async function pickOption(page: Page, modal: Locator, index: number, text: string) {
-    await openSelect(page, modal, index);
-    await page.locator('.react-select__option').filter({hasText: text}).first().click();
-}
-
-async function pickOptionAt(page: Page, modal: Locator, index: number, optionIndex: number) {
-    await openSelect(page, modal, index);
-    await page.locator('.react-select__option').nth(optionIndex).click();
+async function pickOptionAt(modal: InteractiveDialog, index: number, optionIndex: number) {
+    await openSelect(modal, index);
+    await modal.selectOptions.nth(optionIndex).click();
 }
 
 /**
@@ -50,78 +45,78 @@ async function pickOptionAt(page: Page, modal: Locator, index: number, optionInd
  */
 test('MM-T2510A - Multiselect default values verification', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     // # Open the multiselect dialog with default values
-    const {page, modal, dialog} = await setup(pw, request, true);
+    const {modal, dialog} = await setup(pw, request, true);
 
     // * Verify the header title
-    await expect(modal.locator('#appsModalLabel')).toHaveText(dialog.title);
+    await expect(modal.title).toHaveText(dialog.title);
 
     // * Verify multiselect options have defaults (opt1,opt3 = Engineering, Marketing)
-    const options = group(modal, 0).locator('.react-select__multi-value');
+    const options = modal.fieldAt(0).multiValues;
     await expect(options).toHaveCount(2);
     await expect(options.nth(0)).toContainText('Engineering');
     await expect(options.nth(1)).toContainText('Marketing');
 
     // * Verify multiselect users has no defaults
-    await expect(group(modal, 1).locator('.react-select__multi-value')).toHaveCount(0);
+    await expect(modal.fieldAt(1).multiValues).toHaveCount(0);
 
     // * Verify single select default (single2)
-    await expect(group(modal, 2).locator('.react-select__single-value')).toContainText('Single Option 2');
+    await expect(modal.fieldAt(2).singleValue).toContainText('Single Option 2');
 
-    await closeAppsModal(page);
+    await modal.close();
 });
 
 /**
  * @objective Verify multiselect UI: adding, removing and single selection work from a clean dialog.
  */
 test('MM-T2510B - Multiselect UI and functionality (clean)', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page, modal, dialog} = await setup(pw, request, false);
+    const {modal, dialog} = await setup(pw, request, false);
 
     // * Verify the header
-    await expect(modal.locator('#appsModalIconUrl')).toHaveAttribute('src', /.+/);
-    await expect(modal.locator('#appsModalLabel')).toHaveText(dialog.title);
-    await expect(modal.getByRole('button', {name: 'Close'}).first()).toBeVisible();
+    await expect(modal.icon).toHaveAttribute('src', /.+/);
+    await expect(modal.title).toHaveText(dialog.title);
+    await expect(modal.closeButton).toBeVisible();
 
     // * Verify the body contains all elements with their labels and help text
-    await expect(modal.locator('.modal-body').locator('> .form-group')).toHaveCount(3);
+    await expect(modal.formGroups).toHaveCount(3);
     for (let i = 0; i < 3; i++) {
         const element = dialog.elements[i];
-        await expect(group(modal, i).locator('label').first()).toContainText(element.display_name);
-        await expect(group(modal, i).locator('[id^="MultiInput_"]')).toBeVisible();
-        await expect(group(modal, i).locator('.help-text')).toContainText(element.help_text);
+        await expect(modal.fieldAt(i).label).toContainText(element.display_name);
+        await expect(modal.fieldAt(i).selectInput).toBeVisible();
+        await expect(modal.fieldAt(i).helpText).toContainText(element.help_text);
     }
 
     // * Multiselect options start empty; add two options
-    const values = group(modal, 0).locator('.react-select__multi-value');
+    const values = modal.fieldAt(0).multiValues;
     await expect(values).toHaveCount(0);
-    await pickOption(page, modal, 0, 'Engineering');
-    await pickOption(page, modal, 0, 'Sales');
+    await pickOption(modal, 0, 'Engineering');
+    await pickOption(modal, 0, 'Sales');
     await expect(values).toHaveCount(2);
     await expect(values.nth(0)).toContainText('Engineering');
     await expect(values.nth(1)).toContainText('Sales');
 
     // # Remove the first option
-    await values.nth(0).locator('.react-select__multi-value__remove').click();
+    await modal.fieldAt(0).removeMultiValueAt(0);
 
     // * Verify only one option remains
     await expect(values).toHaveCount(1);
     await expect(values.nth(0)).toContainText('Sales');
 
     // * Multiselect users start empty; select two users
-    const users = group(modal, 1).locator('.react-select__multi-value');
+    const users = modal.fieldAt(1).multiValues;
     await expect(users).toHaveCount(0);
-    await pickOptionAt(page, modal, 1, 0);
-    await pickOptionAt(page, modal, 1, 1);
+    await pickOptionAt(modal, 1, 0);
+    await pickOptionAt(modal, 1, 1);
     await expect(users).toHaveCount(2);
 
     // * Single select: choose an option
-    await pickOption(page, modal, 2, 'Single Option 3');
-    await expect(group(modal, 2).locator('.react-select__single-value')).toContainText('Single Option 3');
+    await pickOption(modal, 2, 'Single Option 3');
+    await expect(modal.fieldAt(2).singleValue).toContainText('Single Option 3');
 
     // * Verify footer buttons
-    await expect(modal.locator('#appsModalCancel')).toHaveText('Cancel');
-    await expect(modal.locator('#appsModalSubmit')).toHaveText(dialog.submit_label);
+    await expect(modal.cancelButton).toHaveText('Cancel');
+    await expect(modal.submitButton).toHaveText(dialog.submit_label);
 
-    await closeAppsModal(page);
+    await modal.close();
 });
 
 /**
@@ -131,16 +126,16 @@ test('MM-T2511A - Multiselect form submission with defaults', {tag: '@interactiv
     const {channelsPage, page, modal} = await setup(pw, request, true);
 
     // # Add one more option to the defaults and pick two users
-    await pickOption(page, modal, 0, 'Support');
-    await pickOptionAt(page, modal, 1, 0);
-    await pickOptionAt(page, modal, 1, 1);
+    await pickOption(modal, 0, 'Support');
+    await pickOptionAt(modal, 1, 0);
+    await pickOptionAt(modal, 1, 1);
 
     // # Submit the form
     const submitRequest = page.waitForRequest('**/api/v4/actions/dialogs/submit');
-    await modal.locator('#appsModalSubmit').click();
+    await modal.submit();
 
     // * Verify the modal closes
-    await expect(modal).not.toBeVisible();
+    await expect(modal.container).not.toBeVisible();
 
     // * Verify submitted values
     const {submission} = (await submitRequest).postDataJSON();
@@ -161,16 +156,16 @@ test('MM-T2511B - Multiselect form submission (clean)', {tag: '@interactive_dial
     const {channelsPage, page, modal} = await setup(pw, request, false);
 
     // # Select options, users and a single option
-    await pickOption(page, modal, 0, 'Engineering');
-    await pickOption(page, modal, 0, 'Sales');
-    await pickOptionAt(page, modal, 1, 0);
-    await pickOptionAt(page, modal, 1, 1);
-    await pickOption(page, modal, 2, 'Single Option 1');
+    await pickOption(modal, 0, 'Engineering');
+    await pickOption(modal, 0, 'Sales');
+    await pickOptionAt(modal, 1, 0);
+    await pickOptionAt(modal, 1, 1);
+    await pickOption(modal, 2, 'Single Option 1');
 
     // # Submit the form
     const submitRequest = page.waitForRequest('**/api/v4/actions/dialogs/submit');
-    await modal.locator('#appsModalSubmit').click();
-    await expect(modal).not.toBeVisible();
+    await modal.submit();
+    await expect(modal.container).not.toBeVisible();
 
     // * Verify submitted values
     const {submission} = (await submitRequest).postDataJSON();
@@ -188,37 +183,37 @@ test('MM-T2511B - Multiselect form submission (clean)', {tag: '@interactive_dial
  * @objective Verify submitting with the required multiselect empty shows a validation error.
  */
 test('MM-T2512 - Multiselect validation error handling', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page, modal} = await setup(pw, request, false);
+    const {modal} = await setup(pw, request, false);
 
     // * Required multiselect starts empty
-    await expect(group(modal, 0).locator('label')).toContainText('Multi Option Selector');
-    await expect(group(modal, 0).locator('.react-select__multi-value')).toHaveCount(0);
+    await expect(modal.fieldAt(0).label).toContainText('Multi Option Selector');
+    await expect(modal.fieldAt(0).multiValues).toHaveCount(0);
 
     // # Submit with the empty required multiselect
-    await modal.locator('#appsModalSubmit').click();
+    await modal.submit();
 
     // * Verify the modal is still open with a required error
-    await expect(modal).toBeVisible();
-    await expect(group(modal, 0).locator('div.error-text')).toContainText('This field is required');
+    await expect(modal.container).toBeVisible();
+    await expect(modal.fieldAt(0).errorText).toContainText('This field is required');
 
-    await closeAppsModal(page);
+    await modal.close();
 });
 
 /**
  * @objective Verify the multiselect supports keyboard selection, type-ahead filtering and removal.
  */
 test('MM-T2513 - Multiselect with keyboard navigation', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page, modal} = await setup(pw, request, false);
-    const input = group(modal, 0).locator('[id^="MultiInput_"]');
-    const values = group(modal, 0).locator('.react-select__multi-value');
+    const {modal} = await setup(pw, request, false);
+    const input = modal.fieldAt(0).selectInput;
+    const values = modal.fieldAt(0).multiValues;
 
     // # Use the keyboard to select the Sales option
     await input.click();
-    await expect(page.locator('.react-select__menu')).toBeVisible();
+    await expect(modal.selectMenu).toBeVisible();
 
     // # The menu opens with the first option (Engineering) focused, so one ArrowDown lands on Sales
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('Enter');
+    await modal.pressKey('ArrowDown');
+    await modal.pressKey('Enter');
 
     // * Verify Sales was added
     await expect(values).toHaveCount(1);
@@ -226,46 +221,46 @@ test('MM-T2513 - Multiselect with keyboard navigation', {tag: '@interactive_dial
 
     // # Type to filter and select Product
     await input.click();
-    await page.keyboard.type('Prod');
-    await page.keyboard.press('Enter');
+    await modal.typeText('Prod');
+    await modal.pressKey('Enter');
 
     // * Verify Product was added
     await expect(values).toHaveCount(2);
-    await expect(group(modal, 0)).toContainText('Product');
+    await expect(modal.fieldAt(0).container).toContainText('Product');
 
     // # Remove Product
-    await values.filter({hasText: 'Product'}).locator('.react-select__multi-value__remove').click();
+    await modal.fieldAt(0).removeMultiValue('Product');
 
     // * Verify Product was removed
     await expect(values).toHaveCount(1);
     await expect(values.filter({hasText: 'Product'})).toHaveCount(0);
 
     // * Verify the dropdown is closed
-    await expect(page.locator('.react-select__menu')).toHaveCount(0);
+    await expect(modal.selectMenu).toHaveCount(0);
 
-    await closeAppsModal(page);
+    await modal.close();
 });
 
 /**
  * @objective Verify the multiselect exposes a label, help text and an openable list of options.
  */
 test('MM-T2514 - Multiselect accessibility check', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page, modal} = await setup(pw, request, false);
-    const first = group(modal, 0);
+    const {modal} = await setup(pw, request, false);
+    const first = modal.fieldAt(0);
 
     // * Verify label, input and help text are visible
-    await expect(first.locator('label')).toContainText('Multi Option Selector');
-    await expect(first.locator('[id^="MultiInput_"]')).toBeVisible();
-    await expect(first.locator('.help-text')).toContainText('You can select multiple options');
+    await expect(first.label).toContainText('Multi Option Selector');
+    await expect(first.selectInput).toBeVisible();
+    await expect(first.helpText).toContainText('You can select multiple options');
 
     // # Open the list
-    await first.locator('[id^="MultiInput_"]').click();
+    await first.selectInput.click();
 
     // * Verify options become available
-    await expect(page.locator('.react-select__option').first()).toBeVisible();
+    await expect(modal.selectOptions.first()).toBeVisible();
 
     // # Close the dropdown by clicking elsewhere in the modal
-    await modal.locator('.modal-body').click({force: true});
+    await modal.body.click({force: true});
 
-    await closeAppsModal(page);
+    await modal.close();
 });

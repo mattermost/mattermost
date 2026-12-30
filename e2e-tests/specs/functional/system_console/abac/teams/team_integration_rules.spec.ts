@@ -10,13 +10,7 @@ import {
     getTeamAutoAddMode,
 } from '../../../channels/team_settings/helpers';
 
-import {
-    createTeamMembershipParentPolicy,
-    enableTeamMembershipPolicies,
-    findPolicyRow,
-    openTeamConfig,
-    setToggle,
-} from './helpers';
+import {createTeamMembershipParentPolicy, enableTeamMembershipPolicies} from './helpers';
 import {registerTeamIntegrationCleanup} from './team_integration_cleanup';
 
 /**
@@ -52,36 +46,33 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT13 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT13 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT13;
 
-        const policyPanel = page.locator('#team_access_control_with_policy');
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toBeVisible({timeout: 15000});
+        await expect(teamPage.linkedPolicy(policyName)).toBeVisible({timeout: 15000});
 
         // # Open the disconnect confirmation
-        await page.getByLabel('Remove policy').click();
-        const disconnectModal = page.locator('.ConfirmModal').filter({hasText: 'Remove this team from policy'});
-        await expect(disconnectModal).toBeVisible({timeout: 5000});
+        const disconnectModal = teamPage.disconnectDialog;
+        await teamPage.removePolicyButton.click();
+        await expect(disconnectModal.container).toBeVisible({timeout: 5000});
 
         // * Dialog names the policy and explains members are retained
-        await expect(disconnectModal.getByText(policyName)).toBeVisible();
-        await expect(disconnectModal.getByText(/Existing members are retained/i)).toBeVisible();
+        await expect(disconnectModal.text(policyName)).toBeVisible();
+        await expect(disconnectModal.text(/Existing members are retained/i)).toBeVisible();
 
         // # Cancel is non-destructive — the policy stays linked
-        await disconnectModal.getByRole('button', {name: 'Cancel'}).click();
-        await expect(disconnectModal).not.toBeVisible();
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toBeVisible();
+        await disconnectModal.button('Cancel').click();
+        await expect(disconnectModal.container).not.toBeVisible();
+        await expect(teamPage.linkedPolicy(policyName)).toBeVisible();
 
         // # Confirming removes it from the list (staged until save)
-        await page.getByLabel('Remove policy').click();
-        await expect(disconnectModal).toBeVisible({timeout: 5000});
-        await disconnectModal.getByRole('button', {name: 'Remove policy'}).click();
-        await expect(disconnectModal).not.toBeVisible({timeout: 5000});
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toHaveCount(0);
+        await teamPage.removePolicyButton.click();
+        await expect(disconnectModal.container).toBeVisible({timeout: 5000});
+        await disconnectModal.button('Remove policy').click();
+        await expect(disconnectModal.container).not.toBeVisible({timeout: 5000});
+        await expect(teamPage.linkedPolicy(policyName)).toHaveCount(0);
     });
 
     /**
@@ -109,64 +100,54 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         cleanup.teamIds.push(team.id);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT14 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT14 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT14;
 
-        await setToggle(page, true);
-        const rulesPanel = page.locator('#team_level_access_rules');
+        await teamPage.setEnforceToggle(true);
+        const rulesPanel = teamPage.rulesPanel;
+        const rules = teamPage.rules;
         await expect(rulesPanel).toBeVisible({timeout: 10000});
 
-        const addAttribute = async () => {
-            await rulesPanel.getByRole('button', {name: /Add attribute/}).click();
-            const attrMenu = page.locator('[id^="attribute-selector-menu"]');
-            await attrMenu.waitFor({state: 'visible', timeout: 5000});
-            await attrMenu.locator('li').filter({hasText: 'Department'}).first().click();
-        };
+        const addAttribute = () => rules.addAttributeRow('Department');
 
         // # Add the first rule row (Department, default operator)
         await addAttribute();
-        await expect(rulesPanel.locator('.table-editor__row')).toHaveCount(1);
+        await expect(rules.rows).toHaveCount(1);
 
-        const row1 = rulesPanel.locator('.table-editor__row').first();
+        const row1 = rules.row(0);
 
         // # Switch the operator to a multi-value operator ("in")
-        await row1.locator('[data-testid="operatorSelectorMenuButton"]').click();
-        await page.getByRole('menuitemradio', {name: 'in', exact: true}).click();
+        await rules.rowOperatorButton(row1).click();
+        await rules.operatorRadioItem('in').click();
 
         // # Enter multiple values — each Enter creates a chip
-        await row1.locator('[data-testid="valueSelectorMenuButton"]').click();
-        const valueFilter = page.locator('#filter_values');
-        await valueFilter.fill('Engineering');
-        await valueFilter.press('Enter');
-        await valueFilter.fill('Marketing');
-        await valueFilter.press('Enter');
+        await rules.rowValueButton(row1).click();
+        await rules.enterMultipleValues(['Engineering', 'Marketing']);
 
         // Close the value menu (click-away) so its overlay doesn't intercept later clicks.
         // Escape is swallowed by the filter input, so click a neutral spot instead.
-        await page.mouse.click(5, 5);
-        await expect(page.locator('#value-selector-menu')).toBeHidden({timeout: 5000});
+        await rules.closeValueMenu();
+        await expect(rules.valueMenu).toBeHidden({timeout: 5000});
 
         // * Two chips are present on the row
-        await expect(row1.locator('.select__multi-value')).toHaveCount(2);
-        await expect(row1.locator('.select__multi-value__label').filter({hasText: 'Engineering'})).toBeVisible();
-        await expect(row1.locator('.select__multi-value__label').filter({hasText: 'Marketing'})).toBeVisible();
+        await expect(rules.rowChips(row1)).toHaveCount(2);
+        await expect(rules.rowChipLabel(row1, 'Engineering')).toBeVisible();
+        await expect(rules.rowChipLabel(row1, 'Marketing')).toBeVisible();
 
         // # Add a second rule row
         await addAttribute();
-        await expect(rulesPanel.locator('.table-editor__row')).toHaveCount(2);
+        await expect(rules.rows).toHaveCount(2);
 
         // # Delete the first row
-        await rulesPanel.locator('.table-editor__row-remove').first().click();
-        await expect(rulesPanel.locator('.table-editor__row')).toHaveCount(1);
+        await rules.rowRemoveButtons.first().click();
+        await expect(rules.rows).toHaveCount(1);
 
         // # Delete the remaining row — the editor returns to the blank state
-        await rulesPanel.locator('.table-editor__row-remove').first().click();
-        await expect(rulesPanel.locator('.table-editor__row')).toHaveCount(0);
-        await expect(rulesPanel.locator('.table-editor__blank-state')).toBeVisible();
+        await rules.rowRemoveButtons.first().click();
+        await expect(rules.rows).toHaveCount(0);
+        await expect(rules.blankState).toBeVisible();
     });
 
     /**
@@ -195,32 +176,21 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         cleanup.policyIds.push(policy.id);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT15 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT15 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT15;
 
         const testStartTime = Date.now();
 
         // # Enable the toggle and link the parent policy — leave auto-add OFF.
-        await setToggle(page, true);
-        await page.locator('[data-testid="link-to-a-policy"]').click();
-        const modal = page.locator('[role="dialog"]').filter({hasText: 'Select a Membership Policy'});
-        await modal.waitFor({state: 'visible', timeout: 5000});
-        const policyRow = await findPolicyRow(modal, policyName);
-        await policyRow.click();
+        await teamPage.setEnforceToggle(true);
+        await teamPage.linkPolicy(policyName);
 
-        const policyPanel = page.locator('#team_access_control_with_policy');
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toBeVisible({timeout: 5000});
+        await expect(teamPage.linkedPolicy(policyName)).toBeVisible({timeout: 5000});
 
         // # Save and confirm the apply dialog.
-        await page.getByRole('button', {name: 'Save'}).click();
-        const applyBtn = page.getByRole('button', {name: 'Apply'});
-        await expect(applyBtn).toBeVisible({timeout: 5000});
-        await applyBtn.click();
-        await page.waitForLoadState('networkidle');
+        await teamPage.saveAndApply();
 
         // * A team sync job was enqueued for this team even though auto-add is off.
         await expect
@@ -258,26 +228,24 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT16 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT16 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT16;
 
         // * Team-specific membership rules panel is shown
-        const rulesPanel = page.locator('#team_level_access_rules');
+        const rulesPanel = teamPage.rulesPanel;
         await expect(rulesPanel).toBeVisible({timeout: 10000});
 
         // * Sync footer is rendered inside the panel once the job-status fetch resolves
-        const syncFooter = rulesPanel.locator('.SyncStatusFooter');
+        const syncFooter = teamPage.syncFooter;
         await expect(syncFooter).toBeVisible({timeout: 10000});
 
         // * "Never synced." text is shown — no sync has run for this brand-new team
-        await expect(syncFooter.locator('.SyncStatusFooter__text')).toContainText(/Never synced/i);
+        await expect(teamPage.syncFooterText).toContainText(/Never synced/i);
 
         // * "Sync now" link is present
-        await expect(syncFooter.locator('.SyncStatusFooter__link')).toBeVisible();
+        await expect(teamPage.syncFooterLink).toBeVisible();
     });
 
     /**
@@ -298,29 +266,22 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         cleanup.policyIds.push(policy.id);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT23 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT23 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT23;
 
         // # Enable enforcement and stage a policy link, but do NOT save.
-        await setToggle(page, true);
-        const rulesPanel = page.locator('#team_level_access_rules');
+        await teamPage.setEnforceToggle(true);
+        const rulesPanel = teamPage.rulesPanel;
         await expect(rulesPanel).toBeVisible({timeout: 10000});
 
-        await page.locator('[data-testid="link-to-a-policy"]').click();
-        const modal = page.locator('[role="dialog"]').filter({hasText: 'Select a Membership Policy'});
-        await modal.waitFor({state: 'visible', timeout: 5000});
-        const policyRow = await findPolicyRow(modal, policyName);
-        await policyRow.click();
+        await teamPage.linkPolicy(policyName);
 
-        const policyPanel = page.locator('#team_access_control_with_policy');
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toBeVisible({timeout: 5000});
+        await expect(teamPage.linkedPolicy(policyName)).toBeVisible({timeout: 5000});
 
         // * No persisted policy yet, so the sync footer (and its "Sync now") is withheld.
-        await expect(rulesPanel.locator('.SyncStatusFooter')).toHaveCount(0);
+        await expect(teamPage.syncFooter).toHaveCount(0);
     });
 
     /**
@@ -345,24 +306,22 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT17 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT17 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT17;
 
-        const rulesPanel = page.locator('#team_level_access_rules');
+        const rulesPanel = teamPage.rulesPanel;
         await expect(rulesPanel).toBeVisible({timeout: 10000});
 
-        const syncFooter = rulesPanel.locator('.SyncStatusFooter');
+        const syncFooter = teamPage.syncFooter;
         await expect(syncFooter).toBeVisible({timeout: 10000});
-        await expect(syncFooter.locator('.SyncStatusFooter__link')).toBeVisible();
+        await expect(teamPage.syncFooterLink).toBeVisible();
 
         const testStartTime = Date.now();
 
         // # Click "Sync now" inside the Team-specific membership rules panel
-        await syncFooter.locator('.SyncStatusFooter__link').click();
+        await teamPage.syncFooterLink.click();
 
         // * A new team sync job scoped to this team is enqueued
         await expect
@@ -405,21 +364,16 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
 
-        await page.goto('/admin_console/user_management/teams');
-        await page.waitForLoadState('networkidle');
+        await teamPage.gotoTeamsList();
+        await teamPage.waitForNetworkIdle();
 
         // Wait on the debounced server-side search rather than a fixed sleep.
-        const searchDone = page
-            .waitForResponse((resp) => resp.url().includes('/teams/search'), {timeout: 15000})
-            .catch(() => {});
-        const search = page.locator('input[placeholder*="Search" i]').first();
-        await search.fill(team.display_name);
-        await searchDone;
+        await teamPage.searchTeamsAndWait(team.display_name);
 
         // * The governed team's Management cell reads "Attribute Based", not "Invite Only"
-        const management = page.locator(`[data-testid="${team.name}Management"]`);
+        const management = teamPage.managementCell(team.name);
         await expect(management).toBeVisible({timeout: 10000});
         await expect(management).toHaveText('Attribute Based');
     });
@@ -443,32 +397,29 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT19 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT19 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT19;
 
-        const policyPanel = page.locator('#team_access_control_with_policy');
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toBeVisible({timeout: 15000});
+        await expect(teamPage.linkedPolicy(policyName)).toBeVisible({timeout: 15000});
 
         // # Stage a team-page edit so the navigation-block flag is set, then open the
         // # linked policy in the editor (a plain link that never resets that flag).
         // The auto-add checkbox is reachable because the team is governed by a parent policy.
-        await page.locator('[data-testid="team-auto-add-members-checkbox"]').check();
-        await policyPanel.getByLabel('Go to the policy').click();
+        await teamPage.autoAddCheckbox.check();
+        await teamPage.goToPolicyButton.click();
 
         // * The policy editor loads
-        await expect(page).toHaveURL(/membership_policies\/edit_policy\//, {timeout: 15000});
-        await expect(page.getByText('Edit Membership Policy')).toBeVisible({timeout: 10000});
+        await expect(systemConsolePage.page).toHaveURL(/membership_policies\/edit_policy\//, {timeout: 15000});
+        await expect(teamPage.editPolicyHeading).toBeVisible({timeout: 10000});
 
         // # Navigate back via the editor's back arrow
-        await page.locator('.fa.fa-angle-left.back').click();
+        await teamPage.editorBackArrow.click();
 
         // * No spurious discard prompt, and we land on the Membership Policies list
-        await expect(page.getByText('Discard Changes?')).toHaveCount(0);
-        await expect(page).toHaveURL(/membership_policies$/, {timeout: 10000});
+        await expect(teamPage.discardChangesPrompt).toHaveCount(0);
+        await expect(systemConsolePage.page).toHaveURL(/membership_policies$/, {timeout: 10000});
     });
 
     /**
@@ -491,27 +442,23 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT21 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT21 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT21;
 
-        const policyPanel = page.locator('#team_access_control_with_policy');
-        await expect(policyPanel.locator('.policy-name').filter({hasText: policyName})).toBeVisible({timeout: 15000});
+        await expect(teamPage.linkedPolicy(policyName)).toBeVisible({timeout: 15000});
 
         // * The header row has Policy Name and Actions, but no Auto-add column
-        const header = policyPanel.locator('.team-policy-list__header');
-        await expect(header.getByText('Policy Name')).toBeVisible();
-        await expect(header.getByText('Actions')).toBeVisible();
-        await expect(header.getByText('Auto-add', {exact: true})).toHaveCount(0);
+        await expect(teamPage.policyListHeaderText('Policy Name')).toBeVisible();
+        await expect(teamPage.policyListHeaderText('Actions')).toBeVisible();
+        await expect(teamPage.policyListHeaderText('Auto-add', true)).toHaveCount(0);
 
         // * No per-policy auto-add checkbox lives in the policy list rows
-        await expect(policyPanel.locator('.team-policy-list input[type="checkbox"]')).toHaveCount(0);
+        await expect(teamPage.policyListCheckboxes).toHaveCount(0);
 
         // * The rules section carries the renamed title
-        await expect(page.locator('#team_level_access_rules').getByText('Team-specific membership rules')).toBeVisible({
+        await expect(teamPage.rulesTitle).toBeVisible({
             timeout: 10000,
         });
     });
@@ -537,17 +484,15 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await adminClient.assignTeamsToAccessControlPolicy(policy.id, [team.id]);
 
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const {page} = systemConsolePage;
-        const policyFetchDoneT22 = page
-            .waitForResponse((resp) => resp.url().includes(`/teams/${team.id}/access_control/policy`), {timeout: 20000})
-            .catch(() => {});
-        await openTeamConfig(page, team.display_name);
+        const {teamMembershipPolicy: teamPage} = systemConsolePage;
+        const policyFetchDoneT22 = teamPage.waitForPolicyFetch(team.id);
+        await teamPage.openTeamConfig(team.display_name);
         await policyFetchDoneT22;
 
-        const rulesPanel = page.locator('#team_level_access_rules');
+        const rulesPanel = teamPage.rulesPanel;
         await expect(rulesPanel).toBeVisible({timeout: 10000});
 
-        const autoAddCheckbox = page.locator('[data-testid="team-auto-add-members-checkbox"]');
+        const autoAddCheckbox = teamPage.autoAddCheckbox;
 
         // * Enabled purely because a parent policy governs the team (no custom expression),
         // * and off to start.
@@ -558,11 +503,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         // # so the save raises the confirmation previewing the impact (UX spec §4.4).
         await autoAddCheckbox.click();
         await expect(autoAddCheckbox).toBeChecked();
-        await page.getByRole('button', {name: 'Save'}).click();
-        const confirmModal = page.locator('.ConfirmModal').filter({hasText: 'Apply membership policy'});
-        await expect(confirmModal).toBeVisible({timeout: 15000});
-        await confirmModal.getByRole('button', {name: 'Apply'}).click();
-        await expect(confirmModal).not.toBeVisible({timeout: 10000});
+        await teamPage.saveAndConfirmApplyDialog();
 
         // * The team child policy's membership rule now carries the auto-add mode
         await expect

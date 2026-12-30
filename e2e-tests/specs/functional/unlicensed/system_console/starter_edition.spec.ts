@@ -11,11 +11,11 @@ test('MM-T5132 License page shows View plans button', {tag: '@system_console'}, 
     const {adminUser} = await pw.initSetup();
 
     // # Open Edition and License
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto('/admin_console/about/license');
+    const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
+    await systemConsolePage.gotoEditionAndLicense();
 
     // * Verify the View plans button exists
-    const viewPlans = page.locator('.StarterLeftPanel #starter_edition_view_plans');
+    const viewPlans = systemConsolePage.editionAndLicense.starterViewPlansButton;
     await expect(viewPlans).toContainText('View plans');
 
     // # Click View plans

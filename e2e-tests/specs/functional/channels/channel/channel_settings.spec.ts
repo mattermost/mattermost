@@ -33,7 +33,7 @@ test('MM-T882 Channel URL validation works properly', {tag: '@channel'}, async (
     await info.save();
 
     // * The duplicate URL is rejected and the browser URL is unchanged
-    await expect(info.saveChangesPanel).toContainText('There are errors in the form above');
+    await expect(info.saveChanges.container).toContainText('There are errors in the form above');
     await expect(info.container.locator('.url-input-error')).toContainText(
         'A channel with that name already exists on the same team.',
     );

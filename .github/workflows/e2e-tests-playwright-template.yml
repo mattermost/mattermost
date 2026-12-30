@@ -303,6 +303,8 @@ jobs:
           COMMIT_SHA: ${{ inputs.commit_sha }}
           SERVER_DEPLOY: ${{ inputs.server_deploy }}
           INCLUDE_SPECS: ${{ inputs.include_specs }}
+          PLAYWRIGHT_PROJECT: ${{ inputs.playwright_project }}
+          MAX_SPECS: ${{ inputs.max_specs }}
         run: |
           set -euo pipefail
           if [ -n "$PR_NUMBER" ]; then
@@ -324,9 +326,18 @@ jobs:
           fi
           # Specs a pull request adds or renames always run, so new coverage is not rotated out of its own PR.
           # Taken from the base repository's API, so a fork's own code does not decide them; a failed request stops the step.
-          if [ -n "$PR_NUMBER" ]; then
-            gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
-              --jq '.[] | select(.status == "added" or .status == "renamed") | .filename | select(startswith("e2e-tests/specs/") and endswith(".spec.ts")) | sub("^e2e-tests/"; "")'
+          # The unlicensed lane runs only its own folder, so it never takes them. Elsewhere they take at most a quarter of the cap:
+          # a PR that adds hundreds of specs (a migration) would otherwise fill the whole cap and stop the rotation. The first ones
+          # in path order are taken, and the rest still come through the rotation.
+          if [ -n "$PR_NUMBER" ] && [ "$PLAYWRIGHT_PROJECT" != "unlicensed" ]; then
+            added=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
+              --jq '.[] | select(.status == "added" or .status == "renamed") | .filename | select(startswith("e2e-tests/specs/") and endswith(".spec.ts")) | sub("^e2e-tests/"; "")' | sort)
+            limit=$(( MAX_SPECS / 4 ))
+            total=$(printf '%s\n' "$added" | grep -c . || true)
+            if [ "$total" -gt "$limit" ]; then
+              echo "::notice::The PR adds ${total} specs; only the first ${limit} are always included, the rest come through the rotation."
+            fi
+            printf '%s\n' "$added" | head -n "$limit"
           fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
@@ -349,6 +360,8 @@ jobs:
           duration-base-branch: ""
           # Least disruptive first: later tags dispatch after earlier ones, so the specs that can do the most damage if a
           # restore fails run last.
+          # The Elasticsearch bulk index covers all data on the server, so it runs first, while the database is small.
+          playwright-sort-first: "@bulk_index"
           playwright-sort-last: "@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
           # Specs the lane's project can never run are not registered at all, so they cannot show up as skipped. The unlicensed lane's
           # other specs are already cut by include_specs and the cap. (An empty string is falsy in an expression, so each case is non-empty.)

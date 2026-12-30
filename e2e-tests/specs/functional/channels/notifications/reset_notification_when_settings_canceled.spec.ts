@@ -11,7 +11,7 @@ test(
     {tag: '@notifications'},
     async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -21,17 +21,17 @@ test(
 
         // # Edit the desktop notification sound and pick a different sound
         await notificationsSettings.desktopNotificationSoundEditButton.click();
-        await settingsModal.container.locator('#messageNotificationSoundSelect').click();
-        await page.getByText('Down', {exact: true}).click();
+        await notificationsSettings.messageNotificationSoundSelect.click();
+        await notificationsSettings.soundOption('Down').click();
 
         // # Cancel the change
-        await settingsModal.container.getByRole('button', {name: 'Cancel'}).click();
+        await notificationsSettings.cancelButton.click();
 
         // # Edit the desktop notification sound again
         await notificationsSettings.desktopNotificationSoundEditButton.click();
 
         // * The sound is still the default "Bing" because the change was canceled
-        await expect(settingsModal.container.locator('#messageNotificationSoundSelect')).toContainText('Bing');
+        await expect(notificationsSettings.messageNotificationSoundSelect).toContainText('Bing');
 
         await settingsModal.close();
     },

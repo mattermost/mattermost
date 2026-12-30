@@ -43,7 +43,7 @@ test('MM-T4410 Channel Drafts are scoped to current active team', {tag: '@messag
     await expect(channelsPage.sidebarLeft.draftIcon('town-square')).toBeVisible();
 
     // # Switch to Team2 Off-Topic and leave a different channel draft
-    await channelsPage.switchToTeam(team2.name);
+    await channelsPage.teamSidebar.switchToTeam(team2.name);
 
     // * Team1's Town Square draft icon is not carried over into Team2's sidebar
     await expect(channelsPage.sidebarLeft.draftIcon('town-square')).not.toBeAttached();
@@ -78,7 +78,7 @@ test('MM-T4410 Channel Drafts are scoped to current active team', {tag: '@messag
     await expect(team2DraftPost.panelBody).toContainText(team2Draft);
 
     // # Switch back to Team1
-    await channelsPage.switchToTeam(team1.name);
+    await channelsPage.teamSidebar.switchToTeam(team1.name);
 
     // * Team2's Off-Topic draft icon is not carried over into Team1's sidebar
     await expect(channelsPage.sidebarLeft.draftIcon('off-topic')).not.toBeAttached();

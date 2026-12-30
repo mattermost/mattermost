@@ -15,11 +15,19 @@ export default class GenericConfirmModal {
 
     readonly confirmButton: Locator;
     readonly cancelButton: Locator;
+    readonly closeButton: Locator;
+    readonly body: Locator;
 
-    constructor(container: Locator, confirmLabel = 'Confirm', cancelLabel = 'Cancel') {
+    constructor(
+        container: Locator,
+        confirmLabel: string | RegExp = 'Confirm',
+        cancelLabel: string | RegExp = 'Cancel',
+    ) {
         this.container = container;
         this.confirmButton = container.getByRole('button', {name: confirmLabel, exact: true});
         this.cancelButton = container.getByRole('button', {name: cancelLabel, exact: true});
+        this.closeButton = container.getByRole('button', {name: 'Close'});
+        this.body = container.locator('#confirmModalBody');
     }
 
     async toBeVisible() {

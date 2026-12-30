@@ -4,7 +4,7 @@
 import type {OAuthApp} from '@mattermost/types/integrations';
 import type {APIRequestContext, Page} from '@playwright/test';
 
-import {expect, test, testConfig, restoreConfigSectionsAfterEach} from '@mattermost/playwright-lib';
+import {expect, test, testConfig, restoreConfigSectionsAfterEach, WebhookSidecarPage} from '@mattermost/playwright-lib';
 import type {PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const tags = ['@enterprise', '@integrations', '@oauth'];
@@ -64,19 +64,13 @@ function sendOAuthCredentials(app: OAuthApp, secret = app.client_secret) {
 
 /** Starts the OAuth handshake from the webhook server and allows the application. */
 async function startOAuthHandshake(page: Page) {
-    // The webhook server redirects to the authorize URL on the server's internal (container network) address,
-    // which the browser cannot resolve in CI, so rewrite it to the address the browser uses.
-    const response = await page.request.get(`${testConfig.webhookBaseUrl}/start_oauth`, {maxRedirects: 0});
-    const location = response.headers().location;
-    expect(location).toBeTruthy();
-    await page.goto(location.replace(testConfig.internalBaseURL, testConfig.baseURL));
-    await page.getByRole('button', {name: 'Allow'}).click();
+    await new WebhookSidecarPage(page).startOAuthHandshake();
 }
 
 async function connectApp(page: Page, app: OAuthApp) {
     await sendOAuthCredentials(app);
     await startOAuthHandshake(page);
-    await expect(page.getByText('OK', {exact: true})).toBeVisible();
+    await expect(new WebhookSidecarPage(page).okMessage).toBeVisible();
 }
 
 /** Posts through the webhook server, which uses the access token it obtained for the application. */
@@ -89,10 +83,6 @@ async function expectNoPostWithMessage(userClient: PlaywrightClient4, channelId:
     expect(Object.values(posts.posts).some((post) => post.message === message)).toBe(false);
 }
 
-function appItem(page: Page, clientId: string) {
-    return page.locator('.item-details').filter({hasText: clientId});
-}
-
 /**
  * @objective Verify the OAuth 2.0 application form does not offer the "Is Trusted" option to a regular user.
  *
@@ -101,15 +91,15 @@ function appItem(page: Page, clientId: string) {
  */
 test('MM-T646 OAuth 2.0 trusted', {tag: tags}, async ({pw, request}) => {
     const {user, team} = await setupOAuth(pw, request);
-    const {page} = await pw.testBrowser.login(user);
+    const {integrationsPage} = await pw.testBrowser.login(user);
 
     // # Open the OAuth 2.0 applications page and click Add
-    await page.goto(`/${team.name}/integrations/oauth2-apps`);
-    await page.locator('#addOauthApp').click();
+    await integrationsPage.gotoSection(team.name, 'oauthApps');
+    await integrationsPage.list.add('oauthApps');
 
     // * Verify "Is Trusted" is not offered and the Display Name field is shown
-    await expect(page.getByText('Is Trusted')).toHaveCount(0);
-    await expect(page.locator('div.backstage-form > form').getByText('Display Name', {exact: true})).toBeVisible();
+    await expect(integrationsPage.form.isTrusted).toHaveCount(0);
+    await expect(integrationsPage.form.displayNameLabel).toBeVisible();
 });
 
 /**
@@ -121,46 +111,46 @@ test('MM-T646 OAuth 2.0 trusted', {tag: tags}, async ({pw, request}) => {
  */
 test('MM-T647 Copy icon for OAuth 2.0 Applications', {tag: tags}, async ({pw, request}) => {
     const {user, team} = await setupOAuth(pw, request);
-    const {page} = await pw.testBrowser.login(user);
+    const {integrationsPage} = await pw.testBrowser.login(user);
+    const {form, confirmation} = integrationsPage;
 
     // # Open the OAuth 2.0 applications page, click Add and fill all fields
-    await page.goto(`/${team.name}/integrations/oauth2-apps`);
-    await page.locator('#addOauthApp').click();
+    await integrationsPage.gotoSection(team.name, 'oauthApps');
+    await integrationsPage.list.add('oauthApps');
     const randomApp = `Random${pw.random.id()}`;
-    await page.locator('#name').fill(randomApp);
-    await page.locator('#description').fill(randomApp);
-    await page.locator('#homepage').fill('https://www.test.com/');
-    await page.locator('#callbackUrls').fill('https://www.test.com/');
+    await form.name.fill(randomApp);
+    await form.description.fill(randomApp);
+    await form.homepage.fill('https://www.test.com/');
+    await form.callbackUrls.fill('https://www.test.com/');
 
     // # Save
-    await page.locator('#saveOauthApp').click();
+    await form.saveOauthApp.click();
 
     // * Verify copy buttons are shown for the Client ID and Client Secret
-    await expect(page.getByTestId('copyText')).toHaveCount(2);
+    await expect(confirmation.copyText).toHaveCount(2);
 
     // # Store the client ID and click Done
-    const clientId = (await page.locator('p', {hasText: 'Client ID'}).locator('code').first().innerText()).trim();
-    await page.locator('#doneButton').click();
+    const clientId = (await confirmation.credentials.first().innerText()).trim();
+    await confirmation.done();
 
-    const item = appItem(page, clientId);
-    const idRow = item.locator('.item-details__token').filter({hasText: 'Client ID'});
-    const secretRow = item.locator('.item-details__token').filter({hasText: 'Client Secret'});
+    const item = integrationsPage.oauthApp(clientId);
+    const {clientSecretRow: secretRow} = item;
 
     // * Verify the Client ID has a copy button
-    await expect(idRow.getByTestId('copyText')).toBeVisible();
+    await expect(item.clientIdCopyButton).toBeVisible();
 
     // * Verify the Client Secret is hidden and has no copy button
     await expect(secretRow).toContainText(FAKE_SECRET);
-    await expect(secretRow.getByTestId('copyText')).toHaveCount(0);
+    await expect(item.clientSecretCopyButton).toHaveCount(0);
 
     // # Show the secret
-    await item.getByRole('button', {name: 'Show Secret'}).click();
+    await item.showSecretButton.click();
 
     // * Verify the button now says Hide Secret, and the secret is revealed with a copy button
-    await expect(item.getByRole('button', {name: 'Hide Secret'})).toBeVisible();
-    await expect(item.getByRole('button', {name: 'Show Secret'})).toHaveCount(0);
+    await expect(item.hideSecretButton).toBeVisible();
+    await expect(item.showSecretButton).toHaveCount(0);
     await expect(secretRow).not.toContainText(FAKE_SECRET);
-    await expect(secretRow.getByTestId('copyText')).toBeVisible();
+    await expect(item.clientSecretCopyButton).toBeVisible();
 });
 
 /**
@@ -172,34 +162,35 @@ test('MM-T647 Copy icon for OAuth 2.0 Applications', {tag: tags}, async ({pw, re
  */
 test('MM-T648_1 OAuth 2.0 Application - Setup', {tag: tags}, async ({pw, request}) => {
     const {user, team} = await setupOAuth(pw, request);
-    const {page} = await pw.testBrowser.login(user);
+    const {integrationsPage} = await pw.testBrowser.login(user);
+    const {form, confirmation} = integrationsPage;
     const testApp = `Test${pw.random.id()}`;
 
     // # Open the OAuth 2.0 applications page, click Add and fill all fields
-    await page.goto(`/${team.name}/integrations/oauth2-apps`);
-    await page.locator('#addOauthApp').click();
-    await page.locator('#name').fill(testApp);
-    await page.locator('#description').fill(testApp);
-    await page.locator('#homepage').fill('https://www.test.com/');
-    await page.locator('#callbackUrls').fill(`${testConfig.webhookBaseUrl}/complete_oauth`);
+    await integrationsPage.gotoSection(team.name, 'oauthApps');
+    await integrationsPage.list.add('oauthApps');
+    await form.name.fill(testApp);
+    await form.description.fill(testApp);
+    await form.homepage.fill('https://www.test.com/');
+    await form.callbackUrls.fill(`${testConfig.webhookBaseUrl}/complete_oauth`);
 
     // # Save
-    await page.locator('#saveOauthApp').click();
+    await form.saveOauthApp.click();
 
     // * Verify copy buttons are shown
-    await expect(page.getByTestId('copyText')).toHaveCount(2);
+    await expect(confirmation.copyText).toHaveCount(2);
 
     // # Store the client ID and secret, and send them to the webhook test server
-    const credentials = page.locator('p', {hasText: 'Client ID'}).locator('code');
+    const credentials = confirmation.credentials;
     const appID = (await credentials.nth(0).innerText()).trim();
     const appSecret = (await credentials.nth(1).innerText()).trim();
     await webhookPost('/send_oauth_credentials', {appID, appSecret});
 
     // # Click Done
-    await page.locator('#doneButton').click();
+    await confirmation.done();
 
     // * Verify the application is listed
-    await expect(appItem(page, appID)).toBeVisible();
+    await expect(integrationsPage.oauthApp(appID).container).toBeVisible();
 });
 
 /**
@@ -218,7 +209,7 @@ test('MM-T648_2 OAuth 2.0 Application - Exchange tokens', {tag: tags}, async ({p
     await startOAuthHandshake(page);
 
     // * Verify the exchange succeeded
-    await expect(page.getByText('OK', {exact: true})).toBeVisible();
+    await expect(new WebhookSidecarPage(page).okMessage).toBeVisible();
 });
 
 /**
@@ -241,7 +232,7 @@ test('MM-T648_3 OAuth 2.0 Application - Post message using OAuth credentials', {
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is posted
-    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+    await expect(channelsPage.centerView.messageText(message)).toBeVisible();
 });
 
 /**
@@ -262,27 +253,27 @@ test('MM-T649 Edit Oauth 2.0 Application', {tag: tags}, async ({pw, request}) =>
 
     // # Open the OAuth 2.0 applications page as another user
     const other = await pw.testBrowser.login(otherUser);
-    await other.page.goto(`/${team.name}/integrations/oauth2-apps`);
+    await other.integrationsPage.gotoSection(team.name, 'oauthApps');
 
     // * Verify the other user does not see the application
-    await expect(other.page.locator('.item-details')).toHaveCount(0);
+    await expect(other.integrationsPage.oauthApps).toHaveCount(0);
 
     // # Open the OAuth 2.0 applications page as the system admin
     const admin = await pw.testBrowser.login(adminUser);
-    await admin.page.goto(`/${team.name}/integrations/oauth2-apps`);
+    await admin.integrationsPage.gotoSection(team.name, 'oauthApps');
 
     // * Verify the system admin sees the application and its Edit link
-    const item = appItem(admin.page, app.id);
-    await expect(item).toBeVisible();
-    await expect(item.locator('.item-details__token').first()).toContainText(app.id);
+    const item = admin.integrationsPage.oauthApp(app.id);
+    await expect(item.container).toBeVisible();
+    await expect(item.tokens.first()).toContainText(app.id);
 
     // # Edit the description
-    await item.getByRole('link', {name: 'Edit'}).click();
-    await admin.page.locator('#description').fill(`${testApp}Edited`);
-    await admin.page.locator('#saveOauthApp').click();
+    await item.editLink.click();
+    await admin.integrationsPage.form.description.fill(`${testApp}Edited`);
+    await admin.integrationsPage.form.saveOauthApp.click();
 
     // * Verify the description was edited
-    await expect(appItem(admin.page, app.id).getByText(`${testApp}Edited`)).toBeVisible();
+    await expect(admin.integrationsPage.oauthApp(app.id).text(`${testApp}Edited`)).toBeVisible();
 
     // # Post a message using the OAuth credentials
     await creator.channelsPage.goto(team.name, 'town-square');
@@ -292,7 +283,7 @@ test('MM-T649 Edit Oauth 2.0 Application', {tag: tags}, async ({pw, request}) =>
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is posted
-    await expect(creator.channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+    await expect(creator.channelsPage.centerView.messageText(message)).toBeVisible();
 });
 
 /**
@@ -311,11 +302,11 @@ test('MM-T650 Deauthorize OAuth 2.0 Application', {tag: tags}, async ({pw, reque
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
     const profileModal = await channelsPage.openProfileModal();
-    await profileModal.openSecurityTab();
-    await page.locator('#appsEdit').click();
+    const securityTab = await profileModal.openSecurityTab();
+    await securityTab.editAuthorizedApps.click();
 
     // # Click the application to deauthorize it
-    const appEntry = page.locator(`[data-app="${app.id}"]`);
+    const appEntry = securityTab.authorizedApp(app.id);
     await expect(appEntry).toBeVisible();
     await appEntry.click();
 
@@ -329,7 +320,7 @@ test('MM-T650 Deauthorize OAuth 2.0 Application', {tag: tags}, async ({pw, reque
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is not posted
-    await expect(channelsPage.centerView.container.getByText(message)).toHaveCount(0);
+    await expect(channelsPage.centerView.messageText(message, false)).toHaveCount(0);
     await expectNoPostWithMessage(userClient, channel.id, message);
 });
 
@@ -352,7 +343,7 @@ test('MM-T651_1 Reconnect OAuth 2.0 Application - Connect application', {tag: ta
     await startOAuthHandshake(page);
 
     // * Verify the exchange succeeded
-    await expect(page.getByText('OK', {exact: true})).toBeVisible();
+    await expect(new WebhookSidecarPage(page).okMessage).toBeVisible();
 });
 
 /**
@@ -373,7 +364,7 @@ test(
         await connectApp(page, app);
         await userClient.deauthorizeOAuthApp(app.id);
         await startOAuthHandshake(page);
-        await expect(page.getByText('OK', {exact: true})).toBeVisible();
+        await expect(new WebhookSidecarPage(page).okMessage).toBeVisible();
 
         // # Visit a channel and post a message using the OAuth credentials
         await channelsPage.goto(team.name, 'town-square');
@@ -383,7 +374,7 @@ test(
         await postWithOAuthCredentials(channel.id, message);
 
         // * Verify the message is posted
-        await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+        await expect(channelsPage.centerView.messageText(message)).toBeVisible();
     },
 );
 
@@ -397,16 +388,16 @@ test(
 test('MM-T652 Regenerate Secret', {tag: tags}, async ({pw, request}) => {
     const {user, userClient, team} = await setupOAuth(pw, request);
     const app = await createOAuthApp(userClient, `Test${pw.random.id()}`);
-    const {page, channelsPage} = await pw.testBrowser.login(user);
+    const {page, channelsPage, integrationsPage} = await pw.testBrowser.login(user);
     await connectApp(page, app);
 
     // # Open the OAuth 2.0 applications page and regenerate the secret
-    await page.goto(`/${team.name}/integrations/oauth2-apps`);
-    const item = appItem(page, app.id);
-    await item.getByRole('button', {name: 'Regenerate Secret'}).click();
+    await integrationsPage.gotoSection(team.name, 'oauthApps');
+    const item = integrationsPage.oauthApp(app.id);
+    await item.regenerateSecretButton.click();
 
     // * Verify the secret differs from the previous one
-    const secret = item.locator('.item-details__token').filter({hasText: 'Client Secret'}).locator('strong');
+    const secret = item.clientSecretValue;
     await expect(secret).not.toHaveText(app.client_secret);
     await expect(secret).not.toHaveText(FAKE_SECRET);
 
@@ -418,7 +409,7 @@ test('MM-T652 Regenerate Secret', {tag: tags}, async ({pw, request}) => {
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is posted
-    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+    await expect(channelsPage.centerView.messageText(message)).toBeVisible();
 });
 
 /**
@@ -437,7 +428,7 @@ test('MM-T653 Unsuccessful reconnect with incorrect secret', {tag: tags}, async 
     await startOAuthHandshake(page);
 
     // * Verify the exchange failed
-    await expect(page.getByText('Invalid client credentials.')).toBeVisible();
+    await expect(new WebhookSidecarPage(page).invalidCredentialsMessage).toBeVisible();
 });
 
 /**
@@ -456,7 +447,7 @@ test('MM-T654 Successful reconnect with updated secret', {tag: tags}, async ({pw
     await startOAuthHandshake(page);
 
     // * Verify the exchange succeeded
-    await expect(page.getByText('OK', {exact: true})).toBeVisible();
+    await expect(new WebhookSidecarPage(page).okMessage).toBeVisible();
 });
 
 /**
@@ -468,14 +459,14 @@ test('MM-T654 Successful reconnect with updated secret', {tag: tags}, async ({pw
 test('MM-T655 Delete OAuth 2.0 Application', {tag: tags}, async ({pw, request}) => {
     const {user, userClient, team} = await setupOAuth(pw, request);
     const app = await createOAuthApp(userClient, `Test${pw.random.id()}`);
-    const {page, channelsPage} = await pw.testBrowser.login(user);
+    const {page, channelsPage, integrationsPage} = await pw.testBrowser.login(user);
     await connectApp(page, app);
 
     // # Open the OAuth 2.0 applications page and delete the application
-    await page.goto(`/${team.name}/integrations/oauth2-apps`);
-    await appItem(page, app.id).getByText('Delete', {exact: true}).click();
-    await page.getByRole('button', {name: 'Yes, delete it'}).click();
-    await expect(appItem(page, app.id)).toHaveCount(0);
+    await integrationsPage.gotoSection(team.name, 'oauthApps');
+    await integrationsPage.oauthApp(app.id).deleteText.click();
+    await integrationsPage.list.confirmDelete();
+    await expect(integrationsPage.oauthApp(app.id).container).toHaveCount(0);
 
     // # Go back to the channel and post a message using the OAuth credentials
     await channelsPage.goto(team.name, 'town-square');
@@ -485,6 +476,6 @@ test('MM-T655 Delete OAuth 2.0 Application', {tag: tags}, async ({pw, request}) 
     await postWithOAuthCredentials(channel.id, message);
 
     // * Verify the message is not posted
-    await expect(channelsPage.centerView.container.getByText(message)).toHaveCount(0);
+    await expect(channelsPage.centerView.messageText(message, false)).toHaveCount(0);
     await expectNoPostWithMessage(userClient, channel.id, message);
 });

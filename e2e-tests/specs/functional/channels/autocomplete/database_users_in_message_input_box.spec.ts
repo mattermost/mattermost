@@ -11,7 +11,7 @@ import {setupSearchData, randomLetters, verifyAtMentionSuggestion} from './helpe
 test('MM-T4076_1 Full username returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -22,7 +22,7 @@ test('MM-T4076_1 Full username returns single user', {tag: '@autocomplete'}, asy
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.ironman);
+    await verifyAtMentionSuggestion(channelsPage, users.ironman);
 });
 
 /**
@@ -31,7 +31,7 @@ test('MM-T4076_1 Full username returns single user', {tag: '@autocomplete'}, asy
 test('MM-T4076_2 Unique partial username returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -42,7 +42,7 @@ test('MM-T4076_2 Unique partial username returns single user', {tag: '@autocompl
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.doctorstrange);
+    await verifyAtMentionSuggestion(channelsPage, users.doctorstrange);
 });
 
 /**
@@ -51,7 +51,7 @@ test('MM-T4076_2 Unique partial username returns single user', {tag: '@autocompl
 test('MM-T4076_3 Partial username returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -62,7 +62,7 @@ test('MM-T4076_3 Partial username returns all users that match', {tag: '@autocom
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.ironman);
+    await verifyAtMentionSuggestion(channelsPage, users.ironman);
 });
 
 /**
@@ -71,7 +71,7 @@ test('MM-T4076_3 Partial username returns all users that match', {tag: '@autocom
 test('MM-T4077_1 Full first name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -82,7 +82,7 @@ test('MM-T4077_1 Full first name returns single user', {tag: '@autocomplete'}, a
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.ironman);
+    await verifyAtMentionSuggestion(channelsPage, users.ironman);
 });
 
 /**
@@ -91,7 +91,7 @@ test('MM-T4077_1 Full first name returns single user', {tag: '@autocomplete'}, a
 test('MM-T4077_2 Unique partial first name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -102,7 +102,7 @@ test('MM-T4077_2 Unique partial first name returns single user', {tag: '@autocom
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.deadpool);
+    await verifyAtMentionSuggestion(channelsPage, users.deadpool);
 });
 
 /**
@@ -111,7 +111,7 @@ test('MM-T4077_2 Unique partial first name returns single user', {tag: '@autocom
 test('MM-T4077_3 Partial first name returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -122,8 +122,8 @@ test('MM-T4077_3 Partial first name returns all users that match', {tag: '@autoc
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.captainamerica);
-    await verifyAtMentionSuggestion(page, users.doctorstrange);
+    await verifyAtMentionSuggestion(channelsPage, users.captainamerica);
+    await verifyAtMentionSuggestion(channelsPage, users.doctorstrange);
 });
 
 /**
@@ -132,7 +132,7 @@ test('MM-T4077_3 Partial first name returns all users that match', {tag: '@autoc
 test('MM-T4078_1 Full last name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -143,7 +143,7 @@ test('MM-T4078_1 Full last name returns single user', {tag: '@autocomplete'}, as
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.ironman);
+    await verifyAtMentionSuggestion(channelsPage, users.ironman);
 });
 
 /**
@@ -152,7 +152,7 @@ test('MM-T4078_1 Full last name returns single user', {tag: '@autocomplete'}, as
 test('MM-T4078_2 Unique partial last name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -163,7 +163,7 @@ test('MM-T4078_2 Unique partial last name returns single user', {tag: '@autocomp
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.hulk);
+    await verifyAtMentionSuggestion(channelsPage, users.hulk);
 });
 
 /**
@@ -172,7 +172,7 @@ test('MM-T4078_2 Unique partial last name returns single user', {tag: '@autocomp
 test('MM-T4078_3 Partial last name returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -183,8 +183,8 @@ test('MM-T4078_3 Partial last name returns all users that match', {tag: '@autoco
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.hawkeye);
-    await verifyAtMentionSuggestion(page, users.hulk);
+    await verifyAtMentionSuggestion(channelsPage, users.hawkeye);
+    await verifyAtMentionSuggestion(channelsPage, users.hulk);
 });
 
 /**
@@ -193,7 +193,7 @@ test('MM-T4078_3 Partial last name returns all users that match', {tag: '@autoco
 test('MM-T4079_1 Full nickname returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -204,7 +204,7 @@ test('MM-T4079_1 Full nickname returns single user', {tag: '@autocomplete'}, asy
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.hawkeye);
+    await verifyAtMentionSuggestion(channelsPage, users.hawkeye);
 });
 
 /**
@@ -213,7 +213,7 @@ test('MM-T4079_1 Full nickname returns single user', {tag: '@autocomplete'}, asy
 test('MM-T4079_2 Unique partial nickname returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -224,7 +224,7 @@ test('MM-T4079_2 Unique partial nickname returns single user', {tag: '@autocompl
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.hulk);
+    await verifyAtMentionSuggestion(channelsPage, users.hulk);
 });
 
 /**
@@ -233,7 +233,7 @@ test('MM-T4079_2 Unique partial nickname returns single user', {tag: '@autocompl
 test('MM-T4079_3 Partial nickname returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -244,8 +244,8 @@ test('MM-T4079_3 Partial nickname returns all users that match', {tag: '@autocom
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.captainamerica);
-    await verifyAtMentionSuggestion(page, users.ironman);
+    await verifyAtMentionSuggestion(channelsPage, users.captainamerica);
+    await verifyAtMentionSuggestion(channelsPage, users.ironman);
 });
 
 /**
@@ -254,7 +254,7 @@ test('MM-T4079_3 Partial nickname returns all users that match', {tag: '@autocom
 test('MM-T4080_1 Username with dot', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -265,7 +265,7 @@ test('MM-T4080_1 Username with dot', {tag: '@autocomplete'}, async ({pw}) => {
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.dot);
+    await verifyAtMentionSuggestion(channelsPage, users.dot);
 });
 
 /**
@@ -274,7 +274,7 @@ test('MM-T4080_1 Username with dot', {tag: '@autocomplete'}, async ({pw}) => {
 test('MM-T4080_2 Username with dash', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -285,7 +285,7 @@ test('MM-T4080_2 Username with dash', {tag: '@autocomplete'}, async ({pw}) => {
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.dash);
+    await verifyAtMentionSuggestion(channelsPage, users.dash);
 });
 
 /**
@@ -294,7 +294,7 @@ test('MM-T4080_2 Username with dash', {tag: '@autocomplete'}, async ({pw}) => {
 test('MM-T4080_3 Username with underscore', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -305,5 +305,5 @@ test('MM-T4080_3 Username with underscore', {tag: '@autocomplete'}, async ({pw})
 
     // * The suggestion list appears with the expected user(s)
     await expect(postCreate.suggestionList).toBeVisible();
-    await verifyAtMentionSuggestion(page, users.underscore);
+    await verifyAtMentionSuggestion(channelsPage, users.underscore);
 });

@@ -19,7 +19,7 @@ async function setup(pw: PlaywrightExtended) {
         others.push(other);
     }
     const [first, second, third] = others;
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
 
     const openSwitcher = async () => {
         await channelsPage.centerView.postCreate.input.press('ControlOrMeta+k');
@@ -28,8 +28,7 @@ async function setup(pw: PlaywrightExtended) {
     };
 
     const closeSwitcher = async () => {
-        await page.keyboard.press('Escape');
-        await expect(channelsPage.findChannelsModal.container).not.toBeVisible();
+        await channelsPage.findChannelsModal.close();
     };
 
     const goToDm = async (username: string) => {
@@ -46,7 +45,6 @@ async function setup(pw: PlaywrightExtended) {
         second,
         third,
         channelsPage,
-        page,
         openSwitcher,
         closeSwitcher,
         goToDm,

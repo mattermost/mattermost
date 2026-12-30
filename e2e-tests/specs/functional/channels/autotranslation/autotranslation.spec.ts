@@ -12,7 +12,14 @@ import {
     setUserChannelAutotranslation,
     expect,
     test,
+    setupLibreTranslateMockServer,
 } from '@mattermost/playwright-lib';
+
+// The mock translation service the server calls, started on the host once for this file
+let translationUrl: string;
+setupLibreTranslateMockServer().then((url) => {
+    translationUrl = url;
+});
 
 const POST_TYPE_AUTOTRANSLATION_CHANGE = 'system_autotranslation';
 
@@ -34,7 +41,7 @@ test.afterAll(async () => {
     }
 });
 
-test.fixme(
+test(
     'post is translated for user with autotranslation enabled',
     {
         tag: ['@autotranslation'],
@@ -49,7 +56,6 @@ test.fixme(
         );
         // # Enable autotranslation in config
         // Use the discovered translation service URL (from beforeEach probe)
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -130,7 +136,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -187,7 +192,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -244,7 +248,7 @@ test(
     },
 );
 
-test.fixme(
+test(
     'only new messages are translated after enable; old messages unchanged',
     {
         tag: ['@autotranslation'],
@@ -257,7 +261,6 @@ test.fixme(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -368,7 +371,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -414,7 +416,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -480,7 +481,7 @@ test(
     },
 );
 
-test.fixme(
+test(
     'auto-translation is ON by default for new channel members',
     {
         tag: ['@autotranslation'],
@@ -493,7 +494,6 @@ test.fixme(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -558,7 +558,6 @@ test(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],
@@ -589,7 +588,7 @@ test(
     },
 );
 
-test.fixme(
+test(
     'disabling for self reverts translated messages to original',
     {
         tag: ['@autotranslation'],
@@ -602,7 +601,6 @@ test.fixme(
             !hasAutotranslationLicense(license.SkuShortName),
             'Skipping test - server does not have Entry or Advanced license',
         );
-        const translationUrl = process.env.TRANSLATION_SERVICE_URL || 'http://localhost:3010';
         await enableAutotranslationConfig(adminClient, {
             mockBaseUrl: translationUrl,
             targetLanguages: ['en', 'es'],

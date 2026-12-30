@@ -34,7 +34,7 @@ test('MM-T565 New message bar - Doesnt display for emoji reaction', {tag: '@noti
 
     // # Another user adds a reaction to the last post
     await otherClient.addReaction(otherUser.id, reactionPost.id, 'smile');
-    await expect(channelsPage.page.getByRole('button', {name: /smile/})).toHaveCount(1);
+    await expect(channelsPage.reactionButtons(/smile/)).toHaveCount(1);
 
     // * The new message bar is not visible
     await channelsPage.centerView.toast.notToBeVisible();

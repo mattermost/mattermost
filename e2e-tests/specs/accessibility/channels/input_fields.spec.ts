@@ -84,50 +84,40 @@ test(
     'MM-T1456 Verify Accessibility Support in Input fields in Invite People Flow',
     {tag: ['@accessibility', '@guest_accounts']},
     async ({pw}) => {
-        const {channel, channelsPage, page, restore} = await setup(pw, {enableGuests: true});
+        const {channel, channelsPage, restore, team} = await setup(pw, {enableGuests: true});
 
         try {
             // # Open team menu and click 'Invite people'
             await channelsPage.sidebarLeft.teamMenuButton.click();
             await channelsPage.teamMenu.invitePeople.click();
+            const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
 
             // # Click invite members if needed
-            await page.locator('.InviteAs').getByTestId('inviteMembersLink').click();
+            await inviteModal.inviteMembersLink.click();
 
             // * The copy invite link button is labelled
-            await expect(page.getByTestId('InviteView__copyInviteLink')).toHaveAttribute(
-                'aria-label',
-                /^team invite link/i,
-            );
+            await expect(inviteModal.copyInviteLinkTestIdButton).toHaveAttribute('aria-label', /^team invite link/i);
 
             // * The Add or Invite People input is accessible
-            const usersControl = page.locator('.users-emails-input__control');
-            await expect(usersControl).toBeVisible();
-            await expect(usersControl.locator('input')).toHaveAttribute('aria-label', 'Invite People');
-            await expect(usersControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
-            await expect(usersControl.locator('.users-emails-input__placeholder')).toHaveText(
-                'Enter a name or email address',
-            );
+            await expect(inviteModal.usersControl).toBeVisible();
+            await expect(inviteModal.usersInput).toHaveAttribute('aria-label', 'Invite People');
+            await expect(inviteModal.usersInput).toHaveAttribute('aria-autocomplete', 'list');
+            await expect(inviteModal.usersPlaceholder).toHaveText('Enter a name or email address');
 
             // # Click on the Invite Guests link
-            await page.getByTestId('inviteGuestLink').click();
+            await inviteModal.inviteGuestLink.click();
 
             // * The Invite People input is accessible
-            await expect(usersControl).toBeVisible();
-            await expect(usersControl.locator('input')).toHaveAttribute('aria-label', 'Invite People');
-            await expect(usersControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
-            await expect(usersControl.locator('.users-emails-input__placeholder')).toHaveText(
-                'Enter a name or email address',
-            );
+            await expect(inviteModal.usersControl).toBeVisible();
+            await expect(inviteModal.usersInput).toHaveAttribute('aria-label', 'Invite People');
+            await expect(inviteModal.usersInput).toHaveAttribute('aria-autocomplete', 'list');
+            await expect(inviteModal.usersPlaceholder).toHaveText('Enter a name or email address');
 
             // * The Search and Add Channels input is accessible
-            const channelsControl = page.locator('.channels-input__control');
-            await expect(channelsControl).toBeVisible();
-            await expect(channelsControl.locator('input')).toHaveAttribute('aria-label', 'Search and Add Channels');
-            await expect(channelsControl.locator('input')).toHaveAttribute('aria-autocomplete', 'list');
-            await expect(channelsControl.locator('.channels-input__placeholder')).toHaveText(
-                `e.g. ${channel.display_name}`,
-            );
+            await expect(inviteModal.channelsControl).toBeVisible();
+            await expect(inviteModal.channelsInput).toHaveAttribute('aria-label', 'Search and Add Channels');
+            await expect(inviteModal.channelsInput).toHaveAttribute('aria-autocomplete', 'list');
+            await expect(inviteModal.channelsPlaceholder).toHaveText(`e.g. ${channel.display_name}`);
         } finally {
             await restore();
         }
@@ -145,7 +135,7 @@ test(
 
         // # Add at least five other users to the channel
         await addUsersToChannel(pw, adminClient, team.id, channel.id, 5);
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // # Open the search box
@@ -158,7 +148,7 @@ test(
         await searchInput.focus();
         await expect(channelsPage.searchBox.searchHints).toBeVisible();
 
-        const options = channelsPage.searchBox.container.getByRole('option');
+        const options = channelsPage.searchBox.suggestionOptions;
 
         // # Trigger the user autocomplete
         await searchInput.fill('from:');
@@ -203,7 +193,7 @@ test(
 
         // # Add another user to the channel
         await addUsersToChannel(pw, adminClient, team.id, channel.id, 1);
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         const postCreate = channelsPage.centerView.postCreate;
@@ -252,7 +242,7 @@ test(
     async ({pw}) => {
         const {channel, channelsPage, page} = await setup(pw);
         const postCreate = channelsPage.centerView.postCreate;
-        const cell = page.locator('#advancedTextEditorCell');
+        const accessibility = channelsPage.accessibility;
 
         // * The post input is a labelled textbox
         await expect(postCreate.input).toHaveAttribute('placeholder', `Write to ${channel.display_name}`);
@@ -260,24 +250,23 @@ test(
         await postCreate.input.fill('test');
 
         // # Move focus from the bold button back to the preview button
-        await cell.locator('#FormattingControl_bold').focus();
-        await pressUntilFocused(page, cell.locator('#PreviewInputTextButton'), 'Shift+Tab');
+        await accessibility.centerFormattingControl('bold').focus();
+        await pressUntilFocused(page, accessibility.centerPreviewButton, 'Shift+Tab');
 
         // * Tabbing walks through the toolbar controls in order
-        const controls: Array<[string, string]> = [
-            ['#PreviewInputTextButton', 'preview'],
-            ['#FormattingControl_bold', 'bold'],
-            ['#FormattingControl_italic', 'italic'],
-            ['#FormattingControl_strike', 'strike through'],
-            ['#FormattingControl_heading', 'heading'],
-            ['#FormattingControl_link', 'link'],
-            ['#FormattingControl_code', 'code'],
-            ['#FormattingControl_quote', 'quote'],
-            ['#FormattingControl_ul', 'bulleted list'],
-            ['#FormattingControl_ol', 'numbered list'],
+        const controls: Array<[Locator, string]> = [
+            [accessibility.centerPreviewButton, 'preview'],
+            [accessibility.centerFormattingControl('bold'), 'bold'],
+            [accessibility.centerFormattingControl('italic'), 'italic'],
+            [accessibility.centerFormattingControl('strike'), 'strike through'],
+            [accessibility.centerFormattingControl('heading'), 'heading'],
+            [accessibility.centerFormattingControl('link'), 'link'],
+            [accessibility.centerFormattingControl('code'), 'code'],
+            [accessibility.centerFormattingControl('quote'), 'quote'],
+            [accessibility.centerFormattingControl('ul'), 'bulleted list'],
+            [accessibility.centerFormattingControl('ol'), 'numbered list'],
         ];
-        for (const [selector, label] of controls) {
-            const control = cell.locator(selector);
+        for (const [control, label] of controls) {
             await pressUntilFocused(page, control);
             await expect(control).toBeFocused();
             await expect(control).toHaveAttribute('aria-label', label);
@@ -304,6 +293,7 @@ test(
     {tag: ['@accessibility', '@guest_accounts']},
     async ({pw}) => {
         const {channelsPage, page} = await setup(pw);
+        const accessibility = channelsPage.accessibility;
 
         // # Post a message and open the thread in the RHS
         await channelsPage.postMessage(`hello${pw.random.id()}`);
@@ -321,36 +311,36 @@ test(
         await page.keyboard.press('Tab');
 
         // * Focus is on the preview button, then bold
-        await expect(rhs.container.locator('#PreviewInputTextButton')).toBeFocused();
-        await expect(rhs.container.locator('#PreviewInputTextButton')).toHaveAttribute('aria-label', 'preview');
-        await pressUntilFocused(page, rhs.container.locator('#FormattingControl_bold'));
-        await expect(rhs.container.locator('#FormattingControl_bold')).toBeFocused();
-        await expect(rhs.container.locator('#FormattingControl_bold')).toHaveAttribute('aria-label', 'bold');
+        await expect(accessibility.rhsPreviewButton).toBeFocused();
+        await expect(accessibility.rhsPreviewButton).toHaveAttribute('aria-label', 'preview');
+        await pressUntilFocused(page, accessibility.rhsFormattingControl('bold'));
+        await expect(accessibility.rhsFormattingControl('bold')).toBeFocused();
+        await expect(accessibility.rhsFormattingControl('bold')).toHaveAttribute('aria-label', 'bold');
 
         // # Open the overflow controls
-        const overflow = rhs.container.locator('#HiddenControlsButtonRHS_COMMENT');
+        const overflow = accessibility.rhsHiddenControlsButton;
         await overflow.focus();
         await overflow.click();
 
         // * The hidden controls are available through the overflow popover
         const hidden: Array<[string, string]> = [
-            ['#FormattingControl_italic', 'italic'],
-            ['#FormattingControl_strike', 'strike through'],
-            ['#FormattingControl_heading', 'heading'],
-            ['#FormattingControl_link', 'link'],
-            ['#FormattingControl_code', 'code'],
-            ['#FormattingControl_quote', 'quote'],
-            ['#FormattingControl_ul', 'bulleted list'],
-            ['#FormattingControl_ol', 'numbered list'],
+            ['italic', 'italic'],
+            ['strike', 'strike through'],
+            ['heading', 'heading'],
+            ['link', 'link'],
+            ['code', 'code'],
+            ['quote', 'quote'],
+            ['ul', 'bulleted list'],
+            ['ol', 'numbered list'],
         ];
-        for (const [selector, label] of hidden) {
-            await expect(rhs.container.locator(selector)).toHaveAttribute('aria-label', label);
+        for (const [name, label] of hidden) {
+            await expect(accessibility.rhsFormattingControl(name)).toHaveAttribute('aria-label', label);
         }
 
         // # Close the overflow popover
         await overflow.focus();
         await page.keyboard.press('Escape');
-        await expect(rhs.container.locator('#FormattingControl_italic')).toHaveCount(0);
+        await expect(accessibility.rhsFormattingControl('italic')).toHaveCount(0);
 
         // # Tab past any trailing toolbar controls to the + button
         await overflow.focus();

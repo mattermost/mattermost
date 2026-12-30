@@ -11,6 +11,11 @@ export default class UserProfilePopover {
     readonly attributeHeadings;
     readonly bottomRow;
     readonly avatarImage;
+    readonly usernameText;
+    readonly status;
+    readonly statusExpiryTime;
+    readonly addToChannelButton;
+    readonly addToChannelText;
 
     constructor(container: Locator) {
         this.container = container;
@@ -19,6 +24,15 @@ export default class UserProfilePopover {
         this.attributeHeadings = container.getByRole('heading', {level: 3});
         this.bottomRow = container.getByTestId('user-profile-popover-bottom-row');
         this.avatarImage = container.locator('#userAvatar');
+        this.usernameText = container.locator('#userPopoverUsername');
+        this.status = container.locator('#user-popover-status');
+        this.statusExpiryTime = this.status.locator('time');
+        this.addToChannelButton = container.page().locator('#addToChannelButton');
+        this.addToChannelText = container.page().getByText('Add to a Channel');
+    }
+
+    fullName(username: string) {
+        return this.container.getByTestId(`popover-fullname-${username}`);
     }
 
     async toBeVisible() {
@@ -39,6 +53,15 @@ export default class UserProfilePopover {
     async message() {
         await expect(this.messageButton).toBeVisible();
         await this.messageButton.click();
+    }
+
+    /** The title of a custom profile attribute, by the id of its property field. */
+    customAttributeTitle(fieldId: string) {
+        return this.container.page().locator(`#user-popover__custom_attributes-title-${fieldId}`);
+    }
+
+    async closeWithEscape() {
+        await this.container.page().keyboard.press('Escape');
     }
 
     async close() {

@@ -57,7 +57,7 @@ export async function expectUsersInPostTextbox(channelsPage: ChannelsPage, query
         await postCreate.input.fill(query);
         await expect(postCreate.suggestionList).toBeVisible({timeout: 5000});
         for (const user of users) {
-            await verifyAtMentionSuggestion(postCreate.suggestionList, user);
+            await verifyAtMentionSuggestion(channelsPage, user);
         }
     }).toPass({timeout: INDEXING_TIMEOUT});
 }

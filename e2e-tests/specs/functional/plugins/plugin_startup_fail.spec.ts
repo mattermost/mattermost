@@ -23,25 +23,29 @@ test(
             await systemConsolePage.gotoPluginManagement();
 
             // # Upload the GitLab plugin
-            await systemConsolePage.pluginManagement.pluginFileInput.setInputFiles(bundlePath);
-            const row = systemConsolePage.pluginManagement.pluginRow(gitlabPlugin.id);
-            await expect(row).toBeVisible({timeout: 5 * 60 * 1000});
+            const {pluginManagement} = systemConsolePage;
+            await pluginManagement.pluginFileInput.setInputFiles(bundlePath);
+            await expect(pluginManagement.pluginRow(gitlabPlugin.id)).toBeVisible({timeout: 5 * 60 * 1000});
 
             // * The GitLab plugin title is shown
-            await expect(row.locator('strong')).toHaveText('GitLab');
+            await expect(pluginManagement.rowTitle(gitlabPlugin.id)).toHaveText('GitLab');
 
             // # Enable the plugin, which fails to start without an oauth client id
-            await row.getByText('Enable', {exact: true}).click();
+            await pluginManagement.rowAction(gitlabPlugin.id, 'Enable').click();
 
             // * The failure and its reason are shown
-            await expect(row.getByText('This plugin failed to start.')).toBeVisible({timeout: duration.one_min});
-            await expect(row.getByText('must have a GitLab oauth client id')).toBeVisible();
+            await expect(pluginManagement.failedToStartMessage(gitlabPlugin.id)).toBeVisible({
+                timeout: duration.one_min,
+            });
+            await expect(
+                pluginManagement.rowMessage(gitlabPlugin.id, 'must have a GitLab oauth client id'),
+            ).toBeVisible();
 
             // # Disable the plugin
-            await row.getByText('Disable', {exact: true}).click();
+            await pluginManagement.disablePlugin(gitlabPlugin.id);
 
             // * The plugin is shown as not enabled
-            await expect(row.getByText('This plugin is not enabled.')).toBeVisible();
+            await expect(pluginManagement.notEnabledMessage(gitlabPlugin.id)).toBeVisible();
         } finally {
             await removePluginIfInstalled(adminClient, gitlabPlugin.id);
         }

@@ -6,6 +6,7 @@ import {expect} from '@playwright/test';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {components} from '@/ui/components';
+import LoginBrandText from '@/ui/components/login_brand_text';
 import {testConfig} from '@/test_config';
 import {hexToRgb} from '@/util';
 
@@ -15,6 +16,12 @@ export default class LoginPage {
     readonly title;
     readonly subtitle;
     readonly bodyCard;
+    readonly cardTitle;
+    readonly ogDescription;
+    readonly brandImage;
+    readonly emailVerifiedMessage;
+    readonly brandMarkdown;
+    readonly brandText;
     readonly loginInput;
     readonly loginPlaceholder;
     readonly loginWithAdLdapPlaceholder;
@@ -28,7 +35,14 @@ export default class LoginPage {
     readonly userErrorLabel;
     readonly emptyPasswordError;
     readonly invalidCredentialsError;
+    readonly successBanner;
+    readonly warningBanner;
+    readonly passwordPlaceholder;
+    readonly mfaTokenInput;
+    readonly mfaSubmitButton;
+    readonly invalidMfaTokenError;
     readonly errorBanner;
+    readonly accountDeactivatedError;
     readonly alreadyAssociatedError;
     readonly userNotRegisteredOnLdapError;
     readonly emailOnlyPlaceholder;
@@ -43,6 +57,12 @@ export default class LoginPage {
         this.title = page.getByRole('heading', {name: 'Log in to your account'});
         this.subtitle = page.getByText('Collaborate with your team in real-time');
         this.bodyCard = page.getByTestId('login-body-card');
+        this.cardTitle = page.locator('.login-body-card-title');
+        this.ogDescription = page.locator('head meta[property="og:description"]');
+        this.brandImage = page.locator('.login-body-custom-branding-image');
+        this.emailVerifiedMessage = page.getByText('Email Verified');
+        this.brandMarkdown = page.locator('.login-body-custom-branding-markdown');
+        this.brandText = new LoginBrandText(this.brandMarkdown.first());
         this.loginInput = page.locator('#input_loginId');
         this.loginPlaceholder = page.getByRole('textbox', {name: 'Email or Username'});
         this.emailOnlyPlaceholder = page.getByRole('textbox', {name: 'Email', exact: true});
@@ -63,6 +83,15 @@ export default class LoginPage {
         );
         // No accessible role/label - AlertBanner is a plain styled div.
         this.errorBanner = page.locator('.AlertBanner.danger');
+        this.accountDeactivatedError = page.getByText(
+            'Login failed because your account has been deactivated. Please contact an administrator.',
+        );
+        this.successBanner = page.locator('.AlertBanner.success');
+        this.warningBanner = page.locator('.AlertBanner.warning');
+        this.passwordPlaceholder = page.getByPlaceholder('Password');
+        this.mfaTokenInput = page.getByRole('textbox', {name: 'MFA Token'});
+        this.mfaSubmitButton = page.getByRole('button', {name: 'Submit'});
+        this.invalidMfaTokenError = page.getByText('Invalid MFA token.');
         this.alreadyAssociatedError = page.getByText(
             /There is already an account associated with that email address using a sign in method other than/,
         );
@@ -70,6 +99,11 @@ export default class LoginPage {
 
         this.header = new components.MainHeader(page.getByTestId('hfroute-header'));
         this.footer = new components.Footer(page.getByTestId('hfroute-footer'));
+    }
+
+    /** Text shown in the login card, by its exact text (e.g. the site description). */
+    bodyCardText(text: string) {
+        return this.bodyCard.getByText(text, {exact: true});
     }
 
     /** The login form is shown. The title is not checked: a custom brand image takes its place. */
@@ -98,6 +132,17 @@ export default class LoginPage {
         await this.loginInput.fill(loginId);
         await this.passwordInput.fill(password);
         await this.signInButton.click();
+    }
+
+    /** Enters an MFA token on the MFA step that follows the credentials, and submits it. */
+    async submitMfaToken(token: string) {
+        await this.mfaTokenInput.fill(token);
+        await this.mfaSubmitButton.click();
+    }
+
+    /** Drops the session cookies of the browser context. */
+    async clearCookies() {
+        await this.page.context().clearCookies();
     }
 
     async expectNotOnLoginPage() {

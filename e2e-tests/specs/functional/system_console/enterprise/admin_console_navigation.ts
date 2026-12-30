@@ -1,9 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {escapeRegExp, expect} from '@mattermost/playwright-lib';
+import type {SystemConsolePage} from '@mattermost/playwright-lib';
 
 // Sidebar navigation table of the System Console.
 // `type` lists the server editions (team, enterprise) where the link is reachable.
@@ -378,18 +377,19 @@ export function urlPattern(url: string) {
 }
 
 /** Clicks the sidebar link of the case and verifies the page and its header. */
-export async function verifyCanNavigate(page: Page, testCase: NavigationCase) {
+export async function verifyCanNavigate(systemConsolePage: SystemConsolePage, testCase: NavigationCase) {
+    const {sidebar} = systemConsolePage;
+
     // # Click the link on the sidebar
-    const sidebar = page.getByTestId('admin-sidebar');
-    await expect(sidebar).toBeVisible();
-    const link = sidebar.getByRole('link', {name: testCase.sidebar, exact: true});
+    await expect(sidebar.container).toBeVisible();
+    const link = sidebar.link(testCase.sidebar);
     await link.scrollIntoViewIfNeeded();
     await expect(link).toBeVisible();
     await link.click();
 
     // * Verify it redirects to the URL and matches the header
-    await expect(page).toHaveURL(urlPattern(testCase.url));
-    const header = page.locator(testCase.headerSelector ?? '[data-testid="admin-console-header"]');
+    await expect(systemConsolePage.page).toHaveURL(urlPattern(testCase.url));
+    const header = systemConsolePage.sectionHeader(testCase.headerSelector);
     await expect(header).toBeVisible();
     if (testCase.headerContains) {
         await expect(header).toContainText(testCase.header);
@@ -399,15 +399,18 @@ export async function verifyCanNavigate(page: Page, testCase: NavigationCase) {
 }
 
 /** Verifies the link is hidden from the sidebar and that visiting its URL redirects to `redirectUrl`. */
-export async function verifyCannotNavigate(page: Page, testCase: NavigationCase, redirectUrl: string) {
+export async function verifyCannotNavigate(
+    systemConsolePage: SystemConsolePage,
+    testCase: NavigationCase,
+    redirectUrl: string,
+) {
     // * Verify the link is not in the sidebar
-    const sidebar = page.getByTestId('admin-sidebar');
-    await expect(sidebar).toBeVisible();
-    await expect(sidebar.getByRole('link', {name: testCase.sidebar, exact: true})).toHaveCount(0);
+    await expect(systemConsolePage.sidebar.container).toBeVisible();
+    await expect(systemConsolePage.sidebar.link(testCase.sidebar)).toHaveCount(0);
 
     // # Visit the URL directly
-    await page.goto(testCase.url);
+    await systemConsolePage.gotoPath(testCase.url);
 
     // * Verify it redirects to the expected page
-    await expect(page).toHaveURL(urlPattern(redirectUrl));
+    await expect(systemConsolePage.page).toHaveURL(urlPattern(redirectUrl));
 }

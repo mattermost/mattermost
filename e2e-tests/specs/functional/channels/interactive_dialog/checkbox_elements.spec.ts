@@ -6,7 +6,7 @@ import type {APIRequestContext} from '@playwright/test';
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {appsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 
 async function openCheckboxDemoDialog(pw: PlaywrightExtended, request: APIRequestContext) {
     const {user, team, command} = await setupDialogCommand(pw, request, {
@@ -15,11 +15,11 @@ async function openCheckboxDemoDialog(pw: PlaywrightExtended, request: APIReques
         description: 'Checkbox dialog feature demo',
         displayName: 'Checkbox Dialog Demo',
     });
-    const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
+    const {channelsPage} = await loginAndOpenTeam(pw, user, team.name);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
-    return {page, modal};
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
+    return {modal};
 }
 
 /**
@@ -33,34 +33,31 @@ test(
         const {modal} = await openCheckboxDemoDialog(pw, request);
 
         // * Group A renders the label before each checkbox
-        const groupA = modal.getByTestId('waiver_group_label_before');
-        await expect(groupA.locator('label.control-label')).toContainText('Group A: label before');
-        await expect(groupA.locator('.checkbox')).toHaveCount(3);
-        const labelsA = groupA.locator('.checkbox label');
+        const groupA = modal.fieldByTestId('waiver_group_label_before');
+        await expect(groupA.controlLabel).toContainText('Group A: label before');
+        await expect(groupA.choiceRows).toHaveCount(3);
         for (let i = 0; i < 3; i++) {
-            const label = labelsA.nth(i);
-            await expect(label).toHaveClass(/inline-choice-setting--label-before/);
-            await expect(label).toHaveCSS('flex-direction', 'row-reverse');
-            await expect(label.locator('.inline-choice-setting__text')).toHaveCount(1);
-            await expect(label.locator('input[type="checkbox"]')).toHaveCount(1);
+            const choice = groupA.choiceParts(i);
+            await expect(choice.label).toHaveClass(/inline-choice-setting--label-before/);
+            await expect(choice.label).toHaveCSS('flex-direction', 'row-reverse');
+            await expect(choice.text).toHaveCount(1);
+            await expect(choice.checkboxInput).toHaveCount(1);
         }
-        const boxesA = groupA.getByRole('checkbox');
-        await expect(boxesA.nth(0)).toBeChecked();
-        await expect(boxesA.nth(1)).not.toBeChecked();
-        await expect(boxesA.nth(2)).toBeChecked();
+        await expect(groupA.checkboxes.nth(0)).toBeChecked();
+        await expect(groupA.checkboxes.nth(1)).not.toBeChecked();
+        await expect(groupA.checkboxes.nth(2)).toBeChecked();
 
         // * Group B renders the label after each checkbox
-        const groupB = modal.getByTestId('waiver_group_label_after');
-        await expect(groupB.locator('label.control-label')).toContainText('Group B: label after');
-        await expect(groupB.locator('.checkbox')).toHaveCount(3);
-        const labelsB = groupB.locator('.checkbox label');
+        const groupB = modal.fieldByTestId('waiver_group_label_after');
+        await expect(groupB.controlLabel).toContainText('Group B: label after');
+        await expect(groupB.choiceRows).toHaveCount(3);
         for (let i = 0; i < 3; i++) {
-            const label = labelsB.nth(i);
-            await expect(label).not.toHaveClass(/inline-choice-setting--label-before/);
-            await expect(label.locator('.inline-choice-setting__text')).toHaveCount(1);
-            await expect(label.locator('input[type="checkbox"]')).toHaveCount(1);
+            const choice = groupB.choiceParts(i);
+            await expect(choice.label).not.toHaveClass(/inline-choice-setting--label-before/);
+            await expect(choice.text).toHaveCount(1);
+            await expect(choice.checkboxInput).toHaveCount(1);
         }
-        await expect(groupB.getByRole('checkbox').nth(1)).toBeChecked();
+        await expect(groupB.checkboxes.nth(1)).toBeChecked();
     },
 );
 
@@ -73,22 +70,21 @@ test(
     async ({pw, request}) => {
         const {modal} = await openCheckboxDemoDialog(pw, request);
 
-        const matrix = modal.getByTestId('severity_multiple');
-        const table = matrix.locator('table.checkbox-matrix');
-        await table.scrollIntoViewIfNeeded();
-        await expect(table).toBeVisible();
-        await expect(table.locator('tbody tr')).toHaveCount(3);
-        await expect(table.locator('thead th')).toHaveCount(3);
-        await expect(matrix.getByRole('checkbox')).toHaveCount(6);
+        const matrix = modal.fieldByTestId('severity_multiple');
+        await matrix.matrixTable.scrollIntoViewIfNeeded();
+        await expect(matrix.matrixTable).toBeVisible();
+        await expect(matrix.matrixBodyRows).toHaveCount(3);
+        await expect(matrix.matrixHeaderCells).toHaveCount(3);
+        await expect(matrix.checkboxes).toHaveCount(6);
 
         // # Check the first and last box of the first row
-        const row = table.locator('tbody tr').first();
-        await row.getByRole('checkbox').first().check();
-        await row.getByRole('checkbox').last().check();
+        const row = matrix.matrixRowCheckboxes(0);
+        await row.first().check();
+        await row.last().check();
 
         // * Both stay checked
-        await expect(row.getByRole('checkbox').first()).toBeChecked();
-        await expect(row.getByRole('checkbox').last()).toBeChecked();
+        await expect(row.first()).toBeChecked();
+        await expect(row.last()).toBeChecked();
     },
 );
 
@@ -101,13 +97,12 @@ test(
     async ({pw, request}) => {
         const {modal} = await openCheckboxDemoDialog(pw, request);
 
-        const matrix = modal.getByTestId('priority_single');
-        const table = matrix.locator('table.checkbox-matrix');
-        await expect(table.locator('tbody tr')).toHaveCount(3);
-        await expect(matrix.getByRole('radio')).toHaveCount(9);
+        const matrix = modal.fieldByTestId('priority_single');
+        await expect(matrix.matrixBodyRows).toHaveCount(3);
+        await expect(matrix.radios).toHaveCount(9);
 
         // # Pick the second column in the first row
-        const radios = table.locator('tbody tr').first().getByRole('radio');
+        const radios = matrix.matrixRowRadios(0);
         await radios.nth(1).check();
 
         // * Only that one is checked
@@ -123,17 +118,16 @@ test(
 test('MM-T9004 - optional radio shows clear selection control', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     const {modal} = await openCheckboxDemoDialog(pw, request);
 
-    const department = modal.getByTestId('department');
-    await expect(department.locator('input[type="radio"][value="sales"]')).toBeChecked();
+    const department = modal.fieldByTestId('department');
+    await expect(department.radioByValue('sales')).toBeChecked();
 
     // # Click the clear selection control
-    const clear = department.locator('.radio-setting__clear');
-    await clear.scrollIntoViewIfNeeded();
-    await expect(clear).toBeVisible();
-    await clear.click();
+    await department.radioClearControl.scrollIntoViewIfNeeded();
+    await expect(department.radioClearControl).toBeVisible();
+    await department.radioClearControl.click();
 
     // * No radio remains selected
-    await expect(department.locator('input[type="radio"]:checked')).toHaveCount(0);
+    await expect(department.checkedRadioInputs).toHaveCount(0);
 });
 
 /**
@@ -146,15 +140,14 @@ test(
         const {modal} = await openCheckboxDemoDialog(pw, request);
 
         // # Uncheck every box of the required group and submit
-        const group = modal.getByTestId('waiver_group_label_before');
-        const boxes = group.getByRole('checkbox');
+        const group = modal.fieldByTestId('waiver_group_label_before');
         for (let i = 0; i < 3; i++) {
-            await boxes.nth(i).uncheck();
+            await group.checkboxes.nth(i).uncheck();
         }
-        await modal.locator('#appsModalSubmit').click();
+        await modal.submit();
 
         // * An error is shown on the group
-        await expect(modal.getByTestId('waiver_group_label_beforehelp-text')).toContainText('This field is required.');
+        await expect(modal.fieldHelpTextByTestId('waiver_group_label_before')).toContainText('This field is required.');
     },
 );
 
@@ -169,14 +162,12 @@ test(
         const {modal} = await openCheckboxDemoDialog(pw, request);
 
         // * The bool field shows its label and checkbox
-        const ack = modal.getByTestId('acknowledged');
-        await expect(ack.locator('label.control-label')).toContainText('Acknowledgement');
-        await expect(ack.locator('.inline-choice-setting__text')).toContainText('I understand the waiver terms');
-        await expect(ack.getByRole('checkbox')).toHaveCount(1);
+        const ack = modal.fieldByTestId('acknowledged');
+        await expect(ack.controlLabel).toContainText('Acknowledgement');
+        await expect(ack.choiceText).toContainText('I understand the waiver terms');
+        await expect(ack.checkboxes).toHaveCount(1);
 
         // * The optional group is marked optional
-        await expect(modal.getByTestId('waiver_group_label_after').locator('label.control-label')).toContainText(
-            '(optional)',
-        );
+        await expect(modal.fieldByTestId('waiver_group_label_after').controlLabel).toContainText('(optional)');
     },
 );

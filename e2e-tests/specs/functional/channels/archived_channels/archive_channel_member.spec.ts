@@ -12,7 +12,7 @@ test('MM-T1719 Archived channel members cannot be managed', {tag: '@channels'}, 
     const channel = await adminClient.createPublicChannel(team.id, `Archive Members ${pw.random.id()}`);
     await adminClient.addToChannel(user.id, channel.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -21,7 +21,7 @@ test('MM-T1719 Archived channel members cannot be managed', {tag: '@channels'}, 
     await expect(channelMenu.members).toBeVisible();
 
     // # Close the menu and archive the channel
-    await page.keyboard.press('Escape');
+    await channelMenu.close();
     await channelsPage.archiveChannel();
 
     // # Open the member list from the channel header menu
@@ -30,6 +30,6 @@ test('MM-T1719 Archived channel members cannot be managed', {tag: '@channels'}, 
     await channelsPage.sidebarRight.toBeVisible();
 
     // * Verify there are no options to change channel roles or membership
-    await expect(channelsPage.sidebarRight.container.getByText('Manage', {exact: true})).not.toBeVisible();
+    await expect(channelsPage.sidebarRight.manageLabel).not.toBeVisible();
     await expect(channelsPage.sidebarRight.manageMembersButton).not.toBeVisible();
 });

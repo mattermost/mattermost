@@ -38,7 +38,7 @@ test('MM-T925 Users - Profile image on User Configuration page is round', {tag: 
     await expect(page).toHaveURL(new RegExp(`/admin_console/user_management/user/${testUser.id}$`));
 
     // * Verify the user profile image is round
-    const profileImage = page.getByAltText('user profile image');
+    const profileImage = systemConsolePage.users.userDetail.userCard.profileImageByAlt;
     await expect(profileImage).toBeVisible();
     await expect(profileImage).toHaveCSS('border-radius', '50%');
 });
@@ -83,8 +83,8 @@ test(
         await modal.toBeVisible();
 
         // # Type the current password and a new password, then cancel
-        await modal.container.getByLabel('Current password').fill(otherAdmin.password);
-        await modal.container.getByLabel('New password').fill('new' + otherAdmin.password);
+        await modal.currentPasswordInput.fill(otherAdmin.password);
+        await modal.passwordInput.fill('new' + otherAdmin.password);
         await modal.cancel();
 
         // * Verify logging in with the old password still works
@@ -108,13 +108,13 @@ test(
         await modal.toBeVisible();
 
         // # Type a wrong current password and a new password, then Reset
-        await modal.container.getByLabel('Current password').fill('wrong' + otherAdmin.password);
-        await modal.container.getByLabel('New password').fill('new' + otherAdmin.password);
+        await modal.currentPasswordInput.fill('wrong' + otherAdmin.password);
+        await modal.passwordInput.fill('new' + otherAdmin.password);
         await modal.resetButton.click();
 
         // * Verify the incorrect current password error is shown
         await expect(
-            modal.container.getByText(
+            modal.text(
                 'The "Current Password" you entered is incorrect. Please check that Caps Lock is off and try again.',
             ),
         ).toBeVisible();
@@ -137,12 +137,12 @@ test(
         await modal.toBeVisible();
 
         // # Type the current password and a too short new password, then Reset
-        await modal.container.getByLabel('Current password').fill(otherAdmin.password);
-        await modal.container.getByLabel('New password').fill('new');
+        await modal.currentPasswordInput.fill(otherAdmin.password);
+        await modal.passwordInput.fill('new');
         await modal.resetButton.click();
 
         // * Verify the password length error is shown
-        await expect(modal.container.getByText(/characters long/)).toBeVisible();
+        await expect(modal.text(/characters long/)).toBeVisible();
     },
 );
 
@@ -160,14 +160,14 @@ test('MM-T936 Users - System admin changes own password - Blank fields', {tag: '
     await modal.resetButton.click();
 
     // * Verify the missing current password error is shown
-    await expect(modal.container.getByText('Please enter your current password.')).toBeVisible();
+    await expect(modal.text('Please enter your current password.')).toBeVisible();
 
     // # Type the current password, leave the new password blank, and Reset
-    await modal.container.getByLabel('Current password').fill(otherAdmin.password);
+    await modal.currentPasswordInput.fill(otherAdmin.password);
     await modal.resetButton.click();
 
     // * Verify the password length error is shown under the new password input
-    await expect(modal.container.getByText(/characters long/)).toBeVisible();
+    await expect(modal.text(/characters long/)).toBeVisible();
 });
 
 /**
@@ -187,8 +187,8 @@ test(
         await modal.toBeVisible();
 
         // # Type the current and new passwords, then Reset
-        await modal.container.getByLabel('Current password').fill(otherAdmin.password);
-        await modal.container.getByLabel('New password').fill(newPassword);
+        await modal.currentPasswordInput.fill(otherAdmin.password);
+        await modal.passwordInput.fill(newPassword);
         await modal.resetButton.click();
         await expect(modal.container).not.toBeVisible();
 

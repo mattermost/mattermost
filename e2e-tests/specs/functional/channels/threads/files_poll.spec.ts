@@ -7,13 +7,14 @@ import {
     downloadPluginBundle,
     expect,
     expectPluginStatus,
+    MatterpollPlugin,
     removePluginIfInstalled,
     test,
 } from '@mattermost/playwright-lib';
 
 import {postAs} from '../mark_as_unread/helpers';
 
-import {setupCrt, threadItems} from './crt_helpers';
+import {setupCrt} from './crt_helpers';
 
 const matterpollPluginId = 'com.github.matterpoll.matterpoll';
 const matterpollPluginUrl =
@@ -39,7 +40,8 @@ test(
             await adminClient.enablePlugin(matterpollPluginId);
             await expectPluginStatus(adminClient, matterpollPluginId, {isInstalled: true, isActive: true});
 
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage, page, threadsPage} = await pw.testBrowser.login(user);
+            const matterpoll = new MatterpollPlugin(page);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
@@ -54,13 +56,13 @@ test(
             await postAs(pw, user, channel, 'a reply from the author', pollId);
 
             // # Vote "Yes" on the poll
-            await poll.container.getByText('Yes', {exact: true}).click();
+            await matterpoll.answer(poll.container, 'Yes').click();
 
             // # Visit global threads
             await channelsPage.sidebarLeft.goToItem('threads');
 
             // * Verify the thread item shows the poll text without Markdown and the vote count
-            const threadItem = threadItems(page).last();
+            const threadItem = threadsPage.threadItems.last();
             await expect(threadItem).toContainText(`${threadAuthorName}: ${question}`);
             await expect(threadItem).toContainText('Total votes: 1');
 
@@ -71,14 +73,14 @@ test(
 
             // # End the poll
             const pollPost = await channelsPage.centerView.getPostById(pollId);
-            await pollPost.container.getByText('End Poll').click();
-            await page.getByRole('button', {name: 'End', exact: true}).click();
+            await matterpoll.endPoll(pollPost.container).click();
+            await matterpoll.endConfirmButton.click();
 
             // # Visit global threads
             await channelsPage.sidebarLeft.goToItem('threads');
 
             // * Verify the thread item shows the poll text and that the poll has ended
-            const endedThreadItem = threadItems(page).last();
+            const endedThreadItem = threadsPage.threadItems.last();
             await expect(endedThreadItem).toContainText(`${threadAuthorName}: ${question}`);
             await expect(endedThreadItem).toContainText('This poll has ended. The results are:');
         } finally {

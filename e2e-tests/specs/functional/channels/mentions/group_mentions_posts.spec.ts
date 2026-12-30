@@ -46,7 +46,7 @@ test('MM-T2447 - Group Mentions when group was unlinked', {tag: '@group_mentions
     // * No system message is shown and the mention is not highlighted
     const post = await channelsPage.getLastPost();
     await expect(post.container).toContainText(`@${groupName}`);
-    await expect(post.container.locator('.mention--highlight')).toHaveCount(0);
+    await expect(post.markdown.highlightedMentions).toHaveCount(0);
 });
 
 /**
@@ -79,8 +79,8 @@ test('MM-T2460 - Group Mentions when used in Direct Message', {tag: '@group_ment
     // * The mention is a group mention link and is not highlighted
     const post = await channelsPage.getLastPost();
     await expect(post.container).toContainText(`@${groupName}`);
-    await expect(post.container.locator('.mention--highlight')).toHaveCount(0);
-    await expect(post.container.locator('.group-mention-link')).toBeVisible();
+    await expect(post.markdown.highlightedMentions).toHaveCount(0);
+    await expect(post.markdown.groupMentionLink).toBeVisible();
 });
 
 /**
@@ -113,8 +113,8 @@ test('MM-T2461 - Group Mentions when used in Group Message', {tag: '@group_menti
     // * The mention is a group mention link and is not highlighted
     const post = await channelsPage.getLastPost();
     await expect(post.container).toContainText(`@${groupName}`);
-    await expect(post.container.locator('.mention--highlight')).toHaveCount(0);
-    await expect(post.container.locator('.group-mention-link')).toBeVisible();
+    await expect(post.markdown.highlightedMentions).toHaveCount(0);
+    await expect(post.markdown.groupMentionLink).toBeVisible();
 });
 
 /**

@@ -17,8 +17,10 @@ export default class SearchBox {
     readonly searchBoxClose;
     readonly selectedSuggestion;
     readonly searchHints;
+    readonly suggestionOptions;
     readonly clearButton;
     readonly teamSelector: SearchTeamSelector;
+    readonly options;
 
     constructor(container: Locator) {
         this.container = container;
@@ -29,7 +31,9 @@ export default class SearchBox {
         this.searchBoxClose = container.getByTestId('searchBoxClose');
         this.selectedSuggestion = container.getByTestId('suggestion-selected').getByTestId('suggestion-list__main');
         this.searchHints = container.locator('#searchHints');
+        this.suggestionOptions = container.getByRole('option');
         this.clearButton = container.getByTestId('input-clear');
+        this.options = container.getByRole('option');
         this.teamSelector = new SearchTeamSelector(container.getByTestId('searchTeamSelector'));
     }
 
@@ -54,6 +58,25 @@ export default class SearchBox {
         await expect(this.searchInput).toBeVisible();
         await this.searchInput.fill(term);
         await this.searchInput.press('Enter');
+    }
+
+    /**
+     * Locates a suggestion option of the open search autocomplete by its text, e.g. "~off-topic".
+     */
+    suggestionOption(text: string) {
+        return this.container.page().getByRole('option').filter({hasText: text});
+    }
+
+    /**
+     * The option of the open search autocomplete that contains all the given texts, for example the usernames
+     * naming a group message.
+     */
+    optionContaining(...texts: string[]): Locator {
+        let option = this.options;
+        for (const text of texts) {
+            option = option.filter({hasText: text});
+        }
+        return option;
     }
 
     getSelectedSuggestion() {

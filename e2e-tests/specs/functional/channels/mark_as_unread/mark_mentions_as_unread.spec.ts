@@ -14,7 +14,7 @@ test('MM-T247 Marks posts with mentions as unread', {tag: '@mark_as_unread'}, as
     const {team, user: userA, otherUser: userB, channelA, channelB} = await setupUnreadChannels(pw);
 
     // # Log in as userB
-    const {channelsPage, page} = await pw.testBrowser.login(userB);
+    const {channelsPage} = await pw.testBrowser.login(userB);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -58,7 +58,7 @@ test('MM-T247 Marks posts with mentions as unread', {tag: '@mark_as_unread'}, as
     await expectSeparatorAbove(channelsPage, mention('hello2'));
 
     // # Refresh the page
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // * Verify the new message separator is gone
@@ -109,7 +109,7 @@ test('MM-T247 Marks posts with mentions as unread', {tag: '@mark_as_unread'}, as
     await expect(sidebar.unreadMentionsBadge(channelB.name)).toHaveText('1');
 
     // # Refresh the page
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // * Verify the new message separator still exists above the unread message

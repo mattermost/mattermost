@@ -45,19 +45,19 @@ test('MM-T1859 Bot is kept active when owner is disabled', {tag: '@bot_accounts'
         await adminClient.updateUserActive(otherAdmin.id, false);
 
         // # Open the bot list as the main admin and search for the bot
-        const {page} = await pw.testBrowser.login(adminUser);
-        await page.goto(`/${team.name}/integrations/bots`);
-        await page.locator('#searchInput').fill(botDisplayName);
+        const {channelsPage, integrationsPage} = await pw.testBrowser.login(adminUser);
+        await integrationsPage.gotoSection(team.name, 'botAccounts');
+        await integrationsPage.list.search(botDisplayName);
 
         // * Verify the bot is still active even though its owner is disabled
-        await expect(page.getByText(`${botDisplayName} (@${bot.username})`)).toBeVisible();
-        await expect(page.locator('.bot-list__disabled')).toHaveCount(0);
+        await expect(integrationsPage.list.text(`${botDisplayName} (@${bot.username})`)).toBeVisible();
+        await expect(integrationsPage.bots.disabledSection).toHaveCount(0);
 
         // # Open the admin's own DM channel
-        await page.goto(`/${team.name}/messages/@${adminUser.username}`);
+        await channelsPage.gotoMessage(team.name, `@${adminUser.username}`);
 
         // * Verify the system message about the deactivated owner
-        const lastMessage = page.locator('[id^="postMessageText_"]').last();
+        const lastMessage = channelsPage.centerView.lastPostMessageText;
         await expect(lastMessage).toContainText(
             `${otherAdmin.username} was deactivated. They managed the following bot account which`,
         );
@@ -96,11 +96,11 @@ test(
             await expectPluginStatus(adminClient, matterpollPlugin.id, {isInstalled: true, isActive: true});
 
             // # Visit the bot accounts page
-            const {page} = await pw.testBrowser.login(adminUser);
-            await page.goto(`/${team.name}/integrations/bots`);
+            const {integrationsPage} = await pw.testBrowser.login(adminUser);
+            await integrationsPage.gotoSection(team.name, 'botAccounts');
 
             // * Verify the plugin managed bot is listed even though bot account creation is disabled
-            await expect(page.getByText('Matterpoll (@matterpoll)')).toBeVisible();
+            await expect(integrationsPage.list.text('Matterpoll (@matterpoll)')).toBeVisible();
         } finally {
             await removePluginIfInstalled(adminClient, matterpollPlugin.id);
             await restore();

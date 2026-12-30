@@ -3,29 +3,22 @@
 
 import type {Client4} from '@mattermost/client';
 import type {UserProfile} from '@mattermost/types/users';
-import type {Page} from '@playwright/test';
 
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 import {disableCollapsedThreads, expect, test} from '@mattermost/playwright-lib';
-
-const USERS_URL = '/admin_console/user_management/users';
 
 async function setupLicensed(pw: PlaywrightExtended) {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
 }
 
-async function gotoUserConfigurationPage(page: Page, user: UserProfile) {
-    await page.goto(USERS_URL);
-    await page.locator('#input_searchTerm').fill(user.id);
-    const emailCell = page.locator('#systemUsersTable-cell-0_emailColumn');
-    await expect(emailCell).toHaveText(user.email);
-    await emailCell.click();
-    await expect(page).toHaveURL(new RegExp(`user_management/user/${user.id}`));
-}
-
-async function verifyManageUserSettingModal(page: Page, user: UserProfile, writeAccess: boolean) {
-    const manageButton = page.locator('.manageUserSettingsBtn');
+async function verifyManageUserSettingModal(
+    systemConsolePage: SystemConsolePage,
+    user: UserProfile,
+    writeAccess: boolean,
+) {
+    const {manageUserSettings} = systemConsolePage;
+    const {manageButton} = manageUserSettings;
     if (!writeAccess) {
         await expect(manageButton).toHaveCount(0);
         return;
@@ -33,12 +26,12 @@ async function verifyManageUserSettingModal(page: Page, user: UserProfile, write
 
     await expect(manageButton).toHaveText('Manage User Settings');
     await manageButton.click();
-    await expect(page.locator('#genericModalLabel')).toHaveText(`Manage ${user.nickname}'s Settings`);
-    await expect(page.locator('#cancelModalButton')).toHaveText('Cancel');
-    await expect(page.locator('#confirmModalButton')).toHaveText('Manage User Settings');
-    await page.locator('#confirmModalButton').click();
-    await expect(page.locator('span#accountSettingsModalLabel')).toHaveText(`Manage ${user.nickname}'s Settings`);
-    await expect(page.locator('.adminModeBadge')).toHaveText('Admin Mode');
+    await expect(manageUserSettings.confirmTitle).toHaveText(`Manage ${user.nickname}'s Settings`);
+    await expect(manageUserSettings.cancelButton).toHaveText('Cancel');
+    await expect(manageUserSettings.confirmButton).toHaveText('Manage User Settings');
+    await manageUserSettings.confirmButton.click();
+    await expect(manageUserSettings.settingsModalTitle).toHaveText(`Manage ${user.nickname}'s Settings`);
+    await expect(manageUserSettings.adminModeBadge).toHaveText('Admin Mode');
 }
 
 const READ_PERMISSION = 'sysconsole_read_user_management_users';
@@ -73,27 +66,28 @@ test.describe('User Management', () => {
 
             // # Show replies in the channel, since Reply notifications is not a setting with collapsed reply threads
             await disableCollapsedThreads(adminClient);
-            const channelUrl = `/${team.name}/channels/town-square`;
 
             // # Open the user's configuration page as admin
-            const {page} = await pw.testBrowser.login(adminUser!);
-            await gotoUserConfigurationPage(page, user);
-            await verifyManageUserSettingModal(page, user, true);
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+            const {manageUserSettings} = systemConsolePage;
+            await manageUserSettings.openUserConfiguration(user);
+            await verifyManageUserSettingModal(systemConsolePage, user, true);
 
             // # Change the reply notifications setting
-            await page.getByRole('heading', {name: 'Reply notifications'}).click();
-            await expect(page.locator('#notificationCommentsNever')).toBeChecked();
-            await page.locator('#notificationCommentsAny').check();
-            await page.locator('button#saveSetting').last().click();
+            await manageUserSettings.replyNotificationsHeading.click();
+            await expect(manageUserSettings.replyNotificationsNever).toBeChecked();
+            await manageUserSettings.replyNotificationsAny.check();
+            await manageUserSettings.saveButton.click();
 
             // # Log in as the user and open Settings
-            const {page: userPage} = await pw.testBrowser.login(user);
-            await userPage.goto(channelUrl);
-            await userPage.locator('[aria-label="Settings"]').click();
-            await userPage.getByRole('heading', {name: 'Reply notifications'}).click();
+            const {channelsPage: userChannelsPage, systemConsolePage: userConsolePage} =
+                await pw.testBrowser.login(user);
+            await userChannelsPage.goto(team.name, 'town-square');
+            await userChannelsPage.globalHeader.openSettings();
+            await userConsolePage.manageUserSettings.replyNotificationsHeading.click();
 
             // * The setting changed by the admin is applied
-            await expect(userPage.locator('#notificationCommentsAny')).toBeChecked();
+            await expect(userConsolePage.manageUserSettings.replyNotificationsAny).toBeChecked();
         },
     );
 
@@ -119,11 +113,11 @@ test.describe('User Management', () => {
                 await makeUserASystemRole(adminClient, roleUser, role, writeAccess);
 
                 // # Log in as that user and open the target user's configuration page
-                const {page} = await pw.testBrowser.login(roleUser);
-                await gotoUserConfigurationPage(page, target);
+                const {systemConsolePage} = await pw.testBrowser.login(roleUser);
+                await systemConsolePage.manageUserSettings.openUserConfiguration(target);
 
                 // * The Manage User Settings option matches the access level
-                await verifyManageUserSettingModal(page, target, writeAccess);
+                await verifyManageUserSettingModal(systemConsolePage, target, writeAccess);
             });
         }
     }

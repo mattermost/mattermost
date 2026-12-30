@@ -8,8 +8,6 @@ import {
     attachFiles,
     expectCloseTo,
     expectPreviewDownloadAndClose,
-    getFilePreviewModal,
-    getFileThumbnail,
     postAttachedFiles,
     postFileAndOpenPreview,
 } from './helpers';
@@ -25,14 +23,14 @@ async function openChannel(pw: PlaywrightExtended) {
 }
 
 async function testImage(pw: PlaywrightExtended, file: FileToPreview, originalWidth: number, originalHeight: number) {
-    const {channelsPage, page} = await openChannel(pw);
+    const {channelsPage} = await openChannel(pw);
 
     await postFileAndOpenPreview(channelsPage, file);
 
     // * Verify the image aspect ratio is maintained
-    const modal = getFilePreviewModal(page);
-    await expect(modal.content.locator('img').first()).toBeVisible();
-    const box = await modal.content.locator('img').first().boundingBox();
+    const modal = channelsPage.filePreviewModal;
+    await expect(modal.firstImage).toBeVisible();
+    const box = await modal.firstImage.boundingBox();
     expectCloseTo((box?.width ?? 0) / (box?.height ?? 1), originalWidth / originalHeight, 0.01);
 
     await expectPreviewDownloadAndClose(channelsPage, file.name);
@@ -101,7 +99,7 @@ test('MM-T2264_7 - WEBP', {tag: '@file_attachments'}, async ({pw}) => {
  * @objective Verify the image preview supports zoom controls and the keyboard shortcut to reset the zoom.
  */
 test('Image preview supports zoom controls and keyboard shortcut', {tag: '@file_attachments'}, async ({pw}) => {
-    const {channelsPage, page} = await openChannel(pw);
+    const {channelsPage} = await openChannel(pw);
     const name = 'mm-69026-zoom.png';
 
     // # Post any message and an image in the center channel
@@ -111,22 +109,22 @@ test('Image preview supports zoom controls and keyboard shortcut', {tag: '@file_
 
     // # Open the file preview
     const post = await channelsPage.getLastPost();
-    await getFileThumbnail(post.container, name).click();
-    const modal = getFilePreviewModal(page);
+    await post.fileThumbnail(name).click();
+    const modal = channelsPage.filePreviewModal;
     await modal.toBeVisible();
 
     // * Verify the zoom controls are visible for images
-    await expect(modal.container.locator('.file-preview-modal__zoom-bar .modal-zoom-btn').first()).toBeVisible();
+    await expect(modal.zoomButtons.first()).toBeVisible();
 
     // # Click zoom-in
-    await modal.container.locator('.modal-zoom-btn .icon-plus').click();
+    await modal.zoomInButton.click();
 
     // * Verify the image is scaled up, matching only scale values strictly greater than 1
-    const image = modal.container.getByTestId('imagePreview');
+    const image = modal.imagePreview;
     await expect(image).toHaveAttribute('style', /scale\((?:1\.\d+|[2-9]\d*(?:\.\d+)?)\)/);
 
     // # Press '0' to reset
-    await page.keyboard.press('0');
+    await modal.resetZoom();
 
     // * Verify the image transform is cleared, with no scale applied at the default 1.0
     await expect(image).not.toHaveAttribute('style', /scale\([0-9.]+\)/);

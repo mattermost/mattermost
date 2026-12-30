@@ -1,18 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, permissionCheckboxIds, test} from '@mattermost/playwright-lib';
 
-import {
-    checkboxesTitleToIdMap,
-    disablePermission,
-    enablePermission,
-    postChannelMentionsAndVerifySystemMessage,
-    saveConfigForChannel,
-    setupChannelModeration,
-    visitChannel,
-    visitChannelConfigPage,
-} from './helpers';
+import {postChannelMentionsAndVerifySystemMessage, setupChannelModeration, visitChannel} from './helpers';
 
 /**
  * @objective Verify disabling Channel Mentions for Guests produces a system message on @all/@here/@channel,
@@ -22,12 +13,12 @@ test('MM-T1551 Channel Mentions option for Guests', {tag: ['@system_console', '@
     const {adminUser, channel, team, guest, restore} = await setupChannelModeration(pw);
 
     try {
-        const {page: adminPage} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
         // # Uncheck Channel Mentions for Guests and save
-        await visitChannelConfigPage(adminPage, channel);
-        await disablePermission(adminPage, checkboxesTitleToIdMap.CHANNEL_MENTIONS_GUESTS);
-        await saveConfigForChannel(adminPage);
+        await adminConsole.channelDetail.visit(channel.name);
+        await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.CHANNEL_MENTIONS_GUESTS);
+        await adminConsole.channelDetail.saveConfigForChannel();
 
         // # Post special mentions as the guest
         const {channelsPage} = await visitChannel(pw, guest, channel, team);
@@ -36,9 +27,9 @@ test('MM-T1551 Channel Mentions option for Guests', {tag: ['@system_console', '@
         await postChannelMentionsAndVerifySystemMessage(channelsPage, channel.name, true);
 
         // # Check Channel Mentions for Guests again and save
-        await visitChannelConfigPage(adminPage, channel);
-        await enablePermission(adminPage, checkboxesTitleToIdMap.CHANNEL_MENTIONS_GUESTS);
-        await saveConfigForChannel(adminPage);
+        await adminConsole.channelDetail.visit(channel.name);
+        await adminConsole.channelDetail.moderation.enablePermission(permissionCheckboxIds.CHANNEL_MENTIONS_GUESTS);
+        await adminConsole.channelDetail.saveConfigForChannel();
 
         // # Post special mentions as the guest again
         const {channelsPage: guestPage} = await visitChannel(pw, guest, channel, team);
@@ -61,12 +52,14 @@ test(
         const {adminUser, channel, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            const {page: adminPage} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Uncheck Channel Mentions for Members and save
-            await visitChannelConfigPage(adminPage, channel);
-            await disablePermission(adminPage, checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS);
-            await saveConfigForChannel(adminPage);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.disablePermission(
+                permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS,
+            );
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Post special mentions as the member
             const {channelsPage} = await visitChannel(pw, user, channel, team);
@@ -75,9 +68,11 @@ test(
             await postChannelMentionsAndVerifySystemMessage(channelsPage, channel.name, true);
 
             // # Check Channel Mentions for Members again and save
-            await visitChannelConfigPage(adminPage, channel);
-            await enablePermission(adminPage, checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS);
-            await saveConfigForChannel(adminPage);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.enablePermission(
+                permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS,
+            );
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Post special mentions as the member again
             const {channelsPage: memberPage} = await visitChannel(pw, user, channel, team);
@@ -101,43 +96,45 @@ test(
         const {adminUser, channel, restore} = await setupChannelModeration(pw);
 
         try {
-            const {page} = await pw.testBrowser.login(adminUser);
-            await visitChannelConfigPage(page, channel);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
+            await adminConsole.channelDetail.visit(channel.name);
 
             // # Uncheck Create Posts for Guests
-            await disablePermission(page, checkboxesTitleToIdMap.CREATE_POSTS_GUESTS);
+            await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.CREATE_POSTS_GUESTS);
 
             // * Channel Mentions for Guests is disabled and explained
+            await expect(adminConsole.channelDetail.channelMentionsNote('disabledGuestsDueToCreatePosts')).toHaveText(
+                'Guests can not use channel mentions without the ability to create posts.',
+            );
             await expect(
-                page.getByTestId(
-                    'admin-channel_settings-channel_moderation-channelMentions-disabledGuestsDueToCreatePosts',
-                ),
-            ).toHaveText('Guests can not use channel mentions without the ability to create posts.');
-            await expect(page.getByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_GUESTS)).toBeDisabled();
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.CHANNEL_MENTIONS_GUESTS),
+            ).toBeDisabled();
 
             // # Check Create Posts for Guests and uncheck it for Members
-            await enablePermission(page, checkboxesTitleToIdMap.CREATE_POSTS_GUESTS);
-            await disablePermission(page, checkboxesTitleToIdMap.CREATE_POSTS_MEMBERS);
+            await adminConsole.channelDetail.moderation.enablePermission(permissionCheckboxIds.CREATE_POSTS_GUESTS);
+            await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.CREATE_POSTS_MEMBERS);
 
             // * Channel Mentions for Members is disabled and explained
+            await expect(adminConsole.channelDetail.channelMentionsNote('disabledMemberDueToCreatePosts')).toHaveText(
+                'Members can not use channel mentions without the ability to create posts.',
+            );
             await expect(
-                page.getByTestId(
-                    'admin-channel_settings-channel_moderation-channelMentions-disabledMemberDueToCreatePosts',
-                ),
-            ).toHaveText('Members can not use channel mentions without the ability to create posts.');
-            await expect(page.getByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS)).toBeDisabled();
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS),
+            ).toBeDisabled();
 
             // # Uncheck Create Posts for Guests too
-            await disablePermission(page, checkboxesTitleToIdMap.CREATE_POSTS_GUESTS);
+            await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.CREATE_POSTS_GUESTS);
 
             // * Channel Mentions is disabled for both and explained
+            await expect(adminConsole.channelDetail.channelMentionsNote('disabledBothDueToCreatePosts')).toHaveText(
+                'Guests and members can not use channel mentions without the ability to create posts.',
+            );
             await expect(
-                page.getByTestId(
-                    'admin-channel_settings-channel_moderation-channelMentions-disabledBothDueToCreatePosts',
-                ),
-            ).toHaveText('Guests and members can not use channel mentions without the ability to create posts.');
-            await expect(page.getByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_GUESTS)).toBeDisabled();
-            await expect(page.getByTestId(checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS)).toBeDisabled();
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.CHANNEL_MENTIONS_GUESTS),
+            ).toBeDisabled();
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS),
+            ).toBeDisabled();
         } finally {
             await restore();
         }
@@ -155,22 +152,24 @@ test(
         const {adminUser, channel, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            const {page: adminPage} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Uncheck Channel Mentions for Members and save
-            await visitChannelConfigPage(adminPage, channel);
-            await disablePermission(adminPage, checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS);
-            await saveConfigForChannel(adminPage);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.disablePermission(
+                permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS,
+            );
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Type @ in the message box as the member
-            const {channelsPage, page} = await visitChannel(pw, user, channel, team);
+            const {channelsPage} = await visitChannel(pw, user, channel, team);
             await channelsPage.centerView.postCreate.input.fill('@');
 
             // * The channel mentions are not suggested
             await expect(channelsPage.centerView.postCreate.suggestionList).toBeVisible();
-            await expect(page.getByTestId('mentionSuggestion_here')).toHaveCount(0);
-            await expect(page.getByTestId('mentionSuggestion_all')).toHaveCount(0);
-            await expect(page.getByTestId('mentionSuggestion_channel')).toHaveCount(0);
+            await expect(channelsPage.centerView.postCreate.mentionSuggestion('here')).toHaveCount(0);
+            await expect(channelsPage.centerView.postCreate.mentionSuggestion('all')).toHaveCount(0);
+            await expect(channelsPage.centerView.postCreate.mentionSuggestion('channel')).toHaveCount(0);
 
             // # Clear the box and post the special mentions
             await channelsPage.centerView.postCreate.input.clear();
@@ -197,21 +196,23 @@ test(
         });
 
         try {
-            const {page: adminPage} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Uncheck Channel Mentions for Members and save
-            await visitChannelConfigPage(adminPage, channel);
-            await disablePermission(adminPage, checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS);
-            await saveConfigForChannel(adminPage);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.disablePermission(
+                permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS,
+            );
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Post the special mentions as the member
-            const {channelsPage, page} = await visitChannel(pw, user, channel, team);
+            const {channelsPage} = await visitChannel(pw, user, channel, team);
 
             for (const mention of ['@all', '@channel', '@here']) {
                 await channelsPage.postMessage(`${mention} `);
 
                 // * No confirmation dialog is shown
-                await expect(page.locator('#genericModalLabel')).toHaveCount(0);
+                await expect(channelsPage.confirmModal.title).toHaveCount(0);
                 await expect((await channelsPage.getLastPost()).container).toContainText(
                     `The ${mention} did not trigger any notifications.`,
                 );

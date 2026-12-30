@@ -15,30 +15,29 @@ async function verifyColorPicker(pw: PlaywrightExtended, section: string, key: s
 
     // # Open the custom theme chooser
     const {display} = await chooseCustomTheme(channelsPage);
-    const container = display.container;
 
     // # Open the styles section and the color picker
-    await container.getByText(section, {exact: true}).click();
-    await container.locator(`#${key}-squareColorIcon`).click();
+    await display.styleGroup(section).click();
+    await display.colorSwatchToggle(key).click();
 
     // # Click a point in the color popover and close it
-    await container.getByTestId('color-popover').click({position: {x: 15, y: 40}});
-    await container.locator(`#${key}-squareColorIcon`).click();
+    await display.pickColorAt({x: 15, y: 40});
+    await display.colorSwatchToggle(key).click();
 
     // # Toggle between the premade and custom themes
-    await container.getByRole('radio', {name: /premade themes/i}).check({force: true});
-    await container.getByRole('radio', {name: /custom theme/i}).check({force: true});
+    await display.premadeThemesRadio.check({force: true});
+    await display.customThemeRadio.check({force: true});
 
     // # Re-open the styles section
-    const input = container.locator(`#${key}-inputColorValue`);
+    const input = display.colorInput(key);
     if (!(await input.isVisible())) {
-        await container.getByText(section, {exact: true}).click();
+        await display.styleGroup(section).click();
     }
 
     // * The swatch matches the color in the input
     await expect(input).toBeVisible();
     const hexColor = await input.inputValue();
-    await expect(container.locator(`#${key}-squareColorIconValue`)).toHaveCSS('background-color', hexToRgb(hexColor));
+    await expect(display.colorSwatchValue(key)).toHaveCSS('background-color', hexToRgb(hexColor));
 }
 
 /**

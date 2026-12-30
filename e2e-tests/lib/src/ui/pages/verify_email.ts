@@ -19,6 +19,13 @@ export default class VerifyEmailPage {
         this.sentConfirmation = page.getByText('Verification email sent');
     }
 
+    /**
+     * Opens the verification link taken from the welcome email.
+     */
+    async gotoVerificationLink(link: string) {
+        await this.page.goto(link);
+    }
+
     async toBeVisible() {
         await expect(this.title).toBeVisible();
         await expect(this.message).toBeVisible();

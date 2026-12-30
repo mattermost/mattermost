@@ -25,12 +25,12 @@ test('MM-T913 About opens About modal', {tag: '@system_console'}, async ({pw}) =
         {text: 'mobile', href: 'https://github.com/mattermost/mattermost-mobile/blob/master/NOTICE.txt'},
     ];
     for (const {text, href} of links) {
-        const link = aboutModal.container.locator(`a[href="${href}"]`);
+        const link = aboutModal.noticeLink(href);
         await expect(link).toHaveAttribute('target', '_blank');
         await expect(link).toContainText(text);
     }
 
     // * Verify the server version and licensee are shown
     await expect(aboutModal.versionInfo).toContainText('Server Version:');
-    await expect(aboutModal.container.getByText('Licensed to:')).toBeVisible();
+    await expect(aboutModal.licensedTo).toBeVisible();
 });

@@ -220,7 +220,7 @@ test.describe('Channel attribute banner composition', {tag: ['@channel_attribute
             await settings.close();
 
             // * The channel banner shows the literal and the resolved token together
-            await channelsPage.centerView.assertChannelBanner('Handling: NOFORN', BANNER_COLOR);
+            await channelsPage.centerView.banner.toHaveTextAndColor('Handling: NOFORN', BANNER_COLOR);
         } finally {
             await deleteAttributes(adminClient, created);
         }
@@ -278,7 +278,7 @@ test.describe('Channel attribute banner composition', {tag: ['@channel_attribute
             await configuration.save();
             await settings.close();
 
-            await channelsPage.centerView.assertChannelBanner('SECRET', BANNER_COLOR);
+            await channelsPage.centerView.banner.toHaveTextAndColor('SECRET', BANNER_COLOR);
         } finally {
             await deleteAttributes(adminClient, created);
         }
@@ -327,7 +327,7 @@ test.describe('Channel attribute banner composition', {tag: ['@channel_attribute
             await settings.close();
 
             // * And no banner is rendered from a template that resolves to nothing
-            await channelsPage.centerView.assertChannelBannerNotVisible();
+            await channelsPage.centerView.banner.notToBeVisible();
         } finally {
             await deleteAttributes(adminClient, created);
         }
@@ -375,7 +375,7 @@ test.describe('Channel attribute banner composition', {tag: ['@channel_attribute
             const saved = await adminClient.getChannel(channel.id);
             expect(saved.banner_info?.text).toBe(attributeToken(marking.name));
 
-            await channelsPage.centerView.assertChannelBanner('ORCON', BANNER_COLOR);
+            await channelsPage.centerView.banner.toHaveTextAndColor('ORCON', BANNER_COLOR);
 
             // # Rename the attribute as an administrator would
             await adminClient.patchPropertyField('access_control', 'channel', marking.id, {
@@ -385,7 +385,7 @@ test.describe('Channel attribute banner composition', {tag: ['@channel_attribute
             // * The authored token still resolves, because it keys off the machine name
             await channelsPage.page.reload();
             await channelsPage.toBeVisible();
-            await channelsPage.centerView.assertChannelBanner('ORCON', BANNER_COLOR);
+            await channelsPage.centerView.banner.toHaveTextAndColor('ORCON', BANNER_COLOR);
         } finally {
             await deleteAttributes(adminClient, created);
         }

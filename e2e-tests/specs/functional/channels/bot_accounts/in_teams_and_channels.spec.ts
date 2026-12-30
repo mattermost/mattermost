@@ -117,8 +117,8 @@ test('MM-T1816 Add a BOT to a channel', {tag: ['@bot_accounts', '@domain_restric
     await channelsPage.sidebarRight.addMembersButton.click();
     const addModal = channelsPage.getAddPeopleToChannelModal();
     await addModal.search(bot.username);
-    await expect(addModal.container.getByText(bot.username).first()).toBeVisible();
-    await channelsPage.page.keyboard.press('Enter');
+    await expect(addModal.text(bot.username).first()).toBeVisible();
+    await addModal.selectHighlighted();
     await addModal.addButton.click();
     await expect(addModal.container).not.toBeVisible();
 

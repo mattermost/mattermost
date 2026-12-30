@@ -9,12 +9,23 @@ export default class ThreadFooter {
 
     readonly replyButton: Locator;
     readonly avatarImages: Locator;
+    readonly followButton: Locator;
+    readonly avatarButtons: Locator;
 
     constructor(container: Locator) {
         this.container = container;
 
         this.replyButton = container.getByTestId('thread-footer-reply-button');
         this.avatarImages = container.locator('img.Avatar');
+        this.followButton = container.locator('.FollowButton');
+        this.avatarButtons = container.locator('.Avatars button');
+    }
+
+    /**
+     * The exact text shown by the footer, such as the "Following" / "Follow" toggle.
+     */
+    text(text: string): Locator {
+        return this.container.getByText(text, {exact: true});
     }
 
     async toBeVisible() {

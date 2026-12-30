@@ -24,10 +24,10 @@ async function verifyRole(pw: PlaywrightExtended, role: SystemRole) {
 
     try {
         // # Log in as the new user and open the System Console
-        const {page} = await pw.testBrowser.login(user);
+        const {systemConsolePage} = await pw.testBrowser.login(user);
 
         // * Verify the role permissions match the expected access for every console section
-        await verifyConsoleSectionsForRole(page, role, adminClient);
+        await verifyConsoleSectionsForRole(systemConsolePage, role, adminClient);
     } finally {
         await restoreConfig();
     }

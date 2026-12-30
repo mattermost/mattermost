@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveAndWaitForSettled, saveSettingButton} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Authentication -> OpenID Connect
  */
@@ -31,7 +33,7 @@ export default class OpenIdConnect {
         this.clientSecret = container.getByRole('textbox', {name: 'Client Secret:'});
         this.gitlabSiteUrl = container.getByRole('textbox', {name: 'GitLab Site URL:'});
         this.directoryId = container.getByRole('textbox', {name: 'Directory (tenant) ID:'});
-        this.saveButton = container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(container);
     }
 
     async toBeVisible() {
@@ -50,8 +52,6 @@ export default class OpenIdConnect {
     }
 
     async save() {
-        await expect(this.saveButton).toBeEnabled();
-        await this.saveButton.click();
-        await expect(this.saveButton).toBeDisabled();
+        await saveAndWaitForSettled(this.saveButton);
     }
 }

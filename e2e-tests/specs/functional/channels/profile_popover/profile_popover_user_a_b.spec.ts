@@ -18,19 +18,19 @@ test('MM-T5 User A & User B (removed from team)', {tag: '@profile_popover'}, asy
     await adminClient.removeFromTeam(team.id, testUser.id);
 
     // # Log in as the other user and mention the removed user
-    const {channelsPage, page} = await pw.testBrowser.login(otherUser);
+    const {channelsPage} = await pw.testBrowser.login(otherUser);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.postMessage(`Hi there @${testUser.username} `);
 
     // # Click on the @ mention
     const lastPost = await channelsPage.getLastPost();
-    const mention = lastPost.container.locator(`[data-mention="${testUser.username}"]`);
+    const mention = lastPost.markdown.mention(testUser.username);
     await expect(mention).toBeVisible();
     await mention.click();
 
     // * "Add to a Channel" is not shown
-    await expect(page.getByText('Add to a Channel')).toHaveCount(0);
+    await expect(channelsPage.userProfilePopover.addToChannelText).toHaveCount(0);
 });
 
 /**
@@ -48,18 +48,18 @@ test('MM-T8 Add User - UserA & UserB (not on team)', {tag: '@profile_popover'}, 
     await adminClient.addToTeam(team.id, testUser.id);
 
     // # Log in as the test user and mention the user who is not on the team
-    const {channelsPage, page} = await pw.testBrowser.login(testUser);
+    const {channelsPage} = await pw.testBrowser.login(testUser);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.postMessage(`Hi there @${otherUser.username} `);
 
     // # Click on the @ mention
     const lastPost = await channelsPage.getLastPost();
-    const mention = lastPost.container.locator(`[data-mention="${otherUser.username}"]`);
+    const mention = lastPost.markdown.mention(otherUser.username);
     await expect(mention).toBeVisible();
     await mention.click();
 
     // * The profile popover is displayed without "Add to a Channel"
     await channelsPage.userProfilePopover.toBeVisible();
-    await expect(page.getByText('Add to a Channel')).toHaveCount(0);
+    await expect(channelsPage.userProfilePopover.addToChannelText).toHaveCount(0);
 });

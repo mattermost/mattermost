@@ -30,18 +30,6 @@ test.describe('System Console - Classification markings', () => {
             licenseTier(license.SkuShortName) < 20,
             'Classification markings requires Enterprise-tier license (SkuShortName enterprise, entry, or advanced). Professional/trial Professional is not sufficient—the admin route is hidden and redirects to /admin_console/about/license.',
         );
-
-        // Skip if the custom_profile_attributes property group is absent on this server.
-        // The group must exist (seeded by the server) before classification markings can be saved;
-        // the API returns "The specified property group was not found." otherwise.
-        try {
-            await adminClient.getPropertyFields('custom_profile_attributes', 'template', {targetType: 'system'});
-        } catch {
-            test.skip(
-                true,
-                'custom_profile_attributes property group not found on this server; skipping classification markings save tests.',
-            );
-        }
     });
 
     /**
@@ -104,12 +92,7 @@ test.describe('System Console - Classification markings', () => {
     /**
      * @objective Verify selecting a built-in preset and saving creates the classification field successfully.
      */
-    // Skipped: master regression. The CM frontend creates a property field on the
-    // `custom_profile_attributes` group, registered as PSAv1 in server.go, but
-    // the API rejects v1 groups since #36171 ("PSAv2 generic APIs blacklist").
-    // Re-enable once the CPA group is migrated to v2 (or v1 template/system
-    // creates are allowed, mirroring the patch-route FIXME at properties.go:299).
-    test.skip(
+    test(
         'MM-T6204 classification markings: select NATO preset and save',
         {tag: ['@system_console', '@classification_markings']},
         async ({pw}) => {
@@ -147,8 +130,7 @@ test.describe('System Console - Classification markings', () => {
     /**
      * @objective When a classification field already exists, changing preset shows a warning modal; confirming applies the new preset.
      */
-    // Skipped: see MM-T6204 — saving a preset hits the v2_group_not_found check.
-    test.skip(
+    test(
         'MM-T6205 classification markings: preset change shows confirm modal then applies',
         {tag: ['@system_console', '@classification_markings']},
         async ({pw}) => {
@@ -193,8 +175,7 @@ test.describe('System Console - Classification markings', () => {
     /**
      * @objective After saving a preset, deleting a level switches the preset dropdown to Custom and save still succeeds.
      */
-    // Skipped: see MM-T6204 — saving a preset hits the v2_group_not_found check.
-    test.skip(
+    test(
         'MM-T6206 classification markings: delete level switches to custom and saves',
         {tag: ['@system_console', '@classification_markings']},
         async ({pw}) => {
@@ -213,8 +194,11 @@ test.describe('System Console - Classification markings', () => {
 
             await page.locator('input[name="classificationEnabled"][value="true"]').click();
             await selectClassificationPreset(page, 'Canada');
-            await page.getByRole('button', {name: 'Save', exact: true}).click();
+            const saveButton = page.getByRole('button', {name: 'Save', exact: true});
+            await saveButton.click();
 
+            // * The baseline is saved (Save disables once the reloaded settings match) before levels change
+            await expect(saveButton).toBeDisabled({timeout: 30000});
             await expect(page.getByLabel('Classification level name').first()).toHaveValue('PROTECTED A');
 
             // # Remove one level from the saved preset
@@ -225,7 +209,7 @@ test.describe('System Console - Classification markings', () => {
             await expect(presetControl).toContainText('Custom classification levels');
 
             // # Save custom levels
-            await page.getByRole('button', {name: 'Save', exact: true}).click();
+            await saveButton.click();
 
             // * No error and preset remains custom
             await expect(page.locator('.admin-console-save .error-message')).toBeEmpty();

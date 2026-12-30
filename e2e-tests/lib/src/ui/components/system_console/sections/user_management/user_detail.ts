@@ -4,7 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-import {ConfirmModal} from '@/ui/components/system_console/base_modal';
+import {saveSettingButton, saveChangesPanelError} from '@/ui/components/system_console/base_components';
+import ConfirmModal from '@/ui/components/confirm_modal';
 
 /**
  * Save Changes confirmation modal on the User Detail page.
@@ -78,14 +79,19 @@ export default class UserDetail {
         );
 
         // Save section
-        this.saveButton = this.container.getByTestId('saveSetting');
+        this.saveButton = saveSettingButton(this.container);
         this.cancelButton = this.container.getByRole('button', {name: 'Cancel'});
-        this.errorMessage = this.container.getByTestId('saveChangesPanel-errorMessage');
+        this.errorMessage = saveChangesPanelError(this.container);
     }
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
         await expect(this.header).toBeVisible();
+    }
+
+    /** The label of a custom profile attribute, by the id of its property field. */
+    customAttributeLabel(fieldId: string) {
+        return this.container.page().getByTestId(`user-detail-custom-attribute-label-${fieldId}`);
     }
 
     async goBack() {
@@ -117,6 +123,7 @@ class AdminUserCard {
 
     // Header section
     readonly profileImage: Locator;
+    readonly profileImageByAlt: Locator;
     readonly displayName: Locator;
     readonly nickname: Locator;
     readonly userId: Locator;
@@ -145,6 +152,7 @@ class AdminUserCard {
         // Header
         const header = container.getByTestId('adminUserCard-header');
         this.profileImage = header.locator('img').first();
+        this.profileImageByAlt = container.getByAltText('user profile image');
         this.displayName = container.getByTestId('adminUserCard-userInfo').locator('span').first();
         this.nickname = container.getByTestId('adminUserCard-userNickname');
         this.userId = container.getByTestId('adminUserCard-userId');

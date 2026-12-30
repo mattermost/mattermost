@@ -1,11 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
+import {ErrorPage, expect, test, testConfig, withPatchedConfig} from '@mattermost/playwright-lib';
+import type {ChannelsPage} from '@mattermost/playwright-lib';
 
-import {expect, test, testConfig, withPatchedConfig} from '@mattermost/playwright-lib';
-
-import {enableExpandedLinkPreviews, expectFileDownloadable, getFilePreviewModal, getFileThumbnail} from './helpers';
+import {enableExpandedLinkPreviews, expectFileDownloadable} from './helpers';
 
 const tag = ['@file_attachments'];
 
@@ -14,16 +13,17 @@ const tag = ['@file_attachments'];
  * The modal's button copies an absolute URL built from the server's site URL, which may not be the URL the
  * browser reaches the server on.
  */
-async function copyPublicLink(page: Page) {
-    const modal = getFilePreviewModal(page);
+async function copyPublicLink(channelsPage: ChannelsPage) {
+    const page = channelsPage.page;
+    const modal = channelsPage.filePreviewModal;
 
     // # Hover over the public link button and verify its tooltip is shown
     await modal.publicLinkButton.hover();
-    await expect(page.getByText('Get a public link').first()).toBeVisible();
+    await expect(modal.publicLinkTooltip).toBeVisible();
 
     // # Click to copy the public link
     await modal.publicLinkButton.click();
-    await expect(modal.container.locator('[aria-label="Public link copied"]')).toBeVisible();
+    await expect(modal.publicLinkCopiedButton).toBeVisible();
 
     // * Verify the clipboard holds the link
     const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -53,18 +53,18 @@ test('MM-T346 Public link related to a deleted post should no longer open the fi
         await post.toContainText('Post with attachment to be deleted');
 
         // # Open the file preview
-        await getFileThumbnail(post.container, filename).click();
-        await getFilePreviewModal(page).toBeVisible();
+        await post.fileThumbnail(filename).click();
+        await channelsPage.filePreviewModal.toBeVisible();
 
         // # Copy the public link
-        const publicLink = await copyPublicLink(page);
+        const publicLink = await copyPublicLink(channelsPage);
 
         // * Verify the link opens the file
         const response = await page.request.get(publicLink);
         expect(response.status()).toBe(200);
 
         // # Close the image preview modal
-        await getFilePreviewModal(page).close();
+        await channelsPage.filePreviewModal.close();
 
         // # Delete the post with the attachment
         const postId = await post.getId();
@@ -84,12 +84,13 @@ test('MM-T346 Public link related to a deleted post should no longer open the fi
         // error page, so only the link status above is checked there.
         if (!testConfig.subpathMode) {
             // # Open the deleted link in the browser
-            await page.goto(publicLink);
+            await channelsPage.gotoUrl(publicLink);
+            const errorPage = new ErrorPage(page);
 
             // * Verify the attachment not found page is shown
-            await expect(page.getByText('Error', {exact: true})).toBeVisible();
-            await expect(page.getByText('Unable to get the file info.')).toBeVisible();
-            const backLink = page.getByRole('link', {name: 'Back to Mattermost'});
+            await expect(errorPage.errorText).toBeVisible();
+            await expect(errorPage.fileInfoError).toBeVisible();
+            const backLink = errorPage.backLink;
             await expect(backLink).toHaveAttribute('href', '/');
             await backLink.click();
         }
@@ -127,12 +128,12 @@ test('MM-T345 Public links for common file types should open in a new browser ta
             await post.toContainText(filename);
 
             // # Open the file preview and copy the public link
-            await getFileThumbnail(post.container, filename).click();
-            await getFilePreviewModal(page).toBeVisible();
-            const publicLink = await copyPublicLink(page);
+            await post.fileThumbnail(filename).click();
+            await channelsPage.filePreviewModal.toBeVisible();
+            const publicLink = await copyPublicLink(channelsPage);
 
             // # Close the image preview modal
-            await getFilePreviewModal(page).close();
+            await channelsPage.filePreviewModal.close();
 
             // * Verify the link opens the file inline, with the name of the file
             await expectFileDownloadable(page, publicLink, filename, 'inline');

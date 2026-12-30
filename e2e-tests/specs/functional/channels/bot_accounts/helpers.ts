@@ -3,14 +3,11 @@
 
 import type {Page} from '@playwright/test';
 
+import {IntegrationsPage} from '@mattermost/playwright-lib';
+
 /**
  * Removes the webpack dev-server error overlay, which can sit above the page and intercept clicks.
  */
 export async function dismissWebpackOverlay(page: Page) {
-    await page
-        .locator('#webpack-dev-server-client-overlay')
-        .evaluateAll((nodes) => {
-            nodes.forEach((node) => node.remove());
-        })
-        .catch(() => null);
+    await new IntegrationsPage(page).dismissWebpackOverlay();
 }

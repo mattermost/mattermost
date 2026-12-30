@@ -1,23 +1,24 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {expect, test} from '@mattermost/playwright-lib';
+import type {SystemConsolePage} from '@mattermost/playwright-lib';
 
 import {useGuestConfig} from './guest_helpers';
 
 const setGuestConfig = useGuestConfig();
 
-async function checkUserListStatus(page: Page, user: UserProfile, status: string) {
+async function checkUserListStatus(systemConsolePage: SystemConsolePage, user: UserProfile, status: string) {
     // # Go to System Console > Users and search for the guest
-    await page.goto('/admin_console/user_management/users');
-    await page.locator('#input_searchTerm').fill(user.username);
+    await systemConsolePage.gotoUsers();
+    await systemConsolePage.users.searchUsers(user.username);
 
     // * The user is listed with the expected status
-    await expect(page.locator('#actionMenuButton-systemUsersTable-0')).toHaveText(status);
-    await expect(page.locator('#systemUsersTable-cell-0_emailColumn')).toHaveText(user.email);
+    const row = systemConsolePage.users.usersTable.getRowByIndex(0);
+    await expect(row.actionMenuButton).toHaveText(status);
+    await expect(row.emailCell).toHaveText(user.email);
 }
 
 /**
@@ -36,32 +37,31 @@ test(
         await adminClient.demoteUserToGuest(guestUser.id);
 
         // # Log in as the sysadmin (guest accounts are enabled, so the guest is active)
-        const {page} = await pw.testBrowser.login(adminUser!);
-        const saveButton = page.locator('#saveSetting');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
         // * The guest is listed as an active guest
-        await checkUserListStatus(page, guestUser, 'Guest');
+        await checkUserListStatus(systemConsolePage, guestUser, 'Guest');
 
         // # Disable guest access and confirm
-        await page.goto('/admin_console/authentication/guest_access');
-        await page.getByTestId('GuestAccountsSettings.Enablefalse').check();
-        await saveButton.click();
-        const confirmModal = page.locator('#confirmModal');
-        await expect(confirmModal).toBeVisible();
-        await expect(confirmModal.locator('#confirmModalButton')).toHaveText('Save and Disable Guest Access');
-        await confirmModal.locator('#confirmModalButton').click();
-        await expect(confirmModal).not.toBeVisible();
+        await systemConsolePage.gotoGuestAccess();
+        await systemConsolePage.guestAccess.enableFalse.check();
+        await systemConsolePage.saveButton.click();
+        const confirmModal = systemConsolePage.confirmModal;
+        await confirmModal.toBeVisible();
+        await expect(confirmModal.confirmButton).toHaveText('Save and Disable Guest Access');
+        await confirmModal.confirmButton.click();
+        await expect(confirmModal.container).not.toBeVisible();
 
         // * The guest is shown as deactivated
-        await checkUserListStatus(page, guestUser, 'Deactivated');
+        await checkUserListStatus(systemConsolePage, guestUser, 'Deactivated');
 
         // # Enable guest accounts again
-        await page.goto('/admin_console/authentication/guest_access');
-        await page.getByTestId('GuestAccountsSettings.Enabletrue').check();
-        await saveButton.click();
-        await expect(saveButton).toBeDisabled();
+        await systemConsolePage.gotoGuestAccess();
+        await systemConsolePage.guestAccess.enableTrue.check();
+        await systemConsolePage.saveButton.click();
+        await expect(systemConsolePage.saveButton).toBeDisabled();
 
         // * The guest is still shown as deactivated
-        await checkUserListStatus(page, guestUser, 'Deactivated');
+        await checkUserListStatus(systemConsolePage, guestUser, 'Deactivated');
     },
 );

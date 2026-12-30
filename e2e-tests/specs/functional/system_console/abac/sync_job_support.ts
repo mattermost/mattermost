@@ -1,9 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect} from '@playwright/test';
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
+
+import {expect, SyncJobs} from '@mattermost/playwright-lib';
 
 /**
  * Wait for a sync job to complete.
@@ -69,18 +70,14 @@ export async function waitForLatestSyncJob(
     await expect
         .poll(
             async () => {
-                await page.reload();
-                await page.waitForLoadState('networkidle');
-                const latestJobRow = page.locator('tr.clickable').first();
-                if (!(await latestJobRow.isVisible({timeout: 3000}).catch(() => false))) {
+                const latest = await new SyncJobs(page).reloadAndReadLatestStatus();
+                if (!latest) {
                     return 'no_jobs';
                 }
-                const status = (await latestJobRow.locator('td').first().textContent()) ?? '';
-                const s = status.trim().toLowerCase();
-                if (s === 'error' || s === 'failed') {
-                    throw new Error(`Sync job failed with status: ${status.trim()}`);
+                if (latest.status === 'error' || latest.status === 'failed') {
+                    throw new Error(`Sync job failed with status: ${latest.raw.trim()}`);
                 }
-                return s;
+                return latest.status;
             },
             {
                 timeout: 90_000,
@@ -140,92 +137,10 @@ export async function waitForPolicySyncJob(client: Client4, policyId: string, ti
  */
 export async function getJobDetailsForChannel(
     page: Page,
-    jobRow: any,
+    jobRow: Locator,
     channelName: string,
 ): Promise<{added: number; removed: number}> {
-    // Click on the job row to open details modal
-    await jobRow.click();
-    await page.waitForTimeout(1000);
-
-    // Wait for the Job Details modal to appear
-    const jobDetailsModal = page.locator('[role="dialog"], .modal').filter({hasText: 'Job Details'});
-    await jobDetailsModal.waitFor({state: 'visible', timeout: 5000});
-
-    // Find the search input in the modal
-    const searchInput = jobDetailsModal.locator('input[placeholder*="Search" i]').first();
-    await searchInput.waitFor({state: 'visible', timeout: 3000});
-
-    // Search for the channel
-    await searchInput.fill(channelName);
-    await page.waitForTimeout(1000);
-
-    // Find and click the channel row to open Channel Membership Changes modal
-    const channelRow = jobDetailsModal.locator(`text=${channelName}`).first();
-
-    let added = 0;
-    let removed = 0;
-
-    if (await channelRow.isVisible({timeout: 3000})) {
-        await channelRow.click();
-        await page.waitForTimeout(1000);
-
-        // Wait for the Channel Membership Changes modal
-        const membershipModal = page.locator('[role="dialog"], .modal').filter({hasText: 'Channel Membership Changes'});
-
-        if (await membershipModal.isVisible({timeout: 3000})) {
-            // Parse Added count from the tab: "Added (X)"
-            const addedTab = membershipModal.locator('text=/Added \\(\\d+\\)/i').first();
-            if (await addedTab.isVisible({timeout: 2000})) {
-                const addedText = await addedTab.textContent();
-                const addedMatch = addedText?.match(/Added\s*\((\d+)\)/i);
-                added = addedMatch ? parseInt(addedMatch[1], 10) : 0;
-            }
-
-            // Parse Removed count from the tab: "Removed (X)"
-            const removedTab = membershipModal.locator('text=/Removed \\(\\d+\\)/i').first();
-            if (await removedTab.isVisible({timeout: 2000})) {
-                const removedText = await removedTab.textContent();
-                const removedMatch = removedText?.match(/Removed\s*\((\d+)\)/i);
-                removed = removedMatch ? parseInt(removedMatch[1], 10) : 0;
-            }
-
-            // Close the Channel Membership Changes modal
-            const closeButton = membershipModal
-                .locator('button[aria-label*="Close" i], .close, button:has-text("×")')
-                .first();
-            if (await closeButton.isVisible({timeout: 1000})) {
-                await closeButton.click();
-                await page.waitForTimeout(500);
-            } else {
-                await page.keyboard.press('Escape');
-                await page.waitForTimeout(500);
-            }
-        } else {
-            // Fallback: parse from the row text
-            const channelRowParent = channelRow.locator('..').locator('..');
-            const countsText = await channelRowParent.textContent();
-
-            const addedMatch = countsText?.match(/\+(\d+)/);
-            const removedMatch = countsText?.match(/-(\d+)/);
-
-            added = addedMatch ? parseInt(addedMatch[1], 10) : 0;
-            removed = removedMatch ? parseInt(removedMatch[1], 10) : 0;
-        }
-    }
-
-    // Close the Job Details modal
-    const closeJobDetailsButton = jobDetailsModal
-        .locator('button[aria-label*="Close" i], .close, button:has-text("×")')
-        .first();
-    if (await closeJobDetailsButton.isVisible({timeout: 1000})) {
-        await closeJobDetailsButton.click();
-        await page.waitForTimeout(500);
-    } else {
-        await page.keyboard.press('Escape');
-        await page.waitForTimeout(500);
-    }
-
-    return {added, removed};
+    return new SyncJobs(page).getDetailsForChannel(jobRow, channelName);
 }
 
 /**
@@ -236,61 +151,5 @@ export async function getJobDetailsFromRecentJobs(
     page: Page,
     channelName: string,
 ): Promise<{added: number; removed: number}> {
-    // Get all job rows
-    const jobRows = page.locator('tr.clickable');
-    const jobCount = await jobRows.count();
-
-    if (jobCount === 0) {
-        return {added: 0, removed: 0};
-    }
-
-    // Get timestamps of first two jobs to check if they're close
-    const job1Row = jobRows.nth(0);
-    const job2Row = jobCount > 1 ? jobRows.nth(1) : null;
-
-    // Get finish times from the rows
-    const job1TimeCell = job1Row.locator('td').nth(1); // Second column is Finish Time
-    const job1TimeText = await job1TimeCell.textContent();
-
-    let checkBothJobs = false;
-    if (job2Row) {
-        const job2TimeCell = job2Row.locator('td').nth(1);
-        const job2TimeText = await job2TimeCell.textContent();
-
-        // Check if timestamps are within 2 minutes of each other
-        // Parse times like "Jan 22, 2026 - 10:11 AM"
-        if (job1TimeText && job2TimeText) {
-            try {
-                const time1 = new Date(job1TimeText.replace(' - ', ' ')).getTime();
-                const time2 = new Date(job2TimeText.replace(' - ', ' ')).getTime();
-                const diffMs = Math.abs(time1 - time2);
-                const diffMinutes = diffMs / (1000 * 60);
-
-                if (diffMinutes <= 2) {
-                    checkBothJobs = true;
-                }
-            } catch {
-                checkBothJobs = true;
-            }
-        }
-    }
-
-    let totalAdded = 0;
-    let totalRemoved = 0;
-
-    // Check first job
-    const job1Details = await getJobDetailsForChannel(page, job1Row, channelName);
-    totalAdded = Math.max(totalAdded, job1Details.added);
-    totalRemoved = Math.max(totalRemoved, job1Details.removed);
-
-    // Check second job if timestamps are close
-    if (checkBothJobs && job2Row) {
-        // Need to wait for page to stabilize after closing previous modal
-        await page.waitForTimeout(500);
-        const job2Details = await getJobDetailsForChannel(page, job2Row, channelName);
-        totalAdded = Math.max(totalAdded, job2Details.added);
-        totalRemoved = Math.max(totalRemoved, job2Details.removed);
-    }
-
-    return {added: totalAdded, removed: totalRemoved};
+    return new SyncJobs(page).getDetailsFromRecentJobs(channelName);
 }

@@ -21,18 +21,16 @@ test('MM-T673 Prompting to set status to online', {tag: '@integrations'}, async 
     // * The status stays offline in the user's own view
     await first.channelsPage.openUserAccountMenu();
     await expect(menu.offline).toBeChecked();
-    await first.page.keyboard.press('Escape');
+    await first.channelsPage.pressEscape();
     await first.page.close();
 
     // # Log in as user2 and open a DM with user1
     const checkOfflineInDM = async (other: Awaited<ReturnType<typeof pw.testBrowser.login>>) => {
-        await other.page.goto(`/${team.name}/messages/@${user1.username}`);
+        await other.channelsPage.goto(team.name, `@${user1.username}`);
         await other.channelsPage.toBeVisible();
 
         // * The status stays offline in the other user's view
-        await expect(
-            other.page.locator('#channelHeaderInfo').getByRole('img', {name: 'Offline'}).first(),
-        ).toBeVisible();
+        await expect(other.channelsPage.centerView.header.statusImage('Offline')).toBeVisible();
         expect((await adminClient.getStatus(user1.id)).status).toBe('offline');
     };
     const second = await pw.testBrowser.login(user2);
@@ -44,14 +42,13 @@ test('MM-T673 Prompting to set status to online', {tag: '@integrations'}, async 
     await third.channelsPage.goto(team.name, 'town-square');
 
     // * The modal asks whether to switch to online; stay offline
-    const dialog = third.page.getByRole('dialog');
-    await expect(dialog.getByText('Your status is set to "Offline"')).toBeVisible();
-    await dialog.getByRole('button', {name: 'Stay "Offline"'}).click();
+    await third.channelsPage.offlineStatusModal.toBeVisible();
+    await third.channelsPage.offlineStatusModal.stayOffline();
 
     // * The status stays offline in the user's own view
     await third.channelsPage.openUserAccountMenu();
     await expect(third.channelsPage.userAccountMenu.offline).toBeChecked();
-    await third.page.keyboard.press('Escape');
+    await third.channelsPage.pressEscape();
     await third.page.close();
 
     // * The status stays offline in the other user's view

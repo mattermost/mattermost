@@ -31,11 +31,11 @@ test(
         await pw.resetPasswordPage.resetButton.click();
 
         // * The page shows that the password reset email was sent
-        const sent = pw.loginPage.page.locator('#passwordResetEmailSent');
-        await expect(sent).toBeVisible();
-        await expect(sent.getByText('If the account exists, a password reset email will be sent to:')).toBeVisible();
-        await expect(sent.locator('div b').first()).toHaveText(user.email);
-        await expect(sent.getByText('Please check your inbox.')).toBeVisible();
+        const {resetPasswordPage} = pw;
+        await expect(resetPasswordPage.emailSent).toBeVisible();
+        await expect(resetPasswordPage.emailSentTitle).toBeVisible();
+        await expect(resetPasswordPage.emailSentAddress).toHaveText(user.email);
+        await expect(resetPasswordPage.emailSentCheckInbox).toBeVisible();
 
         // * The password reset email has the expected content and a 64 character token
         const mail = await getRecentEmail(user.email, {receivedAfter: started});
@@ -45,20 +45,19 @@ test(
         expect(new URL(resetLink).searchParams.get('token')).toHaveLength(64);
 
         // # Visit the password reset link
-        await pw.loginPage.page.goto(resetLink);
+        await pw.resetPasswordPage.gotoResetLink(resetLink);
         await expect(pw.loginPage.page).toHaveURL(/\/reset_password_complete\?token=/);
 
         // * The new password input is focused
-        const resetPasswordInput = pw.loginPage.page.locator('#resetPasswordInput');
-        await expect(resetPasswordInput).toBeFocused();
+        await expect(pw.resetPasswordPage.newPasswordInput).toBeFocused();
 
         // # Type a new password and click reset
-        await resetPasswordInput.fill(newPassword);
-        await pw.loginPage.page.locator('#resetPasswordButton').click();
+        await pw.resetPasswordPage.newPasswordInput.fill(newPassword);
+        await pw.resetPasswordPage.changePasswordButton.click();
 
         // * It redirects to the login page with a success banner
         await expect(pw.loginPage.page).toHaveURL(/\/login\?extra=password_change/);
-        await expect(pw.loginPage.page.locator('.AlertBanner.success')).toHaveText('Password updated successfully');
+        await expect(pw.loginPage.successBanner).toHaveText('Password updated successfully');
 
         // # Log in with the new password
         await pw.loginPage.login({...user, password: newPassword});
@@ -93,14 +92,14 @@ test(
         // # Enter an email that has no account on the server
         const started = new Date();
         await pw.resetPasswordPage.emailInput.fill(unknownEmail);
-        await pw.loginPage.page.getByText('Reset my password').click();
+        await pw.resetPasswordPage.resetButton.click();
 
         // * The page shows the generic confirmation message
-        const sent = pw.loginPage.page.locator('#passwordResetEmailSent');
-        await expect(sent).toBeVisible();
-        await expect(sent.getByText('If the account exists, a password reset email will be sent to:')).toBeVisible();
-        await expect(sent.locator('div b').first()).toHaveText(unknownEmail);
-        await expect(sent.getByText('Please check your inbox.')).toBeVisible();
+        const {resetPasswordPage} = pw;
+        await expect(resetPasswordPage.emailSent).toBeVisible();
+        await expect(resetPasswordPage.emailSentTitle).toBeVisible();
+        await expect(resetPasswordPage.emailSentAddress).toHaveText(unknownEmail);
+        await expect(resetPasswordPage.emailSentCheckInbox).toBeVisible();
 
         // * No reset email is sent to the unknown address or to the existing user
         await expect(getRecentEmail(unknownEmail, {receivedAfter: started, timeout: 3000})).rejects.toThrow();

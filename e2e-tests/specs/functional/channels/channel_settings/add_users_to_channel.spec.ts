@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {
     expect,
     test,
@@ -55,16 +53,12 @@ async function openAddMembersModal(channelsPage: ChannelsPage) {
     return modal;
 }
 
-function lastPostText(page: Page) {
-    return page.getByTestId('post-message-text').last();
-}
-
 async function addUsersViaModal(channelsPage: ChannelsPage, usernames: string[]) {
     const modal = await openAddMembersModal(channelsPage);
     for (const username of usernames) {
         // # Search for the user and select the matching row
         await modal.search(username);
-        await modal.container.locator('#multiSelectList > *').filter({hasText: username}).click();
+        await modal.listItem(username).click();
     }
 
     // # Click Add
@@ -88,11 +82,11 @@ async function selectFirstRow(modal: ReturnType<ChannelsPage['getAddPeopleToChan
     await modal.search(searchTerm);
 
     // # Click the first row
-    await modal.container.locator('#multiSelectList > *').first().click();
+    await modal.firstResult.click();
 }
 
 async function expectProfilePopoversForMentions(channelsPage: ChannelsPage) {
-    const mentions = lastPostText(channelsPage.page).locator('.mention-link');
+    const mentions = channelsPage.lastPostMentionLinks();
     const count = await mentions.count();
     expect(count).toBeGreaterThan(0);
 
@@ -108,7 +102,7 @@ async function expectProfilePopoversForMentions(channelsPage: ChannelsPage) {
         await expect(channelsPage.userProfilePopover.container).toContainText(userName);
 
         // # Close the popover
-        await channelsPage.page.keyboard.press('Escape');
+        await channelsPage.userProfilePopover.closeWithEscape();
         await expect(channelsPage.userProfilePopover.container).not.toBeVisible();
     }
 }
@@ -121,7 +115,7 @@ test(
     {tag: ['@channel', '@channel_settings']},
     async ({pw}) => {
         const {channel, team, user, users} = await setup(pw);
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
@@ -130,27 +124,27 @@ test(
         await modal.search(users[0].username);
 
         // * The user is listed
-        const row = modal.container.locator('#multiSelectList > *').filter({hasText: users[0].username});
+        const row = modal.listItem(users[0].username);
         await expect(row).toBeVisible();
 
         // # Click to add the user
         await row.click();
 
         // * The users list is gone
-        await expect(modal.container.locator('#multiSelectList')).toHaveCount(0);
+        await expect(modal.list).toHaveCount(0);
 
         // # Click Add
         await modal.addButton.click();
         await expect(modal.container).not.toBeVisible();
 
         // * The last system post contains the username
-        await expect(lastPostText(page)).toContainText(`${users[0].username} added to the channel by you.`);
+        await expect(channelsPage.lastPostMessage()).toContainText(`${users[0].username} added to the channel by you.`);
 
         // # Add two more users
         await addUsersViaModal(channelsPage, [users[2].username, users[3].username]);
 
         // * The system post reflects the added users
-        await expect(lastPostText(page)).toContainText('added to the channel by you');
+        await expect(channelsPage.lastPostMessage()).toContainText('added to the channel by you');
     },
 );
 
@@ -165,7 +159,7 @@ test(
 
         // # Create and visit a new channel as the regular user
         const channel = await createChannelAs(userClient, team.id, 'Single User');
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
@@ -173,7 +167,7 @@ test(
         await addUsersViaModal(channelsPage, [users[4].username]);
 
         // * The system message says the user was added by you
-        await expect(lastPostText(page)).toContainText(`${users[4].username} added to the channel by you.`);
+        await expect(channelsPage.lastPostMessage()).toContainText(`${users[4].username} added to the channel by you.`);
 
         // * The username link opens a profile popover
         await expectProfilePopoversForMentions(channelsPage);
@@ -191,7 +185,7 @@ test(
 
         // # Create and visit a new channel as the regular user
         const channel = await createChannelAs(userClient, team.id, 'Combined Users');
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
@@ -199,14 +193,14 @@ test(
         await addUsersViaModal(channelsPage, [users[4].username, users[5].username, users[6].username]);
 
         // * The system message is combined
-        const post = lastPostText(page);
+        const post = channelsPage.lastPostMessage();
         await expect(post).toContainText('2 others were added to the channel by you');
 
         // # Click "2 others" to expand the users
-        await post.getByText('2 others').click();
+        await channelsPage.lastPostMessageText('2 others').click();
 
         // * All three usernames are shown as links that open profile popovers
-        await expect(post.locator('.mention-link')).toHaveCount(3);
+        await expect(channelsPage.lastPostMentionLinks()).toHaveCount(3);
         await expectProfilePopoversForMentions(channelsPage);
     },
 );
@@ -224,12 +218,12 @@ test(
         await userClient.addToChannel(user.id, channel.id);
         await userClient.addToChannel(users[0].id, channel.id);
 
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
         // * The system message for adding users displays who added them
-        await expect(lastPostText(page)).toContainText(`added to the channel by @${user.username}`);
+        await expect(channelsPage.lastPostMessage()).toContainText(`added to the channel by @${user.username}`);
 
         // # Visit Off-Topic, where all users are members, and open the Add members modal
         await channelsPage.goto(team.name, 'off-topic');
@@ -240,7 +234,7 @@ test(
         await modal.search(user.username);
 
         // * The user list shows the user as already in the channel
-        await expect(modal.container.locator('#multiSelectList')).toBeVisible();
+        await expect(modal.list).toBeVisible();
         await expect(modal.alreadyInChannelLabel).toBeVisible();
     },
 );
@@ -254,7 +248,7 @@ test('Add group members to channel', {tag: ['@channel', '@channel_settings']}, a
     // # Create a new channel as the regular user
     const channel = await createChannelAs(userClient, team.id, 'New Channel');
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -265,11 +259,11 @@ test('Add group members to channel', {tag: ['@channel', '@channel_settings']}, a
     await expect(modal.container).not.toBeVisible();
 
     // * The system message says the users were added by you, and mentions open profile popovers
-    await expect(lastPostText(page)).toContainText('added to the channel by you');
+    await expect(channelsPage.lastPostMessage()).toContainText('added to the channel by you');
     await expectProfilePopoversForMentions(channelsPage);
 
     // * The channel has 3 members
-    await expect(page.locator('#channelMemberCountText')).toHaveText('3');
+    await expect(channelsPage.centerView.header.memberCountText).toHaveText('3');
 });
 
 /**
@@ -290,7 +284,7 @@ test('Add group members that are not team members', {tag: ['@channel', '@channel
     });
     const channel = await adminClient.createPublicChannel(team.id, 'New Group Channel');
 
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -299,12 +293,12 @@ test('Add group members that are not team members', {tag: ['@channel', '@channel
     await selectFirstRow(modal, `newgroup${id}`);
 
     // * A warning mentions the non-team member
-    const banner = page.getByTestId('teamWarningBanner');
+    const banner = modal.teamWarningBanner;
     await expect(banner).toContainText('1 user was not selected because they are not a part of this team');
     await expect(banner).toContainText(`@${newUser.username}`);
 
     // # Cancel
-    await modal.container.getByRole('button', {name: 'Cancel'}).click();
+    await modal.cancelButton.click();
 
     // * The modal closes
     await expect(modal.container).not.toBeVisible();
@@ -337,7 +331,7 @@ test(
             });
             const channel = await adminClient.createPublicChannel(team.id, 'Channel');
 
-            const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+            const {channelsPage} = await pw.testBrowser.login(adminUser);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
@@ -346,13 +340,13 @@ test(
             await selectFirstRow(modal, `guestgroup${id}`);
 
             // * A warning lists both users, and notes the guest can't be added to the team
-            const banner = page.getByTestId('teamWarningBanner');
+            const banner = modal.teamWarningBanner;
             await expect(banner).toContainText('2 users were not selected because they are not a part of this team');
             await expect(banner).toContainText(`@${newUser.username}`);
             await expect(banner).toContainText(`@${guest.username} is a guest user`);
 
             // # Cancel
-            await modal.container.getByRole('button', {name: 'Cancel'}).click();
+            await modal.cancelButton.click();
 
             // * The modal closes
             await expect(modal.container).not.toBeVisible();
@@ -380,7 +374,7 @@ test("User doesn't have permission to add user to team", {tag: ['@channel', '@ch
     });
     const channel = await adminClient.createPublicChannel(team.id, 'Channel');
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -389,7 +383,7 @@ test("User doesn't have permission to add user to team", {tag: ['@channel', '@ch
     await selectFirstRow(modal, `newgroup${id}`);
 
     // * A warning mentions the non-team member
-    const banner = page.getByTestId('teamWarningBanner');
+    const banner = modal.teamWarningBanner;
     await expect(banner).toContainText('1 user was not selected because they are not a part of this team');
     await expect(banner).toContainText(`@${newUser.username}`);
 });

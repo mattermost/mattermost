@@ -11,12 +11,12 @@ test('MM-T636 Description field length check', {tag: ['@channels', '@integration
     const overMaxDescription = `${maxDescription}123`;
 
     const {adminUser, team} = await pw.initSetup();
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
 
-    for (const type of ['incoming_webhooks', 'outgoing_webhooks']) {
+    for (const type of ['incomingWebhooks', 'outgoingWebhooks'] as const) {
         // # Visit the add page
-        await page.goto(`/${team.name}/integrations/${type}/add`);
-        const description = page.locator('#description');
+        await integrationsPage.gotoAdd(team.name, type);
+        const {description} = integrationsPage.form;
 
         // * The description field accepts 500 characters
         await description.fill(maxDescription);

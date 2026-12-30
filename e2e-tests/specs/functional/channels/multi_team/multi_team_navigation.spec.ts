@@ -24,13 +24,13 @@ test('MM-T430 MM-T432 switches between teams and logs out', {tag: '@multi_team'}
     await channelsPage.toBeVisible();
 
     // # Switch to the second team
-    await channelsPage.switchToTeam(secondTeam.name);
+    await channelsPage.teamSidebar.switchToTeam(secondTeam.name);
 
     // * Verify the second team is displayed
     await expect.poll(() => page.url(), {timeout: pw.duration.ten_sec}).toContain(`/${secondTeam.name}/`);
 
     // # Switch back to the first team
-    await channelsPage.switchToTeam(team.name);
+    await channelsPage.teamSidebar.switchToTeam(team.name);
 
     // * Verify the first team is displayed
     await expect.poll(() => page.url(), {timeout: pw.duration.ten_sec}).toContain(`/${team.name}/`);
@@ -61,7 +61,7 @@ test('MM-T431 reopens to the previously viewed team and channel', {tag: '@multi_
     await channelsPage.toBeVisible();
 
     // # Switch to the second team and view its Off-Topic channel
-    await channelsPage.switchToTeam(secondTeam.name);
+    await channelsPage.teamSidebar.switchToTeam(secondTeam.name);
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await expect
         .poll(() => page.url(), {timeout: pw.duration.ten_sec})

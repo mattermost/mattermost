@@ -15,7 +15,7 @@ test(
 
         // # Open Site Configuration > Localization
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await systemConsolePage.page.goto('/admin_console/site_config/localization');
+        await systemConsolePage.gotoLocalization();
 
         // * The feature discovery block is shown and the auto-translation settings are not
         await expect(systemConsolePage.localization.featureDiscoveryBlock).toBeVisible();

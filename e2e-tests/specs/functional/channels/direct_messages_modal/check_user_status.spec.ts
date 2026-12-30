@@ -37,16 +37,16 @@ test(
 
         // * Verify the ephemeral system message and the status shown for the user
         const lastPost = await channelsPageB.getLastPost();
-        await expect(lastPost.container.getByText('You are now away')).toBeVisible();
-        await expect(lastPost.container.getByText('(Only visible to you)')).toBeVisible();
-        await expect(channelsPageB.page.locator('#userAccountMenuButtonDescribedBy')).toContainText('Status is "Away"');
+        await expect(lastPost.textWithin('You are now away')).toBeVisible();
+        await expect(lastPost.textWithin('(Only visible to you)')).toBeVisible();
+        await expect(channelsPageB.globalHeader.accountStatusDescription).toContainText('Status is "Away"');
 
         // # Post a message
         await postCreate.postMessage('away');
 
         // * Verify the profile in the posted message shows the away status
         const posted = await channelsPageB.getLastPost();
-        await expect(posted.container.locator('.post__img').getByLabel('Away')).toBeVisible();
+        await expect(posted.avatarStatus('Away')).toBeVisible();
 
         // # Log in as user A and view Town Square
         const {channelsPage: channelsPageA} = await pw.testBrowser.login(userA);
@@ -54,9 +54,7 @@ test(
         await channelsPageA.toBeVisible();
 
         // * Verify the status of user B is shown in the DM list of the sidebar
-        await expect(
-            channelsPageA.sidebarLeft.item(userB.username).locator('.DirectChannel__status-icon'),
-        ).toHaveAttribute('aria-label', 'Away');
+        await expect(channelsPageA.sidebarLeft.dmStatusIcon(userB.username)).toHaveAttribute('aria-label', 'Away');
 
         // # Open the member list in the RHS
         await channelsPageA.centerView.header.openChannelMenu();
@@ -64,8 +62,7 @@ test(
         await channelsPageA.sidebarRight.toBeVisible();
 
         // * Verify the status of user B is shown in the member list
-        const memberLine = channelsPageA.sidebarRight.container.getByTestId(`memberline-${userB.id}`);
-        await expect(memberLine).toBeVisible();
-        await expect(memberLine.locator('.user-status-badge')).toHaveAttribute('aria-label', 'Away');
+        await expect(channelsPageA.sidebarRight.memberLine(userB.id)).toBeVisible();
+        await expect(channelsPageA.sidebarRight.memberStatusBadge(userB.id)).toHaveAttribute('aria-label', 'Away');
     },
 );

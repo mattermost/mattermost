@@ -34,7 +34,7 @@ test(
         await channelSettings.save();
 
         // * Verify the save succeeded: the save panel disappears rather than showing a form error
-        await expect(channelSettings.saveButton).not.toBeVisible();
+        await expect(channelSettings.saveChanges.saveButton).not.toBeVisible();
         await channelSettings.close();
         await channelsPage.centerView.header.toHaveTitle('Company Wide');
 
@@ -71,7 +71,7 @@ test('allows the URL of an ordinary channel to be changed', {tag: '@channel_sett
     await channelSettings.save();
 
     // * Verify the save succeeded: the save panel disappears rather than showing a form error
-    await expect(channelSettings.saveButton).not.toBeVisible();
+    await expect(channelSettings.saveChanges.saveButton).not.toBeVisible();
     await channelSettings.close();
 
     const channel = await adminClient.getChannel(createdChannel.id);

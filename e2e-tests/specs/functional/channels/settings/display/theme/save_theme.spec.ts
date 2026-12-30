@@ -21,13 +21,13 @@ test('MM-T2090 Theme Colors: New theme color is saved', {tag: '@account_setting'
 
     // # Open the Theme section and choose the Indigo theme
     let {modal, display} = await openThemeSection(channelsPage);
-    const indigo = display.container.getByRole('radio', {name: 'Indigo'});
+    const indigo = display.radio('Indigo');
     await expect(indigo).not.toBeChecked();
     await indigo.click();
     await expect(indigo).toBeChecked();
 
     // # Save and close the Settings modal
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
     await expect(display.themeEditButton).toBeVisible();
     await modal.close();
 
@@ -35,5 +35,5 @@ test('MM-T2090 Theme Colors: New theme color is saved', {tag: '@account_setting'
     ({modal, display} = await openThemeSection(channelsPage));
 
     // * Indigo is still selected
-    await expect(display.container.getByRole('radio', {name: 'Indigo'})).toBeChecked();
+    await expect(display.radio('Indigo')).toBeChecked();
 });

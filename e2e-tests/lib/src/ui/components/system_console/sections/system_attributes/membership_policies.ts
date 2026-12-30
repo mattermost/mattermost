@@ -4,6 +4,10 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import PolicyDataGrid from './policy_data_grid';
+
+export const MEMBERSHIP_POLICIES_PATH = '/admin_console/system_attributes/membership_policies';
+
 /**
  * System Console -> System Attributes -> Membership Policies (policy list)
  *
@@ -21,6 +25,32 @@ export default class MembershipPolicies {
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /** Open the policy list, unless the page is already on it. */
+    async gotoList() {
+        const page = this.container.page();
+        if (!page.url().includes('/membership_policies')) {
+            await page.goto(MEMBERSHIP_POLICIES_PATH);
+            await page.waitForLoadState('networkidle');
+        }
+    }
+
+    /** Open the policy list (always navigates). */
+    async goto() {
+        const page = this.container.page();
+        await page.goto(MEMBERSHIP_POLICIES_PATH);
+        await page.waitForLoadState('networkidle');
+    }
+
+    /** Search the policy grid by name and return the matching row. */
+    async findPolicyRow(name: string): Promise<Locator> {
+        return new PolicyDataGrid(this.container.page()).findRow(name);
+    }
+
+    /** The "Policy Name" cell of a list or detail row that carries this policy name. */
+    policyNameCell(name: string): Locator {
+        return this.container.page().locator('.policy-name').filter({hasText: name});
     }
 
     policyName(name: string): Locator {

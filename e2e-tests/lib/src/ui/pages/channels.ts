@@ -12,6 +12,7 @@ import type {
     TeamSettingsModal,
     InvitePeopleModal,
     MembersInvitedModal,
+    PostAttributes,
 } from '@/ui/components';
 import {
     BrowseChannelsModal,
@@ -22,6 +23,11 @@ import {
     components,
     ChannelsSidebarLeft,
 } from '@/ui/components';
+import AnnouncementBar from '@/ui/components/announcement_bar';
+import ConfirmModal from '@/ui/components/confirm_modal';
+import OfflineStatusModal from '@/ui/components/channels/offline_status_modal';
+import LandingLoginPage from '@/ui/pages/landing_login';
+import SelectTeamPage from '@/ui/pages/select_team';
 import {duration} from '@/util';
 
 export default class ChannelsPage {
@@ -31,11 +37,19 @@ export default class ChannelsPage {
 
     readonly globalHeader;
     readonly mobileNavbar;
-    readonly userAccountMenuButton;
+    readonly mobileSidebarMenu;
+    readonly announcementBar;
+    readonly announcement: AnnouncementBar;
     readonly searchBox;
     readonly centerView;
     readonly sidebarLeft;
+    readonly accessibility;
     readonly sidebarRight;
+    readonly teamSidebar;
+    readonly onboardingTaskList;
+    readonly appContent;
+    readonly rootElement;
+    readonly removedFromChannelButton;
     readonly appBar;
     readonly userProfilePopover;
     readonly messagePriority;
@@ -65,10 +79,14 @@ export default class ChannelsPage {
     readonly bookmarkCreateModal;
     readonly userGroupsModal;
     readonly leaveTeamModal;
+    readonly selectTeamPage;
+    readonly showTranslationDialog;
     readonly archivedChannelMessage;
     readonly unarchiveChannelModal;
     readonly convertGmModal;
+    readonly addGroupsToChannelModal;
     readonly switchProductMenu;
+    readonly appsModal;
 
     readonly postContainer;
     readonly channelMenu;
@@ -76,13 +94,24 @@ export default class ChannelsPage {
     readonly postReminderMenu;
     readonly userAccountMenu;
     readonly teamMenu;
+    readonly invitationModal;
+    readonly channelNotFound;
+    readonly teamMembersModal;
+    readonly demoPluginLinkTooltip;
+    readonly customStatusModal;
+    readonly dndModal;
+    readonly tooltip;
+    readonly filePreviewModal;
+    readonly addUserToChannelModal;
+    readonly fileThumbnails;
 
     readonly emojiGifPickerPopup;
     readonly reactionEmojiPicker;
     readonly scheduleMessageMenu;
 
-    readonly searchResultsContainer;
-    readonly searchResultItems;
+    readonly confirmModal: ConfirmModal;
+    readonly offlineStatusModal: OfflineStatusModal;
+    readonly postAttributes: PostAttributes;
 
     constructor(page: Page) {
         this.page = page;
@@ -90,13 +119,24 @@ export default class ChannelsPage {
         // The main areas of the app
         this.globalHeader = new components.GlobalHeader(this, page.locator('#global-header'));
         this.mobileNavbar = new components.ChannelsMobileNavbar(page.locator('#navbar'));
+        this.mobileSidebarMenu = new components.MobileSidebarMenu(page);
         this.searchBox = new components.SearchBox(page.locator('#searchBox'));
         this.centerView = new ChannelsCenterView(page.getByTestId('channel_view'), page);
         this.sidebarLeft = new ChannelsSidebarLeft(page.locator('#SidebarContainer'));
+        this.accessibility = new components.ChannelsAccessibility(page);
         this.sidebarRight = new components.ChannelsSidebarRight(page.locator('#sidebar-right'));
         this.appBar = new components.ChannelsAppBar(page.getByTestId('app-bar'));
+        this.teamSidebar = new components.ChannelsTeamSidebar(page.locator('#teamSidebarWrapper'));
+        this.onboardingTaskList = new components.OnboardingTaskList(page.locator('body'));
+        this.appContent = page.locator('#app-content');
+        this.rootElement = page.locator(':root');
+        this.removedFromChannelButton = page.locator('#removedChannelBtn');
+        this.confirmModal = ConfirmModal.onPage(page);
+        this.offlineStatusModal = new OfflineStatusModal(page);
+        this.postAttributes = new components.PostAttributes(page);
         this.messagePriority = new components.MessagePriority(page.locator('body'));
-        this.userAccountMenuButton = page.getByRole('button', {name: "User's account menu"});
+        this.announcementBar = page.locator('.announcement-bar');
+        this.announcement = new AnnouncementBar(this.announcementBar);
 
         // Modals
         this.channelSettingsModal = new ChannelSettingsModal(page.getByRole('dialog', {name: 'Channel Settings'}));
@@ -132,6 +172,11 @@ export default class ChannelsPage {
         );
         this.userGroupsModal = new components.UserGroupsModal(page.locator('#userGroupsModal'));
         this.leaveTeamModal = new components.LeaveTeamModal(page.getByRole('dialog', {name: 'Leave the team?'}));
+        this.appsModal = new components.InteractiveDialog(page);
+        this.selectTeamPage = new SelectTeamPage(page);
+        this.showTranslationDialog = new components.ShowTranslationDialog(
+            page.getByRole('dialog').filter({hasText: 'Show Translation'}),
+        );
 
         // Menus
         // The channel header dropdown menu's accessible name is "<channel> Channel Menu".
@@ -145,6 +190,16 @@ export default class ChannelsPage {
         this.userAccountMenu = new components.UserAccountMenu(page.locator('#userAccountMenu'));
         this.scheduleMessageMenu = new components.ScheduleMessageMenu(page.locator('#dropdown_send_post_options'));
         this.teamMenu = new components.TeamMenu(page.locator('#sidebarTeamMenu'));
+        this.invitationModal = new components.InvitationModal(page.getByTestId('invitationModal'));
+        this.channelNotFound = new components.ChannelNotFound(page);
+        this.teamMembersModal = new components.TeamMembersModal(page.locator('#teamMembersModal'));
+        this.demoPluginLinkTooltip = new components.DemoPluginLinkTooltip(page);
+        this.customStatusModal = new components.CustomStatusModal(page, this.globalHeader.statusEmoji);
+        this.dndModal = new components.DndModal(page);
+        this.tooltip = page.getByRole('tooltip');
+        this.filePreviewModal = new components.FilePreviewModal(page);
+        this.addUserToChannelModal = new components.AddUserToChannelModal(page);
+        this.fileThumbnails = page.getByLabel('file thumbnail');
         this.switchProductMenu = new components.SwitchProductMenu(page.locator('#switchProductMenu'));
 
         // Popovers
@@ -161,18 +216,7 @@ export default class ChannelsPage {
         this.archivedChannelMessage = page.locator('#channelArchivedMessage');
         this.unarchiveChannelModal = new components.UnarchiveChannelModal(page.locator('#unarchiveChannelModal'));
         this.convertGmModal = new components.ConvertGmModal(page.locator('#convert-gm-to-channel-modal'));
-
-        // Search results
-        this.searchResultsContainer = page.locator('#search-items-container');
-        this.searchResultItems = page.getByTestId('search-item-container');
-    }
-
-    /**
-     * Locates a search result item containing the given text.
-     * @param text
-     */
-    getSearchResultItem(text: string) {
-        return this.page.getByTestId('search-item-container').filter({hasText: text});
+        this.addGroupsToChannelModal = new components.AddGroupsToChannelModal(page.locator('#addGroupsToChannelModal'));
     }
 
     async toBeVisible() {
@@ -198,8 +242,12 @@ export default class ChannelsPage {
         return this.invitePeopleModal;
     }
 
-    getAddPeopleToChannelModal() {
-        return new components.AddPeopleToChannelModal(this.page.getByRole('dialog', {name: /Add people to/}));
+    getAddPeopleToChannelModal(channelDisplayName?: string) {
+        return new components.AddPeopleToChannelModal(
+            this.page.getByRole('dialog', {
+                name: channelDisplayName ? `Add people to ${channelDisplayName}` : /Add people to/,
+            }),
+        );
     }
 
     getViewUserGroupModal(groupDisplayName: string) {
@@ -229,6 +277,137 @@ export default class ChannelsPage {
         await this.page.goto(channelsUrl);
 
         return channelsUrl;
+    }
+
+    /** Dismisses the open menu, popover or modal with the Escape key. */
+    async pressEscape() {
+        await this.page.keyboard.press('Escape');
+    }
+
+    /**
+     * Asserts the page favicon (first `link[rel=icon]`) is the default one. The server serves it by name from the
+     * static images and optimizes it, so it is matched by name instead of by bytes.
+     */
+    async expectDefaultFavicon() {
+        await expect(this.page.locator('link[rel=icon]').first()).toHaveAttribute(
+            'href',
+            /\/favicon-default-16x16\.png$/,
+        );
+    }
+
+    /**
+     * Asserts the page favicon (first `link[rel=icon]`) is the mentions one. The webapp bundles it under a hashed file
+     * name, and the server optimizes it, so it is compared with the copy the server serves by name.
+     */
+    async expectMentionsFavicon() {
+        const page = this.page;
+        const reference = await page.request.get(
+            new URL('/static/images/favicon/favicon-mentions-16x16.png', page.url()).toString(),
+        );
+        expect(reference.ok()).toBe(true);
+        const expected = await reference.body();
+
+        await expect
+            .poll(async () => {
+                const href = await page.locator('link[rel=icon]').first().getAttribute('href');
+                if (!href) {
+                    return false;
+                }
+                const response = await page.request.get(new URL(href, page.url()).toString());
+                return response.ok() && expected.equals(await response.body());
+            })
+            .toBe(true);
+    }
+
+    /** The reaction buttons whose accessible name matches, anywhere on the page. */
+    reactionButtons(name: string | RegExp) {
+        return this.page.getByRole('button', {name});
+    }
+
+    async reload() {
+        await this.page.reload();
+    }
+
+    /** Navigates to an absolute or app-relative URL that is not a team/channel route (e.g. a link taken from an email). */
+    async gotoUrl(url: string) {
+        await this.page.goto(url);
+    }
+
+    /** Opens a permalink and continues past the "View in App / View in Browser" landing page. */
+    async openPermalinkInBrowser(permalink: string) {
+        await this.page.goto(permalink);
+        await new LandingLoginPage(this.page).viewInBrowserButton.click();
+    }
+
+    /** Text shown anywhere on the page (center or right-hand side), matched as a substring. */
+    textOnPage(text: string) {
+        return this.page.getByText(text);
+    }
+
+    /** A system or command-response message shown in the page, by its exact text. */
+    messageWithText(text: string) {
+        return this.page.getByText(text, {exact: true});
+    }
+
+    /** The message text of the post with the given id. */
+    postMessageTextById(postId: string) {
+        return this.page.locator(`#postMessageText_${postId}`);
+    }
+
+    /** The message text of the last post rendered on the page (center or RHS). */
+    lastPostMessage() {
+        return this.postContainer.last();
+    }
+
+    /** Text inside the last post's message. */
+    lastPostMessageText(text: string) {
+        return this.lastPostMessage().getByText(text);
+    }
+
+    /** The @mention links inside the last post's message. */
+    lastPostMentionLinks() {
+        return this.lastPostMessage().locator('.mention-link');
+    }
+
+    /**
+     * Opens the permalink of a post.
+     */
+    async gotoPermalink(teamName: string, postId: string) {
+        await this.page.goto(`/${teamName}/pl/${postId}`);
+    }
+
+    /**
+     * Opens the quick channel switcher (Find Channels) with its keyboard shortcut.
+     */
+    async openQuickSwitcher() {
+        await this.page.keyboard.press('ControlOrMeta+k');
+        await this.findChannelsModal.toBeVisible();
+        return this.findChannelsModal;
+    }
+
+    /**
+     * Dismisses the modal that informs the user they were removed from the channel they were viewing.
+     */
+    async dismissRemovedFromChannelModal() {
+        await this.removedFromChannelButton.click();
+    }
+
+    /**
+     * Opens the Add Groups modal of the current channel from the channel header menu.
+     */
+    async openAddGroupsToChannelModal() {
+        const channelMenu = await this.openChannelMenu();
+        await channelMenu.addGroups.click();
+        await this.addGroupsToChannelModal.toBeVisible();
+
+        return this.addGroupsToChannelModal;
+    }
+
+    /**
+     * Verifies the browser is on the direct or group message route of the given channel name.
+     */
+    async expectOnMessageChannel(channelName: string) {
+        await expect(this.page).toHaveURL(new RegExp(`/messages/${channelName}`));
     }
 
     async expectOnTeamChannel(teamName: string, channelName = 'town-square') {
@@ -280,7 +459,7 @@ export default class ChannelsPage {
     }
 
     async openTeamSettings(): Promise<TeamSettingsModal> {
-        await this.page.locator('#sidebarTeamMenuButton').click();
+        await this.sidebarLeft.teamMenuButton.click();
         await this.page.getByText('Team settings').first().click();
         await this.teamSettingsModal.toBeVisible();
 
@@ -363,7 +542,7 @@ export default class ChannelsPage {
         await this.searchBox.clearIfPossible();
         await this.searchBox.searchInput.fill(query);
         await this.searchBox.searchInput.press('Enter');
-        await expect(this.searchResultsContainer).toBeVisible();
+        await expect(this.sidebarRight.searchItemsContainer).toBeVisible();
     }
 
     /**
@@ -371,7 +550,7 @@ export default class ChannelsPage {
      * search box) while it has not shown up, e.g. because indexing lags behind.
      */
     async expectSearchResult(text: string, query?: string, timeout = duration.half_min) {
-        const result = this.getSearchResultItem(text);
+        const result = this.searchResultsPanel.getResultByText(text);
 
         await expect(async () => {
             if (await result.isVisible({timeout: duration.one_sec}).catch(() => false)) {
@@ -533,51 +712,80 @@ export default class ChannelsPage {
     }
 
     async openUserAccountMenu() {
-        await this.userAccountMenuButton.click();
+        await this.globalHeader.accountMenuButton.click();
         await expect(this.userAccountMenu.container).toBeVisible();
         return this.userAccountMenu;
     }
 
     /**
-     * Switches to another team via its button in the team sidebar.
+     * Presses and holds the Alt key until `releaseAlt()`.
      */
-    async switchToTeam(teamName: string) {
-        const teamButton = this.page.locator(`#${teamName}TeamButton`);
-        await teamButton.waitFor();
-        await teamButton.click();
+    async holdAlt() {
+        await this.page.keyboard.down('Alt');
     }
 
-    getTeamButton(teamDisplayName: string) {
-        const escapedName = teamDisplayName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        return this.page.getByRole('button', {name: new RegExp(`^${escapedName} team`, 'i')});
+    async releaseAlt() {
+        await this.page.keyboard.up('Alt');
     }
 
-    async switchToTeamByDisplayName(teamDisplayName: string) {
-        await this.getTeamButton(teamDisplayName).click();
+    /**
+     * A posted file in the page: its name for documents, or its thumbnail for images.
+     */
+    postedFile(fileName: string) {
+        return this.page
+            .getByTestId('fileAttachmentList')
+            .getByText(fileName)
+            .or(this.page.getByRole('img', {name: `file thumbnail ${fileName}`}));
     }
 
-    async toHaveTeamMentionCount(teamDisplayName: string, count: number) {
-        await expect(this.getTeamButton(teamDisplayName)).toHaveAccessibleName(
-            `${teamDisplayName.toLowerCase()} team, ${count} mentions`,
-        );
+    /**
+     * Opens the custom status modal through the account menu. When a status is already set, the menu item
+     * is labelled with the status text, so pass that text as `menuItemText`.
+     */
+    async openCustomStatusModal(menuItemText = 'Set custom status') {
+        const menu = await this.openUserAccountMenu();
+        await this.customStatusModal.open(menu, menuItemText);
+        return this.customStatusModal;
     }
 
-    async toHaveTeamNoUnread(teamDisplayName: string) {
-        await expect(this.getTeamButton(teamDisplayName)).toHaveAccessibleName(`${teamDisplayName.toLowerCase()} team`);
+    /**
+     * Opens the custom status modal and selects the suggestion with the given text.
+     */
+    async openCustomStatusModalWithSuggestion(statusText: string) {
+        const modal = await this.openCustomStatusModal();
+        await modal.selectSuggestion(statusText);
+        return modal;
     }
 
-    async toHaveTeamUnread(teamDisplayName: string, teamId: string) {
-        const teamButton = this.getTeamButton(teamDisplayName);
-        await expect(teamButton).toHaveAccessibleName(`${teamDisplayName.toLowerCase()} team unread`);
-        await expect(teamButton.getByTestId(`team-badge-${teamId}`)).toBeVisible();
-        await expect(teamButton.getByTestId(`team-badge-${teamId}`)).toHaveText('');
+    /**
+     * Sets a custom status through the modal: types the text, picks the emoji from the picker and confirms.
+     */
+    async setCustomStatus(emoji: string, text: string) {
+        const modal = await this.openCustomStatusModal();
+        await modal.setStatus(emoji, text);
+        return modal;
+    }
+
+    /**
+     * Opens the team members modal from the team menu ("View members" for a team member, "Manage members" for an admin).
+     */
+    async openTeamMembersModal() {
+        await this.sidebarLeft.teamMenuButton.click();
+        await this.teamMenu.membersItem.click();
+        await this.teamMembersModal.toBeVisible();
+        return this.teamMembersModal;
+    }
+
+    /** The modal shown to a user removed from a channel. */
+    removedFromChannelModal(channelDisplayName: string) {
+        return new components.RemovedFromChannelModal(this.page, channelDisplayName);
     }
 
     /**
      * Switches to the given team and leaves it via the team menu, confirming the modal.
      */
     async leaveTeam(teamName: string) {
-        await this.switchToTeam(teamName);
+        await this.teamSidebar.switchToTeam(teamName);
         await this.sidebarLeft.teamMenuButton.click();
         await this.teamMenu.clickLeaveTeam();
         await this.leaveTeamModal.confirm();

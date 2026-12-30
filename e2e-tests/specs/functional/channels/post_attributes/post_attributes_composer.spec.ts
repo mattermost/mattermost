@@ -6,25 +6,14 @@ import type {PropertyField} from '@mattermost/types/properties';
 import {expect, test, optionId} from '@mattermost/playwright-lib';
 
 import {
-    chooseOption,
-    composerChip,
-    composerChips,
-    composerInput,
-    composerRemove,
-    composerRest,
-    composerTrigger,
     createField,
     deleteFields,
     fieldName,
-    openAttributesPicker,
-    pickerItem,
     purgeFields,
     sentValues,
-    stageField,
     waitForCreatePost,
     skipIfNoPostAttributesLicense,
 } from './support';
-import {CHIPS, OPTION_CHIP, TEXT_CHIP, USER_CHIP, MULTIUSER_CHIP, postWithMessage} from './composer_helpers';
 
 /**
  * @objective Verify a select attribute can be picked, given a value and sent: the request
@@ -58,12 +47,14 @@ test('picks, sets and sends a select attribute', {tag: '@post_attributes'}, asyn
         const composer = channelsPage.centerView.postCreate;
 
         // # Pick the field from the `+`
-        await stageField(page, composer.container, level);
+        await channelsPage.postAttributes.composer(composer.container).stage(level.name);
 
         // * Verify its value menu opened by itself, and choose an option
-        await expect(page.getByRole('menuitemradio', {name: 'High', exact: true})).toBeVisible();
-        await chooseOption(page, 'High');
-        await expect(composerTrigger(composer.container, level)).toContainText('High');
+        await expect(channelsPage.postAttributes.valueOption('High')).toBeVisible();
+        await channelsPage.postAttributes.chooseOption('High');
+        await expect(channelsPage.postAttributes.composer(composer.container).trigger(level.name)).toContainText(
+            'High',
+        );
 
         // # Send, watching the request
         const message = `select ${suffix}`;
@@ -75,9 +66,9 @@ test('picks, sets and sends a select attribute', {tag: '@post_attributes'}, asyn
         expect(sentValues(await request)).toEqual([{field_id: level.id, value: optionId(level, 'High')}]);
 
         // * Verify the chip is on the new post and the composer has none left
-        const sent = postWithMessage(channelsPage.centerView.container, message);
-        await expect(sent.getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText('High');
-        await expect(composerChips(composer.container)).toHaveCount(0);
+        const sent = channelsPage.centerView.postViewWithText(message);
+        await expect(channelsPage.postAttributes.onPost(sent).optionChip).toHaveText('High');
+        await expect(channelsPage.postAttributes.composer(composer.container).chips).toHaveCount(0);
     } finally {
         await deleteFields(adminClient, created);
     }
@@ -125,7 +116,6 @@ test('fills in and sends every kind of value control', {tag: '@post_attributes'}
 
         const composer = channelsPage.centerView.postCreate;
         const scope = composer.container;
-        const centre = channelsPage.centerView.container;
 
         // Sends the staged chips with a message and returns what the request carried.
         const send = async (message: string) => {
@@ -136,96 +126,98 @@ test('fills in and sends every kind of value control', {tag: '@post_attributes'}
         };
 
         // # Text: picking focuses the input, Enter commits and it rests as a chip
-        await stageField(page, scope, note);
-        await expect(composerInput(scope, note)).toBeFocused();
-        await composerInput(scope, note).fill('Q3 planning');
-        await composerInput(scope, note).press('Enter');
-        await expect(composerRest(scope, note).getByTestId(TEXT_CHIP)).toHaveText('Q3 planning');
+        await channelsPage.postAttributes.composer(scope).stage(note.name);
+        await expect(channelsPage.postAttributes.composer(scope).input(note.name)).toBeFocused();
+        await channelsPage.postAttributes.composer(scope).input(note.name).fill('Q3 planning');
+        await channelsPage.postAttributes.composer(scope).input(note.name).press('Enter');
+        await expect(channelsPage.postAttributes.composer(scope).restTextChip(note.name)).toHaveText('Q3 planning');
 
         // # Click the resting chip to reopen it
-        await composerRest(scope, note).click();
+        await channelsPage.postAttributes.composer(scope).rest(note.name).click();
 
         // * Verify the input is back with the committed value
-        await expect(composerInput(scope, note)).toHaveValue('Q3 planning');
+        await expect(channelsPage.postAttributes.composer(scope).input(note.name)).toHaveValue('Q3 planning');
 
         let sentFor = await send(`text ${suffix}`);
 
         // * Verify the text value was sent and renders as a text chip on the post
         expect(sentFor).toEqual([{field_id: note.id, value: 'Q3 planning'}]);
-        await expect(postWithMessage(centre, `text ${suffix}`).getByTestId(CHIPS).getByTestId(TEXT_CHIP)).toHaveText(
-            'Q3 planning',
-        );
+        await expect(
+            channelsPage.postAttributes.onPost(channelsPage.centerView.postViewWithText(`text ${suffix}`)).textChip,
+        ).toHaveText('Q3 planning');
 
         // # User: picking opens the picker; choose someone
-        await stageField(page, scope, owner);
-        await expect(composerChip(scope, owner).locator('input')).toBeFocused();
-        await composerChip(scope, owner).locator('input').fill(alice.username);
-        await page.getByRole('option', {name: new RegExp(alice.username)}).click();
+        await channelsPage.postAttributes.composer(scope).stage(owner.name);
+        await expect(channelsPage.postAttributes.composer(scope).chipInput(owner.name)).toBeFocused();
+        await channelsPage.postAttributes.composer(scope).chipInput(owner.name).fill(alice.username);
+        await channelsPage.postAttributes.userOption(alice.username).click();
 
         // # Leave the picker, so the chip comes to rest
         await composer.input.click();
 
         // * Verify the resting chip shows the person with an avatar
-        const ownerChip = composerRest(scope, owner).getByTestId(USER_CHIP);
+        const ownerChip = channelsPage.postAttributes.composer(scope).restUserChip(owner.name);
         await expect(ownerChip).toContainText(alice.username);
-        await expect(ownerChip.locator('img')).toBeVisible();
+        await expect(channelsPage.postAttributes.chip(ownerChip).images).toBeVisible();
 
         sentFor = await send(`user ${suffix}`);
 
         // * Verify the user id was sent and the post shows the user chip
         expect(sentFor).toEqual([{field_id: owner.id, value: alice.id}]);
-        await expect(postWithMessage(centre, `user ${suffix}`).getByTestId(CHIPS).getByTestId(USER_CHIP)).toContainText(
-            alice.username,
-        );
+        await expect(
+            channelsPage.postAttributes.onPost(channelsPage.centerView.postViewWithText(`user ${suffix}`)).userChip,
+        ).toContainText(alice.username);
 
         // # Multiselect: tick several options, which keeps the menu open
-        await stageField(page, scope, colours);
-        await chooseOption(page, 'Red', {multi: true});
-        await chooseOption(page, 'Blue', {multi: true});
-        await page.keyboard.press('Escape');
+        await channelsPage.postAttributes.composer(scope).stage(colours.name);
+        await channelsPage.postAttributes.chooseOption('Red', {multi: true});
+        await channelsPage.postAttributes.chooseOption('Blue', {multi: true});
+        await channelsPage.postAttributes.dismissMenu();
 
         // * Verify one chip in the staged trigger, with the ticked options joined
-        await expect(composerTrigger(scope, colours).getByTestId(OPTION_CHIP)).toHaveText('Red, Blue');
+        await expect(channelsPage.postAttributes.composer(scope).triggerOptionChip(colours.name)).toHaveText(
+            'Red, Blue',
+        );
 
         sentFor = await send(`multi ${suffix}`);
 
         // * Verify both option ids were sent and the post has one chip with both options
         expect(sentFor).toEqual([{field_id: colours.id, value: [optionId(colours, 'Red'), optionId(colours, 'Blue')]}]);
-        await expect(postWithMessage(centre, `multi ${suffix}`).getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText(
-            'Red, Blue',
-        );
+        await expect(
+            channelsPage.postAttributes.onPost(channelsPage.centerView.postViewWithText(`multi ${suffix}`)).optionChip,
+        ).toHaveText('Red, Blue');
 
         // # Multiuser: pick two people
-        await stageField(page, scope, reviewers);
-        const reviewersInput = composerChip(scope, reviewers).locator('input');
+        await channelsPage.postAttributes.composer(scope).stage(reviewers.name);
+        const reviewersInput = channelsPage.postAttributes.composer(scope).chipInput(reviewers.name);
         await reviewersInput.fill(alice.username);
-        await page.getByRole('option', {name: new RegExp(alice.username)}).click();
+        await channelsPage.postAttributes.userOption(alice.username).click();
         await reviewersInput.fill(bob.username);
-        await page.getByRole('option', {name: new RegExp(bob.username)}).click();
+        await channelsPage.postAttributes.userOption(bob.username).click();
         await composer.input.click();
 
         sentFor = await send(`multiuser ${suffix}`);
 
         // * Verify both ids were sent and the post has one chip for the two people
         expect(sentFor).toEqual([{field_id: reviewers.id, value: [alice.id, bob.id]}]);
-        const reviewersChip = postWithMessage(centre, `multiuser ${suffix}`)
-            .getByTestId(CHIPS)
-            .getByTestId(MULTIUSER_CHIP);
+        const reviewersChip = channelsPage.postAttributes.onPost(
+            channelsPage.centerView.postViewWithText(`multiuser ${suffix}`),
+        ).multiuserChip;
         await expect(reviewersChip).toHaveCount(1);
         await expect(reviewersChip).toContainText(alice.username);
         await expect(reviewersChip).toContainText('+ 1 more');
 
         // # Rank: pick an option
-        await stageField(page, scope, rank);
-        await chooseOption(page, 'Second');
+        await channelsPage.postAttributes.composer(scope).stage(rank.name);
+        await channelsPage.postAttributes.chooseOption('Second');
 
         sentFor = await send(`rank ${suffix}`);
 
         // * Verify the option id was sent and the post shows it
         expect(sentFor).toEqual([{field_id: rank.id, value: optionId(rank, 'Second')}]);
-        await expect(postWithMessage(centre, `rank ${suffix}`).getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText(
-            'Second',
-        );
+        await expect(
+            channelsPage.postAttributes.onPost(channelsPage.centerView.postViewWithText(`rank ${suffix}`)).optionChip,
+        ).toHaveText('Second');
     } finally {
         await deleteFields(adminClient, created);
     }
@@ -256,7 +248,7 @@ test('keeps staged chips in the order picked and lets them be changed', {tag: '@
         const level = await createField(adminClient, fieldName('level', suffix), {options: ['Low', 'High']});
         created.push(first, second, third, level);
 
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -265,61 +257,51 @@ test('keeps staged chips in the order picked and lets them be changed', {tag: '@
         // # Pick them third, first, second, giving each a value: a text chip left empty is
         // un-staged when its input loses focus
         for (const field of [third, first, second]) {
-            await stageField(page, scope, field);
-            await composerInput(scope, field).fill(`value of ${field.name}`);
-            await composerInput(scope, field).press('Enter');
+            await channelsPage.postAttributes.composer(scope).stage(field.name);
+            await channelsPage.postAttributes.composer(scope).input(field.name).fill(`value of ${field.name}`);
+            await channelsPage.postAttributes.composer(scope).input(field.name).press('Enter');
         }
 
         // * Verify the chips are in the order picked, each before the inline add control
-        const row = composerChips(scope);
-        await expect(row.locator('[data-testid^="post-attribute-chip-"]')).toHaveCount(3);
-        const order = await row.locator('[data-testid^="post-attribute-chip-"]').evaluateAll((chips) => {
-            return chips.map((chip) => chip.getAttribute('data-testid'));
-        });
+        await expect(channelsPage.postAttributes.composer(scope).stagedChips).toHaveCount(3);
+        const order = await channelsPage.postAttributes.composer(scope).stagedChipTestIds();
         expect(order).toEqual([third, first, second].map((field) => `post-attribute-chip-${field.name}`));
 
-        const addFollowsEveryChip = await row.evaluate((element) => {
-            const add = element.querySelector('[data-testid="post-attributes-add"]');
-            const chips = Array.from(element.querySelectorAll('[data-testid^="post-attribute-chip-"]'));
-            return (
-                Boolean(add) &&
-                chips.every((chip) => chip.compareDocumentPosition(add!) & Node.DOCUMENT_POSITION_FOLLOWING)
-            );
-        });
+        const addFollowsEveryChip = await channelsPage.postAttributes.composer(scope).inlineAddFollowsEveryChip();
         expect(addFollowsEveryChip).toBe(true);
 
         // # Remove the three text chips, and stage a select field to change its value
         for (const field of [third, first, second]) {
-            await composerRemove(scope, field).click();
+            await channelsPage.postAttributes.composer(scope).remove(field.name).click();
         }
-        await stageField(page, scope, level);
-        await chooseOption(page, 'Low');
-        await expect(composerTrigger(scope, level)).toContainText('Low');
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await channelsPage.postAttributes.chooseOption('Low');
+        await expect(channelsPage.postAttributes.composer(scope).trigger(level.name)).toContainText('Low');
 
         // # Reopen the staged value's menu and pick another
-        await composerTrigger(scope, level).click();
-        await chooseOption(page, 'High');
+        await channelsPage.postAttributes.composer(scope).trigger(level.name).click();
+        await channelsPage.postAttributes.chooseOption('High');
 
         // * Verify the chip shows the new value
-        await expect(composerTrigger(scope, level)).toContainText('High');
-        await expect(composerTrigger(scope, level)).not.toContainText('Low');
+        await expect(channelsPage.postAttributes.composer(scope).trigger(level.name)).toContainText('High');
+        await expect(channelsPage.postAttributes.composer(scope).trigger(level.name)).not.toContainText('Low');
 
         // # Hover the chip
-        await composerTrigger(scope, level).hover();
+        await channelsPage.postAttributes.composer(scope).trigger(level.name).hover();
 
         // * Verify the field's name is its tooltip
-        await expect(page.getByRole('tooltip', {name: level.name})).toBeVisible();
+        await expect(channelsPage.postAttributes.tooltip(level.name)).toBeVisible();
 
         // # Remove it, then pick the field again and close its menu with Escape without choosing
-        await composerRemove(scope, level).click();
-        await stageField(page, scope, level);
-        await expect(page.getByRole('menuitemradio', {name: 'Low', exact: true})).toBeVisible();
-        await page.keyboard.press('Escape');
+        await channelsPage.postAttributes.composer(scope).remove(level.name).click();
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await expect(channelsPage.postAttributes.valueOption('Low')).toBeVisible();
+        await channelsPage.postAttributes.dismissMenu();
 
         // * Verify the chip went away and the field is offered again
-        await expect(composerChip(scope, level)).toHaveCount(0);
-        await openAttributesPicker(scope);
-        await expect(pickerItem(page, level)).toBeVisible();
+        await expect(channelsPage.postAttributes.composer(scope).chip(level.name)).toHaveCount(0);
+        await channelsPage.postAttributes.composer(scope).openPicker();
+        await expect(channelsPage.postAttributes.pickerItem(level.name)).toBeVisible();
     } finally {
         await deleteFields(adminClient, created);
     }
@@ -358,35 +340,35 @@ test('removes a staged chip and does not send its value', {tag: '@post_attribute
         const scope = composer.container;
 
         // # Stage an always-visible field with a value and remove it with the pointer
-        await stageField(page, scope, always);
-        await chooseOption(page, 'Yes');
-        await composerRemove(scope, always).click();
+        await channelsPage.postAttributes.composer(scope).stage(always.name);
+        await channelsPage.postAttributes.chooseOption('Yes');
+        await channelsPage.postAttributes.composer(scope).remove(always.name).click();
 
         // * Verify the chip is gone and the field is offered again
-        await expect(composerChip(scope, always)).toHaveCount(0);
-        await openAttributesPicker(scope);
-        await expect(pickerItem(page, always)).toBeVisible();
-        await page.keyboard.press('Escape');
+        await expect(channelsPage.postAttributes.composer(scope).chip(always.name)).toHaveCount(0);
+        await channelsPage.postAttributes.composer(scope).openPicker();
+        await expect(channelsPage.postAttributes.pickerItem(always.name)).toBeVisible();
+        await channelsPage.postAttributes.dismissMenu();
 
         // # Stage two text fields with values
-        await stageField(page, scope, kept);
-        await composerInput(scope, kept).fill('keep me');
-        await composerInput(scope, kept).press('Enter');
-        await stageField(page, scope, dropped);
-        await composerInput(scope, dropped).fill('drop me');
-        await composerInput(scope, dropped).press('Enter');
+        await channelsPage.postAttributes.composer(scope).stage(kept.name);
+        await channelsPage.postAttributes.composer(scope).input(kept.name).fill('keep me');
+        await channelsPage.postAttributes.composer(scope).input(kept.name).press('Enter');
+        await channelsPage.postAttributes.composer(scope).stage(dropped.name);
+        await channelsPage.postAttributes.composer(scope).input(dropped.name).fill('drop me');
+        await channelsPage.postAttributes.composer(scope).input(dropped.name).press('Enter');
 
         // # Tab from the resting chip to its chip's × (it has one now that it has a value) and press Enter
-        await composerRest(scope, dropped).focus();
-        await page.keyboard.press('Tab');
-        await expect(composerRemove(scope, dropped)).toBeFocused();
-        await page.keyboard.press('Enter');
+        await channelsPage.postAttributes.composer(scope).rest(dropped.name).focus();
+        await channelsPage.postAttributes.composer(scope).rest(dropped.name).press('Tab');
+        await expect(channelsPage.postAttributes.composer(scope).remove(dropped.name)).toBeFocused();
+        await channelsPage.postAttributes.composer(scope).remove(dropped.name).press('Enter');
 
         // * Verify the chip is gone and its field is offered again
-        await expect(composerChip(scope, dropped)).toHaveCount(0);
-        await openAttributesPicker(scope);
-        await expect(pickerItem(page, dropped)).toBeVisible();
-        await page.keyboard.press('Escape');
+        await expect(channelsPage.postAttributes.composer(scope).chip(dropped.name)).toHaveCount(0);
+        await channelsPage.postAttributes.composer(scope).openPicker();
+        await expect(channelsPage.postAttributes.pickerItem(dropped.name)).toBeVisible();
+        await channelsPage.postAttributes.dismissMenu();
 
         // # Send
         await composer.writeMessage(`removed ${suffix}`);
@@ -440,44 +422,44 @@ test(
             });
             created.push(alpha, beta, gamma, delta, always, adminsOnly, nobody);
 
-            const {page, channelsPage} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, 'town-square');
             await channelsPage.toBeVisible();
 
             const scope = channelsPage.centerView.postCreate.container;
 
             // * Verify nothing is staged on its own, the always-visible field included
-            await expect(composerChips(scope)).toHaveCount(0);
+            await expect(channelsPage.postAttributes.composer(scope).chips).toHaveCount(0);
 
             // # Open the picker
-            await openAttributesPicker(scope);
+            await channelsPage.postAttributes.composer(scope).openPicker();
 
             // * Verify the settable fields are offered, the always-visible one among them, and the
             // fields a member may not set, and the one nobody may, are not
             for (const field of [alpha, beta, gamma, delta, always]) {
-                await expect(pickerItem(page, field)).toBeVisible();
+                await expect(channelsPage.postAttributes.pickerItem(field.name)).toBeVisible();
             }
-            await expect(pickerItem(page, adminsOnly)).toHaveCount(0);
-            await expect(pickerItem(page, nobody)).toHaveCount(0);
+            await expect(channelsPage.postAttributes.pickerItem(adminsOnly.name)).toHaveCount(0);
+            await expect(channelsPage.postAttributes.pickerItem(nobody.name)).toHaveCount(0);
 
             // * Verify the search box has focus
-            const search = page.getByTestId('post-attributes-composer-add-search');
+            const search = channelsPage.postAttributes.pickerSearch;
             await expect(search).toBeFocused();
 
             // # Search by name, in capitals to show the match ignores case
             await search.fill(`ALPHA_${suffix}`.toUpperCase());
 
             // * Verify only the matching field is left
-            await expect(pickerItem(page, alpha)).toBeVisible();
-            await expect(pickerItem(page, beta)).toHaveCount(0);
+            await expect(channelsPage.postAttributes.pickerItem(alpha.name)).toBeVisible();
+            await expect(channelsPage.postAttributes.pickerItem(beta.name)).toHaveCount(0);
 
             // # Search for something every one of the suite's fields matches, then press ArrowDown
             await search.fill(`_${suffix}`);
-            await expect(pickerItem(page, beta)).toBeVisible();
+            await expect(channelsPage.postAttributes.pickerItem(beta.name)).toBeVisible();
             await search.press('ArrowDown');
 
             // * Verify focus moved into the list
-            await expect(page.getByRole('menuitem').first()).toBeFocused();
+            await expect(channelsPage.postAttributes.menuItems.first()).toBeFocused();
         } finally {
             await deleteFields(adminClient, created);
         }
@@ -516,15 +498,15 @@ test.describe('in mobile view', () => {
             const zeta = await createField(adminClient, fieldName('zeta', suffix), {type: 'text'});
             created.push(alpha, beta, gamma, delta, epsilon, zeta);
 
-            const {page, channelsPage} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, 'town-square');
             await channelsPage.toBeVisible();
 
             const scope = channelsPage.centerView.postCreate.container;
-            const search = page.getByTestId('post-attributes-composer-add-search');
+            const search = channelsPage.postAttributes.pickerSearch;
 
             // # Open the picker
-            await openAttributesPicker(scope);
+            await channelsPage.postAttributes.composer(scope).openPicker();
             await expect(search).toBeVisible();
 
             // # Tap the search box and type one field's name, key by key as a user would: the
@@ -534,31 +516,31 @@ test.describe('in mobile view', () => {
 
             // * Verify the box shows the search and only the matching field is left
             await expect(search).toHaveValue(`alpha_${suffix}`);
-            await expect(pickerItem(page, alpha)).toBeVisible();
+            await expect(channelsPage.postAttributes.pickerItem(alpha.name)).toBeVisible();
             for (const field of [beta, gamma, delta, epsilon, zeta]) {
-                await expect(pickerItem(page, field)).toHaveCount(0);
+                await expect(channelsPage.postAttributes.pickerItem(field.name)).toHaveCount(0);
             }
 
             // # Search for something no field matches
             await search.fill(`nothing_${suffix}`);
 
             // * Verify the list says so
-            await expect(page.getByTestId('post-attributes-composer-add-no-results')).toBeVisible();
+            await expect(channelsPage.postAttributes.pickerNoResults).toBeVisible();
 
             // # Search again and pick the field the search found
             await search.fill(`gamma_${suffix}`);
-            await pickerItem(page, gamma).click();
+            await channelsPage.postAttributes.pickerItem(gamma.name).click();
 
             // * Verify the field is staged
-            await expect(composerChip(scope, gamma)).toBeVisible();
+            await expect(channelsPage.postAttributes.composer(scope).chip(gamma.name)).toBeVisible();
 
             // # Open the picker again
-            await openAttributesPicker(scope);
+            await channelsPage.postAttributes.composer(scope).openPicker();
 
             // * Verify the search starts empty, with every field not yet staged offered
             await expect(search).toHaveValue('');
             for (const field of [alpha, beta, delta, epsilon, zeta]) {
-                await expect(pickerItem(page, field)).toBeVisible();
+                await expect(channelsPage.postAttributes.pickerItem(field.name)).toBeVisible();
             }
         } finally {
             await deleteFields(adminClient, created);

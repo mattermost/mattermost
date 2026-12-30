@@ -2,25 +2,11 @@
 // See LICENSE.txt for license information.
 
 import type {Locator} from '@playwright/test';
-import {expect} from '@playwright/test';
 
-export default class SendMessageNowModal {
-    readonly container: Locator;
-    readonly body: Locator;
-    readonly sendNowButton: Locator;
-    readonly cancelButton: Locator;
-    readonly closeButton: Locator;
+import GenericConfirmModal from './generic_confirm_modal';
 
+export default class SendMessageNowModal extends GenericConfirmModal {
     constructor(container: Locator) {
-        this.container = container;
-
-        this.body = container.locator('#confirmModalBody');
-        this.sendNowButton = container.getByRole('button', {name: 'Yes, send now'});
-        this.cancelButton = container.getByRole('button', {name: 'Cancel'});
-        this.closeButton = container.getByRole('button', {name: 'Close'});
-    }
-
-    async toBeVisible() {
-        await expect(this.container).toBeVisible();
+        super(container, 'Yes, send now');
     }
 }

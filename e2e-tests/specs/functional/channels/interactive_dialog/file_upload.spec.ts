@@ -5,7 +5,7 @@ import path from 'node:path';
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {appsModal, closeAppsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 import {getFileUploadDialog} from './dialog_payloads_fields';
 
 const assetPath = path.resolve(__dirname, '../../../../asset');
@@ -19,8 +19,8 @@ async function setup(pw: Parameters<typeof setupDialogCommand>[0], request: Para
     });
     const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
     return {channelsPage, page, modal, dialog: getFileUploadDialog(command.id, '').dialog};
 }
 
@@ -32,28 +32,28 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         // # Open the file upload dialog
-        const {page, modal, dialog} = await setup(pw, request);
+        const {modal, dialog} = await setup(pw, request);
 
         // * Verify header contains the correct title
-        await expect(modal.locator('#appsModalLabel')).toHaveText(dialog.title);
+        await expect(modal.title).toHaveText(dialog.title);
 
         // * Verify single_document form-group renders with its label, button and help text
-        const single = modal.locator('.apps-form-file-upload').nth(0);
-        await expect(single.locator('label')).toContainText(dialog.elements[0].display_name);
-        await expect(single.getByRole('button', {name: 'Choose File', exact: true})).toBeVisible();
-        await expect(single.locator('.help-text').first()).toBeVisible();
+        const single = modal.fileUploadAt(0);
+        await expect(single.label).toContainText(dialog.elements[0].display_name);
+        await expect(single.fileChooseButton('Choose File')).toBeVisible();
+        await expect(single.helpText.first()).toBeVisible();
 
         // * Verify multiple_files form-group renders with its label, button and help text
-        const multiple = modal.locator('.apps-form-file-upload').nth(1);
-        await expect(multiple.locator('label')).toContainText(dialog.elements[1].display_name);
-        await expect(multiple.getByRole('button', {name: 'Choose Files', exact: true})).toBeVisible();
-        await expect(multiple.locator('.help-text').first()).toBeVisible();
+        const multiple = modal.fileUploadAt(1);
+        await expect(multiple.label).toContainText(dialog.elements[1].display_name);
+        await expect(multiple.fileChooseButton('Choose Files')).toBeVisible();
+        await expect(multiple.helpText.first()).toBeVisible();
 
         // * Verify footer buttons
-        await expect(modal.locator('#appsModalCancel')).toHaveText('Cancel');
-        await expect(modal.locator('#appsModalSubmit')).toHaveText(dialog.submit_label);
+        await expect(modal.cancelButton).toHaveText('Cancel');
+        await expect(modal.submitButton).toHaveText(dialog.submit_label);
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -67,24 +67,24 @@ test(
         const {channelsPage, page, modal} = await setup(pw, request);
 
         // # Upload a file to the single_document field
-        await modal.locator('input#single_document').setInputFiles(path.join(assetPath, 'png-image-file.png'));
+        await modal.fileInput('single_document').setInputFiles(path.join(assetPath, 'png-image-file.png'));
 
         // * Verify a completed file preview appears for single_document
-        await expect(modal.locator('.apps-form-file-upload').nth(0).locator('.post-image__details')).toHaveCount(1);
+        await expect(modal.fileUploadAt(0).filePreviews).toHaveCount(1);
 
         // # Upload a file to the multiple_files field
-        await modal.locator('input#multiple_files').setInputFiles(path.join(assetPath, 'small-image.png'));
+        await modal.fileInput('multiple_files').setInputFiles(path.join(assetPath, 'small-image.png'));
 
         // * Verify a completed file preview appears for multiple_files
-        await expect(modal.locator('.apps-form-file-upload').nth(1).locator('.post-image__details')).toHaveCount(1);
+        await expect(modal.fileUploadAt(1).filePreviews).toHaveCount(1);
 
         // # Submit once uploads settle (the button is disabled while uploading)
-        await expect(modal.locator('#appsModalSubmit')).toBeEnabled();
+        await expect(modal.submitButton).toBeEnabled();
         const submitRequest = page.waitForRequest('**/api/v4/actions/dialogs/submit');
-        await modal.locator('#appsModalSubmit').click();
+        await modal.submit();
 
         // * Verify that the apps form modal is closed
-        await expect(modal).not.toBeVisible();
+        await expect(modal.container).not.toBeVisible();
 
         // * Verify the submission carries the file IDs
         const body = (await submitRequest).postDataJSON();
@@ -109,29 +109,29 @@ test(
     'MM-T6072 - allow_multiple appends files; single replaces on second selection',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page, modal} = await setup(pw, request);
-        const single = modal.locator('.apps-form-file-upload').nth(0);
-        const multiple = modal.locator('.apps-form-file-upload').nth(1);
+        const {modal} = await setup(pw, request);
+        const single = modal.fileUploadAt(0);
+        const multiple = modal.fileUploadAt(1);
 
         // # Attach a first file to multiple_files
-        await modal.locator('input#multiple_files').setInputFiles(path.join(assetPath, 'png-image-file.png'));
-        await expect(multiple.locator('.post-image__details')).toHaveCount(1);
+        await modal.fileInput('multiple_files').setInputFiles(path.join(assetPath, 'png-image-file.png'));
+        await expect(multiple.filePreviews).toHaveCount(1);
 
         // # Attach a second file to multiple_files
-        await modal.locator('input#multiple_files').setInputFiles(path.join(assetPath, 'small-image.png'));
+        await modal.fileInput('multiple_files').setInputFiles(path.join(assetPath, 'small-image.png'));
 
         // * Verify the files are appended, not replaced
-        await expect(multiple.locator('.post-image__details')).toHaveCount(2);
+        await expect(multiple.filePreviews).toHaveCount(2);
 
         // # Attach a file to single_document, then another
-        await modal.locator('input#single_document').setInputFiles(path.join(assetPath, 'png-image-file.png'));
-        await expect(single.locator('.post-image__details')).toHaveCount(1);
-        await modal.locator('input#single_document').setInputFiles(path.join(assetPath, 'small-image.png'));
+        await modal.fileInput('single_document').setInputFiles(path.join(assetPath, 'png-image-file.png'));
+        await expect(single.filePreviews).toHaveCount(1);
+        await modal.fileInput('single_document').setInputFiles(path.join(assetPath, 'small-image.png'));
 
         // * Verify only one preview remains (replaced)
-        await expect(single.locator('.post-image__details')).toHaveCount(1);
+        await expect(single.filePreviews).toHaveCount(1);
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -142,18 +142,16 @@ test(
     'MM-T6073 - Required validation fires when submitting with no files selected',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page, modal} = await setup(pw, request);
+        const {modal} = await setup(pw, request);
 
         // # Submit without uploading any files
-        await expect(modal.locator('#appsModalSubmit')).toBeEnabled();
-        await modal.locator('#appsModalSubmit').click();
+        await expect(modal.submitButton).toBeEnabled();
+        await modal.submit();
 
         // * Verify the modal is still visible and the inline required error renders on the file field
-        await expect(modal).toBeVisible();
-        await expect(modal.locator('.apps-form-file-upload').nth(0).locator('div.error-text')).toContainText(
-            'This field is required',
-        );
+        await expect(modal.container).toBeVisible();
+        await expect(modal.fileUploadAt(0).errorText).toContainText('This field is required');
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );

@@ -41,11 +41,7 @@ test('S14673 Search "in:[username]" returns results in GMs', {tag: ['@search', '
 
     // # Select the group message from the suggestions
     // The suggestion names the group by its members, and whether the current user is listed is up to the webapp
-    let groupOption = searchBox.container.getByRole('option');
-    for (const username of otherUsernames) {
-        groupOption = groupOption.filter({hasText: username});
-    }
-    await groupOption.click();
+    await searchBox.optionContaining(...otherUsernames).click();
 
     // # Search for the message: selecting the suggestion already completed the channel term
     await searchInput.pressSequentially(message);
@@ -74,11 +70,7 @@ test('Search "in:[username]" returns results file in GMs', {tag: ['@search', '@f
     await channelsPage.globalHeader.openSearch();
     await searchInput.pressSequentially('in:');
     // The suggestion names the group by its members, and whether the current user is listed is up to the webapp
-    let groupOption = searchBox.container.getByRole('option');
-    for (const username of otherUsernames) {
-        groupOption = groupOption.filter({hasText: username});
-    }
-    await groupOption.click();
+    await searchBox.optionContaining(...otherUsernames).click();
 
     // # Search for the file name
     await searchInput.pressSequentially('sample-doc');

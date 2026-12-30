@@ -26,15 +26,15 @@ test(
 
             // # Post the test-search command and expand the resulting message
             await channelsPage.postMessage('/test url test-search');
-            await channelsPage.page.locator('#showMoreButton').first().click();
+            await channelsPage.centerView.showMoreButton.click();
 
             // # Click the #hello hashtag in the message
-            await channelsPage.page.locator('[data-hashtag="#hello"]').first().click();
+            await channelsPage.centerView.hashtagLink('#hello').click();
 
             // * The RHS shows search results for the hashtag
-            await expect(channelsPage.searchResultsContainer).toBeVisible();
-            await expect(channelsPage.searchResultItems.first()).toBeVisible();
-            await expect(channelsPage.searchResultItems.first()).toContainText('#hello');
+            await expect(channelsPage.sidebarRight.searchItemsContainer).toBeVisible();
+            await expect(channelsPage.searchResultsPanel.getResultItems().first()).toBeVisible();
+            await expect(channelsPage.searchResultsPanel.getResultItems().first()).toContainText('#hello');
         } finally {
             await restore();
         }

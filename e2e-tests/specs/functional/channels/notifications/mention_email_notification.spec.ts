@@ -40,10 +40,9 @@ test('MM-T4062 Post a message that mentions a user', {tag: '@notifications'}, as
     expect(permalinkPostId).toBe(postId);
 
     // # The receiver visits the permalink and continues in the browser
-    const {page} = await pw.testBrowser.login(receiver);
-    await page.goto(permalink);
-    await page.getByText('View in Browser').click();
+    const {channelsPage: receiverPage} = await pw.testBrowser.login(receiver);
+    await receiverPage.openPermalinkInBrowser(permalink);
 
     // * The message is shown
-    await expect(page.locator(`#postMessageText_${permalinkPostId}`)).toHaveText(message.trim());
+    await expect(receiverPage.postMessageTextById(permalinkPostId!)).toHaveText(message.trim());
 });

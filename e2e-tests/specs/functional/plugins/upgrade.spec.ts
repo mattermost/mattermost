@@ -47,7 +47,7 @@ test.describe('Plugin remains enabled when upgraded', () => {
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page, pluginManagement} = systemConsolePage;
+                const {pluginManagement, confirmModal} = systemConsolePage;
                 await systemConsolePage.gotoPluginManagement();
 
                 // # Upload the old demo plugin from the browser
@@ -55,48 +55,44 @@ test.describe('Plugin remains enabled when upgraded', () => {
 
                 // * The old demo plugin is installed and the upload is confirmed
                 await expectPluginStatus(adminClient, demoPluginOld.id, {isInstalled: true});
-                await expect(page.getByText(/Successfully uploaded plugin/)).toBeVisible();
+                await expect(pluginManagement.uploadSuccessMessage).toBeVisible();
 
                 // # Enable the demo plugin
-                await expect(page.getByText(/Installed Plugins/)).toBeVisible();
-                const row = pluginManagement.pluginRow(demoPluginOld.id);
-                await expect(row.locator('strong')).toHaveText('Demo Plugin');
-                await row.getByText('Enable', {exact: true}).click();
+                await expect(pluginManagement.installedPluginsHeading).toBeVisible();
+                await expect(pluginManagement.rowTitle(demoPluginOld.id)).toHaveText('Demo Plugin');
+                await pluginManagement.enablePlugin(demoPluginOld.id);
                 await expectPluginStatus(adminClient, demoPluginOld.id, {isActive: true});
 
                 // * The older version of the demo plugin is listed
-                await expect(row.getByTestId('plugin-metadata-id')).toHaveText(demoPluginOld.id);
-                await expect(row.getByTestId('plugin-metadata-version')).toHaveText(`v${demoPluginOld.version}`);
-                await expect(page.getByText('Click or drop plugin bundle to upload')).toBeVisible();
+                await expect(pluginManagement.rowMetadata(demoPluginOld.id, 'id')).toHaveText(demoPluginOld.id);
+                await expect(pluginManagement.rowMetadata(demoPluginOld.id, 'version')).toHaveText(
+                    `v${demoPluginOld.version}`,
+                );
+                await expect(pluginManagement.uploadDropzoneHint).toBeVisible();
 
                 // # Upload the newer version
                 await pluginManagement.pluginFileInput.setInputFiles(newBundle);
 
                 // # Review and confirm the overwrite of the plugin with the same id
-                const review = page.getByTestId('plugin-upload-overwrite-review');
-                await expect(review).toBeVisible();
-                await expect(review.getByText('This upload upgrades the existing plugin.')).toBeVisible();
+                await expect(pluginManagement.overwriteReview).toBeVisible();
+                await expect(pluginManagement.overwriteReviewUpgradeNotice).toBeVisible();
 
                 // * The review shows the upgrade from the old version to the version in the new bundle's manifest, which
                 // can differ from the release tag the bundle is downloaded from
-                const upgrade = review.getByText(
-                    new RegExp(`^v${demoPluginOld.version.replace(/\./g, '\\.')} \u2192 v\\d+\\.\\d+\\.\\d+`),
-                );
+                const upgrade = pluginManagement.overwriteUpgradeLine(demoPluginOld.version);
                 await expect(upgrade).toBeVisible();
                 const newVersion = ((await upgrade.textContent()) ?? '').split('\u2192')[1].trim();
                 expect(newVersion).not.toBe(`v${demoPluginOld.version}`);
-                await page.locator('#confirmModalButton').click();
+                await confirmModal.confirmButton.click();
 
                 // * The overwrite is confirmed (the message goes away on its own, so it is checked first). Its wording
                 // depends on how the page compares the old and new versions, so only the outcome is matched.
-                await expect(
-                    page.getByText(/Successfully (upgraded|updated|replaced|downgraded) plugin/),
-                ).toBeVisible();
+                await expect(pluginManagement.overwriteSuccessMessage).toBeVisible();
 
                 // * The latest demo plugin is uploaded and remains active after the overwrite
                 await expectPluginStatus(adminClient, demoPlugin.id, {isActive: true});
-                await expect(row.getByText('This plugin is running.')).toBeVisible({timeout: 120_000});
-                await expect(row.getByTestId('plugin-metadata-version')).toHaveText(newVersion);
+                await expect(pluginManagement.runningMessage(demoPlugin.id)).toBeVisible({timeout: 120_000});
+                await expect(pluginManagement.rowMetadata(demoPlugin.id, 'version')).toHaveText(newVersion);
             } finally {
                 await adminClient.patchConfig(restore);
             }
@@ -116,26 +112,26 @@ test.describe('Plugin remains enabled when upgraded', () => {
         await adminClient.enablePlugin(pluginId);
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
         await systemConsolePage.gotoPluginManagement();
-        const row = systemConsolePage.pluginManagement.pluginRow(pluginId);
+        const {pluginManagement} = systemConsolePage;
 
         // * The plugin is active and running
         await expectPluginStatus(adminClient, pluginId, {isActive: true});
-        await expect(row.getByText('This plugin is running.')).toBeVisible({timeout: 120_000});
+        await expect(pluginManagement.runningMessage(pluginId)).toBeVisible({timeout: 120_000});
 
         // # Remove the demo plugin
         await adminClient.removePlugin(pluginId);
         await expectPluginStatus(adminClient, pluginId, {isInstalled: false});
-        await systemConsolePage.page.reload();
+        await systemConsolePage.reload();
 
         // * The plugin is gone from the list
-        await expect(row).toHaveCount(0);
+        await expect(pluginManagement.pluginRow(pluginId)).toHaveCount(0);
 
         // # Install the demo plugin again
         await adminClient.installPluginFromUrl(pluginUrl, true);
         await expectPluginStatus(adminClient, pluginId, {isInstalled: true, isActive: false});
-        await systemConsolePage.page.reload();
+        await systemConsolePage.reload();
 
         // * The plugin is installed but disabled
-        await expect(row.getByText('This plugin is not enabled.')).toBeVisible({timeout: 120_000});
+        await expect(pluginManagement.notEnabledMessage(pluginId)).toBeVisible({timeout: 120_000});
     });
 });

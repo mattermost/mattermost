@@ -28,18 +28,18 @@ test(
         await postAttachedFiles(channelsPage);
 
         // # Reload to apply the compact display preference
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify the compact file attachment link uses a flex layout for alignment
         const post = await channelsPage.getLastPost();
-        const attachmentName = post.container.locator('a.post-image__name');
+        const attachmentName = post.attachmentNameLink;
         await expect(attachmentName).toBeVisible();
         await expect(attachmentName).toHaveCSS('display', 'flex');
         await expect(attachmentName).toHaveCSS('align-items', 'center');
 
         // * Verify the attachment icon and the file name are present inside the link
-        await expect(attachmentName.locator('.icon')).toBeVisible();
+        await expect(post.attachmentNameIcon).toBeVisible();
         await expect(attachmentName).toContainText(fileName);
     },
 );
@@ -66,7 +66,7 @@ test(
 
         // * Verify the file attachment name uses block layout and shows the file name
         const post = await channelsPage.getLastPost();
-        const attachmentName = post.container.locator('.post-image__name');
+        const attachmentName = post.attachmentName;
         await expect(attachmentName).toBeVisible();
         await expect(attachmentName).toHaveCSS('display', 'block');
         await expect(attachmentName).toContainText(fileName);

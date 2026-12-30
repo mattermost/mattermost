@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Switch, expect, test} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
-
-import {MembersBlock} from './members_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     await pw.ensureLicense();
@@ -20,8 +18,8 @@ async function setup(pw: PlaywrightExtended) {
     await adminClient.addToChannel(user2.id, channel.id);
     await adminClient.addToTeam(team.id, adminUser!.id);
     await adminClient.addToChannel(adminUser!.id, channel.id);
-    const {page} = await pw.testBrowser.login(adminUser!);
-    return {adminUser: adminUser!, team, channel, user1: user, user2, page};
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+    return {adminUser: adminUser!, team, channel, user1: user, user2, systemConsolePage};
 }
 
 test.describe('Channel members test', () => {
@@ -35,17 +33,17 @@ test.describe('Channel members test', () => {
         'Channel members block is only visible when channel is not group synced',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {page, channel} = await setup(pw);
+            const {systemConsolePage, channel} = await setup(pw);
 
             // # Visit the channel page
-            await page.goto(`/admin_console/user_management/channels/${channel.id}`);
+            await systemConsolePage.channelDetail.goto(channel.id);
 
             // * The members block is visible on a non group synced channel
-            const members = new MembersBlock(page, '#channelMembers');
+            const members = systemConsolePage.channelDetail.membersBlock;
             await members.toBeVisible();
 
             // # Click the sync group members switch
-            await new Switch(page.locator('body'), 'syncGroupSwitch-button').set(true);
+            await systemConsolePage.teamChannelConfiguration.syncGroupSwitch.set(true);
 
             // * The members block is no longer visible
             await expect(members.container).toHaveCount(0);
@@ -62,12 +60,11 @@ test.describe('Channel members test', () => {
         'Channel members block can search for users, remove users, add users and modify their roles',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {adminUser, channel, user1, user2, page} = await setup(pw);
-            const channelUrl = `/admin_console/user_management/channels/${channel.id}`;
+            const {adminUser, channel, user1, user2, systemConsolePage} = await setup(pw);
 
             // # Visit the channel page
-            await page.goto(channelUrl);
-            const members = new MembersBlock(page, '#channelMembers');
+            await systemConsolePage.channelDetail.goto(channel.id);
+            const members = systemConsolePage.channelDetail.membersBlock;
             await members.toBeVisible();
 
             // # Search for user1 and remove the only visible user
@@ -78,11 +75,11 @@ test.describe('Channel members test', () => {
             await members.saveButton.click();
 
             // * The confirmation modal contains the right message
-            await expect(members.confirmModalBody).toContainText('1 user will be removed.');
-            await expect(members.confirmModalBody).toContainText('Are you sure you wish to remove this user?');
+            await expect(members.confirmModal.body).toContainText('1 user will be removed.');
+            await expect(members.confirmModal.body).toContainText('Are you sure you wish to remove this user?');
 
             // # Cancel
-            await page.locator('#cancelModalButton').click();
+            await members.confirmModal.cancelButton.click();
 
             // # Search for user2 and remove the only visible user
             await members.searchFor(user2.email);
@@ -92,17 +89,17 @@ test.describe('Channel members test', () => {
             await members.saveButton.click();
 
             // * The confirmation modal contains the right message
-            await expect(members.confirmModalBody).toContainText('2 users will be removed.');
-            await expect(members.confirmModalBody).toContainText('Are you sure you wish to remove these users?');
+            await expect(members.confirmModal.body).toContainText('2 users will be removed.');
+            await expect(members.confirmModal.body).toContainText('Are you sure you wish to remove these users?');
 
             // # Confirm save
-            await page.locator('#confirmModalButton').click();
+            await members.confirmModal.confirmButton.click();
 
             // * The members block is gone, meaning the save succeeded and the user was redirected
             await expect(members.container).toHaveCount(0);
 
             // # Visit the channel page again and search for the removed users
-            await page.goto(channelUrl);
+            await systemConsolePage.channelDetail.goto(channel.id);
             await members.searchFor(user1.email);
 
             // * No matching users are found
@@ -111,8 +108,7 @@ test.describe('Channel members test', () => {
             await expect(members.rows).toContainText('No users found');
 
             // # Open the add members modal and add both users
-            await page.locator('#addChannelMembers').click();
-            await members.addUsersThroughModal('#addUsersToChannelModal', [user1, user2]);
+            await members.addUsersThroughModal([user1, user2]);
 
             // # Search for user1
             await members.searchFor(user1.email);
@@ -141,7 +137,7 @@ test.describe('Channel members test', () => {
             await members.save();
 
             // # Visit the channel page and search for user1
-            await page.goto(channelUrl);
+            await systemConsolePage.channelDetail.goto(channel.id);
             await members.searchFor(user1.email);
 
             // * The user is saved as a channel admin

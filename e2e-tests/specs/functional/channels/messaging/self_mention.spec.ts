@@ -23,7 +23,7 @@ test('highlights a self mention followed by punctuation', {tag: '@messaging'}, a
 
         // * Verify this mention, not the previous post, is highlighted
         const post = await channelsPage.centerView.getPostByText(message);
-        await expect(post.container.locator('.mention--highlight').getByText(`@${user.username}`)).toBeVisible();
+        await expect(post.markdown.highlightedMentions.getByText(`@${user.username}`)).toBeVisible();
     }
 });
 

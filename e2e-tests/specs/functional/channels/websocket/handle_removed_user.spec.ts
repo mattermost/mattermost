@@ -11,7 +11,7 @@ async function createTeamAndMoveToOffTopic(pw: PlaywrightExtended) {
 
     // # Start with a new team
     const team = await userClient.createTeam(await pw.random.team('team', 'Team', 'O', true));
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
     await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
@@ -25,25 +25,25 @@ async function createTeamAndMoveToOffTopic(pw: PlaywrightExtended) {
 
     const offTopic = await adminClient.getChannelByName(team.id, 'off-topic');
 
-    return {adminClient, team, user, offTopic, channelsPage, page};
+    return {adminClient, team, user, offTopic, channelsPage};
 }
 
 /**
  * Dismisses the removed-from-channel modal and verifies the user landed back in Town Square.
  */
 async function verifyRedirectedToTownSquare(
-    {channelsPage, page}: Awaited<ReturnType<typeof createTeamAndMoveToOffTopic>>,
+    {channelsPage}: Awaited<ReturnType<typeof createTeamAndMoveToOffTopic>>,
     teamName: string,
 ) {
     // # Dismiss the modal informing the user they were removed
-    await page.locator('#removedChannelBtn').click();
+    await channelsPage.dismissRemovedFromChannelModal();
 
     // * The channel changed back to Town Square
     await channelsPage.expectOnTeamChannel(teamName, 'town-square');
     await channelsPage.centerView.header.toHaveTitle('Town Square');
 
     // * Off-Topic has been removed from the sidebar
-    await expect(channelsPage.sidebarLeft.container.locator('#sidebarItem_off-topic')).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.itemBySlug('off-topic')).toHaveCount(0);
 }
 
 /**
@@ -80,14 +80,14 @@ test('should remove mentions from RHS', {tag: '@websocket'}, async ({pw}) => {
     await channelsPage.globalHeader.openRecentMentions();
 
     // * The message is shown in the right-hand side
-    await expect(channelsPage.sidebarRight.container.getByText(message)).toBeVisible();
+    await expect(channelsPage.sidebarRight.contentWithText(message)).toBeVisible();
 
     // # Remove the user from the channel
     await adminClient.removeFromChannel(user.id, offTopic.id);
     await verifyRedirectedToTownSquare(setup, team.name);
 
     // * The message is no longer in the right-hand side
-    await expect(channelsPage.sidebarRight.container.getByText(message)).toHaveCount(0);
+    await expect(channelsPage.sidebarRight.contentWithText(message)).toHaveCount(0);
 });
 
 /**
@@ -108,12 +108,12 @@ test('should remove saved posts from RHS', {tag: '@websocket'}, async ({pw}) => 
     await channelsPage.globalHeader.openSavedMessages();
 
     // * The message is shown in the right-hand side
-    await expect(channelsPage.sidebarRight.container.getByText(message)).toBeVisible();
+    await expect(channelsPage.sidebarRight.contentWithText(message)).toBeVisible();
 
     // # Remove the user from the channel
     await adminClient.removeFromChannel(user.id, offTopic.id);
     await verifyRedirectedToTownSquare(setup, team.name);
 
     // * The message is no longer in the right-hand side
-    await expect(channelsPage.sidebarRight.container.getByText(message)).toHaveCount(0);
+    await expect(channelsPage.sidebarRight.contentWithText(message)).toHaveCount(0);
 });

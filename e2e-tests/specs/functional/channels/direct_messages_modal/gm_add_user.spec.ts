@@ -25,7 +25,7 @@ test('MM-T459 Group Messaging: Add first user', {tag: '@direct_messages'}, async
     await modal.fillSearchInput(searchTerm);
 
     // * Verify the list only contains users matching the query, sorted alphabetically
-    const userNames = modal.results.locator('[id*="displayedUserName"]');
+    const userNames = modal.displayedUserNames;
     await expect(userNames).toHaveCount(2);
     const matching = (await userNames.allTextContents()).map((name: string) => name.trim());
     for (const name of matching) {
@@ -38,9 +38,9 @@ test('MM-T459 Group Messaging: Add first user', {tag: '@direct_messages'}, async
     await modal.searchInput.press('Enter');
 
     // * Verify the selected user is displayed as a selected value with a remove button
-    const selected = modal.container.locator('.react-select__multi-value');
+    const selected = modal.selectedValues;
     await expect(selected).toHaveCount(1);
-    await expect(modal.container.locator('.react-select__multi-value__remove')).toHaveCount(1);
+    await expect(modal.selectedValueRemoveButtons).toHaveCount(1);
     const selectedName = ((await selected.textContent()) ?? '').trim();
 
     // * Verify the remaining list no longer contains the selected user and is still sorted

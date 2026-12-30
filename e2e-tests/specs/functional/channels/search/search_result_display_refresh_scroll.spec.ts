@@ -31,7 +31,7 @@ test('MM-T350 Searching displays results in the RHS', async ({pw}) => {
 
     // * Verify the matching result appears in the RHS with each markdown element rendered distinctly
     await channelsPage.expectSearchResult('Hello world', query);
-    const result = channelsPage.getSearchResultItem('Hello world');
+    const result = channelsPage.searchResultsPanel.getResultByText('Hello world');
     await expect(result.locator('h5.markdown__heading')).toContainText('Hello');
     await expect(result.locator('.post-code.post-code--wrap code')).toContainText('Hello');
     await expect(result).toContainText('#hello');
@@ -44,7 +44,7 @@ test('MM-T350 Searching displays results in the RHS', async ({pw}) => {
     await channelsPage.searchBox.clearIfPossible();
 
     // * Verify the search results remain visible after clearing the query text
-    await expect(channelsPage.searchResultsContainer).toBeVisible();
+    await expect(channelsPage.sidebarRight.searchItemsContainer).toBeVisible();
 });
 
 /**

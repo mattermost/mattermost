@@ -28,7 +28,7 @@ test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations
     const config = await adminClient.getConfig();
     const original = config.ServiceSettings.EnableOutgoingWebhooks;
 
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+    const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
     try {
         // # Confirm the outgoing webhook works with its trigger word
@@ -41,10 +41,9 @@ test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations
         await expect.poll(() => outgoingWebhookStatus(adminClient, hook.id)).toBe(200);
 
         // # Disable outgoing webhooks from the System Console
-        await page.goto('/admin_console/integrations/integration_management');
-        await page.getByTestId('ServiceSettings.EnableOutgoingWebhooksfalse').check();
-        await page.locator('#saveSetting').click();
-        await expect(page.locator('#saveSetting')).toBeDisabled();
+        await systemConsolePage.gotoIntegrationManagement();
+        await systemConsolePage.integrationManagement.enableOutgoingWebhooksFalse.check();
+        await systemConsolePage.save();
 
         // * The API reports outgoing webhooks as disabled (501)
         await expect.poll(() => outgoingWebhookStatus(adminClient, hook.id)).toBe(501);
@@ -55,10 +54,9 @@ test('MM-T613 Disable outgoing webhooks in System Console', {tag: '@integrations
         await channelsPage.centerView.postMessage('testing');
 
         // # Re-enable outgoing webhooks from the System Console
-        await page.goto('/admin_console/integrations/integration_management');
-        await page.getByTestId('ServiceSettings.EnableOutgoingWebhookstrue').check();
-        await page.locator('#saveSetting').click();
-        await expect(page.locator('#saveSetting')).toBeDisabled();
+        await systemConsolePage.gotoIntegrationManagement();
+        await systemConsolePage.integrationManagement.enableOutgoingWebhooksTrue.check();
+        await systemConsolePage.save();
 
         // * The outgoing webhook is active again
         await expect.poll(() => outgoingWebhookStatus(adminClient, hook.id)).toBe(200);

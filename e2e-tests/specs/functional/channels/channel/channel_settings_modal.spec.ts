@@ -112,7 +112,7 @@ test('MM-T3: Can edit channel name and URL', {tag: '@channel'}, async ({pw}) => 
 
     // # Save and close
     await opened.info.save();
-    await expect(opened.info.saveChangesPanel).toContainText('Settings saved');
+    await expect(opened.info.saveChanges.container).toContainText('Settings saved');
     await opened.settings.close();
 
     // * The header shows the new name
@@ -124,7 +124,7 @@ test('MM-T3: Can edit channel name and URL', {tag: '@channel'}, async ({pw}) => 
     await opened.info.updateUrl(channel.name);
     await confirmUrl(channelsPage);
     await opened.info.save();
-    await expect(opened.info.saveChangesPanel).toContainText('Settings saved');
+    await expect(opened.info.saveChanges.container).toContainText('Settings saved');
     await opened.settings.close();
 
     // * The header shows the original name
@@ -160,7 +160,7 @@ test(
         await opened.info.updateName('New Channel Name');
         await expect(opened.info.urlLabel).toContainText(channel.name);
         await opened.info.save();
-        await expect(opened.info.saveChangesPanel).toContainText('Settings saved');
+        await expect(opened.info.saveChanges.container).toContainText('Settings saved');
 
         // * The saved URL is still the original slug
         await expect(opened.info.urlLabel).toContainText(channel.name);
@@ -170,7 +170,7 @@ test(
         await confirmUrl(channelsPage);
         await expect(opened.info.urlLabel).toContainText(explicitUrl);
         await opened.info.save();
-        await expect(opened.info.saveChangesPanel).toContainText('Settings saved');
+        await expect(opened.info.saveChanges.container).toContainText('Settings saved');
         await opened.settings.close();
 
         // * The browser URL uses the explicit slug
@@ -184,7 +184,7 @@ test(
         await expect(opened.info.urlLabel).toContainText(explicitUrl);
         await expect(opened.info.urlLabel).not.toContainText('another-name-change');
         await opened.info.save();
-        await expect(opened.info.saveChangesPanel).toContainText('Settings saved');
+        await expect(opened.info.saveChanges.container).toContainText('Settings saved');
         await expect(opened.info.urlLabel).toContainText(explicitUrl);
     },
 );
@@ -214,7 +214,7 @@ test('MM-T4: Shows error for invalid channel name', {tag: '@channel'}, async ({p
     await info.nameInput.clear();
 
     // * An empty name cannot be saved
-    await expect(info.saveButton).toBeDisabled();
+    await expect(info.saveChanges.saveButton).toBeDisabled();
     await expect(info.container.locator('.Input_fieldset___error')).toBeVisible();
 });
 
@@ -243,7 +243,7 @@ test('MM-T6: Can edit channel purpose and header', {tag: '@channel'}, async ({pw
     await info.updatePurpose('This is a test purpose');
     await info.updateHeader('This is a test header');
     await info.save();
-    await expect(info.saveChangesPanel).toContainText('Settings saved');
+    await expect(info.saveChanges.container).toContainText('Settings saved');
     await settings.close();
 
     // * The channel header shows the new header
@@ -276,7 +276,7 @@ test('MM-T7: Shows error when purpose exceeds character limit', {tag: '@channel'
 
     // * The purpose field and the save panel report an error
     await expect(channelsPage.page.locator('#channel_settings_purpose_textbox')).toHaveClass(/textarea--has-errors/);
-    await expect(info.saveChangesPanel).toContainText('There are errors in the form above');
+    await expect(info.saveChanges.container).toContainText('There are errors in the form above');
 });
 
 /**
@@ -299,7 +299,7 @@ test('MM-T8: Shows error when header exceeds character limit', {tag: '@channel'}
 
     // * The header field and the save panel report an error
     await expect(channelsPage.page.locator('#channel_settings_header_textbox')).toHaveClass(/textarea--has-errors/);
-    await expect(info.saveChangesPanel).toContainText('There are errors in the form above');
+    await expect(info.saveChanges.container).toContainText('There are errors in the form above');
 });
 
 /**
@@ -363,7 +363,7 @@ test('MM-T10: Warns when switching tabs with unsaved changes', {tag: '@channel'}
 
     // * Info stays selected and the save panel is in the error state
     await expect(settings.infoTab).toHaveAttribute('aria-selected', 'true');
-    await expect(info.saveChangesPanel).toHaveClass(/error/);
+    await expect(info.saveChanges.container).toHaveClass(/error/);
 });
 
 /**
@@ -387,7 +387,7 @@ test('MM-T11: Can reset changes without saving', {tag: '@channel'}, async ({pw})
 
     // * The original name is restored and the save panel is gone
     await expect(info.nameInput).toHaveValue(channel.display_name);
-    await expect(info.saveChangesPanel).not.toBeVisible();
+    await expect(info.saveChanges.container).not.toBeVisible();
 });
 
 /**
@@ -461,5 +461,5 @@ test('MM-T13: Validates URL when editing channel name', {tag: '@channel'}, async
     await info.save();
 
     // * The save is rejected
-    await expect(info.saveChangesPanel).toContainText('There are errors in the form above');
+    await expect(info.saveChanges.container).toContainText('There are errors in the form above');
 });

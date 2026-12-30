@@ -9,17 +9,18 @@ import {expect, test, testConfig} from '@mattermost/playwright-lib';
 test('MM-T581 Regen token', {tag: '@integrations'}, async ({pw, request}) => {
     await pw.requireWebhook(request);
     const {adminClient, adminUser, team} = await pw.initSetup();
-    const {page, channelsPage} = await pw.testBrowser.login(adminUser);
+    const {integrationsPage, channelsPage} = await pw.testBrowser.login(adminUser);
 
     // # Set up a slash command that echoes its payload (the webhook sidecar prints the request body)
-    await page.goto(`/${team.name}/integrations/commands/add`);
-    await page.locator('#displayName').fill('Token Regen Test');
-    await page.locator('#description').fill('test of token regeneration');
-    await page.locator('#trigger').fill('regen');
-    await page.locator('#url').fill(`${testConfig.webhookInternalUrl}/post_outgoing_webhook`);
-    await page.locator('#autocomplete').check();
-    await page.locator('#saveCommand').click();
-    await expect(page.getByText('Setup Successful')).toBeVisible();
+    await integrationsPage.gotoAdd(team.name, 'slashCommands');
+    const {form, confirmation, list} = integrationsPage;
+    await form.displayName.fill('Token Regen Test');
+    await form.description.fill('test of token regeneration');
+    await form.trigger.fill('regen');
+    await form.url.fill(`${testConfig.webhookInternalUrl}/post_outgoing_webhook`);
+    await form.autocomplete.check();
+    await form.saveCommand.click();
+    await expect(confirmation.successMessage).toBeVisible();
 
     const getToken = async () => {
         const commands = await adminClient.getCustomTeamCommands(team.id);
@@ -37,8 +38,8 @@ test('MM-T581 Regen token', {tag: '@integrations'}, async ({pw, request}) => {
     await expect(firstPost.container).toBeVisible();
 
     // # Regenerate the token from the installed commands list
-    await page.goto(`/${team.name}/integrations/commands/installed`);
-    await page.getByText('Regenerate Token').click();
+    await integrationsPage.gotoInstalledCommands(team.name);
+    await list.regenerateTokenLink.click();
     await expect.poll(getToken).not.toBe(generatedToken);
     const regeneratedToken = await getToken();
 

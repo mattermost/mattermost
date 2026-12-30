@@ -35,8 +35,8 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            await expect(lastPost.container.locator('.mm-blocks')).toBeVisible();
-            await expect(lastPost.container.getByText(blockText)).toBeVisible();
+            await expect(lastPost.mmBlocks.root).toBeVisible();
+            await expect(lastPost.mmBlocks.text(blockText)).toBeVisible();
         },
     );
 
@@ -74,8 +74,8 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            await expect(lastPost.container.locator('.mm-blocks')).toBeVisible();
-            await expect(lastPost.container.getByText('Second line after divider.')).toBeVisible();
+            await expect(lastPost.mmBlocks.root).toBeVisible();
+            await expect(lastPost.mmBlocks.text('Second line after divider.')).toBeVisible();
         },
     );
 
@@ -121,7 +121,7 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
 
-            const disabledButton = lastPost.container.getByRole('button', {name: 'Disabled action'});
+            const disabledButton = lastPost.mmBlocks.button('Disabled action');
             await expect(disabledButton).toBeVisible();
             await expect(disabledButton).toBeDisabled();
         },
@@ -191,16 +191,16 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
 
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
-            await expect(lastPost.container.locator('.mm-blocks')).toBeVisible();
+            await expect(lastPost.mmBlocks.root).toBeVisible();
 
-            await expect(lastPost.container.getByText(goodA)).toBeVisible();
-            await expect(lastPost.container.getByText(goodB)).toBeVisible();
-            await expect(lastPost.container.getByText(goodC)).toBeVisible();
-            await expect(lastPost.container.getByText(goodD)).toBeVisible();
+            await expect(lastPost.mmBlocks.text(goodA)).toBeVisible();
+            await expect(lastPost.mmBlocks.text(goodB)).toBeVisible();
+            await expect(lastPost.mmBlocks.text(goodC)).toBeVisible();
+            await expect(lastPost.mmBlocks.text(goodD)).toBeVisible();
 
-            await expect(lastPost.container.getByText('nested')).not.toBeVisible();
-            await expect(lastPost.container.getByText('inner')).not.toBeVisible();
-            await expect(lastPost.container.getByRole('button', {name: 'missing action_id'})).not.toBeVisible();
+            await expect(lastPost.mmBlocks.text('nested')).not.toBeVisible();
+            await expect(lastPost.mmBlocks.text('inner')).not.toBeVisible();
+            await expect(lastPost.mmBlocks.button('missing action_id')).not.toBeVisible();
         },
     );
 
@@ -245,14 +245,12 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
 
-            const collapsible = lastPost.container.locator('.mm-blocks-collapsible');
+            const {collapsible, collapsibleToggle: toggle, collapsibleContent: content} = lastPost.mmBlocks;
             await expect(collapsible).toBeVisible();
 
             // Chevron is the named toggle control; header text lives in a sibling region (layout_blocks.tsx).
-            const toggle = collapsible.locator('.mm-blocks-collapsible-header__toggle');
-            const content = collapsible.locator('.mm-blocks-collapsible-content');
             await expect(toggle).toBeVisible();
-            await expect(collapsible.getByText(headerLabel)).toBeVisible();
+            await expect(lastPost.mmBlocks.collapsibleText(headerLabel)).toBeVisible();
             await expect(toggle).toHaveAttribute('aria-expanded', 'false');
             // Collapsed body stays in the DOM for animation; visibility is via aria-hidden + max-height.
             await expect(content).toHaveAttribute('aria-hidden', 'true');
@@ -260,7 +258,7 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
             await toggle.click();
             await expect(toggle).toHaveAttribute('aria-expanded', 'true');
             await expect(content).toHaveAttribute('aria-hidden', 'false');
-            await expect(collapsible.getByText(bodyLabel)).toBeVisible();
+            await expect(lastPost.mmBlocks.collapsibleText(bodyLabel)).toBeVisible();
 
             await toggle.click();
             await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -310,14 +308,12 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
             const lastPost = await channelsPage.getLastPost();
             await lastPost.toBeVisible();
 
-            const collapsible = lastPost.container.locator('.mm-blocks-collapsible');
-            const toggle = collapsible.locator('.mm-blocks-collapsible-header__toggle');
-            const content = collapsible.locator('.mm-blocks-collapsible-content');
+            const {collapsibleToggle: toggle, collapsibleContent: content} = lastPost.mmBlocks;
 
-            await expect(collapsible.getByText(headerLabel)).toBeVisible();
+            await expect(lastPost.mmBlocks.collapsibleText(headerLabel)).toBeVisible();
             await expect(toggle).toHaveAttribute('aria-expanded', 'true');
             await expect(content).toHaveAttribute('aria-hidden', 'false');
-            await expect(collapsible.getByText(bodyLabel)).toBeVisible();
+            await expect(lastPost.mmBlocks.collapsibleText(bodyLabel)).toBeVisible();
 
             await toggle.click();
             await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -326,7 +322,7 @@ test.describe('Interactive mm_blocks (incoming webhook render)', () => {
             await toggle.click();
             await expect(toggle).toHaveAttribute('aria-expanded', 'true');
             await expect(content).toHaveAttribute('aria-hidden', 'false');
-            await expect(collapsible.getByText(bodyLabel)).toBeVisible();
+            await expect(lastPost.mmBlocks.collapsibleText(bodyLabel)).toBeVisible();
         },
     );
 });

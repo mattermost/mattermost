@@ -1,16 +1,14 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {ChannelsPage, expect, getRecentEmail, SignupPage, test} from '@mattermost/playwright-lib';
+import {ChannelsPage, getRecentEmail, SignupPage, test} from '@mattermost/playwright-lib';
 
 import {
-    closeInvitationResult,
     inviteGuest,
     newLoggedOutPage,
     setupInviteTest,
     useGuestConfig,
     verifyGuestInvitationEmail,
-    verifyInvitationResult,
 } from './guest_helpers';
 
 const setGuestConfig = useGuestConfig();
@@ -30,14 +28,14 @@ test('MM-T1340 Invite Guests - New User not in the system - join via email', {ta
     const modal = await inviteGuest(channelsPage, email, 1, email);
 
     // * The invitation was sent
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: email,
         team,
         kind: 'sent',
         reason: 'An invitation email has been sent.',
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 
     // # Open the invitation email and extract the join link
     const invitation = await getRecentEmail(email);
@@ -47,17 +45,17 @@ test('MM-T1340 Invite Guests - New User not in the system - join via email', {ta
 
     // # Open the join link as a logged out user
     const page = await newLoggedOutPage(pw);
-    await page.goto(invitationLink);
+    const signupPage = new SignupPage(page);
+    await signupPage.goto(invitationLink);
 
     // # Create the guest account with a username and password (the email is pre-filled from the invite)
-    const signupPage = new SignupPage(page);
     await signupPage.usernameInput.fill(username);
     await signupPage.passwordInput.fill(pw.newTestPassword());
     await signupPage.termsAndPrivacyCheckBox.check();
     await signupPage.createAccountButton.click();
 
     // * The guest is taken into the app
-    await expect(page.locator('#SidebarContainer')).toBeVisible();
+    await new ChannelsPage(page).sidebarLeft.toBeVisible();
 
     // * A system message indicates the guest joined
     await new ChannelsPage(page).centerView.waitUntilLastPostContains(username);

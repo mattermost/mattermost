@@ -1,7 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Page} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
 import type {Team} from '@mattermost/types/teams';
 
@@ -84,10 +83,6 @@ export async function newLoggedOutPage(pw: PlaywrightExtended) {
     return page;
 }
 
-export function invitationModal(page: Page) {
-    return page.getByTestId('invitationModal');
-}
-
 /**
  * Opens the Invite People modal from the team menu, optionally switching to the "Guest" invite type.
  */
@@ -95,50 +90,14 @@ export async function openInviteModal(channelsPage: ChannelsPage, {guest = true}
     await channelsPage.sidebarLeft.teamMenuButton.click();
     await channelsPage.teamMenu.clickInvitePeople();
 
-    const modal = invitationModal(channelsPage.page);
-    await expect(modal).toBeVisible();
+    const modal = channelsPage.invitationModal;
+    await modal.toBeVisible();
 
     if (guest) {
-        await modal.getByTestId('inviteGuestLink').click();
+        await modal.selectGuestInvite();
     }
 
     return modal;
-}
-
-export function usersInput(modal: Locator) {
-    return modal.getByRole('combobox', {name: 'Invite People'});
-}
-
-export function channelsInput(modal: Locator) {
-    return modal.getByRole('combobox', {name: 'Search and Add Channels'});
-}
-
-/**
- * Types in the "To:" input and picks the first suggestion, expecting the given amount of suggestions.
- */
-export async function addInvitee(modal: Locator, typeText: string, resultsCount: number, verifyText: string) {
-    const input = usersInput(modal);
-    await input.click();
-    await input.pressSequentially(typeText, {delay: 20});
-
-    const options = modal.getByRole('listbox').getByRole('option');
-    await expect(options).toHaveCount(resultsCount);
-    await expect(options.first()).toContainText(verifyText);
-    await options.first().click();
-}
-
-/**
- * Types in the "Add to channels" input and picks the single matching channel.
- */
-export async function addChannel(modal: Locator, name: string) {
-    const input = channelsInput(modal);
-    await input.click();
-    await input.pressSequentially(name, {delay: 20});
-
-    const options = modal.getByRole('listbox').getByRole('option');
-    await expect(options).toHaveCount(1);
-    await expect(options.first()).toContainText(name);
-    await options.first().click();
 }
 
 /**
@@ -153,79 +112,16 @@ export async function inviteGuest(
     clickInvite = true,
 ) {
     const modal = await openInviteModal(channelsPage);
-    await addInvitee(modal, typeText, resultsCount, verifyText);
+    await modal.addInvitee(typeText, resultsCount, verifyText);
     for (const name of Array.isArray(channelNames) ? channelNames : [channelNames]) {
-        await addChannel(modal, name);
+        await modal.addChannel(name);
     }
 
     if (clickInvite) {
-        await modal.getByTestId('inviteButton').click();
+        await modal.invite();
     }
 
     return modal;
-}
-
-/**
- * Verifies the result screen of an invitation (sent or not sent), then closes it with Done.
- */
-export async function verifyInvitationResult(
-    modal: Locator,
-    {
-        user,
-        team,
-        kind,
-        reason,
-        inviteType,
-        guestBadge = false,
-        exclusive = true,
-    }: {
-        user: string;
-        team: Team;
-        kind: 'sent' | 'not-sent';
-        reason: string;
-        /** When given, the modal heading is verified to be '<inviteType> invited to <team>'. */
-        inviteType?: 'Guests' | 'Members';
-        guestBadge?: boolean;
-        /** Whether the other result section (sent vs not sent) must be absent. Defaults to true. */
-        exclusive?: boolean;
-    },
-) {
-    if (inviteType) {
-        await expect(modal.getByRole('heading', {level: 1})).toHaveText(
-            `${inviteType} invited to ${team.display_name}`,
-        );
-    }
-
-    const sent = modal.getByTestId('invitation-sent-section');
-    const notSent = modal.getByTestId('invitation-not-sent-section');
-    const section = kind === 'sent' ? sent : notSent;
-    if (exclusive) {
-        await expect(kind === 'sent' ? notSent : sent).toHaveCount(0);
-    }
-    await expect(section).toBeVisible();
-
-    await expect(section.getByRole('heading', {level: 2})).toHaveText(
-        kind === 'sent' ? 'Successful Invites' : 'Invitations Not Sent',
-    );
-    await expect(section.getByRole('columnheader', {name: 'People'})).toBeVisible();
-    await expect(section.getByRole('columnheader', {name: 'Details'})).toBeVisible();
-
-    const row = section.getByRole('row').filter({hasText: user});
-    await expect(row).toBeVisible();
-    await expect(row.getByTestId('invitation-result-reason')).toHaveText(reason);
-    if (guestBadge) {
-        await expect(row.getByText('GUEST', {exact: true})).toBeVisible();
-    }
-}
-
-/**
- * Closes the invitation result screen with Done and verifies the modal is gone.
- */
-export async function closeInvitationResult(modal: Locator) {
-    const done = modal.getByTestId('confirm-done');
-    await expect(done).toBeEnabled();
-    await done.click();
-    await expect(modal).toHaveCount(0);
 }
 
 /**

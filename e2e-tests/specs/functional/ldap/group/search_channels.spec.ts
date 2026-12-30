@@ -2,22 +2,21 @@
 // See LICENSE.txt for license information.
 
 import type {Client4} from '@mattermost/client';
-import type {Page} from '@playwright/test';
 
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {gridSearchInput, ldapGroupTags, requireLdapGroups} from '../ldap_group_helpers';
+import {ldapGroupTags, requireLdapGroups} from '../ldap_group_helpers';
 
 const PAGE_SIZE = 10;
 
 async function setup(pw: PlaywrightExtended) {
     await requireLdapGroups(pw);
     const {adminClient, adminUser, team} = await pw.initSetup();
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto('/admin_console/user_management/channels');
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    await systemConsolePage.gotoChannelsList();
 
-    return {adminClient, page, team};
+    return {adminClient, channelsList: systemConsolePage.channelsList, team};
 }
 
 /** Makes sure there is at least a full page of channels to list, whatever else exists on the server. */
@@ -31,11 +30,6 @@ async function createFillerChannels(pw: PlaywrightExtended, adminClient: Client4
     );
 }
 
-async function searchFor(page: Page, text: string) {
-    await gridSearchInput(page).fill(text);
-    await gridSearchInput(page).press('Enter');
-}
-
 /**
  * @objective Verify the channel list search box loads empty.
  *
@@ -44,11 +38,11 @@ async function searchFor(page: Page, text: string) {
  * groups.
  */
 test('Search channels loads with no search text', {tag: ldapGroupTags}, async ({pw}) => {
-    const {page} = await setup(pw);
+    const {channelsList} = await setup(pw);
 
     // * Verify the search input loads empty
-    await expect(gridSearchInput(page)).toBeVisible();
-    await expect(gridSearchInput(page)).toHaveValue('');
+    await expect(channelsList.searchInput).toBeVisible();
+    await expect(channelsList.searchInput).toHaveValue('');
 });
 
 /**
@@ -59,15 +53,15 @@ test('Search channels loads with no search text', {tag: ldapGroupTags}, async ({
  * groups.
  */
 test('Search channels returns results', {tag: ldapGroupTags}, async ({pw}) => {
-    const {adminClient, page, team} = await setup(pw);
+    const {adminClient, channelsList, team} = await setup(pw);
 
     // # Create a channel and search for it
     const displayName = pw.random.id();
     await adminClient.createChannel(pw.random.channel({teamId: team.id, name: 'channel-search', displayName}));
-    await searchFor(page, displayName);
+    await channelsList.search(displayName);
 
     // * Verify the channel is in the search results
-    await expect(page.getByTestId('channel-display-name').filter({hasText: displayName})).toBeVisible();
+    await expect(channelsList.channelNamed(displayName)).toBeVisible();
 });
 
 /**
@@ -78,7 +72,7 @@ test('Search channels returns results', {tag: ldapGroupTags}, async ({pw}) => {
  * groups.
  */
 test('Search channels results are paginated', {tag: ldapGroupTags}, async ({pw}) => {
-    const {adminClient, page, team} = await setup(pw);
+    const {adminClient, channelsList, team} = await setup(pw);
 
     // # Create enough channels with a common name prefix to get two pages of results
     const displayName = pw.random.id();
@@ -89,17 +83,17 @@ test('Search channels results are paginated', {tag: ldapGroupTags}, async ({pw})
     }
 
     // # Search using the common prefix
-    await searchFor(page, displayName);
+    await channelsList.search(displayName);
 
     // * Verify the first page is full
-    await expect(page.getByTestId('channel-display-name')).toHaveCount(PAGE_SIZE);
-    await expect(page.locator('.DataGrid_footer')).toHaveText('1 - 10 of 12');
+    await expect(channelsList.channelNames).toHaveCount(PAGE_SIZE);
+    await expect(channelsList.footer).toHaveText('1 - 10 of 12');
 
     // # Go to the next page
-    await page.locator('.DataGrid_footer .next').click();
+    await channelsList.nextPageButton.click();
 
     // * Verify the second page has the remaining results
-    await expect(page.getByTestId('channel-display-name')).toHaveCount(2);
+    await expect(channelsList.channelNames).toHaveCount(2);
 });
 
 /**
@@ -110,24 +104,24 @@ test('Search channels results are paginated', {tag: ldapGroupTags}, async ({pw})
  * groups.
  */
 test('Search channels clears the results when "x" is clicked', {tag: ldapGroupTags}, async ({pw}) => {
-    const {adminClient, page, team} = await setup(pw);
+    const {adminClient, channelsList, team} = await setup(pw);
     await createFillerChannels(pw, adminClient, team.id);
 
     // # Create a channel and search for it
     const displayName = pw.random.id();
     await adminClient.createChannel(pw.random.channel({teamId: team.id, name: 'channel-search', displayName}));
-    await searchFor(page, displayName);
+    await channelsList.search(displayName);
 
     // * Verify the list shows only the search result
-    await expect(page.getByTestId('channel-display-name')).toHaveCount(1);
+    await expect(channelsList.channelNames).toHaveCount(1);
 
     // # Click the x in the search input
-    await page.getByTestId('clear-search').click();
+    await channelsList.clearSearchButton.click();
 
     // * Verify the search input is cleared and the default list is back
-    await expect(gridSearchInput(page)).toBeVisible();
-    await expect(gridSearchInput(page)).toHaveValue('');
-    await expect(page.getByTestId('channel-display-name')).toHaveCount(PAGE_SIZE);
+    await expect(channelsList.searchInput).toBeVisible();
+    await expect(channelsList.searchInput).toHaveValue('');
+    await expect(channelsList.channelNames).toHaveCount(PAGE_SIZE);
 });
 
 /**
@@ -141,22 +135,21 @@ test(
     'Search channels clears the results when the search term is deleted with backspace',
     {tag: ldapGroupTags},
     async ({pw}) => {
-        const {adminClient, page, team} = await setup(pw);
+        const {adminClient, channelsList, team} = await setup(pw);
         await createFillerChannels(pw, adminClient, team.id);
 
         // # Create a channel and search for it
         const displayName = pw.random.id();
         await adminClient.createChannel(pw.random.channel({teamId: team.id, name: 'channel-search', displayName}));
-        await searchFor(page, displayName);
+        await channelsList.search(displayName);
 
         // * Verify the list shows only the search result
-        await expect(page.getByTestId('channel-display-name')).toHaveCount(1);
+        await expect(channelsList.channelNames).toHaveCount(1);
 
         // # Delete the search text
-        await gridSearchInput(page).press('ControlOrMeta+a');
-        await gridSearchInput(page).press('Delete');
+        await channelsList.clearSearchWithKeyboard();
 
         // * Verify the default list is back
-        await expect(page.getByTestId('channel-display-name')).toHaveCount(PAGE_SIZE);
+        await expect(channelsList.channelNames).toHaveCount(PAGE_SIZE);
     },
 );

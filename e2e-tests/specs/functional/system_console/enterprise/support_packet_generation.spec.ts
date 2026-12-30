@@ -11,17 +11,15 @@ async function openSupportPacketModal(pw: PlaywrightExtended) {
     const {adminUser, adminClient} = await pw.initSetup();
     await adminClient.patchConfig({LogSettings: {FileLevel: 'ERROR'}});
 
-    const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
     await systemConsolePage.goto();
     await systemConsolePage.toBeVisible();
 
     // # Open the system menu and click Commercial Support
-    await systemConsolePage.sidebar.header.openMenu();
-    await page.getByRole('menuitem', {name: 'Commercial Support'}).click();
+    const dialog = await systemConsolePage.sidebar.header.openCommercialSupport();
 
     // * Verify the Download Support Packet button is shown
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('button', {name: 'Download Support Packet'})).toBeVisible();
+    await expect(dialog.downloadButton).toBeVisible();
     return dialog;
 }
 
@@ -33,7 +31,7 @@ test('MM-T3849 Commercial Support Dialog UI - Licensed Server', {tag: '@system_c
     const dialog = await openSupportPacketModal(pw);
 
     // * Verify the warning about the logging settings is shown
-    await expect(dialog).toContainText(
+    await expect(dialog.container).toContainText(
         'Before downloading the Support Packet, set Output Logs to File to true and set File Log Level to DEBUG here.',
     );
 });
@@ -46,14 +44,11 @@ test('MM-T3818 Commercial Support Dialog UI - Links', {tag: '@system_console'}, 
     const dialog = await openSupportPacketModal(pw);
 
     // * Verify the support ticket link points to the Customer Support Request page
-    await expect(dialog.getByRole('link', {name: 'submit a support ticket'})).toHaveAttribute(
+    await expect(dialog.supportTicketLink).toHaveAttribute(
         'href',
         /https:\/\/support\.mattermost\.com\/hc\/en-us\/requests\/new/,
     );
 
     // * Verify the "here" link points to the Logging admin page
-    await expect(dialog.getByRole('link', {name: 'here', exact: true})).toHaveAttribute(
-        'href',
-        /\/admin_console\/environment\/logging/,
-    );
+    await expect(dialog.loggingSettingsLink).toHaveAttribute('href', /\/admin_console\/environment\/logging/);
 });

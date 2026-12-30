@@ -54,7 +54,7 @@ test.describe('Login page with open server', () => {
 
             // * The login inputs and sign in button are visible
             await expect(pw.loginPage.loginPlaceholder).toBeVisible();
-            await expect(pw.loginPage.page.getByPlaceholder('Password')).toBeVisible();
+            await expect(pw.loginPage.passwordPlaceholder).toBeVisible();
             await expect(pw.loginPage.signInButton).toBeVisible();
 
             // * The forgot password and create account links are visible
@@ -96,7 +96,7 @@ test.describe('Login page with open server', () => {
             try {
                 // # Clear both fields
                 await pw.loginPage.loginPlaceholder.clear();
-                await pw.loginPage.page.getByPlaceholder('Password').clear();
+                await pw.loginPage.passwordPlaceholder.clear();
 
                 // * The Log in button is enabled
                 await expect(pw.loginPage.signInButton).toBeEnabled();
@@ -118,7 +118,7 @@ test.describe('Login page with open server', () => {
             try {
                 // # Clear the email/username field and enter a password
                 await pw.loginPage.loginPlaceholder.clear();
-                await pw.loginPage.page.getByPlaceholder('Password').fill('samplepassword');
+                await pw.loginPage.passwordPlaceholder.fill('samplepassword');
 
                 // * The Log in button is enabled
                 await expect(pw.loginPage.signInButton).toBeEnabled();
@@ -140,7 +140,7 @@ test.describe('Login page with open server', () => {
             try {
                 // # Enter a username and clear the password
                 await pw.loginPage.loginPlaceholder.fill('sampleusername');
-                await pw.loginPage.page.getByPlaceholder('Password').clear();
+                await pw.loginPage.passwordPlaceholder.clear();
 
                 // * The Log in button is enabled
                 await expect(pw.loginPage.signInButton).toBeEnabled();

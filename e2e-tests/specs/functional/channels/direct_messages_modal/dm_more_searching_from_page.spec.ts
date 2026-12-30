@@ -20,17 +20,17 @@ test('MM-T446 DM More... searching from page 2 of user list', {tag: '@direct_mes
 
     // # Open the Direct Messages modal and move to the next page of users
     const modal = await channelsPage.openDirectChannelsModal();
-    await modal.container.getByText('Next', {exact: true}).click();
-    await expect(modal.container.getByText('Previous', {exact: true})).toBeVisible();
+    await modal.nextButton.click();
+    await expect(modal.previousButton).toBeVisible();
 
     // # Search for the current user
     await modal.fillSearchInput(user.username);
 
     // * Verify the previous / next links do not appear since only 1 record is displayed
-    await expect(modal.container.getByText('Next', {exact: true})).not.toBeVisible();
-    await expect(modal.container.getByText('Previous', {exact: true})).not.toBeVisible();
+    await expect(modal.nextButton).not.toBeVisible();
+    await expect(modal.previousButton).not.toBeVisible();
 
     // * Verify the search does not return wrong users and returns the correct one
-    await expect(modal.container.getByText(prefix, {exact: true})).toHaveCount(0);
-    await expect(modal.container.getByText(`${user.username}@sample.mattermost.com`)).toBeVisible();
+    await expect(modal.text(prefix, true)).toHaveCount(0);
+    await expect(modal.text(`${user.username}@sample.mattermost.com`)).toBeVisible();
 });

@@ -47,12 +47,11 @@ test('MM-T506 Channel links show as links in notification emails', {tag: '@notif
     expect(permalinkPostId).toBe(postId);
 
     // # The receiver visits the permalink and continues in the browser
-    const {page} = await pw.testBrowser.login(receiver);
-    await page.goto(permalink);
-    await page.getByText('View in Browser').click();
+    const {channelsPage: receiverPage} = await pw.testBrowser.login(receiver);
+    await receiverPage.openPermalinkInBrowser(permalink);
 
     // * The message shows the channel display name
-    await expect(page.locator(`#postMessageText_${permalinkPostId}`)).toHaveText(
+    await expect(receiverPage.postMessageTextById(permalinkPostId!)).toHaveText(
         `This is a message in ~${channel.display_name} channel for @${receiver.username}`,
     );
 });

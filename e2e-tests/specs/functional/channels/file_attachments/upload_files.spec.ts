@@ -4,15 +4,7 @@
 import {expect, test, withPatchedConfig} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    attachFiles,
-    expectCloseTo,
-    expectFileDownloadable,
-    getFilePreviewModal,
-    getFileThumbnail,
-    postAttachedFiles,
-    setMessageDisplay,
-} from './helpers';
+import {attachFiles, expectCloseTo, expectFileDownloadable, postAttachedFiles, setMessageDisplay} from './helpers';
 
 const tag = '@file_attachments';
 
@@ -42,7 +34,7 @@ async function openOffTopic(pw: PlaywrightExtended) {
  * Verifies the download link of the open file preview modal has the file name and can be downloaded.
  */
 async function expectModalDownloadLink(channelsPage: ChannelsPage, fileName: string) {
-    const modal = getFilePreviewModal(channelsPage.page);
+    const modal = channelsPage.filePreviewModal;
     await expect(modal.downloadLink).toHaveAttribute('download', fileName);
     const href = await modal.downloadLink.getAttribute('href');
     await expectFileDownloadable(channelsPage.page, href as string, fileName, 'attachment');
@@ -66,7 +58,7 @@ test('MM-T336 Image thumbnail - expanded RHS', {tag}, async ({pw}) => {
     await channelsPage.sidebarRight.toBeVisible();
 
     // * Verify the image thumbnail has the same aspect ratio
-    const thumbnail = getFileThumbnail(channelsPage.sidebarRight.container, filename);
+    const thumbnail = channelsPage.sidebarRight.fileThumbnail(filename);
     await expect(thumbnail).toBeVisible();
     let box = await thumbnail.boundingBox();
     expectCloseTo((box?.width ?? 0) / (box?.height ?? 1), aspectRatio, 0.05);
@@ -98,27 +90,27 @@ test('MM-T340 Download - File name link on thumbnail', {tag}, async ({pw}) => {
 
         if (file.type === 'document') {
             // * Verify the download link allows downloading instead of navigating
-            const downloadLink = post.container.getByLabel('download').first();
+            const downloadLink = post.downloadLink;
             await expect(downloadLink).toHaveAttribute('download', file.filename);
             const href = await downloadLink.getAttribute('href');
             await expectFileDownloadable(page, href as string, file.filename, 'attachment');
 
             // * Verify the file name and the extension are shown in the attachment
-            await expect(post.container.getByText(file.filename).first()).toBeVisible();
+            await expect(post.attachmentText(file.filename)).toBeVisible();
 
             // # Click the extension to open the preview
-            await post.container.getByText(file.extension, {exact: true}).click();
+            await post.attachmentExtension(file.extension).click();
         } else {
             // # Click the image thumbnail to open the preview
-            await getFileThumbnail(post.container, file.filename).click();
+            await post.fileThumbnail(file.filename).click();
         }
 
         // * Verify the preview modal is opened and its download button has the right file name
-        await getFilePreviewModal(page).toBeVisible();
+        await channelsPage.filePreviewModal.toBeVisible();
         await expectModalDownloadLink(channelsPage, file.filename);
 
         // # Close the modal
-        await getFilePreviewModal(page).close();
+        await channelsPage.filePreviewModal.close();
     }
 });
 
@@ -126,7 +118,7 @@ test('MM-T340 Download - File name link on thumbnail', {tag}, async ({pw}) => {
  * @objective Verify the preview of non-SVG image files has a download link with the right file name.
  */
 test('MM-T341 Download link on preview - Image file (non SVG)', {tag}, async ({pw}) => {
-    const {channelsPage, page} = await openOffTopic(pw);
+    const {channelsPage} = await openOffTopic(pw);
     const imageFilenames = [
         'bmp-image-file.bmp',
         'png-image-file.png',
@@ -140,14 +132,14 @@ test('MM-T341 Download link on preview - Image file (non SVG)', {tag}, async ({p
         await channelsPage.postMessage('hello', [filename]);
         const post = await channelsPage.getLastPost();
         await post.toContainText('hello');
-        await getFileThumbnail(post.container, filename).click();
+        await post.fileThumbnail(filename).click();
 
         // * Verify the preview modal is opened and its download button has the right file name
-        await getFilePreviewModal(page).toBeVisible();
+        await channelsPage.filePreviewModal.toBeVisible();
         await expectModalDownloadLink(channelsPage, filename);
 
         // # Close the modal
-        await getFilePreviewModal(page).close();
+        await channelsPage.filePreviewModal.close();
     }
 });
 
@@ -155,7 +147,7 @@ test('MM-T341 Download link on preview - Image file (non SVG)', {tag}, async ({p
  * @objective Verify a posted image is not shown in a loading state while new posts arrive in the channel.
  */
 test('MM-T12 Loading indicator when posting images', {tag}, async ({pw}) => {
-    const {channelsPage, page, team, user, userClient, adminClient} = await openOffTopic(pw);
+    const {channelsPage, team, user, userClient, adminClient} = await openOffTopic(pw);
     const channel = await adminClient.getChannelByName(team.id, 'off-topic');
 
     // # Post an image in the center channel
@@ -163,11 +155,11 @@ test('MM-T12 Loading indicator when posting images', {tag}, async ({pw}) => {
     await postAttachedFiles(channelsPage);
 
     // # Reload the page
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // * Verify the image container is visible
-    const imageContainer = page.locator('.image-container').first();
+    const imageContainer = channelsPage.centerView.firstImageContainer;
     await expect(imageContainer).toBeVisible();
 
     for (let i = 0; i < 5; i++) {
@@ -178,7 +170,7 @@ test('MM-T12 Loading indicator when posting images', {tag}, async ({pw}) => {
 
         // * Verify the image is not loading for each post
         await expect(imageContainer).toBeVisible();
-        await expect(imageContainer.locator('.image-loading__container')).toHaveCount(0);
+        await expect(channelsPage.centerView.imageLoadingIndicator).toHaveCount(0);
     }
 });
 
@@ -192,7 +184,7 @@ test('MM-T337 CTRL/CMD+U - Five files on one message, thumbnails while uploading
 
     // # Attach the same image five times
     await attachFiles(channelsPage, Array(5).fill('huge-image.jpg'));
-    const thumbnails = postCreate.filePreviewItems.locator('.post-image__thumbnail .post-image');
+    const thumbnails = postCreate.filePreviewThumbnailImages;
     await expect(thumbnails).toHaveCount(5);
 
     // * Verify the first thumbnails are visible and the last one is out of the visible area of the list
@@ -202,9 +194,7 @@ test('MM-T337 CTRL/CMD+U - Five files on one message, thumbnails while uploading
     await expect(thumbnails.nth(4)).not.toBeInViewport();
 
     // # Scroll the list to the right
-    await postCreate.container.locator('.file-preview__container').evaluate((element: HTMLElement) => {
-        element.scrollLeft = element.scrollWidth;
-    });
+    await postCreate.scrollFilePreviewsToEnd();
 
     // * Verify the first thumbnails are now out of the visible area and the last one is visible
     for (let i = 0; i < 2; i++) {
@@ -217,7 +207,7 @@ test('MM-T337 CTRL/CMD+U - Five files on one message, thumbnails while uploading
 
     // * Verify the five files are posted
     const post = await channelsPage.getLastPost();
-    await expect(post.fileAttachmentList.locator('[data-testid="media-gallery-tile"]')).toHaveCount(5);
+    await expect(post.galleryTiles).toHaveCount(5);
 });
 
 /**
@@ -232,20 +222,18 @@ test('MM-T338 Image Attachment Upload in Mobile View', {tag}, async ({pw}) => {
     await page.setViewportSize({width: 375, height: 667});
 
     // * Verify the + menu, which holds attach, is present
-    await expect(page.getByRole('button', {name: 'Message options'})).toBeVisible();
+    await expect(channelsPage.centerView.postCreate.messageOptionsButton).toBeVisible();
 
     // # Attach an image but do not post it yet
     await attachFiles(channelsPage, [imageFilename]);
 
     // * Verify the file name and type are shown in the composer
     const postCreate = channelsPage.centerView.postCreate;
-    await expect(postCreate.container.getByText(imageFilename)).toBeVisible();
-    await expect(postCreate.container.getByText('JPG', {exact: true})).toBeVisible();
+    await expect(postCreate.text(imageFilename)).toBeVisible();
+    await expect(postCreate.text('JPG', true)).toBeVisible();
 
     // * Verify the image of the preview has a valid source link
-    const backgroundImage = await postCreate.container
-        .locator('.post-image.normal')
-        .evaluate((element: HTMLElement) => getComputedStyle(element).backgroundImage);
+    const backgroundImage = await postCreate.getFilePreviewBackgroundImage();
     const imageUrl = backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1];
     expect(imageUrl, `unexpected background-image: ${backgroundImage}`).toBeDefined();
     await expectFileDownloadable(page, imageUrl as string, imageFilename, 'inline');
@@ -256,10 +244,10 @@ test('MM-T338 Image Attachment Upload in Mobile View', {tag}, async ({pw}) => {
 
     // # Wait for the posted image to finish loading. While loading, a data URI placeholder shares the same
     // 'file thumbnail' label as the real image, which has no content disposition header.
-    await expect(post.body.locator('.image-loading__container')).toHaveCount(0);
+    await expect(post.imageLoading).toHaveCount(0);
 
     // * Verify the image in the post has a valid source link
-    const thumbnail = getFileThumbnail(post.container, imageFilename);
+    const thumbnail = post.fileThumbnail(imageFilename);
     await expect(thumbnail).toHaveAttribute('src', /^(?!data:)/);
     const src = await thumbnail.getAttribute('src');
     await expectFileDownloadable(page, src as string, imageFilename, 'inline');
@@ -271,7 +259,7 @@ test('MM-T338 Image Attachment Upload in Mobile View', {tag}, async ({pw}) => {
  */
 test('MM-T2265 Multiple File Upload - 5 is successful (image, video, code, pdf, audio, other)', {tag}, async ({pw}) => {
     const minimumSeparation = 5;
-    const {channelsPage, page} = await openOffTopic(pw);
+    const {channelsPage} = await openOffTopic(pw);
 
     // # Upload the files
     await attachFiles(
@@ -285,14 +273,11 @@ test('MM-T2265 Multiple File Upload - 5 is successful (image, video, code, pdf, 
     await expect(post.fileAttachmentList).toBeVisible();
 
     // * Verify the attachments have space between them
-    const attachments = post.fileAttachmentList.locator(':scope > *');
+    const attachments = post.attachments;
     await expect(attachments).toHaveCount(5);
     for (let i = 0; i < 4; i++) {
-        const first = await attachments.nth(i).locator('.post-image__details').boundingBox();
-        const second = await attachments
-            .nth(i + 1)
-            .locator('.post-image__thumbnail')
-            .boundingBox();
+        const first = await post.attachmentDetails(i).boundingBox();
+        const second = await post.attachmentThumbnail(i + 1).boundingBox();
         expect(first).not.toBeNull();
         expect(second).not.toBeNull();
 
@@ -304,9 +289,9 @@ test('MM-T2265 Multiple File Upload - 5 is successful (image, video, code, pdf, 
 
     // # Open the file preview. The webapp lists the attachments sorted by file name
     const displayedFiles = attachmentFilesList.map(({filename}) => filename).sort();
-    const tiles = post.fileAttachmentList.locator('[data-testid="media-gallery-tile"]');
+    const tiles = post.galleryTiles;
     await ((await tiles.count()) > 0 ? tiles.first() : attachments.first()).click();
-    const modal = getFilePreviewModal(page);
+    const modal = channelsPage.filePreviewModal;
     await modal.toBeVisible();
 
     // * Verify the first file is shown
@@ -330,20 +315,19 @@ test('MM-T2265 Multiple File Upload - 5 is successful (image, video, code, pdf, 
  */
 test('MM-T2261 Upload SVG and post', {tag}, async ({pw}) => {
     const filename = 'svg.svg';
-    const {adminClient, channelsPage, page} = await openOffTopic(pw);
+    const {adminClient, channelsPage} = await openOffTopic(pw);
 
     await withPatchedConfig(adminClient, {ServiceSettings: {EnableSVGs: true}}, async () => {
         // # Attach the file
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
         await attachFiles(channelsPage, [filename]);
 
         // * Verify the details of the file preview in the composer
-        const filePreview = channelsPage.centerView.postCreate.filePreview;
-        await expect(filePreview.locator('.post-image__name')).toContainText(filename);
-        await expect(filePreview.locator('.post-image__type')).toContainText('SVG');
-        await expect(filePreview.locator('.post-image__size')).toContainText('6KB');
-        await expect(filePreview.locator('.post-image__thumbnail > img')).toBeAttached();
+        await expect(channelsPage.centerView.postCreate.filePreviewName).toContainText(filename);
+        await expect(channelsPage.centerView.postCreate.filePreviewType).toContainText('SVG');
+        await expect(channelsPage.centerView.postCreate.filePreviewSize).toContainText('6KB');
+        await expect(channelsPage.centerView.postCreate.filePreviewThumbnailSvg).toBeAttached();
 
         // # Post the message
         await channelsPage.postMessage('hello');
@@ -351,12 +335,12 @@ test('MM-T2261 Upload SVG and post', {tag}, async ({pw}) => {
         await post.toContainText('hello');
 
         // # Open the file preview
-        await getFileThumbnail(post.container, filename).click();
-        const modal = getFilePreviewModal(page);
+        await post.fileThumbnail(filename).click();
+        const modal = channelsPage.filePreviewModal;
         await modal.toBeVisible();
 
         // * Verify the aspect ratio of the image is maintained
-        const box = await modal.content.locator('img').first().boundingBox();
+        const box = await modal.firstImage.boundingBox();
         expectCloseTo((box?.width ?? 0) / (box?.height ?? 1), 1, 1);
 
         // * Verify the download button has the right file name

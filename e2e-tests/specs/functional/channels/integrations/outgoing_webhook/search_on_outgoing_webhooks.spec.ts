@@ -20,18 +20,18 @@ test('MM-T614 Search on Outgoing Webhooks page', {tag: '@integrations'}, async (
     await createOutgoingWebhook(adminClient, team.id, {display_name: bravo, trigger_words: ['banana']});
     await createOutgoingWebhook(adminClient, team.id, {display_name: charlie, trigger_words: ['carrot']});
 
-    const {page} = await pw.testBrowser.login(adminUser!);
-    await page.goto(`/${team.name}/integrations/outgoing_webhooks`);
+    const {integrationsPage} = await pw.testBrowser.login(adminUser!);
+    await integrationsPage.gotoSection(team.name, 'outgoingWebhooks');
 
-    const list = page.locator('.backstage-list');
-    const search = page.locator('#searchInput');
+    const {container: list} = integrationsPage.list;
+    const search = integrationsPage.list.searchInput;
 
     const verifyList = async (contain: string[], notContain: string[]) => {
         for (const name of contain) {
-            await expect(list.getByText(name, {exact: true})).toBeVisible();
+            await expect(integrationsPage.list.textInList(name, true)).toBeVisible();
         }
         for (const name of notContain) {
-            await expect(list.getByText(name, {exact: true})).toHaveCount(0);
+            await expect(integrationsPage.list.textInList(name, true)).toHaveCount(0);
         }
     };
 

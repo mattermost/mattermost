@@ -23,14 +23,13 @@ test(
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
         await systemConsolePage.goto();
         await systemConsolePage.toBeVisible();
-        const menu = await systemConsolePage.sidebar.header.openMenu();
+        await systemConsolePage.sidebar.header.openMenu();
 
         // * Verify Switch teams is not shown in the header menu
-        await expect(menu.getByRole('menuitem', {name: 'Switch teams'})).toHaveCount(0);
+        await expect(systemConsolePage.sidebar.header.switchTeamsMenuItem).toHaveCount(0);
 
         // # Close the header menu so its backdrop does not cover the navbar
-        await systemConsolePage.page.keyboard.press('Escape');
-        await expect(menu).not.toBeVisible();
+        await systemConsolePage.sidebar.header.closeMenu();
 
         // # Return to the team via the navbar back button
         await systemConsolePage.navbar.backLink.click();
@@ -51,10 +50,10 @@ test.describe('System Console header menu items', () => {
         await systemConsolePage.toBeVisible();
 
         // # Open the header menu
-        const menu = await systemConsolePage.sidebar.header.openMenu();
+        await systemConsolePage.sidebar.header.openMenu();
 
         // * Verify the administrator's guide menu item is visible
-        await expect(menu.getByRole('menuitem', {name: "Administrator's Guide"})).toBeVisible();
+        await expect(systemConsolePage.sidebar.header.menuItem("Administrator's Guide")).toBeVisible();
     });
 
     /**
@@ -67,10 +66,10 @@ test.describe('System Console header menu items', () => {
         await systemConsolePage.toBeVisible();
 
         // # Open the header menu
-        const menu = await systemConsolePage.sidebar.header.openMenu();
+        await systemConsolePage.sidebar.header.openMenu();
 
         // * Verify the troubleshooting forum menu item is visible
-        await expect(menu.getByRole('menuitem', {name: 'Troubleshooting Forum'})).toBeVisible();
+        await expect(systemConsolePage.sidebar.header.menuItem('Troubleshooting Forum')).toBeVisible();
     });
 
     /**
@@ -99,15 +98,14 @@ test.describe('System Console header menu items', () => {
         await systemConsolePage.toBeVisible();
 
         // # Open the header menu and click Commercial Support
-        const menu = await systemConsolePage.sidebar.header.openMenu();
-        await menu.getByRole('menuitem', {name: 'Commercial Support'}).click();
+        await systemConsolePage.sidebar.header.openMenu();
+        await systemConsolePage.sidebar.header.commercialSupportMenuItem.click();
 
         // * Verify the commercial support modal is shown
-        const modal = systemConsolePage.page.locator('#commercialSupportModal');
-        await expect(modal).toBeVisible();
+        const modal = systemConsolePage.sidebar.header.commercialSupportModal;
+        await modal.toBeVisible();
 
         // # Close the modal
-        await modal.getByRole('button', {name: 'Close'}).first().click();
-        await expect(modal).not.toBeVisible();
+        await modal.close();
     });
 });

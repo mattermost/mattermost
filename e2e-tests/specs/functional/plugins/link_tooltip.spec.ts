@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {duration, expect, test} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify the demo plugin's custom link tooltip appears when a link in a post is hovered and goes away on Escape.
@@ -37,21 +37,15 @@ test('MM-T3422 Link tooltips fade in and out with an animation', {tag: ['@channe
         // # Hover over the plugin link (the tooltip also opens on keyboard focus, but a scripted focus() does not count
         // as one). The post may re-render its link right after it appears, which drops a hover made too early, so the
         // pointer is moved away and back until the tooltip shows.
-        const link = lastPost.container.getByText(url);
-        const tooltip = channelsPage.page.getByText('This is a custom tooltip from the Demo Plugin');
-        await expect(async () => {
-            await channelsPage.page.mouse.move(0, 0);
-            await link.hover();
-
-            // * The custom tooltip has appeared
-            await expect(tooltip).toBeVisible({timeout: duration.four_sec});
-        }).toPass();
+        // (the custom tooltip has appeared once the hover is done)
+        const {demoPluginLinkTooltip} = channelsPage;
+        await demoPluginLinkTooltip.hoverLinkUntilVisible(lastPost.textWithin(url));
 
         // # Close the tooltip
-        await channelsPage.page.keyboard.press('Escape');
+        await demoPluginLinkTooltip.close();
 
         // * The custom tooltip has faded out
-        await expect(tooltip).not.toBeVisible();
+        await expect(demoPluginLinkTooltip.tooltip).not.toBeVisible();
     } finally {
         await adminClient.patchConfig(restore);
     }

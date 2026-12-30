@@ -20,7 +20,7 @@ test('MM-T285 Status Menu stays open', {tag: '@account_setting'}, async ({pw}) =
     // # Another user posts a message in the channel
     const message = `abc ${pw.random.id()}`;
     await adminClient.createPost({channel_id: channel.id, message});
-    await expect(channelsPage.page.getByText(message, {exact: true})).toBeVisible();
+    await expect(channelsPage.centerView.messageText(message)).toBeVisible();
 
     // * The menu is still visible
     await expect(channelsPage.userAccountMenu.container).toBeVisible();

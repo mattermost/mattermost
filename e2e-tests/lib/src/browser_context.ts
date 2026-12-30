@@ -37,6 +37,9 @@ export class TestBrowser {
         patchGotoToUseBaseUrl(page);
 
         const channelsPage = new pages.ChannelsPage(page);
+        const loginPage = new pages.LoginPage(page);
+        const selectTeamPage = new pages.SelectTeamPage(page);
+        const termsOfServicePage = new pages.TermsOfServicePage(page);
         const customEmojiPage = new pages.CustomEmojiPage(page);
         const systemConsolePage = new pages.SystemConsolePage(page);
         const scheduledPostsPage = new pages.ScheduledPostsPage(page);
@@ -44,6 +47,7 @@ export class TestBrowser {
         const recapsPage = new pages.RecapsPage(page);
         const threadsPage = new pages.ThreadsPage(page);
         const contentReviewPage = new pages.ContentReviewPage(page);
+        const integrationsPage = new pages.IntegrationsPage(page);
 
         this.contexts.push(context);
 
@@ -51,6 +55,9 @@ export class TestBrowser {
             context,
             page,
             channelsPage,
+            loginPage,
+            selectTeamPage,
+            termsOfServicePage,
             customEmojiPage,
             systemConsolePage,
             scheduledPostsPage,
@@ -58,6 +65,7 @@ export class TestBrowser {
             recapsPage,
             threadsPage,
             contentReviewPage,
+            integrationsPage,
         };
     }
 

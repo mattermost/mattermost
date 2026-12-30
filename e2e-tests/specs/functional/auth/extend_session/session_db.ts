@@ -13,9 +13,9 @@
 
 import {Client} from 'pg';
 import type {Client4} from '@mattermost/client';
-import type {Page} from '@playwright/test';
 
 import {expect, test, testConfig} from '@mattermost/playwright-lib';
+import type {ChannelsPage} from '@mattermost/playwright-lib';
 
 export type DbSession = {
     id: string;
@@ -93,7 +93,7 @@ const THIRTY_SECONDS = 30 * 1000;
  */
 export async function verifyExtendedSession(
     adminClient: Client4,
-    page: Page,
+    channelsPage: ChannelsPage,
     userId: string,
     sessionLengthInHours: number,
     postMessage: (message: string) => Promise<void>,
@@ -113,7 +113,7 @@ export async function verifyExtendedSession(
     // # Make the session expire 30 seconds from now, drop the cache and reload
     const soonToExpire = Date.now() + THIRTY_SECONDS;
     const updatedSession = await expireSessionAt(adminClient, initialSession.id, soonToExpire);
-    await page.reload();
+    await channelsPage.reload();
 
     // # Visit the default channel
     await gotoChannel();
@@ -135,7 +135,7 @@ export async function verifyExtendedSession(
     for (let i = 0; i < 20; i++) {
         await postMessage(`${i}`);
     }
-    await expect(page).not.toHaveURL(/\/login/);
+    await expect(channelsPage.page).not.toHaveURL(/\/login/);
 }
 
 /**
@@ -144,7 +144,7 @@ export async function verifyExtendedSession(
  */
 export async function verifyNotExtendedSession(
     adminClient: Client4,
-    page: Page,
+    channelsPage: ChannelsPage,
     userId: string,
     postMessage: (message: string) => Promise<void>,
     gotoChannel: () => Promise<void>,
@@ -166,7 +166,7 @@ export async function verifyNotExtendedSession(
     // # Make the session expire 30 seconds from now, drop the cache and reload
     const soonToExpire = Date.now() + THIRTY_SECONDS;
     const updatedSession = await expireSessionAt(adminClient, initialSession.id, soonToExpire);
-    await page.reload();
+    await channelsPage.reload();
     await gotoChannel();
 
     // * Verify the session was not extended
@@ -176,7 +176,7 @@ export async function verifyNotExtendedSession(
     expect(soonToExpireSessions[0].expiresAt).toBe(updatedSession.expiresAt);
 
     // * Verify the user is redirected to the login page once the session expires
-    await expect(page).toHaveURL(/\/login/, {timeout: 2 * 60 * 1000});
+    await expect(channelsPage.page).toHaveURL(/\/login/, {timeout: 2 * 60 * 1000});
 
     // * Verify the user has no active session, and the expired session was not extended
     expect(await getActiveSessions(userId)).toHaveLength(0);

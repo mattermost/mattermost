@@ -48,7 +48,7 @@ test('MM-T1686 User can leave archived private channel', {tag: '@channels'}, asy
     await channelsPage.archiveChannel();
     const channelMenu = await channelsPage.openChannelMenu();
     await channelMenu.leaveChannel.click();
-    await page.locator('#confirmModalButton').click();
+    await channelsPage.confirmModal.confirmButton.click();
 
     // * Verify the user is switched to Town Square
     await expect(page).toHaveURL(/\/channels\/town-square/);

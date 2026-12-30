@@ -56,7 +56,7 @@ test(
 
         // * The message has an @here mention that is highlighted
         const lastPost = await channelsPage.getLastPost();
-        await expect(lastPost.container.locator('[data-mention="here"]')).toBeVisible();
+        await expect(lastPost.markdown.mention('here')).toBeVisible();
 
         // * No email notification was received for the mention, only the welcome email about joining
         const email = await getRecentEmail(receiver.email);
@@ -104,7 +104,7 @@ test('MM-T499 Channel notifications: Desktop Notification Sounds OFF', {tag: '@n
     const settingsModal = await channelsPage.globalHeader.openSettings();
     const notificationsSettings = await settingsModal.openNotificationsTab();
     await notificationsSettings.desktopNotificationSoundEditButton.click();
-    await settingsModal.container.getByRole('checkbox', {name: 'Message notification sound'}).uncheck();
+    await notificationsSettings.messageNotificationSoundCheckbox.uncheck();
     await notificationsSettings.save();
     await settingsModal.close();
 

@@ -3,13 +3,7 @@
 
 import {expect, setupFileServer, test, withPatchedConfig} from '@mattermost/playwright-lib';
 
-import {
-    enableExpandedLinkPreviews,
-    expectCloseTo,
-    getFilePreviewModal,
-    getFileThumbnail,
-    proxiedImageSrc,
-} from './helpers';
+import {enableExpandedLinkPreviews, expectCloseTo, proxiedImageSrc} from './helpers';
 
 let fileServerUrl: string;
 setupFileServer().then((serverUrl) => {
@@ -34,7 +28,7 @@ test('MM-T331 Image link preview - Collapse and expand', {tag: '@file_attachment
             },
         },
         async () => {
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, 'off-topic');
             await channelsPage.toBeVisible();
 
@@ -50,10 +44,10 @@ test('MM-T331 Image link preview - Collapse and expand', {tag: '@file_attachment
             const centerPost = await channelsPage.getLastPost();
             const postId = await centerPost.getId();
             const rhsPost = await channelsPage.sidebarRight.getPostById(postId);
-            const centerToggle = centerPost.container.getByLabel('Toggle Embed Visibility');
-            const rhsToggle = rhsPost.container.getByLabel('Toggle Embed Visibility');
-            const centerThumbnail = centerPost.container.getByLabel('file thumbnail');
-            const rhsThumbnail = rhsPost.container.getByLabel('file thumbnail');
+            const centerToggle = centerPost.embedToggle;
+            const rhsToggle = rhsPost.embedToggle;
+            const centerThumbnail = centerPost.fileThumbnails;
+            const rhsThumbnail = rhsPost.fileThumbnails;
 
             // * Verify it renders correctly in both the center channel and the RHS
             await expect(centerToggle).toBeVisible();
@@ -85,7 +79,7 @@ test('MM-T331 Image link preview - Collapse and expand', {tag: '@file_attachment
             await centerInput.press('Enter');
 
             // * Verify all image previews collapse
-            await expect(page.getByLabel('file thumbnail')).toHaveCount(0);
+            await expect(channelsPage.fileThumbnails).toHaveCount(0);
 
             // # In the RHS reply box, post the slash command /expand
             const rhsInput = channelsPage.sidebarRight.postCreate.input;
@@ -93,7 +87,7 @@ test('MM-T331 Image link preview - Collapse and expand', {tag: '@file_attachment
             await rhsInput.press('Enter');
 
             // * Verify all image previews expand back open: the root post in the center channel, and the root post and the reply in the RHS (collapsed reply threads keeps the reply out of the center channel)
-            await expect(page.getByLabel('file thumbnail')).toHaveCount(3);
+            await expect(channelsPage.fileThumbnails).toHaveCount(3);
         },
     );
 });
@@ -118,7 +112,7 @@ test('MM-T2389 Inline markdown image links open with preview modal', {tag: '@fil
             },
         },
         async () => {
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, 'off-topic');
             await channelsPage.toBeVisible();
 
@@ -136,9 +130,9 @@ test('MM-T2389 Inline markdown image links open with preview modal', {tag: '@fil
             await inlineImage.click();
 
             // * Verify the preview modal opens with the image
-            const modal = getFilePreviewModal(page);
+            const modal = channelsPage.filePreviewModal;
             await modal.toBeVisible();
-            const previewImage = modal.content.locator('img');
+            const previewImage = modal.images;
             await expect(previewImage).toBeVisible();
             await expect(previewImage).toHaveAttribute('alt', 'preview url image');
             await expect(previewImage).toHaveAttribute('src', proxiedImageSrc(markdownImageSrc));
@@ -210,7 +204,7 @@ test(
         const {team, user, userClient} = await pw.initSetup();
         await enableExpandedLinkPreviews(userClient, user);
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
@@ -220,12 +214,12 @@ test(
             // # Upload the image as an attachment and post it
             await channelsPage.postMessage(`file uploaded-${filename}`, [filename]);
             const post = await channelsPage.getLastPost();
-            const thumbnail = getFileThumbnail(post.container, filename);
+            const thumbnail = post.fileThumbnail(filename);
             await expect(thumbnail).toBeVisible();
 
             // * Verify the container of small images has the expected size
             if (containerSize) {
-                const smallContainer = post.container.locator('.small-image__container').first();
+                const smallContainer = post.smallImageContainer;
                 await expect(smallContainer).toBeVisible();
                 const container = await smallContainer.boundingBox();
                 if (containerSize.width === undefined) {
@@ -253,11 +247,11 @@ test(
             // # Open the file preview from the keyboard, as the hover toolbar re-renders over small images and blocks clicks
             await thumbnail.focus();
             await thumbnail.press('Enter');
-            const modal = getFilePreviewModal(page);
+            const modal = channelsPage.filePreviewModal;
             await modal.toBeVisible();
 
             // * Verify the preview shows the image with the expected alt text and dimensions
-            const previewImage = modal.content.locator('img').first();
+            const previewImage = modal.firstImage;
             await expect(previewImage).toHaveAttribute('alt', 'preview url image');
             await expect(previewImage).toBeVisible();
             const previewBox = await previewImage.boundingBox();

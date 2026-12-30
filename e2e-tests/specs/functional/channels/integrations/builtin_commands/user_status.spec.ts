@@ -28,20 +28,18 @@ async function verifyUserStatus(channelsPage: ChannelsPage, status: typeof away)
 
     // * The ephemeral system message is shown
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByText(status.message)).toBeVisible();
-    await expect(lastPost.container.getByText('(Only visible to you)')).toBeVisible();
+    await expect(lastPost.textWithin(status.message)).toBeVisible();
+    await expect(lastPost.onlyVisibleToYouNotice).toBeVisible();
 
     // * The status shown for the user in the sidebar is updated
-    await expect(channelsPage.page.locator('#userAccountMenuButtonDescribedBy')).toContainText(
-        `Status is "${status.label}"`,
-    );
+    await expect(channelsPage.globalHeader.accountStatusDescription).toContainText(`Status is "${status.label}"`);
 
     // # Post a message
     await postCreate.postMessage(status.name);
 
     // * The profile of the posted message shows the correct status
     const posted = await channelsPage.getLastPost();
-    await expect(posted.container.locator('.post__img').getByLabel(status.label)).toBeVisible();
+    await expect(posted.avatarStatus(status.label)).toBeVisible();
 }
 
 /**
@@ -73,14 +71,14 @@ test('MM-T672 /offline', {tag: '@integrations'}, async ({pw}) => {
     await expect(channelsPage.centerView.header.title).toContainText('Off-Topic');
 
     // * No "New Messages" line is shown
-    await expect(channelsPage.page.getByText('New Messages')).toHaveCount(0);
+    await expect(channelsPage.textOnPage('New Messages')).toHaveCount(0);
 
     // * The system message profile is visible and has no status
     const count = await channelsPage.centerView.postViews.count();
     const systemPost = await channelsPage.centerView.getNthPost(count - 2);
-    await expect(systemPost.container.getByText(offline.message)).toBeVisible();
-    await expect(systemPost.container.getByLabel('Mattermost Logo')).toBeVisible();
-    await expect(systemPost.container.locator('.post__img .user-status-badge')).toHaveCount(0);
+    await expect(systemPost.textWithin(offline.message)).toBeVisible();
+    await expect(systemPost.markdown.labelled('Mattermost Logo')).toBeVisible();
+    await expect(systemPost.markdown.avatarStatusBadge).toHaveCount(0);
 });
 
 /**
@@ -92,8 +90,8 @@ test('MM-T674 /online', {tag: '@integrations'}, async ({pw}) => {
     const {channelsPage} = await gotoChannelAs(pw, user, team.name, 'off-topic');
 
     // # Stay offline when asked to switch to online
-    await channelsPage.page.getByRole('button', {name: 'Stay "Offline"'}).click();
-    await expect(channelsPage.page.getByRole('dialog')).not.toBeVisible();
+    await channelsPage.offlineStatusModal.stayOffline();
+    await expect(channelsPage.offlineStatusModal.container).not.toBeVisible();
 
     // # Run the status command and post a message
     // * The status is updated everywhere it is shown

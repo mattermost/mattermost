@@ -57,7 +57,7 @@ test(
 
             // * The message is posted and its body is viewable with the attachment image element
             const lastPost = await channelsPage.centerView.getPostByText(text);
-            await expect(lastPost.container.locator('.attachment__image')).toBeVisible();
+            await expect(lastPost.attachment.image).toBeVisible();
         } finally {
             await restore();
         }

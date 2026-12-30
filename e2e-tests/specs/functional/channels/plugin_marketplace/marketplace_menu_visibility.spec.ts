@@ -109,9 +109,9 @@ test.describe('Plugin Marketplace menu visibility', () => {
         try {
             // # Enable plugins from Plugin Management
             const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto('/admin_console/plugins/plugin_management');
-            await expect(systemConsolePage.page.getByTestId('enablefalse')).toBeChecked();
-            await systemConsolePage.page.getByTestId('enabletrue').check();
+            await systemConsolePage.gotoPluginManagement();
+            await expect(systemConsolePage.pluginManagement.enablePluginsFalse).toBeChecked();
+            await systemConsolePage.pluginManagement.enablePluginsTrue.check();
             await systemConsolePage.pluginManagement.save();
 
             // * Verify the Plugin Marketplace is available
@@ -143,9 +143,9 @@ test.describe('Plugin Marketplace menu visibility', () => {
             try {
                 // # Enable the marketplace from Plugin Management
                 const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto('/admin_console/plugins/plugin_management');
-                await expect(systemConsolePage.page.getByTestId('enableMarketplacefalse')).toBeChecked();
-                await systemConsolePage.page.getByTestId('enableMarketplacetrue').check();
+                await systemConsolePage.gotoPluginManagement();
+                await expect(systemConsolePage.pluginManagement.enableMarketplaceFalse).toBeChecked();
+                await systemConsolePage.pluginManagement.enableMarketplaceTrue.check();
                 await systemConsolePage.pluginManagement.save();
 
                 // * Verify the Plugin Marketplace is available

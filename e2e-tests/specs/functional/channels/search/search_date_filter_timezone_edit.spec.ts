@@ -79,11 +79,11 @@ test('MM-T599 Edit date and search again', async ({pw}) => {
     await channelsPage.searchBox.searchInput.press('End');
     await channelsPage.searchBox.searchInput.pressSequentially(targetMessage);
     await channelsPage.searchBox.searchInput.press('Enter');
-    await expect(channelsPage.searchResultsContainer).toBeVisible();
+    await expect(channelsPage.sidebarRight.searchItemsContainer).toBeVisible();
 
     // * Verify exactly one matching result for the original date
-    await expect(channelsPage.searchResultItems).toHaveCount(1);
-    await expect(channelsPage.getSearchResultItem(targetMessage)).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultItems()).toHaveCount(1);
+    await expect(channelsPage.searchResultsPanel.getResultByText(targetMessage)).toBeVisible();
 
     // # Reopen the channel, then reopen the day picker by backspacing right after the date
     await channelsPage.goto(team.name, channel.name);
@@ -104,9 +104,9 @@ test('MM-T599 Edit date and search again', async ({pw}) => {
     await channelsPage.searchBox.searchInput.press('Enter');
 
     // * Verify the original post is not returned for the edited date
-    await expect(channelsPage.searchResultItems).toHaveCount(0);
+    await expect(channelsPage.searchResultsPanel.getResultItems()).toHaveCount(0);
 });
 
 async function expectNoSearchResult(channelsPage: ChannelsPage, text: string) {
-    await expect(channelsPage.getSearchResultItem(text)).toHaveCount(0);
+    await expect(channelsPage.searchResultsPanel.getResultByText(text)).toHaveCount(0);
 }

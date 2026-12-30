@@ -17,8 +17,8 @@ test('MM-T2063 Position', {tag: '@account_setting'}, async ({pw}) => {
 
     // # Open the Profile modal and edit Position
     const profileModal = await channelsPage.openProfileModal();
-    await profileModal.profileSettingsTab.container.getByRole('heading', {name: 'Position'}).click();
-    const positionInput = profileModal.container.getByRole('textbox', {name: 'Position'});
+    await profileModal.sectionHeading('Position').click();
+    const positionInput = profileModal.sectionTextbox('Position');
     await expect(positionInput).toBeFocused();
     await positionInput.fill(position);
     await expect(positionInput).toHaveValue(position);
@@ -47,8 +47,8 @@ test('MM-T2064 Position / 128 characters', {tag: '@account_setting'}, async ({pw
     const longPosition = 'Master Hacker II'.repeat(8);
 
     const profileModal = await channelsPage.openProfileModal();
-    const heading = profileModal.profileSettingsTab.container.getByRole('heading', {name: 'Position'});
-    const input = profileModal.container.getByRole('textbox', {name: 'Position'});
+    const heading = profileModal.sectionHeading('Position');
+    const input = profileModal.sectionTextbox('Position');
 
     // # Fill in the position with 128 characters and save
     await heading.click();

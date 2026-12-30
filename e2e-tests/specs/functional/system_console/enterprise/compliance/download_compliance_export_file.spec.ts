@@ -8,10 +8,6 @@ import {
     deleteLastPost,
     downloadAndUnzipExportFile,
     editLastPost,
-    enableComplianceExport,
-    exportCompliance,
-    goToComplianceAndExport,
-    gotoCompliancePage,
     postImage,
     setupComplianceExport,
 } from './compliance_helpers';
@@ -32,20 +28,20 @@ test.describe('Compliance Export - download files', () => {
     test('MM-T1172 - Compliance Export - Deleted file is indicated in CSV File Export', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
+        const {adminClient, townSquare, systemConsolePage, complianceExport} = setup;
 
         // # Enable the export, post an attachment and export
-        await gotoCompliancePage(page);
-        await enableComplianceExport(page);
+        await complianceExport.goto();
+        await complianceExport.enable();
         await postImage(adminClient, townSquare.id);
-        await goToComplianceAndExport(page);
+        await complianceExport.gotoAndExport();
 
         // # Delete the post and export again
         await deleteLastPost(adminClient, townSquare.id);
-        const firstRow = await goToComplianceAndExport(page);
+        const firstRow = await complianceExport.gotoAndExport();
 
         // # Download and extract the export
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
         try {
             // * The export marks the deleted attachment
@@ -64,20 +60,20 @@ test.describe('Compliance Export - download files', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, townSquare, page} = setup;
+            const {adminClient, townSquare, systemConsolePage, complianceExport} = setup;
 
             // # Enable the Actiance export, post an attachment and export
-            await gotoCompliancePage(page);
-            await enableComplianceExport(page, 'actiance');
+            await complianceExport.goto();
+            await complianceExport.enable('actiance');
             await postImage(adminClient, townSquare.id);
-            await exportCompliance(page);
+            await complianceExport.runExport();
 
             // # Delete the post and export again
             await deleteLastPost(adminClient, townSquare.id);
-            const firstRow = await goToComplianceAndExport(page);
+            const firstRow = await complianceExport.gotoAndExport();
 
             // # Download and extract the export
-            const exported = await downloadAndUnzipExportFile(page, firstRow);
+            const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
             try {
                 // * The export marks the deleted file
@@ -97,19 +93,19 @@ test.describe('Compliance Export - download files', () => {
     test('MM-T3436 - Download Compliance Export Files - Actiance XML Format', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
+        const {adminClient, townSquare, systemConsolePage, complianceExport} = setup;
 
         // # Enable the Actiance export, post an attachment and export
-        await gotoCompliancePage(page);
-        await enableComplianceExport(page, 'actiance');
+        await complianceExport.goto();
+        await complianceExport.enable('actiance');
         await postImage(adminClient, townSquare.id);
-        const firstRow = await exportCompliance(page);
+        const firstRow = await complianceExport.runExport();
 
         // * The download option is provided
-        await expect(firstRow.getByText('Download')).toBeVisible();
+        await expect(complianceExport.jobTable.downloadText(firstRow)).toBeVisible();
 
         // # Download and extract the export
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
         try {
             // * The export holds the posted message content
@@ -128,20 +124,20 @@ test.describe('Compliance Export - download files', () => {
     test('MM-T1176 - Compliance export should include updated post after editing', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
+        const {adminClient, townSquare, systemConsolePage, complianceExport} = setup;
 
         // # Enable the Actiance export, post a message and export
-        await gotoCompliancePage(page);
-        await enableComplianceExport(page, 'actiance');
+        await complianceExport.goto();
+        await complianceExport.enable('actiance');
         await adminClient.createPost({channel_id: townSquare.id, message: 'Testing'});
-        await exportCompliance(page);
+        await complianceExport.runExport();
 
         // # Edit the post and export again
         await editLastPost(adminClient, townSquare.id, 'Hello');
-        const firstRow = await goToComplianceAndExport(page);
+        const firstRow = await complianceExport.gotoAndExport();
 
         // # Download and extract the export
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
         try {
             // * The export contains the edited text
@@ -160,7 +156,7 @@ test.describe('Compliance Export - download files', () => {
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
-            const {adminClient, user, team, page} = setup;
+            const {adminClient, user, team, systemConsolePage, complianceExport} = setup;
 
             const channel = await adminClient.createChannel(
                 pw.random.channel({
@@ -178,8 +174,8 @@ test.describe('Compliance Export - download files', () => {
             await adminClient.updateUserActive(user.id, false);
 
             // # Enable the Actiance export and export
-            let firstRow = await goToComplianceAndExport(page, 'actiance');
-            let exported = await downloadAndUnzipExportFile(page, firstRow);
+            let firstRow = await complianceExport.gotoAndExport('actiance');
+            let exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             try {
                 // * The export contains the deactivated user
                 expect(exported.readFile('actiance_export.xml')).toContain(loginName);
@@ -189,8 +185,8 @@ test.describe('Compliance Export - download files', () => {
 
             // # Post another message and export
             await adminClient.createPost({channel_id: channel.id, message: `@${user.username} : Admin2`});
-            firstRow = await goToComplianceAndExport(page);
-            exported = await downloadAndUnzipExportFile(page, firstRow);
+            firstRow = await complianceExport.gotoAndExport();
+            exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             try {
                 // * The export does not contain the deactivated user
                 expect(exported.readFile('actiance_export.xml')).not.toContain(loginName);
@@ -201,8 +197,8 @@ test.describe('Compliance Export - download files', () => {
             // # Reactivate the user, post another message and export
             await adminClient.updateUserActive(user.id, true);
             await adminClient.createPost({channel_id: channel.id, message: `@${user.username} : Admin3`});
-            firstRow = await goToComplianceAndExport(page);
-            exported = await downloadAndUnzipExportFile(page, firstRow);
+            firstRow = await complianceExport.gotoAndExport();
+            exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             try {
                 // * The export contains the reactivated user
                 expect(exported.readFile('actiance_export.xml')).toContain(loginName);

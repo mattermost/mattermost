@@ -23,7 +23,7 @@ test(
             await systemConsolePage.sidebar.header.openMenu();
 
             // * Verify the commercial support menu item is available for unlicensed installs
-            await expect(systemConsolePage.page.getByRole('menuitem', {name: 'Commercial Support'})).toBeVisible();
+            await expect(systemConsolePage.sidebar.header.commercialSupportMenuItem).toBeVisible();
         } finally {
             // # Put the license back for the specs that follow
             await pw.restoreLicense();

@@ -1,19 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
+import {customStatusEmoji, expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    chooseDateAndTime,
-    defaultCustomStatuses,
-    defaultDurations,
-    emojiSelector,
-    getCustomStatusModal,
-    headerStatusEmoji,
-    openCustomStatusModal,
-    pickDateAhead,
-    openModalWithStatusSelected,
-} from '../custom_status_support';
+import {defaultCustomStatuses, defaultDurations} from '../custom_status_support';
 
 const daysAhead = 3;
 
@@ -54,11 +44,11 @@ test('MM-T4065_2 Custom status modal opens with 5 default statuses listed', {tag
     const {channelsPage} = await setup(pw);
 
     // # Open the custom status modal
-    const modal = await openCustomStatusModal(channelsPage);
+    const modal = await channelsPage.openCustomStatusModal();
 
     // * All the default suggestions exist
     for (const statusText of defaultCustomStatuses) {
-        await expect(modal.suggestions.getByText(statusText, {exact: true})).toBeVisible();
+        await expect(modal.suggestionText(statusText)).toBeVisible();
     }
 });
 
@@ -70,10 +60,10 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        const modal = await openCustomStatusModal(channelsPage);
+        const modal = await channelsPage.openCustomStatusModal();
 
         // * The default emoji icon is visible in the custom status input and the input is empty
-        await expect(modal.emojiButton.locator('.icon--emoji')).toBeVisible();
+        await expect(modal.emojiButtonIcon).toBeVisible();
         await expect(modal.statusInput).toHaveValue('');
 
         // # Select a custom status from the suggestions
@@ -94,7 +84,7 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        const modal = await openModalWithStatusSelected(channelsPage, customStatus.text);
+        const modal = await channelsPage.openCustomStatusModalWithSuggestion(customStatus.text);
 
         // * The expiry menu is not open
         await expect(modal.expiryMenu).not.toBeVisible();
@@ -103,9 +93,9 @@ test(
         await modal.clearAfterButton.click();
 
         // * The expiry menu opens with all the default durations
-        await expect(modal.expiryMenu.locator('#expiry_menu_item_0')).toBeVisible();
+        await expect(modal.expiryMenuItem(0)).toBeVisible();
         for (const [index, duration] of defaultDurations.entries()) {
-            await expect(modal.expiryMenu.locator(`#expiry_menu_item_${index}`)).toHaveText(duration);
+            await expect(modal.expiryMenuItem(index)).toHaveText(duration);
         }
     },
 );
@@ -118,13 +108,13 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        const modal = await openModalWithStatusSelected(channelsPage, customStatus.text);
+        const modal = await channelsPage.openCustomStatusModalWithSuggestion(customStatus.text);
 
         // * The date and time inputs are not present
         await expect(modal.dateTime).toHaveCount(0);
 
         // # Click the "Choose date and time" option from the menu
-        await chooseDateAndTime(modal);
+        await modal.chooseDateAndTime();
 
         // * The date and time inputs are present
         await expect(modal.dateTime).toBeVisible();
@@ -136,55 +126,55 @@ test(
  */
 test('MM-T4065_6 should show selected date in the date input field', {tag: '@custom_status'}, async ({pw}) => {
     const {channelsPage} = await setup(pw);
-    const modal = await openModalWithStatusSelected(channelsPage, customStatus.text);
-    await chooseDateAndTime(modal);
+    const modal = await channelsPage.openCustomStatusModalWithSuggestion(customStatus.text);
+    await modal.chooseDateAndTime();
 
     // # Open the date picker and pick the day three days from now
-    const dateToBeSelected = await pickDateAhead(modal, daysAhead);
+    const dateToBeSelected = await modal.dateTimePicker.pickDateAhead(daysAhead);
 
     // * The date input has the selected date
-    await expect(modal.dateInput).toContainText(dateToBeSelected.toLocaleDateString('en-US'));
+    await expect(modal.dateTimePicker.dateInput).toContainText(dateToBeSelected.toLocaleDateString('en-US'));
 });
 
 /**
  * @objective Verify the selected time is shown in the time input field.
  */
 test('MM-T4065_7 should show selected time in the time input field', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
-    const modal = await openModalWithStatusSelected(channelsPage, customStatus.text);
-    await chooseDateAndTime(modal);
+    const {channelsPage} = await setup(pw);
+    const modal = await channelsPage.openCustomStatusModalWithSuggestion(customStatus.text);
+    await modal.chooseDateAndTime();
 
     // * The time picker menu is not present
-    await expect(page.locator('[id="expiryTimeMenu"]')).not.toBeVisible();
+    await expect(modal.dateTimePicker.timeMenu).not.toBeVisible();
 
     // # Click the time button
-    await modal.timeButton.click();
+    await modal.dateTimePicker.timeButton.click();
 
     // * The time picker menu is present
-    await expect(page.locator('[id="expiryTimeMenu"]')).toBeVisible();
+    await expect(modal.dateTimePicker.timeMenu).toBeVisible();
 
     // # Choose the last item in the time picker menu
-    await page.locator('[id^="time_option_"]').last().click();
+    await modal.dateTimePicker.timeOptions.last().click();
 
     // * The time input contains the correct time
-    await expect(modal.timeButton.locator('time')).toHaveText('11:30 PM');
+    await expect(modal.dateTimePicker.timeValue).toHaveText('11:30 PM');
 });
 
 /**
  * @objective Verify the custom status is set and its emoji shown in the global header when "Set Status" is clicked.
  */
 test('MM-T4065_8 should set custom status when click on Set Status', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
-    const modal = await openModalWithStatusSelected(channelsPage, customStatus.text);
+    const {channelsPage} = await setup(pw);
+    const modal = await channelsPage.openCustomStatusModalWithSuggestion(customStatus.text);
 
     // # Click on the Set Status button
     await modal.setStatusButton.click();
 
     // * The modal is closed
-    await expect(getCustomStatusModal(page).container).not.toBeVisible();
+    await expect(channelsPage.customStatusModal.container).not.toBeVisible();
 
     // * The status is set and the emoji is visible in the global header
-    await expect(headerStatusEmoji(page)).toHaveAttribute('data-emoticon', customStatus.emoji);
+    await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', customStatus.emoji);
 });
 
 /**
@@ -194,22 +184,22 @@ test(
     'MM-T4065_9 should show the set custom status with expiry when status dropdown is opened',
     {tag: '@custom_status'},
     async ({pw}) => {
-        const {channelsPage, page} = await setup(pw);
-        const modal = await openModalWithStatusSelected(channelsPage, customStatus.text);
-        await chooseDateAndTime(modal);
-        const expiryDate = await pickDateAhead(modal, daysAhead);
+        const {channelsPage} = await setup(pw);
+        const modal = await channelsPage.openCustomStatusModalWithSuggestion(customStatus.text);
+        await modal.chooseDateAndTime();
+        const expiryDate = await modal.dateTimePicker.pickDateAhead(daysAhead);
 
         // # Set the status
         await modal.setStatusButton.click();
-        await expect(headerStatusEmoji(page)).toHaveAttribute('data-emoticon', customStatus.emoji);
+        await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', customStatus.emoji);
 
         // # Open the status dropdown
         const menu = await channelsPage.openUserAccountMenu();
-        const statusItem = menu.container.locator('.userAccountMenu_customStatusMenuItem');
+        const statusItem = menu.customStatusItem;
 
         // * The custom status text, emoji and the weekday it is cleared on are displayed in the status dropdown
         await expect(statusItem).toContainText(customStatus.text);
-        await expect(statusItem.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+        await expect(customStatusEmoji(statusItem, customStatus.emoji)).toBeVisible();
         await expect(statusItem).toContainText(expiryDate.toLocaleDateString('en-US', {weekday: 'long'}));
     },
 );

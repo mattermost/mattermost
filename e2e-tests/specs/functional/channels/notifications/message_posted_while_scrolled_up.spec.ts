@@ -27,18 +27,14 @@ test(
         const {channelsPage} = await pw.testBrowser.login(viewer);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        const postList = channelsPage.centerView.container.locator('.post-list__dynamic');
-        await expect(async () => {
-            await postList.evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
-            expect(await postList.evaluate((element: HTMLElement) => element.scrollTop)).toBe(0);
-        }).toPass();
+        await channelsPage.centerView.scrollToTopUntilSettled();
 
         // # The other user posts two new messages
         await userClient.createPost({channel_id: offTopic.id, message: 'Random Message'});
         await userClient.createPost({channel_id: offTopic.id, message: 'Last Message'});
 
         // * The last message is not in view and the new message bar is shown
-        const lastMessage = channelsPage.centerView.container.getByText('Last Message', {exact: true});
+        const lastMessage = channelsPage.centerView.messageText('Last Message');
         await expect(lastMessage).not.toBeInViewport();
         await channelsPage.centerView.toast.toBeVisible();
 

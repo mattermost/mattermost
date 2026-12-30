@@ -3,13 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {
-    addSyncableToGroup,
-    createLinkedLdapGroup,
-    ldapGroupTags,
-    provisionLdapUser,
-    requireLdapGroups,
-} from '../ldap_group_helpers';
+import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
 
 /**
  * @objective Verify the team admin and channel admin roles can be set on the teams and channels a group is linked to,
@@ -32,19 +26,20 @@ test('MM-T2668 Team admin role can be set and saved', {tag: ldapGroupTags}, asyn
     );
     const {ldapUser} = await provisionLdapUser(pw, 'ldapdev');
     const developers = await createLinkedLdapGroup(pw, adminClient, [ldapUser.username], 'developers');
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {groupDetail} = systemConsolePage;
 
     // # Open the page of the group, which has no team or channel yet
-    await page.goto(`/admin_console/user_management/groups/${developers.group.id}`);
+    await systemConsolePage.gotoGroup(developers.group.id);
 
     // # Add the team, then the channel, to the group
-    await addSyncableToGroup(page, 'team', team.display_name);
-    await expect(page.locator('#team_and_channel_membership_table')).toContainText(team.display_name);
-    await addSyncableToGroup(page, 'channel', channel.display_name);
-    await expect(page.locator('#team_and_channel_membership_table')).toContainText(channel.display_name);
+    await groupDetail.addSyncable('team', team.display_name);
+    await expect(groupDetail.membershipTable).toContainText(team.display_name);
+    await groupDetail.addSyncable('channel', channel.display_name);
+    await expect(groupDetail.membershipTable).toContainText(channel.display_name);
 
     for (const name of [team.display_name, channel.display_name]) {
-        const currentRole = page.getByTestId(`${name}_current_role`);
+        const currentRole = groupDetail.currentRole(name);
 
         // * Verify the role defaults to Member
         await currentRole.scrollIntoViewIfNeeded();
@@ -53,7 +48,7 @@ test('MM-T2668 Team admin role can be set and saved', {tag: ldapGroupTags}, asyn
         // # Change the role to the admin role
         // (the option carries no test id, so it is found in the menu of the same table cell)
         await currentRole.click();
-        await page.getByRole('cell').filter({has: currentRole}).getByRole('menuitem').getByRole('button').click();
+        await groupDetail.roleOption(name).click();
 
         // * Verify the role changed
         await expect(currentRole).not.toContainText('Member');

@@ -34,7 +34,7 @@ test(
         await channelsPage.toBeVisible();
         await channelsPage.goto(team.name, `@${firstTeamUser.username}`);
         await channelsPage.toBeVisible();
-        await channelsPage.switchToTeamByDisplayName(secondTeam.display_name);
+        await channelsPage.teamSidebar.switchToTeamByDisplayName(secondTeam.display_name);
 
         // * Verify the second team opens at the top of its channel list and both DMs remain available
         await expect
@@ -48,7 +48,7 @@ test(
         await channelsPage.sidebarLeft.goToItem('off-topic');
         await channelsPage.postMessage('Hello World');
         await (await channelsPage.getLastPost()).toContainText('Hello World');
-        await channelsPage.switchToTeamByDisplayName(team.display_name);
+        await channelsPage.teamSidebar.switchToTeamByDisplayName(team.display_name);
 
         // * Verify team data does not cross-contaminate and the first team's last DM is restored
         await channelsPage.sidebarLeft.assertItemRead('off-topic');
@@ -70,14 +70,14 @@ test(
         });
 
         // * Verify the second team's semantic label reports two mentions
-        await channelsPage.toHaveTeamMentionCount(secondTeam.display_name, 2);
+        await channelsPage.teamSidebar.toHaveTeamMentionCount(secondTeam.display_name, 2);
 
         // # Switch to the second team to read its mentions
-        await channelsPage.switchToTeamByDisplayName(secondTeam.display_name);
+        await channelsPage.teamSidebar.switchToTeamByDisplayName(secondTeam.display_name);
         await channelsPage.sidebarLeft.goToItem('off-topic');
 
         // * Verify the second team's mention badge clears
-        await channelsPage.toHaveTeamNoUnread(secondTeam.display_name);
+        await channelsPage.teamSidebar.toHaveTeamNoUnread(secondTeam.display_name);
 
         // # Have the shared user post an ordinary message on the first team while it is in the background
         const firstTeamOffTopic = await adminClient.getChannelByName(team.id, 'off-topic');
@@ -87,6 +87,6 @@ test(
         });
 
         // * Verify the first team reports unread activity without a mention count
-        await channelsPage.toHaveTeamUnread(team.display_name, team.id);
+        await channelsPage.teamSidebar.toHaveTeamUnread(team.display_name, team.id);
     },
 );

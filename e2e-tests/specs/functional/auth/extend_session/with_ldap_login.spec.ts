@@ -47,12 +47,12 @@ test.describe('Extended Session Length - LDAP login', () => {
 
             // # Log in as the LDAP user with only one active session
             await adminClient.revokeAllSessionsForUser(ldapProfile.id);
-            const {channelsPage, page} = await pw.testBrowser.login(ldapProfile);
+            const {channelsPage} = await pw.testBrowser.login(ldapProfile);
 
             // * Verify the session is extended
             await verifyExtendedSession(
                 adminClient,
-                page,
+                channelsPage,
                 ldapProfile.id,
                 sessionLengthInHours,
                 (message) => channelsPage.postMessage(message),
@@ -98,12 +98,12 @@ test.describe('Extended Session Length - LDAP login', () => {
 
             // # Log in as the LDAP user with only one active session
             await adminClient.revokeAllSessionsForUser(ldapProfile.id);
-            const {channelsPage, page} = await pw.testBrowser.login(ldapProfile);
+            const {channelsPage} = await pw.testBrowser.login(ldapProfile);
 
             // * Verify the session is not extended
             await verifyNotExtendedSession(
                 adminClient,
-                page,
+                channelsPage,
                 ldapProfile.id,
                 (message) => channelsPage.postMessage(message),
                 async () => {

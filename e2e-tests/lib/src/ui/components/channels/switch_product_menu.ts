@@ -26,6 +26,11 @@ export default class SwitchProductMenu {
         this.aboutMenuItem = container.getByRole('menuitem', {name: 'About'});
     }
 
+    /** The About item named after the site, e.g. "About Mattermost". */
+    aboutMenuItemFor(siteName: string): Locator {
+        return this.container.getByRole('menuitem', {name: `About ${siteName}`});
+    }
+
     async toBeVisible() {
         await expect(this.container).toBeVisible();
     }

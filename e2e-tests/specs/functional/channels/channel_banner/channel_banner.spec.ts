@@ -30,7 +30,7 @@ test('Should show channel banner when configured', async ({pw}) => {
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBanner('Example channel banner text', '#77DD88');
+    await channelsPage.centerView.banner.toHaveTextAndColor('Example channel banner text', '#77DD88');
 
     // Now we'll disable the channel banner
     channelSettingsModal = await channelsPage.openChannelSettings();
@@ -40,7 +40,7 @@ test('Should show channel banner when configured', async ({pw}) => {
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBannerNotVisible();
+    await channelsPage.centerView.banner.notToBeVisible();
 
     // re-enabling channel banner should already have
     // the previously configured text and color
@@ -51,7 +51,7 @@ test('Should show channel banner when configured', async ({pw}) => {
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBanner('Example channel banner text', '#77DD88');
+    await channelsPage.centerView.banner.toHaveTextAndColor('Example channel banner text', '#77DD88');
 });
 
 test('Should show channel banner in thread view', async ({pw}) => {
@@ -84,7 +84,7 @@ test('Should show channel banner in thread view', async ({pw}) => {
     await post.reply();
 
     await channelsPage.sidebarRight.toBeVisible();
-    await channelsPage.sidebarRight.assertChannelBanner('Thread banner text', '#AA33BB');
+    await channelsPage.sidebarRight.banner.toHaveTextAndColor('Thread banner text', '#AA33BB');
 });
 
 test('Should not show channel banner in thread view when disabled', async ({pw}) => {
@@ -109,7 +109,7 @@ test('Should not show channel banner in thread view when disabled', async ({pw})
     await post.reply();
 
     await channelsPage.sidebarRight.toBeVisible();
-    await channelsPage.sidebarRight.assertChannelBannerNotVisible();
+    await channelsPage.sidebarRight.banner.notToBeVisible();
 });
 
 test('Should render image emoticons without clipping', async ({pw}) => {
@@ -136,7 +136,7 @@ test('Should render image emoticons without clipping', async ({pw}) => {
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBannerImageEmojiSize(EMOJI_SIZE);
+    await channelsPage.centerView.banner.toHaveImageEmojiSize(EMOJI_SIZE);
 });
 
 test('Should render unsupported unicode emoji without clipping', async ({pw}) => {
@@ -163,7 +163,7 @@ test('Should render unsupported unicode emoji without clipping', async ({pw}) =>
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBannerUnicodeEmojiSize(EMOJI_SIZE);
+    await channelsPage.centerView.banner.toHaveUnicodeEmojiSize(EMOJI_SIZE);
 });
 
 test('Should render text with descenders without clipping', async ({pw}) => {
@@ -191,7 +191,7 @@ test('Should render text with descenders without clipping', async ({pw}) => {
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBannerTextNotClipped();
+    await channelsPage.centerView.banner.toHaveTextNotClipped();
 });
 
 test('Should render markdown', async ({pw}) => {
@@ -217,7 +217,7 @@ test('Should render markdown', async ({pw}) => {
     await configurationTab.save();
     await channelSettingsModal.close();
 
-    await channelsPage.centerView.assertChannelBannerHasBoldText('bold');
-    await channelsPage.centerView.assertChannelBannerHasItalicText('italic');
-    await channelsPage.centerView.assertChannelBannerHasStrikethroughText('strikethrough');
+    await channelsPage.centerView.banner.toHaveBoldText('bold');
+    await channelsPage.centerView.banner.toHaveItalicText('italic');
+    await channelsPage.centerView.banner.toHaveStrikethroughText('strikethrough');
 });

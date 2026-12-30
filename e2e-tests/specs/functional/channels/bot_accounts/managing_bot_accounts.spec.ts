@@ -5,7 +5,7 @@ import {expect, getAdminClient, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createBot} from './bot_helpers2';
-import {botRow, createSysadmin} from './bot_list_helpers';
+import {createSysadmin} from './bot_list_helpers';
 
 let originalCreationSetting: boolean | undefined;
 
@@ -23,20 +23,17 @@ test.afterEach(async () => {
 
 async function setup(pw: PlaywrightExtended) {
     const {adminClient, adminUser, team} = await pw.initSetup();
-    const {page, channelsPage} = await pw.testBrowser.login(adminUser);
-    return {adminClient, adminUser, team, page, channelsPage};
+    const {channelsPage, integrationsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
+    return {adminClient, adminUser, team, channelsPage, integrationsPage, systemConsolePage};
 }
 
-async function disableBotCreationInConsole(page: Awaited<ReturnType<typeof setup>>['page']) {
+async function disableBotCreationInConsole(systemConsolePage: Awaited<ReturnType<typeof setup>>['systemConsolePage']) {
     // # Visit the bot accounts config and choose 'false'
-    await page.goto('/admin_console/integrations/bot_accounts');
-    await page.getByTestId('ServiceSettings.EnableBotAccountCreationfalse').click();
+    await systemConsolePage.gotoBotAccounts();
+    await systemConsolePage.botAccountsSettings.disableCreation();
 
     // # Save
-    const save = page.getByTestId('saveSetting');
-    await expect(save).toBeEnabled();
-    await save.click();
-    await expect(save).toBeDisabled();
+    await systemConsolePage.save();
 }
 
 /**
@@ -46,17 +43,17 @@ test(
     'MM-T1851 No option to create BOT accounts when Enable Bot Account Creation is set to False.',
     {tag: '@bot_accounts'},
     async ({pw}) => {
-        const {team, page} = await setup(pw);
+        const {team, integrationsPage, systemConsolePage} = await setup(pw);
 
         // # Disable bot account creation in the System Console
-        await disableBotCreationInConsole(page);
+        await disableBotCreationInConsole(systemConsolePage);
 
         // # Visit the bot accounts page
-        await page.goto(`/${team.name}/integrations/bots`);
-        await expect(page.locator('#searchInput')).toBeVisible();
+        await integrationsPage.gotoSection(team.name, 'botAccounts');
+        await expect(integrationsPage.list.searchInput).toBeVisible();
 
         // * Verify adding bots is not possible
-        await expect(page.locator('#addBotAccount')).toHaveCount(0);
+        await expect(integrationsPage.list.addButton('botAccounts')).toHaveCount(0);
     },
 );
 
@@ -67,10 +64,10 @@ test(
     'MM-T1852 Bot creation via API is not permitted when Enable Bot Account Creation is set to False',
     {tag: '@bot_accounts'},
     async ({pw}) => {
-        const {adminClient, page} = await setup(pw);
+        const {adminClient, systemConsolePage} = await setup(pw);
 
         // # Disable bot account creation in the System Console
-        await disableBotCreationInConsole(page);
+        await disableBotCreationInConsole(systemConsolePage);
 
         // * The setting is saved on the server before the API call is made
         await expect
@@ -95,19 +92,19 @@ test(
     'MM-T1854 Bots can be create when Enable Bot Account Creation is set to True.',
     {tag: '@bot_accounts'},
     async ({pw}) => {
-        const {team, page} = await setup(pw);
+        const {team, integrationsPage, systemConsolePage} = await setup(pw);
 
         // # Visit the bot accounts config
-        await page.goto('/admin_console/integrations/bot_accounts');
+        await systemConsolePage.gotoBotAccounts();
 
         // * Verify creation is enabled
-        await expect(page.getByTestId('ServiceSettings.EnableBotAccountCreationtrue')).toBeChecked();
+        await expect(systemConsolePage.botAccountsSettings.enableCreationTrue).toBeChecked();
 
         // # Visit the bot accounts page
-        await page.goto(`/${team.name}/integrations/bots`);
+        await integrationsPage.gotoSection(team.name, 'botAccounts');
 
         // * Verify adding bots is possible
-        await expect(page.locator('#addBotAccount')).toBeVisible();
+        await expect(integrationsPage.list.addButton('botAccounts')).toBeVisible();
     },
 );
 
@@ -115,73 +112,73 @@ test(
  * @objective Verify a bot can be disabled and moves to the disabled section.
  */
 test('MM-T1856 Disable Bot', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {adminClient, team, page} = await setup(pw);
+    const {adminClient, team, integrationsPage} = await setup(pw);
     const bot = await createBot(adminClient, pw.random.id(), 'test-bot');
 
     // # Visit the bot accounts page and filter for the bot
-    await page.goto(`/${team.name}/integrations/bots`);
-    await page.locator('#searchInput').fill(bot.username);
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await integrationsPage.list.search(bot.username);
 
     // # Disable the bot
-    await botRow(page, bot.fullDisplayName).getByRole('button', {name: 'Disable'}).click();
+    await integrationsPage.bots.row(bot.fullDisplayName).disableButton.click();
 
     // * Verify the bot is in the disabled section
-    await expect(page.locator('.bot-list__disabled').getByText(bot.fullDisplayName, {exact: true})).toBeVisible();
+    await expect(integrationsPage.bots.disabledBot(bot.fullDisplayName)).toBeVisible();
 });
 
 /**
  * @objective Verify a disabled bot can be enabled again and moves out of the disabled section.
  */
 test('MM-T1857 Enable Bot', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {adminClient, team, page} = await setup(pw);
+    const {adminClient, team, integrationsPage} = await setup(pw);
     const bot = await createBot(adminClient, pw.random.id(), 'test-bot');
 
     // # Disable the bot
     await adminClient.disableBot(bot.user_id);
 
     // # Visit the bot accounts page and filter for the bot
-    await page.goto(`/${team.name}/integrations/bots`);
-    await page.locator('#searchInput').fill(bot.username);
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await integrationsPage.list.search(bot.username);
 
     // # Enable the bot from the disabled section
-    const disabledRow = botRow(page, bot.fullDisplayName);
-    await expect(page.locator('.bot-list__disabled').getByText(bot.fullDisplayName, {exact: true})).toBeVisible();
-    await disabledRow.getByRole('button', {name: 'Enable'}).click();
+    const disabledRow = integrationsPage.bots.row(bot.fullDisplayName);
+    await expect(integrationsPage.bots.disabledBot(bot.fullDisplayName)).toBeVisible();
+    await disabledRow.enableButton.click();
 
     // * Verify the bot is in the enabled section
-    await expect(page.locator('.bot-list__disabled')).toHaveCount(0);
-    await expect(page.getByText(bot.fullDisplayName, {exact: true})).toBeVisible();
+    await expect(integrationsPage.bots.disabledSection).toHaveCount(0);
+    await expect(integrationsPage.list.text(bot.fullDisplayName, true)).toBeVisible();
 });
 
 /**
  * @objective Verify the disabled section follows the search results for active and disabled bots.
  */
 test('MM-T1858 Search active and disabled Bot accounts', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {adminClient, team, page} = await setup(pw);
+    const {adminClient, team, integrationsPage} = await setup(pw);
     const bot = await createBot(adminClient, pw.random.id(), 'hello-bot');
 
     // # Visit the bot accounts page and disable the bot
-    await page.goto(`/${team.name}/integrations/bots`);
-    await botRow(page, bot.fullDisplayName).getByRole('button', {name: 'Disable'}).click();
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await integrationsPage.bots.row(bot.fullDisplayName).disableButton.click();
 
     // * Verify the disabled section appears
-    await expect(page.locator('.bot-list__disabled')).toBeVisible();
+    await expect(integrationsPage.bots.disabledSection).toBeVisible();
 
     // # Search for another, enabled bot
     const otherBot = await createBot(adminClient, pw.random.id(), 'other-bot');
-    await page.reload();
-    await page.locator('#searchInput').fill(otherBot.username);
+    await integrationsPage.reload();
+    await integrationsPage.list.search(otherBot.username);
 
     // * Verify the disabled section disappears
-    await expect(page.getByText(otherBot.fullDisplayName, {exact: true})).toBeVisible();
-    await expect(page.locator('.bot-list__disabled')).toHaveCount(0);
+    await expect(integrationsPage.list.text(otherBot.fullDisplayName, true)).toBeVisible();
+    await expect(integrationsPage.bots.disabledSection).toHaveCount(0);
 });
 
 /**
  * @objective Verify a bot is disabled when its owner is deactivated and the system admins are notified.
  */
 test('MM-T1860 Bot is disabled when owner is deactivated', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {adminClient, adminUser, team, page, channelsPage} = await setup(pw);
+    const {adminClient, adminUser, team, channelsPage, integrationsPage} = await setup(pw);
 
     // # Disable bots when their owner is deactivated
     const originalSetting = (await adminClient.getConfig()).ServiceSettings.DisableBotsWhenOwnerIsDeactivated;
@@ -196,11 +193,11 @@ test('MM-T1860 Bot is disabled when owner is deactivated', {tag: '@bot_accounts'
         await adminClient.updateUserActive(sysadmin.id, false);
 
         // # Open the bot list and search for the bot
-        await page.goto(`/${team.name}/integrations/bots`);
-        await page.locator('#searchInput').fill(bot.display_name!);
+        await integrationsPage.gotoSection(team.name, 'botAccounts');
+        await integrationsPage.list.search(bot.display_name!);
 
         // * Verify the bot is disabled since its owner is deactivated
-        await expect(page.locator('.bot-list__disabled').getByText(bot.fullDisplayName, {exact: true})).toBeVisible();
+        await expect(integrationsPage.bots.disabledBot(bot.fullDisplayName)).toBeVisible();
 
         // # Open the admin's own direct message channel
         await channelsPage.gotoMessage(team.name, `@${adminUser.username}`);

@@ -3,7 +3,8 @@
 
 import type {Page} from '@playwright/test';
 
-import {escapeRegExp, expect} from '@mattermost/playwright-lib';
+import {expect} from '@mattermost/playwright-lib';
+import type {SystemConsolePage} from '@mattermost/playwright-lib';
 
 export type DiscoverableFeature = {sidebarName: string; featureDiscoveryTitle: string};
 
@@ -33,15 +34,15 @@ export const enterprisePaidFeatures: DiscoverableFeature[] = [
 ];
 
 /** Opens a System Console sidebar entry and verifies its feature discovery page shows the expected title. */
-export async function openFeatureDiscovery(page: Page, {sidebarName, featureDiscoveryTitle}: DiscoverableFeature) {
-    // # Open the feature from the System Console sidebar; an unlicensed server adds a lock icon glyph after gated links
-    await page
-        .getByTestId('admin-sidebar')
-        .getByRole('link', {name: new RegExp(`^${escapeRegExp(sidebarName)}\\s*\\p{Co}?$`, 'u')})
-        .click();
+export async function openFeatureDiscovery(
+    systemConsolePage: SystemConsolePage,
+    {sidebarName, featureDiscoveryTitle}: DiscoverableFeature,
+) {
+    // # Open the feature from the System Console sidebar
+    await systemConsolePage.sidebar.linkWithName(sidebarName).click();
 
     // * Verify the feature discovery page for that feature is shown
-    await expect(page.getByTestId('featureDiscovery_title')).toContainText(featureDiscoveryTitle);
+    await expect(systemConsolePage.featureDiscovery.title).toContainText(featureDiscoveryTitle);
 }
 
 /** Mocks whether a trial license has been used before on this server. The webapp compares against the string 'true'. */

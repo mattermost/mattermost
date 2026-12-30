@@ -17,7 +17,7 @@ test('MM-T4081 Users in correct in/out of channel sections', {tag: '@autocomplet
     const thor = await adminClient.getUserByUsername(users.thor.username);
     await adminClient.addToChannel(thor.id, channel.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -28,11 +28,11 @@ test('MM-T4081 Users in correct in/out of channel sections', {tag: '@autocomplet
     await expect(postCreate.suggestionList).toBeVisible();
 
     // * Thor, a channel member, is listed first and selected
-    await verifyAtMentionSuggestion(page, users.thor);
+    await verifyAtMentionSuggestion(channelsPage, users.thor);
     await expect(postCreate.selectedSuggestion).toContainText(`@${users.thor.username}`);
 
     // * Loki, who is not a channel member, is listed but not selected
-    await verifyAtMentionSuggestion(page, users.loki);
+    await verifyAtMentionSuggestion(channelsPage, users.loki);
     await expect(postCreate.selectedSuggestion).not.toContainText(`@${users.loki.username}`);
 });
 
@@ -57,7 +57,7 @@ test(
 
         // * There is only one result, with the expected name and email
         await modal.toHaveNResults(1);
-        const row = modal.results.getByTestId('direct-message-row');
+        const row = modal.userRows;
         await expect(row).toContainText(`@${thor.username} - ${thor.first_name} ${thor.last_name} (${thor.nickname})`);
         await expect(row).toContainText(thor.email);
 

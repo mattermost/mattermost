@@ -21,8 +21,8 @@ test(
         await notificationsSettings.emailEditButton.click();
 
         // * Email notifications are on "Immediately" by default
-        const immediately = settingsModal.container.locator('#emailNotificationImmediately');
-        const never = settingsModal.container.locator('#emailNotificationNever');
+        const immediately = notificationsSettings.emailImmediatelyRadio;
+        const never = notificationsSettings.emailNeverRadio;
         await expect(immediately).toBeChecked();
         await expect(never).not.toBeChecked();
 
@@ -39,7 +39,7 @@ test(
         await notificationsSettings.emailEditButton.click();
 
         // * The unsaved change was discarded
-        await expect(settingsModal.container.locator('#emailNotificationImmediately')).toBeChecked();
-        await expect(settingsModal.container.locator('#emailNotificationNever')).not.toBeChecked();
+        await expect(notificationsSettings.emailImmediatelyRadio).toBeChecked();
+        await expect(notificationsSettings.emailNeverRadio).not.toBeChecked();
     },
 );

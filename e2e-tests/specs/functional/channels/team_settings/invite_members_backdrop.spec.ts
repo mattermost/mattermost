@@ -11,7 +11,7 @@ test(
     {tag: '@team_settings'},
     async ({pw}) => {
         const {adminUser, team} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -22,7 +22,7 @@ test(
         await inviteModal.toBeVisible();
 
         // # Click the backdrop
-        await page.locator('.modal-backdrop').click({force: true, position: {x: 2, y: 2}});
+        await inviteModal.clickBackdrop();
 
         // * The modal closes
         await expect(inviteModal.container).not.toBeVisible();
@@ -37,7 +37,7 @@ test(
     {tag: '@team_settings'},
     async ({pw}) => {
         const {adminUser, team} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -50,7 +50,7 @@ test(
         await inviteModal.inviteInput.pressSequentially('some.user@mattermost.com');
 
         // # Click the backdrop
-        await page.locator('.modal-backdrop').click({force: true, position: {x: 2, y: 2}});
+        await inviteModal.clickBackdrop();
 
         // * The modal stays open and the input is preserved
         await expect(inviteModal.container).toBeVisible();

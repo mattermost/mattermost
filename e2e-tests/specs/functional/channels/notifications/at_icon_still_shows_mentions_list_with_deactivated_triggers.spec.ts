@@ -22,20 +22,11 @@ test(
         const notificationsSettings = await settingsModal.openNotificationsTab();
         await notificationsSettings.keywordsTriggerNotificationsEditButton.click();
 
-        const settings = settingsModal.container;
-        await expect(
-            settings.getByRole('checkbox', {name: `Your case-sensitive first name "${user.first_name}"`}),
-        ).not.toBeChecked();
-        await expect(
-            settings.getByRole('checkbox', {name: `Your non case-sensitive username "${user.username}"`}),
-        ).not.toBeChecked();
+        await expect(notificationsSettings.firstNameTriggerCheckbox(user.first_name)).not.toBeChecked();
+        await expect(notificationsSettings.usernameTriggerCheckbox(user.username)).not.toBeChecked();
         await notificationsSettings.channelWideMentionsCheckbox.uncheck();
         await expect(notificationsSettings.channelWideMentionsCheckbox).not.toBeChecked();
-        await expect(
-            settings.getByRole('checkbox', {
-                name: 'Other non case-sensitive words, press Tab or use commas to separate keywords:',
-            }),
-        ).not.toBeChecked();
+        await expect(notificationsSettings.otherKeywordsCheckbox).not.toBeChecked();
 
         // # Save then close the modal
         await notificationsSettings.save();
@@ -50,7 +41,7 @@ test(
 
         // * The suggestion list is visible and shows the user
         await expect(postCreate.suggestionList).toBeVisible();
-        await expect(postCreate.suggestionList.getByText(`@${user.username}`).first()).toBeVisible();
+        await expect(postCreate.suggestionItem(user.username)).toBeVisible();
 
         // # Finish and post a message mentioning the user
         await postCreate.input.pressSequentially(`${user.username} test message!`);
@@ -63,8 +54,8 @@ test(
         await channelsPage.globalHeader.openRecentMentions();
 
         // * The mention is listed in the right-hand side
-        await expect(channelsPage.searchResultsContainer).toBeVisible();
-        await expect(channelsPage.searchResultsContainer).toContainText(`@${user.username}`);
-        await expect(channelsPage.searchResultsContainer).toContainText('test message!');
+        await expect(channelsPage.sidebarRight.searchItemsContainer).toBeVisible();
+        await expect(channelsPage.sidebarRight.searchItemsContainer).toContainText(`@${user.username}`);
+        await expect(channelsPage.sidebarRight.searchItemsContainer).toContainText('test message!');
     },
 );

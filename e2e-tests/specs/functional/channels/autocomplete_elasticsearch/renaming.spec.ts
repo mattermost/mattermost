@@ -30,7 +30,7 @@ test(
 
         // # Rename the user
         const renamedUser = await adminClient.patchUser({id: user.id, username: `newusername-${pw.random.id()}`});
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify the user appears in the suggestions after the change
@@ -63,11 +63,11 @@ test(
 
         // * Verify the channel appears in the switcher before the change
         await searchAndVerifyChannel(channelsPage, channel);
-        await channelsPage.page.keyboard.press('Escape');
+        await channelsPage.findChannelsModal.close();
 
         // # Change the channel's name
         const renamedChannel = await adminClient.patchChannel(channel.id, {name: `newname-${pw.random.id()}`});
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify the channel appears in the switcher after the change

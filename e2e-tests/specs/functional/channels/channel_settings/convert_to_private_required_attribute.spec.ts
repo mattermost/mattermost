@@ -199,7 +199,7 @@ test.describe('Convert to private - required channel attributes', {tag: ['@chann
             await page.getByTestId('saveSetting').click();
 
             // * The confirmation asks for nothing more
-            const confirm = new components.ConvertPrivateConfirmModal(page.locator('#confirmModal'));
+            const confirm = new components.ConvertPrivateConfirmModal(page);
             await confirm.toBeVisible();
             await expect(confirm.attributes.container).toHaveCount(0);
             await confirm.confirm();

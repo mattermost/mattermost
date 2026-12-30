@@ -19,7 +19,7 @@ test.describe('Message', () => {
             await channelsPage.toBeVisible();
 
             // # Wait for posts to load
-            await expect(page.locator('#postListContent')).toBeVisible();
+            await expect(channelsPage.centerView.postListContent).toBeVisible();
 
             await benchmarkInteraction(page, testInfo, 'postMessageInEmptyChannel', async () => {
                 // # Post message "One"
@@ -27,7 +27,7 @@ test.describe('Message', () => {
 
                 // * The message was created
                 const lastPost = await channelsPage.getLastPost();
-                await expect(lastPost.container.locator('p')).toHaveText('One');
+                await expect(lastPost.messageText).toHaveText('One');
             });
         },
     );
@@ -45,7 +45,7 @@ test.describe('Message', () => {
             await channelsPage.toBeVisible();
 
             // # Wait for posts to load
-            await expect(page.locator('#postListContent')).toBeVisible();
+            await expect(channelsPage.centerView.postListContent).toBeVisible();
 
             await benchmarkInteraction(page, testInfo, 'typeOneCharacter', async () => {
                 // # Push a character key such as "A"

@@ -1,38 +1,25 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
-import {expect, test} from '@mattermost/playwright-lib';
-import type {ChannelsPage} from '@mattermost/playwright-lib';
+import {expect, permissionCheckboxIds, test} from '@mattermost/playwright-lib';
+import type {ChannelsPage, SystemConsolePage} from '@mattermost/playwright-lib';
 
 import {
-    checkboxesTitleToIdMap,
-    deleteOrEditTeamScheme,
-    disablePermission,
-    enablePermission,
     enableDisableAllChannelModeratedPermissionsViaAPI,
-    goToPermissionsAndCreateTeamOverrideScheme,
-    goToSystemScheme,
     postChannelMentionsAndVerifySystemMessage,
     READ_ONLY_PLACEHOLDER,
-    saveConfigForChannel,
-    saveConfigForScheme,
     setupChannelModeration,
     viewManageChannelMembersRHS,
     visitChannel,
-    visitChannelConfigPage,
 } from './helpers';
 
-const DISABLED_MEMBER = 'admin-channel_settings-channel_moderation-manageMembers-disabledMember';
-
-async function expectChannelType(page: Page, type: 'public' | 'private') {
-    await expect(page.getByTestId('allow-all-toggle').getByText('Public channel or private channel')).toBeVisible();
-    await expect(page.getByTestId('allow-all-toggle-public')).toHaveAttribute(
+async function expectChannelType(adminConsole: SystemConsolePage, type: 'public' | 'private') {
+    await expect(adminConsole.teamChannelConfiguration.allowAllToggleLabel).toBeVisible();
+    await expect(adminConsole.teamChannelConfiguration.publicButton).toHaveAttribute(
         'aria-pressed',
         String(type === 'public'),
     );
-    await expect(page.getByTestId('allow-all-toggle-private')).toHaveAttribute(
+    await expect(adminConsole.teamChannelConfiguration.privateButton).toHaveAttribute(
         'aria-pressed',
         String(type === 'private'),
     );
@@ -53,23 +40,29 @@ test(
         const {adminUser, channel, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            const {page} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Modify the channel moderation settings and save
-            await visitChannelConfigPage(page, channel);
-            await disablePermission(page, checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS);
-            await disablePermission(page, checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS);
-            await enablePermission(page, checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS);
-            await saveConfigForChannel(page);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS);
+            await adminConsole.channelDetail.moderation.disablePermission(
+                permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS,
+            );
+            await adminConsole.channelDetail.moderation.enablePermission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS);
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Disable manage public channel members in the System Scheme
-            await goToSystemScheme(page);
-            await disablePermission(page, checkboxesTitleToIdMap.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS);
-            await saveConfigForScheme(page);
+            await adminConsole.permissionsSchemes.gotoSystemScheme();
+            await adminConsole.permissionsSchemes.checkboxes.disablePermission(
+                permissionCheckboxIds.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS,
+            );
+            await adminConsole.permissionsSchemes.saveConfigForScheme();
 
             // * Manage members for members is disabled on the channel
-            await visitChannelConfigPage(page, channel);
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeDisabled();
+            await adminConsole.channelDetail.visit(channel.name);
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeDisabled();
 
             // * The member has no Add button
             const {channelsPage} = await visitChannel(pw, user, channel, team);
@@ -98,16 +91,20 @@ test(
                     unique: true,
                 }),
             );
-            const {page} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Disable manage public channel members in the System Scheme
-            await goToSystemScheme(page);
-            await page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS).click();
-            await saveConfigForScheme(page);
+            await adminConsole.permissionsSchemes.gotoSystemScheme();
+            await adminConsole.permissionsSchemes.checkboxes
+                .permission(permissionCheckboxIds.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS)
+                .click();
+            await adminConsole.permissionsSchemes.saveConfigForScheme();
 
             // * Manage members for members is disabled on the channel
-            await visitChannelConfigPage(page, channel);
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeDisabled();
+            await adminConsole.channelDetail.visit(channel.name);
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeDisabled();
 
             // * The member has no Add button
             await adminClient.addToChannel(user.id, channel.id);
@@ -139,20 +136,24 @@ test(
                 }),
             );
             await adminClient.addToChannel(user.id, channel.id);
-            const {page} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Create a team override scheme without manage public channel members
-            await goToPermissionsAndCreateTeamOverrideScheme(page, channel.name, team);
-            await deleteOrEditTeamScheme(page, channel.name, 'edit');
-            await page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS).click();
-            await saveConfigForScheme(page, false);
+            await adminConsole.permissionsSchemes.createTeamOverrideScheme(channel.name, team.display_name);
+            await adminConsole.permissionsSchemes.editOrDeleteTeamScheme(channel.name, 'edit');
+            await adminConsole.permissionsSchemes.checkboxes
+                .permission(permissionCheckboxIds.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS)
+                .click();
+            await adminConsole.permissionsSchemes.saveConfigForScheme(false);
 
             // * Manage members for members is disabled with a message
-            await visitChannelConfigPage(page, channel);
-            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveText(
+            await adminConsole.channelDetail.visit(channel.name);
+            await expect(adminConsole.channelDetail.disabledMemberNote).toHaveText(
                 `Manage members for members are disabled in ${channel.name} Team Scheme.`,
             );
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeDisabled();
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeDisabled();
 
             // * The member has no Add button
             const {channelsPage} = await visitChannel(pw, user, channel, team);
@@ -175,30 +176,36 @@ test(
         try {
             await pw.ensurePhase2MigrationCompleted();
             const schemeName = channel.name + pw.random.id();
-            const {page} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Modify the channel moderation settings and save
-            await visitChannelConfigPage(page, channel);
-            await disablePermission(page, checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS);
-            await disablePermission(page, checkboxesTitleToIdMap.CHANNEL_MENTIONS_MEMBERS);
-            await saveConfigForChannel(page);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS);
+            await adminConsole.channelDetail.moderation.disablePermission(
+                permissionCheckboxIds.CHANNEL_MENTIONS_MEMBERS,
+            );
+            await adminConsole.channelDetail.saveConfigForChannel();
 
-            await visitChannelConfigPage(page, channel);
-            await enablePermission(page, checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS);
-            await saveConfigForChannel(page);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.enablePermission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS);
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Create a team override scheme without manage public channel members
-            await goToPermissionsAndCreateTeamOverrideScheme(page, schemeName, team);
-            await deleteOrEditTeamScheme(page, schemeName, 'edit');
-            await page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS).click();
-            await saveConfigForScheme(page, false);
+            await adminConsole.permissionsSchemes.createTeamOverrideScheme(schemeName, team.display_name);
+            await adminConsole.permissionsSchemes.editOrDeleteTeamScheme(schemeName, 'edit');
+            await adminConsole.permissionsSchemes.checkboxes
+                .permission(permissionCheckboxIds.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS)
+                .click();
+            await adminConsole.permissionsSchemes.saveConfigForScheme(false);
 
             // * Manage members for members is disabled with a message
-            await visitChannelConfigPage(page, channel);
-            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveText(
+            await adminConsole.channelDetail.visit(channel.name);
+            await expect(adminConsole.channelDetail.disabledMemberNote).toHaveText(
                 `Manage members for members are disabled in ${schemeName} Team Scheme.`,
             );
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeDisabled();
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeDisabled();
 
             // * The member has no Add button
             const {channelsPage} = await visitChannel(pw, user, channel, team);
@@ -223,40 +230,48 @@ test(
             await pw.ensurePhase2MigrationCompleted();
             const schemeName = channel.name + pw.random.id();
             const disabledMessage = `Manage members for members are disabled in ${schemeName} Team Scheme.`;
-            const {page} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Create a team override scheme and remove manage public channel members
-            await goToPermissionsAndCreateTeamOverrideScheme(page, schemeName, team);
-            await deleteOrEditTeamScheme(page, schemeName, 'edit');
-            await page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS).click();
+            await adminConsole.permissionsSchemes.createTeamOverrideScheme(schemeName, team.display_name);
+            await adminConsole.permissionsSchemes.editOrDeleteTeamScheme(schemeName, 'edit');
+            await adminConsole.permissionsSchemes.checkboxes
+                .permission(permissionCheckboxIds.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS)
+                .click();
 
             // * Manage private channel members stays checked
-            await expect(page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PRIVATE_CHANNEL_MEMBERS)).toHaveClass(
-                /checked/,
-            );
-            await saveConfigForScheme(page, false);
+            await expect(
+                adminConsole.permissionsSchemes.checkboxes.permission(
+                    permissionCheckboxIds.ALL_USERS_MANAGE_PRIVATE_CHANNEL_MEMBERS,
+                ),
+            ).toHaveClass(/checked/);
+            await adminConsole.permissionsSchemes.saveConfigForScheme(false);
 
             // * The public channel shows the message and Manage Members is disabled
-            await visitChannelConfigPage(page, channel);
-            await expectChannelType(page, 'public');
-            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveText(disabledMessage);
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeDisabled();
+            await adminConsole.channelDetail.visit(channel.name);
+            await expectChannelType(adminConsole, 'public');
+            await expect(adminConsole.channelDetail.disabledMemberNote).toHaveText(disabledMessage);
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeDisabled();
 
             // # Convert the channel to private
-            await page.getByTestId('allow-all-toggle-private').click({force: true});
-            await saveConfigForChannel(page, channel.display_name, true);
+            await adminConsole.teamChannelConfiguration.privateButton.click({force: true});
+            await adminConsole.channelDetail.saveConfigForChannel(channel.display_name, true);
 
             // * The channel is private, no message is shown and Manage Members is enabled
-            await expectChannelType(page, 'private');
-            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveCount(0);
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeEnabled();
+            await expectChannelType(adminConsole, 'private');
+            await expect(adminConsole.channelDetail.disabledMemberNote).toHaveCount(0);
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeEnabled();
 
             // # Convert the channel back to public
-            await page.getByTestId('allow-all-toggle-public').click({force: true});
-            await saveConfigForChannel(page, channel.display_name, true);
+            await adminConsole.teamChannelConfiguration.publicButton.click({force: true});
+            await adminConsole.channelDetail.saveConfigForChannel(channel.display_name, true);
 
             // * The channel is public again
-            await expectChannelType(page, 'public');
+            await expectChannelType(adminConsole, 'public');
         } finally {
             await restore();
         }
@@ -277,40 +292,48 @@ test(
             await pw.ensurePhase2MigrationCompleted();
             const schemeName = channel.name + pw.random.id();
             const disabledMessage = `Manage members for members are disabled in ${schemeName} Team Scheme.`;
-            const {page} = await pw.testBrowser.login(adminUser);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
             // # Create a team override scheme and remove manage private channel members
-            await goToPermissionsAndCreateTeamOverrideScheme(page, schemeName, team);
-            await deleteOrEditTeamScheme(page, schemeName, 'edit');
-            await page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PRIVATE_CHANNEL_MEMBERS).click();
+            await adminConsole.permissionsSchemes.createTeamOverrideScheme(schemeName, team.display_name);
+            await adminConsole.permissionsSchemes.editOrDeleteTeamScheme(schemeName, 'edit');
+            await adminConsole.permissionsSchemes.checkboxes
+                .permission(permissionCheckboxIds.ALL_USERS_MANAGE_PRIVATE_CHANNEL_MEMBERS)
+                .click();
 
             // * Manage public channel members stays checked
-            await expect(page.getByTestId(checkboxesTitleToIdMap.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS)).toHaveClass(
-                /checked/,
-            );
-            await saveConfigForScheme(page, false);
+            await expect(
+                adminConsole.permissionsSchemes.checkboxes.permission(
+                    permissionCheckboxIds.ALL_USERS_MANAGE_PUBLIC_CHANNEL_MEMBERS,
+                ),
+            ).toHaveClass(/checked/);
+            await adminConsole.permissionsSchemes.saveConfigForScheme(false);
 
             // * The public channel shows no message and Manage Members is enabled
-            await visitChannelConfigPage(page, channel);
-            await expectChannelType(page, 'public');
-            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveCount(0);
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeEnabled();
+            await adminConsole.channelDetail.visit(channel.name);
+            await expectChannelType(adminConsole, 'public');
+            await expect(adminConsole.channelDetail.disabledMemberNote).toHaveCount(0);
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeEnabled();
 
             // # Convert the channel to private
-            await page.getByTestId('allow-all-toggle-private').click({force: true});
-            await saveConfigForChannel(page, channel.display_name, true);
+            await adminConsole.teamChannelConfiguration.privateButton.click({force: true});
+            await adminConsole.channelDetail.saveConfigForChannel(channel.display_name, true);
 
             // * The channel is private, the message is shown and Manage Members is disabled
-            await expectChannelType(page, 'private');
-            await expect(page.getByTestId(DISABLED_MEMBER)).toHaveText(disabledMessage);
-            await expect(page.getByTestId(checkboxesTitleToIdMap.MANAGE_MEMBERS_MEMBERS)).toBeDisabled();
+            await expectChannelType(adminConsole, 'private');
+            await expect(adminConsole.channelDetail.disabledMemberNote).toHaveText(disabledMessage);
+            await expect(
+                adminConsole.channelDetail.moderation.permission(permissionCheckboxIds.MANAGE_MEMBERS_MEMBERS),
+            ).toBeDisabled();
 
             // # Convert the channel back to public
-            await page.getByTestId('allow-all-toggle-public').click({force: true});
-            await saveConfigForChannel(page, channel.display_name, true);
+            await adminConsole.teamChannelConfiguration.publicButton.click({force: true});
+            await adminConsole.channelDetail.saveConfigForChannel(channel.display_name, true);
 
             // * The channel is public again
-            await expectChannelType(page, 'public');
+            await expectChannelType(adminConsole, 'public');
         } finally {
             await restore();
         }
@@ -337,10 +360,10 @@ test(
             await expect(textbox).toBeEnabled();
 
             // # Disable Create Posts for Members
-            const {page: adminPage} = await pw.testBrowser.login(adminUser);
-            await visitChannelConfigPage(adminPage, channel);
-            await disablePermission(adminPage, checkboxesTitleToIdMap.CREATE_POSTS_MEMBERS);
-            await saveConfigForChannel(adminPage);
+            const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
+            await adminConsole.channelDetail.visit(channel.name);
+            await adminConsole.channelDetail.moderation.disablePermission(permissionCheckboxIds.CREATE_POSTS_MEMBERS);
+            await adminConsole.channelDetail.saveConfigForChannel();
 
             // # Visit the channel as the member
             const {channelsPage: memberPage} = await visitChannel(pw, user, channel, team);
@@ -385,7 +408,7 @@ test(
             // * The channel admin can react to posts
             const lastPost = await channelsPage.getLastPost();
             await lastPost.hover();
-            await expect(lastPost.container.getByTestId('post-reaction-emoji-icon')).toBeVisible();
+            await expect(lastPost.reactionEmojiIcon).toBeVisible();
 
             // * The channel admin can add members
             await viewManageChannelMembersRHS(channelsPage);
@@ -418,7 +441,7 @@ test(
             // * The team admin can react to posts
             const lastPost = await channelsPage.getLastPost();
             await lastPost.hover();
-            await expect(lastPost.container.getByTestId('post-reaction-emoji-icon')).toBeVisible();
+            await expect(lastPost.reactionEmojiIcon).toBeVisible();
 
             // * The team admin can add members
             await viewManageChannelMembersRHS(channelsPage);

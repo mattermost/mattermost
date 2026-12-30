@@ -10,7 +10,7 @@ test('should not show history arrows on the regular webapp', {tag: '@channel_sid
     const {team, user} = await pw.initSetup();
 
     // # Log in and visit the team's Town Square
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -18,8 +18,8 @@ test('should not show history arrows on the regular webapp', {tag: '@channel_sid
     await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
 
     // * Verify both buttons do not exist
-    await expect(page.locator('.SidebarChannelNavigator_backButton')).toHaveCount(0);
-    await expect(page.locator('.SidebarChannelNavigator_forwardButton')).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.navigatorBackButton).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.navigatorForwardButton).toHaveCount(0);
 });
 
 /**
@@ -37,7 +37,7 @@ test('should switch to channel when using the channel switcher', {tag: '@channel
     });
     await adminClient.addToTeam(secondTeam.id, user.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(secondTeam.name, 'town-square');
     await channelsPage.toBeVisible();
     await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(secondTeam.display_name);
@@ -59,9 +59,7 @@ test('should switch to channel when using the channel switcher', {tag: '@channel
 
     // * Verify the channel switcher is closed and the active channel is now Off-Topic
     await expect(channelsPage.findChannelsModal.container).not.toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/${secondTeam.name}/channels/off-topic`));
+    await channelsPage.expectOnTeamChannel(secondTeam.name, 'off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
-    await expect(
-        channelsPage.sidebarLeft.container.locator('.SidebarChannel.active').filter({hasText: 'Off-Topic'}),
-    ).toBeVisible();
+    await expect(channelsPage.sidebarLeft.activeChannel('Off-Topic')).toBeVisible();
 });

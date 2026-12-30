@@ -42,38 +42,30 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
 
                 // # Open the external source picker and link AD/LDAP.
                 // A bare getByRole('textbox') is ambiguous -- it also matches the
                 // admin sidebar's "Find settings" filter and the Display name input
                 // already on the page -- so scope to the AttributeModal dialog once
                 // it's open, rather than the whole page.
-                await systemConsolePage.page.getByTestId('attributeExternalSourceTrigger').click();
-                await systemConsolePage.page.getByRole('menuitem', {name: /^AD\/LDAP/}).click();
-                const ldapDialog = systemConsolePage.page.getByRole('dialog');
-                await expect(ldapDialog).toBeVisible();
-                await ldapDialog.getByRole('textbox').fill('employeeID');
-                await ldapDialog.getByRole('button', {name: 'Save'}).click();
+                await systemConsolePage.globalAttributes.externalSource.trigger.click();
+                await systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP').click();
+                await expect(systemConsolePage.globalAttributes.externalSource.dialog).toBeVisible();
+                await systemConsolePage.globalAttributes.externalSource.dialogInput.fill('employeeID');
+                await systemConsolePage.globalAttributes.externalSource.dialogSaveButton.click();
 
                 // * A chip for AD/LDAP now appears on the Options line, prefixed by Synced with, and Type shows Text
-                await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap')).toBeVisible();
-                await expect(systemConsolePage.page.getByTestId('attributeTypeMenuButton')).toContainText('Text');
-                await expect(systemConsolePage.page.getByTestId('attributeExternalSourceSynced')).toContainText(
-                    'Synced with',
-                );
+                await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.typeMenuButton).toContainText('Text');
+                await expect(systemConsolePage.globalAttributes.externalSource.synced).toContainText('Synced with');
 
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * The new attribute shows "AD/LDAP" in the Source column
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                const row = systemConsolePage.page.locator('tr', {
-                    has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-source')).toContainText('AD/LDAP');
+                await expect(systemConsolePage.globalAttributes.sourceCell(displayName)).toContainText('AD/LDAP');
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, expectedName);
             }
@@ -98,60 +90,55 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
 
                 // # Before anything is linked, the menu offers both sources
-                await systemConsolePage.page.getByTestId('attributeExternalSourceTrigger').click();
-                await expect(systemConsolePage.page.getByRole('menuitem', {name: /^AD\/LDAP/})).toBeVisible();
-                await expect(systemConsolePage.page.getByRole('menuitem', {name: /^SAML/})).toBeVisible();
+                await systemConsolePage.globalAttributes.externalSource.trigger.click();
+                await expect(systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.externalSource.menuItem('SAML')).toBeVisible();
 
                 // # Link AD/LDAP
-                await systemConsolePage.page.getByRole('menuitem', {name: /^AD\/LDAP/}).click();
-                await systemConsolePage.page.getByPlaceholder('department').fill('employeeID');
-                await systemConsolePage.page.getByRole('button', {name: 'Save'}).click();
+                await systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP').click();
+                await systemConsolePage.globalAttributes.externalSource.valueInput.fill('employeeID');
+                await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
 
                 // * The chip shows the source and the value that was actually typed
-                await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap')).toHaveText(
+                await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toHaveText(
                     'AD/LDAP: employeeID',
                 );
 
                 // # Reopen the trigger -- AD/LDAP is no longer offered, only SAML
-                await systemConsolePage.page.getByTestId('attributeExternalSourceTrigger').click();
-                await expect(systemConsolePage.page.getByRole('menuitem', {name: /^SAML/})).toBeVisible();
-                await expect(systemConsolePage.page.getByRole('menuitem', {name: /^AD\/LDAP/})).not.toBeVisible();
+                await systemConsolePage.globalAttributes.externalSource.trigger.click();
+                await expect(systemConsolePage.globalAttributes.externalSource.menuItem('SAML')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP')).not.toBeVisible();
 
                 // # Link SAML too
-                await systemConsolePage.page.getByRole('menuitem', {name: /^SAML/}).click();
-                await systemConsolePage.page.getByPlaceholder('department').fill('position');
-                await systemConsolePage.page.getByRole('button', {name: 'Save'}).click();
+                await systemConsolePage.globalAttributes.externalSource.menuItem('SAML').click();
+                await systemConsolePage.globalAttributes.externalSource.valueInput.fill('position');
+                await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
 
                 // * Both chips are shown with their own values
-                await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap')).toHaveText(
+                await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toHaveText(
                     'AD/LDAP: employeeID',
                 );
-                await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-saml')).toHaveText(
+                await expect(systemConsolePage.globalAttributes.externalSource.chip('saml')).toHaveText(
                     'SAML: position',
                 );
 
                 // * Only OpenID Connect is left, disabled because it can't be combined with them
-                await systemConsolePage.page.getByTestId('attributeExternalSourceTrigger').click();
-                await expect(systemConsolePage.page.getByRole('menuitem')).toHaveCount(1);
-                const openIdItem = systemConsolePage.page.getByRole('menuitem', {name: /^OpenID Connect/});
+                await systemConsolePage.globalAttributes.externalSource.trigger.click();
+                await expect(systemConsolePage.globalAttributes.externalSource.menuItems).toHaveCount(1);
+                const openIdItem = systemConsolePage.globalAttributes.externalSource.menuItem('OpenID Connect');
                 await expect(openIdItem).toBeDisabled();
                 await expect(openIdItem).toContainText("Can't be combined with AD/LDAP and SAML");
-                await systemConsolePage.page.keyboard.press('Escape');
+                await systemConsolePage.globalAttributes.externalSource.closeMenu();
 
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * With both linked, the list's Source column shows both sources together
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                const row = systemConsolePage.page.locator('tr', {
-                    has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-source')).toContainText('AD/LDAP, SAML');
+                await expect(systemConsolePage.globalAttributes.sourceCell(displayName)).toContainText('AD/LDAP, SAML');
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, expectedName);
             }
@@ -186,17 +173,19 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}/attribute_details/${template.id}`);
+                await systemConsolePage.globalAttributes.gotoEdit(template.id);
 
                 // # Edit the AD/LDAP chip to a new directory attribute and save
-                await page.getByTestId('attributeExternalSourceChip-ldap-edit').click();
-                const input = page.getByPlaceholder('department');
+                await systemConsolePage.globalAttributes.externalSource.chipEditButton('ldap').click();
+                const input = systemConsolePage.globalAttributes.externalSource.valueInput;
                 await expect(input).toHaveValue('oldDept');
                 await input.fill('newDept');
-                await page.getByRole('button', {name: 'Save'}).click();
-                await expect(page.getByTestId('attributeExternalSourceChip-ldap')).toHaveText('AD/LDAP: newDept');
+                await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
+                await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toHaveText(
+                    'AD/LDAP: newDept',
+                );
 
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 // * The linked Users field's attrs.ldap moved with the template — not left at oldDept
@@ -231,12 +220,12 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}/attribute_details/${template.id}`);
+                await systemConsolePage.globalAttributes.gotoEdit(template.id);
 
                 // # Remove the AD/LDAP link and save
-                await page.getByTestId('attributeExternalSourceChip-ldap-remove').click();
-                await expect(page.getByTestId('attributeExternalSourceChip-ldap')).toHaveCount(0);
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.externalSource.chipRemoveButton('ldap').click();
+                await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toHaveCount(0);
+                await systemConsolePage.globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 // * Users field no longer carries attrs.ldap (empty/absent — sync will skip it)
@@ -259,37 +248,35 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
 
             // # Link AD/LDAP
-            await systemConsolePage.page.getByTestId('attributeExternalSourceTrigger').click();
-            await systemConsolePage.page.getByRole('menuitem', {name: /^AD\/LDAP/}).click();
-            await systemConsolePage.page.getByPlaceholder('department').fill('employeeID');
-            await systemConsolePage.page.getByRole('button', {name: 'Save'}).click();
-            await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap')).toHaveText(
+            await systemConsolePage.globalAttributes.externalSource.trigger.click();
+            await systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP').click();
+            await systemConsolePage.globalAttributes.externalSource.valueInput.fill('employeeID');
+            await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
+            await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toHaveText(
                 'AD/LDAP: employeeID',
             );
 
             // # Click the chip's edit action -- the modal reopens pre-filled with the current value
-            await systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap-edit').click();
-            await expect(systemConsolePage.page.getByPlaceholder('department')).toHaveValue('employeeID');
+            await systemConsolePage.globalAttributes.externalSource.chipEditButton('ldap').click();
+            await expect(systemConsolePage.globalAttributes.externalSource.valueInput).toHaveValue('employeeID');
 
             // # Change the value and save
-            await systemConsolePage.page.getByPlaceholder('department').fill('newEmployeeID');
-            await systemConsolePage.page.getByRole('button', {name: 'Save'}).click();
-            await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap')).toHaveText(
+            await systemConsolePage.globalAttributes.externalSource.valueInput.fill('newEmployeeID');
+            await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
+            await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toHaveText(
                 'AD/LDAP: newEmployeeID',
             );
 
             // # Click the chip's remove action -- the link clears immediately, no modal opens
-            await systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap-remove').click();
-            await expect(systemConsolePage.page.getByTestId('attributeExternalSourceChip-ldap')).not.toBeVisible();
-            await expect(systemConsolePage.page.getByPlaceholder('department')).not.toBeVisible();
+            await systemConsolePage.globalAttributes.externalSource.chipRemoveButton('ldap').click();
+            await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.valueInput).not.toBeVisible();
 
             // * The trigger is back, offering AD/LDAP again since nothing is linked anymore
-            await expect(systemConsolePage.page.getByTestId('attributeExternalSourceTrigger')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.trigger).toBeVisible();
         });
 
         /**
@@ -305,68 +292,64 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            const page = systemConsolePage.page;
-            await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-            await page.getByTestId('newAttributeButton').click();
-            await page.getByTestId('attributeDisplayNameInput').fill(`Playwright Synced Select ${Date.now()}`);
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
+            await systemConsolePage.globalAttributes.displayNameInput.fill(`Playwright Synced Select ${Date.now()}`);
 
             // # Switch to Select, then link AD/LDAP
-            const typeButton = page.getByTestId('attributeTypeMenuButton');
+            const typeButton = systemConsolePage.globalAttributes.typeMenuButton;
             await typeButton.click();
-            await page.getByRole('menuitemradio', {name: 'Select', exact: true}).click();
-            await page.getByTestId('attributeExternalSourceTrigger').click();
-            await page.getByRole('menuitem', {name: /^AD\/LDAP/}).click();
+            await systemConsolePage.globalAttributes.typeOption('Select').click();
+            await systemConsolePage.globalAttributes.externalSource.trigger.click();
+            await systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP').click();
 
             // * The source can populate a Select, so the modal warns of no conversion
-            await expect(page.getByPlaceholder('department')).toBeVisible();
-            await expect(page.getByText(/converted to a TEXT attribute/i)).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.valueInput).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.convertedToTextNotice).not.toBeVisible();
 
-            await page.getByPlaceholder('department').fill('departmentNumber');
-            await page.getByRole('button', {name: 'Save'}).click();
+            await systemConsolePage.globalAttributes.externalSource.valueInput.fill('departmentNumber');
+            await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
 
             // * Type stays Select and is locked, and the sync owns the options
-            await expect(page.getByTestId('attributeExternalSourceChip-ldap')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toBeVisible();
             await expect(typeButton).toContainText('Select');
             await expect(typeButton).toBeDisabled();
-            await expect(page.getByTestId('attributeOptionsSyncedHelp')).toContainText(
+            await expect(systemConsolePage.globalAttributes.optionsSyncedHelp).toContainText(
                 'Options are managed by the AD/LDAP sync.',
             );
 
             // * Save waits for Users, whose sync provides the options
-            await expect(page.getByTestId('attributeOptionsNeedUsersError')).toBeVisible();
-            await expect(page.getByTestId('saveSetting')).toBeDisabled();
+            await expect(systemConsolePage.globalAttributes.optionsNeedUsersError).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.saveButton).toBeDisabled();
 
             // # Apply it to Users
-            await page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-            await page.getByRole('menuitem', {name: 'Users'}).click();
+            await systemConsolePage.globalAttributes.addResource('Users');
 
             // * Save is available
-            await expect(page.getByTestId('attributeOptionsNeedUsersError')).not.toBeVisible();
-            await expect(page.getByTestId('saveSetting')).toBeEnabled();
+            await expect(systemConsolePage.globalAttributes.optionsNeedUsersError).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.saveButton).toBeEnabled();
 
             // # Remove the chip and switch to Ranked, a type the source cannot populate
-            await page.getByTestId('attributeExternalSourceChip-ldap-remove').click();
+            await systemConsolePage.globalAttributes.externalSource.chipRemoveButton('ldap').click();
             await expect(typeButton).toBeEnabled();
             await typeButton.click();
-            await page.getByRole('menuitemradio', {name: 'Ranked', exact: true}).click();
-            await page.getByTestId('attributeExternalSourceTrigger').click();
-            await page.getByRole('menuitem', {name: /^AD\/LDAP/}).click();
+            await systemConsolePage.globalAttributes.typeOption('Ranked').click();
+            await systemConsolePage.globalAttributes.externalSource.trigger.click();
+            await systemConsolePage.globalAttributes.externalSource.menuItem('AD/LDAP').click();
 
             // * The modal warns the field will convert to Text
-            await expect(page.getByText(/converted to a TEXT attribute/i)).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.convertedToTextNotice).toBeVisible();
 
             // # Save the link anyway
-            await page.getByPlaceholder('department').fill('employeeID');
-            await page.getByRole('button', {name: 'Save'}).click();
+            await systemConsolePage.globalAttributes.externalSource.valueInput.fill('employeeID');
+            await systemConsolePage.globalAttributes.externalSource.valueSaveButton.click();
 
             // * Type switched to Text and is locked
-            await expect(page.getByTestId('attributeExternalSourceChip-ldap')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.externalSource.chip('ldap')).toBeVisible();
             await expect(typeButton).toContainText('Text');
             await expect(typeButton).toBeDisabled();
 
             // # Remove the chip
-            await page.getByTestId('attributeExternalSourceChip-ldap-remove').click();
+            await systemConsolePage.globalAttributes.externalSource.chipRemoveButton('ldap').click();
 
             // * Type is editable again
             await expect(typeButton).toBeEnabled();

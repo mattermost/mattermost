@@ -14,6 +14,9 @@ export default class SettingsModal {
 
     readonly content;
     readonly closeButton;
+    readonly settingsLinks;
+    readonly header;
+    readonly headerLabel;
 
     /** Every tab, including the ones plugins register after the built-in four. */
     readonly tabs;
@@ -33,6 +36,9 @@ export default class SettingsModal {
 
         this.content = container;
         this.closeButton = container.getByRole('button', {name: 'Close'});
+        this.settingsLinks = container.locator('.settings-links');
+        this.header = container.locator('#accountSettingsHeader');
+        this.headerLabel = container.locator('#accountSettingsModalLabel');
 
         this.tabs = container.getByRole('tab');
         this.notificationsTab = container.getByRole('tab', {name: 'notifications'});
@@ -81,6 +87,26 @@ export default class SettingsModal {
         await this.sidebarSettings.toBeVisible();
 
         return this.sidebarSettings;
+    }
+
+    /**
+     * Opens Sidebar settings, sets "Group unread channels separately" to the given value and closes the modal.
+     */
+    async setGroupUnreadsSeparately(enabled: boolean) {
+        const sidebarSettings = await this.openSidebarTab();
+        await sidebarSettings.setGroupUnreadsSeparately(enabled);
+        await this.closeButton.click();
+    }
+
+    /**
+     * The icon of a premade theme inside the light or dark theme picker.
+     * @param scheme 'light' or 'dark'
+     * @param themeName e.g. 'Denim'
+     */
+    themeIcon(scheme: string, themeName: string) {
+        return this.container
+            .getByRole('group', {name: `Choose a ${scheme} theme`})
+            .getByRole('img', {name: `${themeName} theme icon`});
     }
 
     async openAdvancedTab() {

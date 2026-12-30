@@ -1,16 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, generateTotp, getRecentEmail, runMmctlLocal, SignupPage, test} from '@mattermost/playwright-lib';
-
 import {
-    addChannel,
-    addInvitee,
-    newLoggedOutPage,
-    openInviteModal,
-    useGuestConfig,
-    verifyGuestInvitationEmail,
-} from './guest_helpers';
+    ChannelsPage,
+    expect,
+    generateTotp,
+    getRecentEmail,
+    MfaSetupPage,
+    runMmctlLocal,
+    SignupPage,
+    test,
+} from '@mattermost/playwright-lib';
+
+import {newLoggedOutPage, openInviteModal, useGuestConfig, verifyGuestInvitationEmail} from './guest_helpers';
 
 const setGuestConfig = useGuestConfig();
 
@@ -44,10 +46,10 @@ test(
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
         const modal = await openInviteModal(channelsPage);
-        await addInvitee(modal, email, 1, `Invite ${email} as a guest`);
-        await addChannel(modal, channel.name);
-        await modal.getByTestId('inviteButton').click();
-        await modal.getByTestId('confirm-done').click();
+        await modal.addInvitee(email, 1, `Invite ${email} as a guest`);
+        await modal.addChannel(channel.name);
+        await modal.invite();
+        await modal.result.close();
 
         // # Open the join link of the invitation email in a new, logged out browser context
         const invitation = await getRecentEmail(email);
@@ -58,10 +60,9 @@ test(
         // switched on through mmctl --local only for the sign up, and switched off again whatever the outcome
         await runMmctlLocal(['config', 'set', 'ServiceSettings.EnforceMultifactorAuthentication', 'true']);
         try {
-            await page.goto(invitationLink);
-
             // # Create an account with email and password
             const signupPage = new SignupPage(page);
+            await signupPage.goto(invitationLink);
             await signupPage.usernameInput.fill(username);
             await signupPage.passwordInput.fill(pw.newTestPassword());
             await signupPage.termsAndPrivacyCheckBox.check();
@@ -69,16 +70,14 @@ test(
 
             // * The guest is forced to configure MFA while creating the account
             await expect(page).toHaveURL(/mfa\/setup/);
-            const secretText = await page.getByText(/^Secret: /).textContent();
-            const secret = secretText!.replace('Secret:', '').trim();
+            const mfaSetupPage = new MfaSetupPage(page);
+            const secret = await mfaSetupPage.getSecret();
 
             // # Complete the MFA setup
-            await page.getByPlaceholder('MFA Code').fill(generateTotp(secret));
-            await page.getByRole('button', {name: 'Save'}).click();
-            await page.getByRole('button', {name: 'Okay'}).click();
+            await mfaSetupPage.confirmWithCode(generateTotp(secret));
 
             // * The guest lands in the app
-            await expect(page.locator('#SidebarContainer')).toBeVisible();
+            await new ChannelsPage(page).sidebarLeft.toBeVisible();
         } finally {
             await runMmctlLocal(['config', 'set', 'ServiceSettings.EnforceMultifactorAuthentication', 'false']);
         }

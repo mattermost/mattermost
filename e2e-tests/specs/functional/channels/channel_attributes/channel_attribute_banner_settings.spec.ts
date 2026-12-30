@@ -84,8 +84,8 @@ test.describe('Channel attribute banner settings', {tag: ['@channel_attributes']
             await settings.close();
 
             // * Members see the channel's colour, not the classification's
-            await expect(channelsPage.centerView.channelBanner).toHaveText('Handle with care');
-            await channelsPage.centerView.assertChannelBanner('Handle with care', CUSTOM_COLOR);
+            await expect(channelsPage.centerView.banner.container).toHaveText('Handle with care');
+            await channelsPage.centerView.banner.toHaveTextAndColor('Handle with care', CUSTOM_COLOR);
 
             // # Put classification back
             settings = await channelsPage.openChannelSettings();
@@ -249,7 +249,7 @@ test.describe('Channel attribute banner settings', {tag: ['@channel_attributes']
             await channelsPage.toBeVisible();
 
             // * The attribute drives the banner before anyone touches the settings
-            await channelsPage.centerView.assertChannelBanner('SECRET', BANNER_COLOR);
+            await channelsPage.centerView.banner.toHaveTextAndColor('SECRET', BANNER_COLOR);
 
             // # Switch the banner off
             let settings = await channelsPage.openChannelSettings();
@@ -260,7 +260,7 @@ test.describe('Channel attribute banner settings', {tag: ['@channel_attributes']
             await settings.close();
 
             // * No banner, and off is what was stored
-            await channelsPage.centerView.assertChannelBannerNotVisible();
+            await channelsPage.centerView.banner.notToBeVisible();
             expect((await adminClient.getChannel(channel.id)).banner_info?.enabled).toBe(false);
 
             // # Switch it back on

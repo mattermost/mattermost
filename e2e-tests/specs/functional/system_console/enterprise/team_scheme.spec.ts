@@ -3,9 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {addTeamToScheme, deleteExistingTeamSchemes} from './scheme_helpers';
-
-const PERMISSIONS_URL = '/admin_console/user_management/permissions';
+import {deleteExistingTeamSchemes} from './scheme_helpers';
 
 test.describe('Team Scheme', () => {
     test.beforeEach(async ({pw}) => {
@@ -24,34 +22,32 @@ test.describe('Team Scheme', () => {
         const {adminClient, adminUser, team} = await pw.initSetup();
         await deleteExistingTeamSchemes(adminClient);
         const schemeName = `Test Team Scheme ${pw.random.id()}`;
-        const {page} = await pw.testBrowser.login(adminUser!);
-        await page.goto(PERMISSIONS_URL);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+        const {permissionsSchemes} = systemConsolePage;
+        await permissionsSchemes.goto();
 
         // # Click New Team Override Scheme and enter the name and description
-        await page.getByTestId('team-override-schemes-link').click();
-        await page.locator('#scheme-name').fill(schemeName);
-        await page.locator('#scheme-description').fill('Description');
+        await permissionsSchemes.startTeamOverrideScheme(schemeName, 'Description');
 
         // # Add the test team
-        await addTeamToScheme(page, team.display_name);
+        await permissionsSchemes.addTeam(team.display_name);
 
         // # Modify the permissions scheme
-        const checkbox = page.getByTestId('all_users-public_channel-create_public_channel-checkbox');
+        const checkbox = permissionsSchemes.permission('all_users-public_channel-create_public_channel-checkbox');
         await checkbox.click();
 
         // # Save the scheme
-        await page.locator('#saveSetting').click();
+        await permissionsSchemes.saveScheme();
 
         // * The user is returned to the permission schemes page
-        await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
+        await permissionsSchemes.toBeOnOverview();
 
         // * The newly created scheme is visible
-        const summary = page.getByTestId('permissions-scheme-summary');
-        await expect(summary.locator('.permissions-scheme-summary--header')).toContainText(schemeName);
-        await expect(summary.locator('.permissions-scheme-summary--teams')).toContainText(team.display_name);
+        await expect(permissionsSchemes.schemeSummaryHeader()).toContainText(schemeName);
+        await expect(permissionsSchemes.schemeSummaryTeams()).toContainText(team.display_name);
 
         // * The permission change was saved
-        await page.getByTestId(`${schemeName}-edit`).click();
+        await permissionsSchemes.editSchemeLink(schemeName).click();
         await expect(checkbox).not.toHaveClass(/checked/);
     });
 
@@ -68,23 +64,23 @@ test.describe('Team Scheme', () => {
         const scheme = await adminClient.createScheme({display_name: schemeName, scope: 'team'});
         await adminClient.updateTeamScheme(team.id, scheme.id);
 
-        const {page} = await pw.testBrowser.login(adminUser!);
-        await page.goto(PERMISSIONS_URL);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+        const {permissionsSchemes} = systemConsolePage;
+        await permissionsSchemes.goto();
 
         // # Click Delete and cancel the confirmation dialog
-        await page.getByTestId(`${schemeName}-delete`).click();
-        await page.locator('#cancelModalButton').click();
+        await permissionsSchemes.deleteSchemeLink(schemeName).click();
+        await permissionsSchemes.confirmModal.cancelButton.click();
 
         // * The scheme is still visible
-        const summary = page.getByTestId('permissions-scheme-summary');
-        await expect(summary.locator('.permissions-scheme-summary--header')).toContainText(schemeName);
-        await expect(summary.locator('.permissions-scheme-summary--teams')).toContainText(team.display_name);
+        await expect(permissionsSchemes.schemeSummaryHeader()).toContainText(schemeName);
+        await expect(permissionsSchemes.schemeSummaryTeams()).toContainText(team.display_name);
 
         // # Click Delete and confirm
-        await page.getByTestId(`${schemeName}-delete`).click();
-        await page.locator('#confirmModalButton').click();
+        await permissionsSchemes.deleteSchemeLink(schemeName).click();
+        await permissionsSchemes.confirmModal.confirmButton.click();
 
         // * The scheme is no longer visible
-        await expect(summary).toHaveCount(0);
+        await expect(permissionsSchemes.schemeSummary()).toHaveCount(0);
     });
 });

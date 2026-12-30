@@ -53,9 +53,7 @@ export default class ContentReviewPage {
     }
 
     async setReportCardByPostID(postID: string) {
-        this.reportCard = this.page
-            .getByTestId('data-spillage-report')
-            .filter({has: this.page.locator(`#postMessageText_${postID}`)});
+        this.reportCard = this.page.getByTestId('data-spillage-report').filter({has: this.postMessageText(postID)});
         if ((await this.reportCard.count()) === 0) {
             this.reportCard = this.page.getByTestId('data-spillage-report').first();
         }
@@ -95,8 +93,14 @@ export default class ContentReviewPage {
         await targetCard.first().click();
     }
 
-    private field(fieldName: string): Locator {
-        return this.rhsCard.getByTestId('property-card-row').filter({hasText: fieldName});
+    /** The row of a property card (the RHS card by default) whose label contains the given text. */
+    private row(fieldName: string, card: Locator = this.rhsCard): Locator {
+        return card.getByTestId('property-card-row').filter({hasText: fieldName});
+    }
+
+    /** The `#postMessageText_<id>` element of a post. */
+    private postMessageText(postID: string): Locator {
+        return this.postMessageText(postID);
     }
 
     /**
@@ -104,7 +108,7 @@ export default class ContentReviewPage {
      */
     async getValueForField(fieldName: string): Promise<string> {
         await expect(this.rhsCard).toBeVisible({timeout: 10000});
-        const row = this.rhsCard.getByTestId('property-card-row').filter({hasText: fieldName});
+        const row = this.row(fieldName);
         const valueLocator = row.getByTestId('property-card-field-value');
         await expect(valueLocator).toBeVisible({timeout: 5000});
         return valueLocator.innerText();
@@ -119,13 +123,13 @@ export default class ContentReviewPage {
     }
 
     async expectTextProperty(fieldName: string, expected: string) {
-        await expect(this.field(fieldName).getByTestId('text-property')).toHaveText(expected);
+        await expect(this.row(fieldName).getByTestId('text-property')).toHaveText(expected);
     }
 
     async expectUser(fieldName: string, expected: string) {
         await expect(this.rhsCard).toBeVisible({timeout: 10000});
 
-        const row = this.rhsCard.getByTestId('property-card-row').filter({hasText: fieldName});
+        const row = this.row(fieldName);
         const userProperty = row.getByTestId('user-property');
 
         // Wait for either visible or attached then read text
@@ -156,24 +160,24 @@ export default class ContentReviewPage {
 
     async verifyFlaggedPostStatus(expected: string) {
         this.ensureReportCardSet();
-        const statusRow = this.reportCard!.getByTestId('property-card-row').filter({hasText: 'Status'});
+        const statusRow = this.row('Status', this.reportCard!);
         await expect(statusRow.getByTestId('select-property')).toHaveText(expected);
     }
 
     async verifyFlaggedPostReason(expected: string) {
         this.ensureReportCardSet();
-        const reasonRow = this.reportCard!.getByTestId('property-card-row').filter({hasText: 'Reason'});
+        const reasonRow = this.row('Reason', this.reportCard!);
         await expect(reasonRow.getByTestId('select-property')).toHaveText(expected);
     }
 
     async verifyFlaggedPostMessage(expected: string) {
         this.ensureReportCardSet();
-        const messageRow = this.reportCard!.getByTestId('property-card-row').filter({hasText: 'Message'});
+        const messageRow = this.row('Message', this.reportCard!);
         await expect(messageRow.getByTestId('post-message-text')).toHaveText(expected);
     }
 
     async verifyFlaggedPostMessageInRHS(expected: string) {
-        const messageRow = this.rhsCard.getByTestId('property-card-row').filter({hasText: 'Message'});
+        const messageRow = this.row('Message');
         await expect(messageRow.getByTestId('post-message-text')).toHaveText(expected);
     }
 
@@ -181,8 +185,8 @@ export default class ContentReviewPage {
         const centerCard = this.page
             .getByTestId('channel_view')
             .getByTestId('data-spillage-report')
-            .filter({has: this.page.locator(`#postMessageText_${postID}`)});
-        const messageRow = centerCard.getByTestId('property-card-row').filter({hasText: 'Message'});
+            .filter({has: this.postMessageText(postID)});
+        const messageRow = this.row('Message', centerCard);
         await expect(messageRow.getByTestId('post-message-text')).toHaveText(expected);
     }
 

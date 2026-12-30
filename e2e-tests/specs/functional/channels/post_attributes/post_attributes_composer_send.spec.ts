@@ -10,30 +10,18 @@ import {expect, test, optionId} from '@mattermost/playwright-lib';
 import {
     GROUP,
     OBJECT_TYPE,
-    chooseOption,
-    composerChip,
-    composerChips,
-    composerInlineAdd,
-    composerInput,
-    composerPlus,
-    composerRemove,
-    composerTrigger,
     createField,
     deleteFields,
     dropFieldUpdates,
     fieldName,
     modalTrigger,
     openModalFromPostMenu,
-    openAttributesPicker,
-    pickerItem,
     purgeFields,
     sentValues,
     setPostValues,
-    stageField,
     waitForCreatePost,
     skipIfNoPostAttributesLicense,
 } from './support';
-import {CHIPS, OPTION_CHIP, TEXT_CHIP, postWithMessage} from './composer_helpers';
 
 /**
  * @objective Verify a direct and a group message offer system-scoped fields and send values.
@@ -81,17 +69,17 @@ test('applies system fields in direct and group messages', {tag: '@post_attribut
             const scope = composer.container;
 
             // * Verify both system fields are offered
-            await openAttributesPicker(scope);
-            await expect(pickerItem(page, everywhere)).toBeVisible();
-            await expect(pickerItem(page, note)).toBeVisible();
-            await page.keyboard.press('Escape');
+            await channelsPage.postAttributes.composer(scope).openPicker();
+            await expect(channelsPage.postAttributes.pickerItem(everywhere.name)).toBeVisible();
+            await expect(channelsPage.postAttributes.pickerItem(note.name)).toBeVisible();
+            await channelsPage.postAttributes.dismissMenu();
 
             // # Stage one of each and send
-            await stageField(page, scope, everywhere);
-            await chooseOption(page, 'High');
-            await stageField(page, scope, note);
-            await composerInput(scope, note).fill(`in the ${label}`);
-            await composerInput(scope, note).press('Enter');
+            await channelsPage.postAttributes.composer(scope).stage(everywhere.name);
+            await channelsPage.postAttributes.chooseOption('High');
+            await channelsPage.postAttributes.composer(scope).stage(note.name);
+            await channelsPage.postAttributes.composer(scope).input(note.name).fill(`in the ${label}`);
+            await channelsPage.postAttributes.composer(scope).input(note.name).press('Enter');
 
             await composer.writeMessage(`${label} ${suffix}`);
             const request = waitForCreatePost(page);
@@ -104,9 +92,9 @@ test('applies system fields in direct and group messages', {tag: '@post_attribut
                     {field_id: note.id, value: `in the ${label}`},
                 ]),
             );
-            const sent = postWithMessage(channelsPage.centerView.container, `${label} ${suffix}`);
-            await expect(sent.getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText('High');
-            await expect(sent.getByTestId(CHIPS).getByTestId(TEXT_CHIP)).toHaveText(`in the ${label}`);
+            const sent = channelsPage.centerView.postViewWithText(`${label} ${suffix}`);
+            await expect(channelsPage.postAttributes.onPost(sent).optionChip).toHaveText('High');
+            await expect(channelsPage.postAttributes.onPost(sent).textChip).toHaveText(`in the ${label}`);
         }
     } finally {
         await deleteFields(adminClient, created);
@@ -142,7 +130,7 @@ test('edits a message without touching its attributes', {tag: '@post_attributes'
         await channelsPage.toBeVisible();
 
         const onScreen = await channelsPage.centerView.getPostById(post.id);
-        await expect(onScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText('High');
+        await expect(channelsPage.postAttributes.onPost(onScreen.container).optionChip).toHaveText('High');
 
         // # Open the post for editing from the empty composer
         await channelsPage.centerView.postCreate.input.press('ArrowUp');
@@ -150,9 +138,9 @@ test('edits a message without touching its attributes', {tag: '@post_attributes'
         await expect(edit.input).toBeVisible();
 
         // * Verify the edit box has no chips and no add control
-        await expect(edit.container.getByTestId('post-attributes-composer')).toHaveCount(0);
-        await expect(composerPlus(edit.container)).toHaveCount(0);
-        await expect(composerInlineAdd(edit.container)).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(edit.container).chips).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(edit.container).plus).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(edit.container).inlineAdd).toHaveCount(0);
 
         // # Change the message and save
         await edit.input.fill(`edited ${suffix}`);
@@ -164,16 +152,16 @@ test('edits a message without touching its attributes', {tag: '@post_attributes'
         // * Verify the post kept its chip
         await patch;
         await expect(onScreen.container).toContainText(`edited ${suffix}`);
-        await expect(onScreen.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText('High');
+        await expect(channelsPage.postAttributes.onPost(onScreen.container).optionChip).toHaveText('High');
 
         // # Reload, so what is shown is what the server stored
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify the value is unchanged
         const reloaded = await channelsPage.centerView.getPostById(post.id);
         await expect(reloaded.container).toContainText(`edited ${suffix}`);
-        await expect(reloaded.container.getByTestId(CHIPS).getByTestId(OPTION_CHIP)).toHaveText('High');
+        await expect(channelsPage.postAttributes.onPost(reloaded.container).optionChip).toHaveText('High');
     } finally {
         await deleteFields(adminClient, created);
     }
@@ -226,7 +214,6 @@ test('keeps the values on a post whose send was refused', {tag: '@post_attribute
 
         const composer = channelsPage.centerView.postCreate;
         const scope = composer.container;
-        const centre = channelsPage.centerView.container;
 
         // The server's answer to a post creation. Arm it before the click that sends.
         const createAnswer = () =>
@@ -243,8 +230,8 @@ test('keeps the values on a post whose send was refused', {tag: '@post_attribute
         };
 
         // # Stage the value, then take the permission away from members. The page is not told.
-        await stageField(page, scope, level);
-        await chooseOption(page, 'High');
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await channelsPage.postAttributes.chooseOption('High');
         await adminClient.patchPropertyField(GROUP, OBJECT_TYPE, level.id, {permission_values: 'sysadmin'});
 
         // # Send
@@ -258,46 +245,47 @@ test('keeps the values on a post whose send was refused', {tag: '@post_attribute
         await expectRefused(await firstResponse);
 
         // * Verify the composer is empty, like the message, and the post shows as failed
-        await expect(composerChips(scope)).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(scope).chips).toHaveCount(0);
         await expect(composer.input).toHaveValue('');
-        const failed = postWithMessage(centre, `refused ${suffix}`);
-        await expect(failed.locator('a.post-retry')).toBeVisible();
+        const failed = channelsPage.centerView.postViewWithText(`refused ${suffix}`);
+        await expect(channelsPage.postAttributes.retryLink(failed)).toBeVisible();
 
         // # Retry
         let again = waitForCreatePost(page);
         let answer = createAnswer();
-        await failed.locator('a.post-retry').click();
+        await channelsPage.postAttributes.retryLink(failed).click();
 
         // * Verify the same values are sent again, and refused the same way
         expect(sentValues(await again)).toEqual(expected);
         await expectRefused(await answer);
-        await expect(failed.locator('a.post-retry')).toBeVisible();
+        await expect(channelsPage.postAttributes.retryLink(failed)).toBeVisible();
 
         // # Let members set it again, and Retry
         await adminClient.patchPropertyField(GROUP, OBJECT_TYPE, level.id, {permission_values: 'member'});
         again = waitForCreatePost(page);
         answer = createAnswer();
-        await failed.locator('a.post-retry').click();
+        await channelsPage.postAttributes.retryLink(failed).click();
 
         // * Verify the values are sent a third time, accepted, and the chip is on the post
         expect(sentValues(await again)).toEqual(expected);
         expect((await answer).status()).toBe(201);
         await expect(
-            postWithMessage(centre, `refused ${suffix}`).getByTestId(CHIPS).getByTestId(OPTION_CHIP),
+            channelsPage.postAttributes.onPost(channelsPage.centerView.postViewWithText(`refused ${suffix}`))
+                .optionChip,
         ).toHaveText('High');
 
         // # Take the permission away again, send a second post and cancel it
-        await stageField(page, scope, level);
-        await chooseOption(page, 'High');
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await channelsPage.postAttributes.chooseOption('High');
         await adminClient.patchPropertyField(GROUP, OBJECT_TYPE, level.id, {permission_values: 'sysadmin'});
         await composer.writeMessage(`cancelled ${suffix}`);
         const second = waitForCreatePost(page);
         await composer.sendMessage();
         await second;
 
-        const cancelled = postWithMessage(centre, `cancelled ${suffix}`);
-        await expect(cancelled.locator('a.post-cancel')).toBeVisible();
-        await cancelled.locator('a.post-cancel').click();
+        const cancelled = channelsPage.centerView.postViewWithText(`cancelled ${suffix}`);
+        await expect(channelsPage.postAttributes.cancelLink(cancelled)).toBeVisible();
+        await channelsPage.postAttributes.cancelLink(cancelled).click();
 
         // * Verify the post is gone
         await expect(cancelled).toHaveCount(0);
@@ -333,7 +321,7 @@ test('shows no remove button until a staged chip has a value', {tag: '@post_attr
         const owner = await createField(adminClient, fieldName('owner', suffix), {type: 'user'});
         created.push(tags, note, owner);
 
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -341,47 +329,47 @@ test('shows no remove button until a staged chip has a value', {tag: '@post_attr
         const scope = composer.container;
 
         // # Stage the multiselect and leave its menu open
-        await stageField(page, scope, tags);
+        await channelsPage.postAttributes.composer(scope).stage(tags.name);
 
         // * Verify the chip is the outlined name, has no remove button, and the add control reads "Add"
-        const chip = composerChip(scope, tags);
+        const chip = channelsPage.postAttributes.composer(scope).chip(tags.name);
         await expect(chip).toHaveClass(/PostAttributesComposerChip--empty/);
-        await expect(composerRemove(scope, tags)).toHaveCount(0);
-        await expect(composerInlineAdd(scope)).toHaveText('Add');
-        await expect(scope.getByRole('button', {name: 'Add', exact: true, includeHidden: true})).toHaveCount(1);
+        await expect(channelsPage.postAttributes.composer(scope).remove(tags.name)).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(scope).inlineAdd).toHaveText('Add');
+        await expect(channelsPage.postAttributes.composer(scope).hiddenAddButton).toHaveCount(1);
 
         // # Tick an option
-        await chooseOption(page, 'Red', {multi: true});
+        await channelsPage.postAttributes.chooseOption('Red', {multi: true});
 
         // * Verify the remove button is now inside the chip, which is no longer the outline
-        await expect(chip.getByTestId(`post-attribute-remove-${tags.name}`)).toBeVisible();
+        await expect(channelsPage.postAttributes.composer(scope).chipRemove(tags.name)).toBeVisible();
         await expect(chip).not.toHaveClass(/PostAttributesComposerChip--empty/);
 
         // # Untick it again
-        await chooseOption(page, 'Red', {multi: true});
+        await channelsPage.postAttributes.chooseOption('Red', {multi: true});
 
         // * Verify the remove button is gone and the chip is the outline again
-        await expect(composerRemove(scope, tags)).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(scope).remove(tags.name)).toHaveCount(0);
         await expect(chip).toHaveClass(/PostAttributesComposerChip--empty/);
-        await page.keyboard.press('Escape');
+        await channelsPage.postAttributes.dismissMenu();
         await expect(chip).toHaveCount(0);
 
         // # Stage a text field, type nothing, and move focus to the message box
-        await stageField(page, scope, note);
-        await expect(composerInput(scope, note)).toBeFocused();
-        await expect(composerRemove(scope, note)).toHaveCount(0);
+        await channelsPage.postAttributes.composer(scope).stage(note.name);
+        await expect(channelsPage.postAttributes.composer(scope).input(note.name)).toBeFocused();
+        await expect(channelsPage.postAttributes.composer(scope).remove(note.name)).toHaveCount(0);
         await composer.input.click();
 
         // * Verify the empty text chip is removed
-        await expect(composerChip(scope, note)).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(scope).chip(note.name)).toHaveCount(0);
 
         // # Stage a user field, choose nobody, and move focus to the message box
-        await stageField(page, scope, owner);
-        await expect(composerChip(scope, owner).locator('input')).toBeFocused();
+        await channelsPage.postAttributes.composer(scope).stage(owner.name);
+        await expect(channelsPage.postAttributes.composer(scope).chipInput(owner.name)).toBeFocused();
         await composer.input.click();
 
         // * Verify the empty user chip is removed
-        await expect(composerChip(scope, owner)).toHaveCount(0);
+        await expect(channelsPage.postAttributes.composer(scope).chip(owner.name)).toHaveCount(0);
     } finally {
         await deleteFields(adminClient, created);
     }
@@ -408,22 +396,22 @@ test('names the user pickers in the composer after their field', {tag: '@post_at
         const reviewers = await createField(adminClient, fieldName('reviewers', suffix), {type: 'multiuser'});
         created.push(owner, reviewers);
 
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
         const scope = channelsPage.centerView.postCreate.container;
 
         // # Stage each user field, which opens its picker
-        await stageField(page, scope, owner);
+        await channelsPage.postAttributes.composer(scope).stage(owner.name);
 
         // * Verify the single user picker's combobox is named after its field
-        await expect(scope.getByRole('combobox', {name: owner.name})).toBeVisible();
+        await expect(channelsPage.postAttributes.composer(scope).combobox(owner.name)).toBeVisible();
 
-        await stageField(page, scope, reviewers);
+        await channelsPage.postAttributes.composer(scope).stage(reviewers.name);
 
         // * Verify so is the multiuser picker's
-        await expect(scope.getByRole('combobox', {name: reviewers.name})).toBeVisible();
+        await expect(channelsPage.postAttributes.composer(scope).combobox(reviewers.name)).toBeVisible();
     } finally {
         await deleteFields(adminClient, created);
     }
@@ -470,23 +458,23 @@ test(
 
             // Opens the chip's menu and checks where it sits against the chip.
             const expectMenuAbove = async (scope: Locator) => {
-                await stageField(page, scope, level);
-                await chooseOption(page, 'Low');
-                await composerTrigger(scope, level).click();
+                await channelsPage.postAttributes.composer(scope).stage(level.name);
+                await channelsPage.postAttributes.chooseOption('Low');
+                await channelsPage.postAttributes.composer(scope).trigger(level.name).click();
 
-                const menu = page.locator('.MuiPaper-root').filter({has: page.getByRole('menu')});
+                const menu = channelsPage.postAttributes.menuPaper();
                 await expect(menu).toBeVisible();
 
-                const chipBox = await composerChip(scope, level).boundingBox();
+                const chipBox = await channelsPage.postAttributes.composer(scope).chip(level.name).boundingBox();
                 const menuBox = await menu.boundingBox();
 
                 // * Verify the menu ends at or above the chip's top edge, and the chip is still on screen
                 expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(chipBox!.y + 1);
-                await expect(composerChip(scope, level)).toBeVisible();
+                await expect(channelsPage.postAttributes.composer(scope).chip(level.name)).toBeVisible();
 
-                await page.keyboard.press('Escape');
+                await channelsPage.postAttributes.dismissMenu();
                 await expect(menu).toHaveCount(0);
-                await composerRemove(scope, level).click();
+                await channelsPage.postAttributes.composer(scope).remove(level.name).click();
             };
 
             // # The centre composer
@@ -506,15 +494,15 @@ test(
             await modalTrigger(page, level).click();
 
             // * Verify the modal's menu starts at or below its trigger's bottom edge
-            const modalMenu = page.locator('.MuiPaper-root').filter({has: page.getByRole('menu')});
+            const modalMenu = channelsPage.postAttributes.menuPaper();
             await expect(modalMenu).toBeVisible();
             const triggerBox = await modalTrigger(page, level).boundingBox();
             const modalMenuBox = await modalMenu.boundingBox();
             expect(modalMenuBox!.y).toBeGreaterThanOrEqual(triggerBox!.y + triggerBox!.height - 1);
 
             // * Verify the modal's add control still reads "Add attribute"
-            await page.keyboard.press('Escape');
-            await expect(page.getByTestId('post-attributes-add')).toHaveText('Add attribute');
+            await channelsPage.postAttributes.dismissMenu();
+            await expect(channelsPage.postAttributes.modalInlineAdd).toHaveText('Add attribute');
         } finally {
             await deleteFields(adminClient, created);
             await adminClient.patchConfig({ServiceSettings: {CollapsedThreads: collapsedThreads}});
@@ -550,7 +538,7 @@ test('draws every composer chip 18px tall', {tag: '@post_attributes'}, async ({p
         await adminClient.addToTeam(team.id, alice.id);
         await adminClient.addToTeam(team.id, bob.id);
 
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -558,29 +546,29 @@ test('draws every composer chip 18px tall', {tag: '@post_attributes'}, async ({p
         const scope = composer.container;
 
         // # An option with a value
-        await stageField(page, scope, level);
-        await chooseOption(page, 'Low');
+        await channelsPage.postAttributes.composer(scope).stage(level.name);
+        await channelsPage.postAttributes.chooseOption('Low');
 
         // # A text value, at rest
-        await stageField(page, scope, note);
-        await composerInput(scope, note).fill('Q3 planning');
-        await composerInput(scope, note).press('Enter');
+        await channelsPage.postAttributes.composer(scope).stage(note.name);
+        await channelsPage.postAttributes.composer(scope).input(note.name).fill('Q3 planning');
+        await channelsPage.postAttributes.composer(scope).input(note.name).press('Enter');
 
         // # A multiuser with two people
-        await stageField(page, scope, reviewers);
-        const reviewersInput = composerChip(scope, reviewers).locator('input');
+        await channelsPage.postAttributes.composer(scope).stage(reviewers.name);
+        const reviewersInput = channelsPage.postAttributes.composer(scope).chipInput(reviewers.name);
         await reviewersInput.fill(alice.username);
-        await page.getByRole('option', {name: new RegExp(alice.username)}).click();
+        await channelsPage.postAttributes.userOption(alice.username).click();
         await reviewersInput.fill(bob.username);
-        await page.getByRole('option', {name: new RegExp(bob.username)}).click();
+        await channelsPage.postAttributes.userOption(bob.username).click();
         await composer.input.click();
 
         // # An option chip with no value, its menu left open
-        await stageField(page, scope, empty);
+        await channelsPage.postAttributes.composer(scope).stage(empty.name);
 
         // * Verify every chip is 18px tall
         for (const field of [level, note, reviewers, empty]) {
-            const box = await composerChip(scope, field).boundingBox();
+            const box = await channelsPage.postAttributes.composer(scope).chip(field.name).boundingBox();
             expect(Math.abs(box!.height - 18), `${field.name} is ${box!.height}px tall`).toBeLessThanOrEqual(0.5);
         }
     } finally {

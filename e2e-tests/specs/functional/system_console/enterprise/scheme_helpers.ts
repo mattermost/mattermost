@@ -5,7 +5,6 @@ import type {Client4} from '@mattermost/client';
 import type {Channel} from '@mattermost/types/channels';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
-import type {Locator, Page} from '@playwright/test';
 
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 import {expect} from '@mattermost/playwright-lib';
@@ -32,32 +31,6 @@ export async function setUserTeamAndChannelMemberships(
     await adminClient.updateChannelMemberSchemeRoles(channel.id, user.id, true, channelAdmin);
 }
 
-export function permissionCheckbox(page: Page, testId: string): Locator {
-    return page.getByTestId(testId);
-}
-
-export async function expectPermission(page: Page, testId: string, checked: boolean) {
-    const checkbox = permissionCheckbox(page, testId);
-    if (checked) {
-        await expect(checkbox).toHaveClass(/(^|\s)checked(\s|$)/);
-    } else {
-        await expect(checkbox).not.toHaveClass(/(^|\s)checked(\s|$)/);
-    }
-}
-
-/**
- * Clicks the permission checkbox only when it is not already in the wanted state.
- */
-export async function setPermission(page: Page, testId: string, checked: boolean) {
-    const checkbox = permissionCheckbox(page, testId);
-    await expect(checkbox).toBeVisible();
-    const isChecked = /(^|\s)checked(\s|$)/.test((await checkbox.getAttribute('class')) ?? '');
-    if (isChecked !== checked) {
-        await checkbox.click();
-    }
-    await expectPermission(page, testId, checked);
-}
-
 /**
  * Posts "@here " as the logged-in user and verifies whether the channel-mentions
  * system warning is shown.
@@ -82,9 +55,7 @@ export async function checkChannelMentionsPermission(
         await expect(lastPost.container).not.toContainText('Channel notifications are disabled');
     } else {
         // * The last post is the system message informing the user that channel mentions are not allowed
-        await expect(channelsPage.centerView.container.getByTestId('postView').last()).toContainText(
-            'Channel notifications are disabled',
-        );
+        await expect(channelsPage.centerView.postViews.last()).toContainText('Channel notifications are disabled');
     }
 }
 
@@ -125,14 +96,4 @@ export async function deleteExistingTeamSchemes(adminClient: Client4) {
     for (const scheme of schemes) {
         await adminClient.deleteScheme(scheme.id);
     }
-}
-
-/**
- * Assigns a team to the team override scheme being edited, using the "Add Teams" modal.
- */
-export async function addTeamToScheme(page: Page, teamDisplayName: string) {
-    await page.getByTestId('add-teams').click();
-    await page.locator('#selectItems input').fill(teamDisplayName);
-    await page.locator('#multiSelectList .more-modal__row').filter({hasText: teamDisplayName}).first().click();
-    await page.locator('#saveItems').click();
 }

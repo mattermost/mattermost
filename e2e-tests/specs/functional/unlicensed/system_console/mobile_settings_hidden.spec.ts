@@ -12,13 +12,13 @@ test('MM-T1149 Hide mobile-specific settings', {tag: ['@system_console', '@te_on
 
     // # Visit File Sharing and Downloads
     const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-    await systemConsolePage.page.goto('/admin_console/site_config/file_sharing_downloads');
-    const content = systemConsolePage.page.locator('#adminConsoleWrapper');
+    await systemConsolePage.gotoFileSharingAndDownloads();
+    const {fileSharingAndDownloads} = systemConsolePage;
 
     // * Verify the file sharing setting is shown
-    await expect(content.getByText('Allow File Sharing')).toBeVisible();
+    await expect(fileSharingAndDownloads.allowFileSharing).toBeVisible();
 
     // * Verify the mobile-specific settings are not shown
-    await expect(content.getByText('Allow File Uploads on Mobile')).toHaveCount(0);
-    await expect(content.getByText('Allow File Downloads on Mobile')).toHaveCount(0);
+    await expect(fileSharingAndDownloads.allowFileUploadsOnMobile).toHaveCount(0);
+    await expect(fileSharingAndDownloads.allowFileDownloadsOnMobile).toHaveCount(0);
 });

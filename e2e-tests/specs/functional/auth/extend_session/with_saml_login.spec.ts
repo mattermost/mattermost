@@ -70,7 +70,7 @@ test.describe('Extended Session Length - SAML login', () => {
             // * Verify the session is extended
             await verifyExtendedSession(
                 adminClient,
-                pw.loginPage.page,
+                pw.channelsPage,
                 samlUser.id,
                 sessionLengthInHours,
                 (message) => pw.channelsPage.postMessage(message),
@@ -98,7 +98,7 @@ test.describe('Extended Session Length - SAML login', () => {
             // * Verify the session is not extended
             await verifyNotExtendedSession(
                 adminClient,
-                pw.loginPage.page,
+                pw.channelsPage,
                 samlUser.id,
                 (message) => pw.channelsPage.postMessage(message),
                 async () => {

@@ -3,18 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {
-    addInvitee,
-    closeInvitationResult,
-    inviteGuest,
-    invitationModal,
-    openInviteModal,
-    channelsInput,
-    setupInviteTest,
-    useGuestConfig,
-    usersInput,
-    verifyInvitationResult,
-} from './guest_helpers';
+import {inviteGuest, openInviteModal, setupInviteTest, useGuestConfig} from './guest_helpers';
 
 const setGuestConfig = useGuestConfig();
 
@@ -34,16 +23,15 @@ test('MM-T1335 Invite Guests - Add Public and Private channels', {tag: '@guest_a
     const modal = await inviteGuest(channelsPage, email, 1, email, ['Town Square', privateChannel.display_name], false);
 
     // * Both channels are added to the list of channels the guest will be added to
-    const chips = modal.locator('.channels-input__multi-value');
-    await expect(chips).toHaveCount(2);
+    await expect(modal.channelChips).toHaveCount(2);
 
     // * The public channel is added with the public channel icon
-    await expect(chips.filter({hasText: 'Town Square'})).toBeVisible();
-    await expect(modal.locator('.public-channel-icon')).toBeVisible();
+    await expect(modal.channelChip('Town Square')).toBeVisible();
+    await expect(modal.publicChannelIcon).toBeVisible();
 
     // * The private channel is added with the private channel icon
-    await expect(chips.filter({hasText: privateChannel.display_name})).toBeVisible();
-    await expect(modal.locator('.private-channel-icon')).toBeVisible();
+    await expect(modal.channelChip(privateChannel.display_name)).toBeVisible();
+    await expect(modal.privateChannelIcon).toBeVisible();
 });
 
 /**
@@ -56,51 +44,43 @@ test('MM-T4451 Verify UI Elements of Guest User Invitation Flow', {tag: '@guest_
     const modal = await openInviteModal(channelsPage);
 
     // * The "Add to channels" section is shown and the header changed
-    await expect(modal.getByText('Add to channels')).toBeVisible();
-    await expect(modal.getByRole('heading', {level: 1})).toHaveText(`Invite guests to ${team.display_name}`);
+    await expect(modal.addToChannelsLabel).toBeVisible();
+    await expect(modal.heading).toHaveText(`Invite guests to ${team.display_name}`);
 
     // * The Invite button is disabled by default
-    const inviteButton = modal.getByTestId('inviteButton');
-    await expect(inviteButton).toBeVisible();
-    await expect(inviteButton).toBeDisabled();
+    await expect(modal.inviteButton).toBeVisible();
+    await expect(modal.inviteButton).toBeDisabled();
 
     // * The people input has the expected placeholder
-    await expect(modal.getByText('Enter a name or email address')).toBeVisible();
+    await expect(modal.usersPlaceholder).toBeVisible();
 
     // # Type the email of a new user
     const email = `temp-${pw.random.id()}@mattermost.com`;
-    await addInvitee(modal, email, 1, `Invite ${email} as a guest`);
+    await modal.addInvitee(email, 1, `Invite ${email} as a guest`);
 
     // * The channels input has the expected placeholder
-    await expect(modal.getByText('e.g. Town Square')).toBeVisible();
+    await expect(modal.channelsPlaceholder).toBeVisible();
 
     // # Type the channel name
-    const channels = channelsInput(modal);
-    await channels.click();
-    await channels.pressSequentially('town sq');
-    const options = modal.getByRole('listbox').getByRole('option');
-    await expect(options).toHaveCount(1);
-    await expect(options.first()).toContainText('Town Square');
-    await options.first().click();
+    await modal.addChannel('Town Square', 'town sq');
 
     // * The custom message is not shown before clicking the link
-    const customMessage = modal.getByTestId('customMessage');
-    await expect(customMessage.locator('textarea')).toHaveCount(0);
+    await expect(modal.customMessageTextarea).toHaveCount(0);
 
     // # Click the "Set a custom message" link
-    await customMessage.getByRole('link', {name: 'Set a custom message'}).click();
+    await modal.setCustomMessageLink.click();
 
     // * The custom message input is shown instead of the link
-    await expect(customMessage.getByRole('link')).toHaveCount(0);
-    await expect(customMessage.getByText('Custom message')).toBeVisible();
-    await expect(customMessage.locator('textarea')).toBeVisible();
+    await expect(modal.customMessageLinks).toHaveCount(0);
+    await expect(modal.customMessageLabel).toBeVisible();
+    await expect(modal.customMessageTextarea).toBeVisible();
 });
 
 /**
  * @objective Verify the invitation modal adapts when guest accounts or email invitations are disabled.
  */
 test('MM-T1386 Verify when different feature settings are disabled', {tag: '@guest_account'}, async ({pw}) => {
-    const {adminClient, team, channelsPage, page} = await setupInviteTest(pw, setGuestConfig);
+    const {adminClient, team, channelsPage} = await setupInviteTest(pw, setGuestConfig);
 
     // # Disable guest accounts and enable email invitations, then reload
     await setGuestConfig(adminClient, {enable: false, emailInvitations: true});
@@ -111,33 +91,32 @@ test('MM-T1386 Verify when different feature settings are disabled', {tag: '@gue
     let modal = await openInviteModal(channelsPage, {guest: false});
 
     // * The members invitation modal is displayed
-    await expect(modal.getByRole('heading', {level: 1})).toHaveText(`Invite people to ${team.display_name}`);
+    await expect(modal.heading).toHaveText(`Invite people to ${team.display_name}`);
 
     // * The copy link button is displayed
-    await expect(modal.getByTestId('InviteView__copyInviteLink')).toBeVisible();
-    await expect(modal.getByTestId('InviteView__copyInviteLink')).toContainText('Copy invite link');
+    await expect(modal.copyInviteLink).toBeVisible();
+    await expect(modal.copyInviteLink).toContainText('Copy invite link');
 
     // # Close the modal
-    await modal.getByRole('button', {name: 'Close'}).click();
-    await expect(modal).not.toBeVisible();
+    await modal.close();
+    await expect(modal.container).not.toBeVisible();
 
     // # Enable guest accounts and disable email invitations, then reload
     await setGuestConfig(adminClient, {enable: true, emailInvitations: false});
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // # Type an email in the guest invite input
     const email = `temp-${pw.random.id()}@mattermost.com`;
     modal = await openInviteModal(channelsPage);
-    await usersInput(modal).click();
-    await usersInput(modal).pressSequentially(email, {delay: 20});
+    await modal.typeInvitee(email);
 
     // * No email invitation is offered, only a "no one found" message
-    await expect(modal.getByRole('option')).toHaveCount(0);
-    await expect(modal).toContainText(`No one found matching ${email}`);
+    await expect(modal.options).toHaveCount(0);
+    await expect(modal.container).toContainText(`No one found matching ${email}`);
 
     // * The Invite button is disabled
-    await expect(modal.getByTestId('inviteButton')).toBeDisabled();
+    await expect(modal.inviteButton).toBeDisabled();
 });
 
 /**
@@ -151,14 +130,14 @@ test('MM-T4449 Invite Guest via Email containing upper case letters', {tag: '@gu
     const modal = await inviteGuest(channelsPage, email, 1, email);
 
     // * The invitation was sent to the lower-cased email
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: email.toLowerCase(),
         team,
         kind: 'sent',
         reason: 'An invitation email has been sent.',
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -174,14 +153,14 @@ test('MM-T1414 Add Guest from Add New Members dialog', {tag: '@guest_account'}, 
 
     // # Open the invite modal and invite as a member
     const modal = await openInviteModal(channelsPage, {guest: false});
-    await modal.getByTestId('inviteMembersLink').click();
+    await modal.selectMembersInvite();
 
     // # Search and add the guest user, then invite
-    await addInvitee(modal, newUser.username, 1, newUser.username);
-    await modal.getByTestId('inviteButton').click();
+    await modal.addInvitee(newUser.username, 1, newUser.username);
+    await modal.invite();
 
     // * The invitation is not sent, asking to contact the admin to make the guest a full member
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: newUser.username,
         team,
         kind: 'not-sent',
@@ -206,29 +185,28 @@ test(
 
         // * The failure message is shown
         await expect(
-            modal.getByText(
+            modal.getText(
                 'This person is already a member of the workspace. Invite them as a member instead of a guest.',
             ),
         ).toBeVisible();
 
         // # Click Invite More
-        await modal.getByTestId('invite-more').click();
+        await modal.inviteMoreButton.click();
 
         // * The channel is preselected
-        const chips = modal.locator('.channels-input__multi-value');
-        await expect(chips.filter({hasText: 'Town Square'})).toBeVisible();
-        await expect(modal.locator('.public-channel-icon')).toBeVisible();
+        await expect(modal.channelChip('Town Square')).toBeVisible();
+        await expect(modal.publicChannelIcon).toBeVisible();
 
         // * The email field is empty
-        await expect(modal.locator('.users-emails-input__multi-value')).toHaveCount(0);
+        await expect(modal.userChips).toHaveCount(0);
 
         // # Invite a new guest by email
         const email = `temp-${pw.random.id()}@mattermost.com`;
-        await addInvitee(modal, email, 1, email);
-        await modal.getByTestId('inviteButton').click();
+        await modal.addInvitee(email, 1, email);
+        await modal.invite();
 
         // * The Invite More button is present
-        await expect(modal.getByTestId('invite-more')).toBeVisible();
+        await expect(modal.inviteMoreButton).toBeVisible();
     },
 );
 
@@ -242,7 +220,7 @@ test('hides the copy link button when inviting guests', {tag: '@guest_account'},
     const modal = await openInviteModal(channelsPage);
 
     // * The "Copy invite link" button is not present
-    await expect(invitationModal(channelsPage.page)).toBeVisible();
-    await expect(usersInput(modal)).toBeVisible();
-    await expect(modal.getByTestId('InviteView__copyInviteLink')).toHaveCount(0);
+    await expect(channelsPage.invitationModal.container).toBeVisible();
+    await expect(modal.usersInput).toBeVisible();
+    await expect(modal.copyInviteLink).toHaveCount(0);
 });

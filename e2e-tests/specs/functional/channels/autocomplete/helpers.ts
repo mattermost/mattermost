@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import type {Channel} from '@mattermost/types/channels';
-import type {Locator, Page} from '@playwright/test';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -128,11 +127,13 @@ export async function setupSearchData(pw: PlaywrightExtended, prefix: string) {
 /**
  * Verifies the user's row in the open @mention suggestion list shows the username and full name.
  */
-export async function verifyAtMentionSuggestion(scope: Page | Locator, user: SearchUser) {
-    const suggestion = scope.getByTestId(`mentionSuggestion_${user.username}`);
-    await expect(suggestion).toBeVisible();
-    await expect(suggestion.getByText(`@${user.username}`, {exact: true})).toBeVisible();
-    await expect(suggestion.getByText(`${user.first_name} ${user.last_name} (${user.nickname})`)).toBeVisible();
+export async function verifyAtMentionSuggestion(channelsPage: ChannelsPage, user: SearchUser) {
+    const {postCreate} = channelsPage.centerView;
+    await expect(postCreate.mentionSuggestion(user.username)).toBeVisible();
+    await expect(postCreate.mentionSuggestionText(user.username, `@${user.username}`, true)).toBeVisible();
+    await expect(
+        postCreate.mentionSuggestionText(user.username, `${user.first_name} ${user.last_name} (${user.nickname})`),
+    ).toBeVisible();
 }
 
 /** Types `query` in the message box and waits for a user to show in the suggestions. */
@@ -144,7 +145,7 @@ export async function searchAndVerifyUser(channelsPage: ChannelsPage, user: Pick
         await postCreate.input.fill('');
         await postCreate.input.fill(`@${user.username}`);
         await expect(postCreate.suggestionList).toBeVisible({timeout: 5000});
-        await expect(postCreate.suggestionList.getByTestId(`mentionSuggestion_${user.username}`)).toBeVisible({
+        await expect(postCreate.mentionSuggestion(user.username)).toBeVisible({
             timeout: 2000,
         });
     }).toPass({timeout: INDEXING_TIMEOUT});

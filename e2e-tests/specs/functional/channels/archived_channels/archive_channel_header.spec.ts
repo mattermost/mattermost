@@ -12,7 +12,7 @@ test('MM-T1717 Archived channel details cannot be edited', {tag: '@channels'}, a
     const channel = await adminClient.createPublicChannel(team.id, `Archive Header ${pw.random.id()}`);
     await adminClient.addToChannel(user.id, channel.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -27,7 +27,7 @@ test('MM-T1717 Archived channel details cannot be edited', {tag: '@channels'}, a
     await expect(channelMenu.notificationPreferences).toBeVisible();
 
     // # Close the menu and archive the channel
-    await page.keyboard.press('Escape');
+    await channelMenu.close();
     await expect(channelMenu.container).not.toBeVisible();
     await channelsPage.archiveChannel();
 

@@ -37,23 +37,23 @@ test("Check unreads on each team's channel", {tag: ['@channels', '@large_data_se
     }
 
     // # Log in as the other user and visit the first team's channel
-    const {channelsPage, page} = await pw.testBrowser.login(otherUser);
+    const {channelsPage} = await pw.testBrowser.login(otherUser);
     await channelsPage.goto(createdTeams[0].name, createdChannels[0].name);
     await channelsPage.toBeVisible();
 
     // * The team sidebar is visible
-    await expect(page.locator('#teamSidebarWrapper')).toBeVisible();
+    await channelsPage.teamSidebar.toBeVisible();
 
     for (let index = 0; index < numOfTeams; index++) {
         // # Go to each created team with the team button
-        const teamButton = page.locator(`#${createdTeams[index].name}TeamButton`);
+        const teamButton = channelsPage.teamSidebar.teamButton(createdTeams[index].name);
         await expect(teamButton).toBeVisible({timeout: 60_000});
         await teamButton.click();
 
         // # Click on each created channel
-        await page.locator('#SidebarContainer').getByText(createdChannels[index].display_name).first().click();
+        await channelsPage.sidebarLeft.itemWithText(createdChannels[index].display_name).click();
 
         // * The channel is not read only
-        await expect(page.getByTestId('post_textbox')).toBeEnabled();
+        await expect(channelsPage.centerView.postCreate.input).toBeEnabled();
     }
 });

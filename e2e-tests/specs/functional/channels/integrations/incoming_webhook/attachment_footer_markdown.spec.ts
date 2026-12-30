@@ -38,9 +38,8 @@ test('Attachment footer renders bold and italic markdown', {tag: tags}, async ({
 
     // * The footer renders the bold and italic text
     const post = await channelsPage.centerView.getPostByText('Attachment with markdown footer');
-    const footer = post.container.locator('.attachment__footer-container');
-    await expect(footer.locator('strong')).toHaveText('bold');
-    await expect(footer.locator('em')).toHaveText('italic');
+    await expect(post.attachment.footerStrong).toHaveText('bold');
+    await expect(post.attachment.footerEmphasis).toHaveText('italic');
 });
 
 /**
@@ -62,7 +61,7 @@ test('Attachment footer renders links in markdown', {tag: tags}, async ({pw}) =>
 
     // * The footer renders the link
     const post = await channelsPage.centerView.getPostByText('Attachment with link in footer');
-    const link = post.container.locator('.attachment__footer-container').getByRole('link', {name: 'Mattermost'});
+    const link = post.attachment.footerLink('Mattermost');
     await expect(link).toHaveAttribute('href', 'https://mattermost.com');
 });
 
@@ -80,7 +79,5 @@ test('Attachment footer renders emoji in markdown', {tag: tags}, async ({pw}) =>
 
     // * The footer renders the emoji
     const post = await channelsPage.centerView.getPostByText('Attachment with emoji in footer');
-    await expect(
-        post.container.locator('.attachment__footer-container span[data-emoticon="white_check_mark"]'),
-    ).toBeVisible();
+    await expect(post.attachment.footerEmoji('white_check_mark')).toBeVisible();
 });

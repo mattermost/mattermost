@@ -4,19 +4,10 @@
 import type {Client4} from '@mattermost/client';
 import type {Team} from '@mattermost/types/teams';
 
-import {expect, LoginPage, SignupPage, test} from '@mattermost/playwright-lib';
-import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
+import {ChannelsPage, expect, LoginPage, SignupPage, test} from '@mattermost/playwright-lib';
+import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    addInvitee,
-    closeInvitationResult,
-    newLoggedOutPage,
-    openInviteModal,
-    setupInviteTest,
-    useGuestConfig,
-    usersInput,
-    verifyInvitationResult,
-} from './guest_helpers';
+import {newLoggedOutPage, openInviteModal, setupInviteTest, useGuestConfig} from './guest_helpers';
 
 const setGuestConfig = useGuestConfig();
 
@@ -25,10 +16,10 @@ const setGuestConfig = useGuestConfig();
  */
 async function inviteMember(channelsPage: ChannelsPage, typeText: string, verifyText: string, clickInvite = true) {
     const modal = await openInviteModal(channelsPage, {guest: false});
-    await addInvitee(modal, typeText, 1, verifyText);
+    await modal.addInvitee(typeText, 1, verifyText);
 
     if (clickInvite) {
-        await modal.getByTestId('inviteButton').click();
+        await modal.invite();
     }
 
     return modal;
@@ -64,10 +55,10 @@ test(
         const modal = await openInviteModal(channelsPage, {guest: false});
 
         // * The header is the members one
-        await expect(modal.getByRole('heading', {level: 1})).toHaveText(`Invite people to ${team.display_name}`);
+        await expect(modal.heading).toHaveText(`Invite people to ${team.display_name}`);
 
         // # Click the copy invite link button
-        const copyLink = modal.getByTestId('InviteView__copyInviteLink');
+        const copyLink = modal.copyInviteLink;
         await expect(copyLink).toContainText('Copy invite link');
         await copyLink.click();
 
@@ -76,17 +67,17 @@ test(
         expect(clipboard.endsWith(`/signup_user_complete/?id=${team.invite_id}`)).toBe(true);
 
         // * The Invite button is disabled and the input has the expected placeholder
-        await expect(modal.getByTestId('inviteButton')).toBeDisabled();
-        await expect(modal.getByText('Enter a name or email address')).toBeVisible();
+        await expect(modal.inviteButton).toBeDisabled();
+        await expect(modal.usersPlaceholder).toBeVisible();
 
         // # Type the email of a new user
-        await addInvitee(modal, email, 1, `Invite ${email} as a team member`);
+        await modal.addInvitee(email, 1, `Invite ${email} as a team member`);
 
         // # Click the close icon
-        await modal.getByRole('button', {name: 'Close'}).click();
+        await modal.close();
 
         // * The modal is closed
-        await expect(modal).toHaveCount(0);
+        await expect(modal.container).toHaveCount(0);
     },
 );
 
@@ -98,14 +89,14 @@ test('MM-T1324 Invite Members - Team Link - New User', {tag: '@guest_account'}, 
 
     // # Visit the team invite link as a logged out user
     const page = await newLoggedOutPage(pw);
-    await page.goto(`/signup_user_complete/?id=${team.invite_id}`);
+    const signupPage = new SignupPage(page);
+    await signupPage.goto(`/signup_user_complete/?id=${team.invite_id}`);
 
     // * The sign up options are shown
-    const signupPage = new SignupPage(page);
     await expect(signupPage.emailAddressLabel).toBeVisible();
     await expect(signupPage.choosePasswordPlaceholder).toBeVisible();
     if ((await adminClient.getConfig()).LdapSettings.Enable) {
-        await expect(page.getByText('AD/LDAP Credentials')).toBeVisible();
+        await expect(signupPage.adLdapCredentialsLabel).toBeVisible();
     }
 
     // # Sign up via email
@@ -117,11 +108,12 @@ test('MM-T1324 Invite Members - Team Link - New User', {tag: '@guest_account'}, 
     await signupPage.createAccountButton.click();
 
     // * The user is added to the invited team
-    await expect(page.locator('#sidebarTeamMenuButton')).toContainText(team.display_name);
+    const newUserChannelsPage = new ChannelsPage(page);
+    await expect(newUserChannelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
 
     // * The user has access to the default channels
-    await expect(page.locator('#sidebarItem_off-topic')).toBeVisible();
-    await expect(page.locator('#sidebarItem_town-square')).toBeVisible();
+    await expect(newUserChannelsPage.sidebarLeft.item('off-topic')).toBeVisible();
+    await expect(newUserChannelsPage.sidebarLeft.item('town-square')).toBeVisible();
 });
 
 /**
@@ -137,19 +129,21 @@ test('MM-T1325 Invite Members - Team Link - Existing User', {tag: '@guest_accoun
 
     // # Visit the invite link of the other team as a logged out user and choose to log in
     const page = await newLoggedOutPage(pw);
-    await page.goto(`/signup_user_complete/?id=${otherTeam.invite_id}`);
-    await new SignupPage(page).loginLink.click();
+    const signupPage = new SignupPage(page);
+    await signupPage.goto(`/signup_user_complete/?id=${otherTeam.invite_id}`);
+    await signupPage.loginLink.click();
 
     // # Log in as the existing user
     await new LoginPage(page).submitCredentials(existingUser.username, existingUser.password);
 
     // * The user is added to the invited team and has access to its default channels
     await expect(page).toHaveURL(new RegExp(`/${otherTeam.name}/`));
-    await expect(page.locator('#sidebarItem_off-topic')).toBeVisible();
-    await expect(page.locator('#sidebarItem_town-square')).toBeVisible();
+    const existingUserChannelsPage = new ChannelsPage(page);
+    await expect(existingUserChannelsPage.sidebarLeft.item('off-topic')).toBeVisible();
+    await expect(existingUserChannelsPage.sidebarLeft.item('town-square')).toBeVisible();
 
     // * The user still belongs to the original team
-    await expect(page.locator(`#${team.name}TeamButton`)).toBeVisible();
+    await expect(existingUserChannelsPage.teamSidebar.teamButton(team.name)).toBeVisible();
 });
 
 /**
@@ -163,14 +157,14 @@ test('MM-T1326 Verify Invite Members - Existing Team Member', {tag: '@guest_acco
     const modal = await inviteMember(channelsPage, adminUser.username, adminUser.username);
 
     // * The invitation is not sent
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: adminUser.username,
         team,
         kind: 'not-sent',
         reason: 'This person is already a team member.',
         inviteType: 'Members',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -185,14 +179,14 @@ test('MM-T1328 Invite Members - Existing Member not on the team', {tag: '@guest_
     const modal = await inviteMember(channelsPage, outsider.email, outsider.username);
 
     // * The member is added to the team
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: outsider.username,
         team,
         kind: 'sent',
         reason: 'This member has been added to the team.',
         inviteType: 'Members',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -210,14 +204,14 @@ test(
         const modal = await inviteMember(channelsPage, email, email);
 
         // * The invitation email is sent
-        await verifyInvitationResult(modal, {
+        await modal.verifyResult({
             user: email,
             team,
             kind: 'sent',
             reason: 'An invitation email has been sent.',
             inviteType: 'Members',
         });
-        await closeInvitationResult(modal);
+        await modal.closeResult();
     },
 );
 
@@ -233,14 +227,14 @@ test('MM-T4450 Invite Member via Email containing upper case letters', {tag: '@g
     const modal = await inviteMember(channelsPage, email, email);
 
     // * The invitation email is sent
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: email,
         team,
         kind: 'sent',
         reason: 'An invitation email has been sent.',
         inviteType: 'Members',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -256,15 +250,14 @@ test('MM-T1330 Invite Members - New User not in the system', {tag: '@guest_accou
 
     // # Add a random username without a proper email address format
     const username = `temp-${pw.random.id()}`;
-    const input = usersInput(modal);
-    await input.pressSequentially(username);
-    await input.press('Tab');
+    await modal.usersInput.pressSequentially(username);
+    await modal.usersInput.press('Tab');
 
     // # Click Invite
-    await modal.getByTestId('inviteButton').click();
+    await modal.invite();
 
     // * The invalid entry is not sent
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: username,
         team,
         kind: 'not-sent',
@@ -274,7 +267,7 @@ test('MM-T1330 Invite Members - New User not in the system', {tag: '@guest_accou
     });
 
     // * The valid member is added to the team
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: testUser.username,
         team,
         kind: 'sent',
@@ -282,5 +275,5 @@ test('MM-T1330 Invite Members - New User not in the system', {tag: '@guest_accou
         inviteType: 'Members',
         exclusive: false,
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });

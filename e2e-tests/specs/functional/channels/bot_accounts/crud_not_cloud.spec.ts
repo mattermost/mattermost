@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {botRow, createBotInteractive} from './bot_list_helpers';
+import {createBotInteractive} from './bot_list_helpers';
 
 /**
  * @objective Verify a personal access token can be created for a bot when the email configuration is invalid.
@@ -18,27 +18,27 @@ test('MM-T1849 Create a Personal Access Token when email config is invalid', {ta
     await adminClient.patchConfig({EmailSettings: {SMTPServer: ''}, PluginSettings: {Enable: true}});
 
     try {
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {integrationsPage} = await pw.testBrowser.login(adminUser);
 
         // # Create a bot through the form and close the confirmation page
         const botUsername = `bot-${pw.random.id()}`;
-        await createBotInteractive(page, team, botUsername);
-        await page.locator('#doneButton').click();
+        await createBotInteractive(integrationsPage, team, botUsername);
+        await integrationsPage.confirmation.done();
 
         // * Verify the bot is listed
-        const row = botRow(page, `Test Bot (@${botUsername})`);
-        await expect(row).toBeVisible();
+        const row = integrationsPage.bots.row(`Test Bot (@${botUsername})`);
+        await expect(row.container).toBeVisible();
 
         // # Add a new token to the bot
-        await row.getByRole('button', {name: 'Create New Token'}).click();
-        await row.getByLabel('Token Description:').fill('description!');
-        await page.getByTestId('saveSetting').click();
+        await row.createTokenButton.click();
+        await row.tokenDescriptionInput.fill('description!');
+        await integrationsPage.bots.tokenSaveButton.click();
 
         // # Close the created token notice
-        await row.getByRole('button', {name: 'Close'}).click();
+        await row.closeButton.click();
 
         // * Verify both tokens are listed
-        await expect(row.getByText(/Token ID:/)).toHaveCount(2);
+        await expect(row.tokenIds).toHaveCount(2);
     } finally {
         await adminClient.patchConfig({
             EmailSettings: {SMTPServer: originalSmtpServer},

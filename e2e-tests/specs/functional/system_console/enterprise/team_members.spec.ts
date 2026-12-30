@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Switch, expect, test} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
-
-import {MembersBlock} from './members_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     await pw.ensureLicense();
@@ -14,8 +12,8 @@ async function setup(pw: PlaywrightExtended) {
     const user2 = await pw.createNewUserProfile(adminClient);
     await adminClient.addToTeam(team.id, user2.id);
     await adminClient.addToTeam(team.id, adminUser!.id);
-    const {page} = await pw.testBrowser.login(adminUser!);
-    return {adminUser: adminUser!, team, user1: user, user2, page};
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+    return {adminUser: adminUser!, team, user1: user, user2, systemConsolePage};
 }
 
 test.describe('Team members test', () => {
@@ -26,13 +24,13 @@ test.describe('Team members test', () => {
      * Server has an enterprise license
      */
     test("Teams - can't navigate to invalid URL", {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
-        const {page} = await setup(pw);
+        const {systemConsolePage} = await setup(pw);
 
         // # Visit the invalid URL
-        await page.goto('/admin_console/user_management/teams/invalid');
+        await systemConsolePage.teams.gotoInvalid();
 
         // * The teams listing is shown (subroute not matched)
-        await expect(page.getByText('Mattermost Teams', {exact: true}).first()).toBeVisible();
+        await expect(systemConsolePage.teams.listHeading).toBeVisible();
     });
 
     /**
@@ -45,17 +43,17 @@ test.describe('Team members test', () => {
         'Team members block is only visible when team is not group synced',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {page, team} = await setup(pw);
+            const {systemConsolePage, team} = await setup(pw);
 
             // # Visit the team page
-            await page.goto(`/admin_console/user_management/teams/${team.id}`);
+            await systemConsolePage.teams.goto(team.id);
 
             // * The members block is visible on a non group synced team
-            const members = new MembersBlock(page, '#teamMembers');
+            const members = systemConsolePage.teams.membersBlock;
             await members.toBeVisible();
 
             // # Click the sync group members switch
-            await new Switch(page.locator('body'), 'syncGroupSwitch-button').set(true);
+            await systemConsolePage.teamChannelConfiguration.syncGroupSwitch.set(true);
 
             // * The members block is no longer visible
             await expect(members.container).toHaveCount(0);
@@ -72,12 +70,11 @@ test.describe('Team members test', () => {
         'Team members block can search for users, remove users, add users and modify their roles',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {adminUser, team, user1, user2, page} = await setup(pw);
-            const teamUrl = `/admin_console/user_management/teams/${team.id}`;
+            const {adminUser, team, user1, user2, systemConsolePage} = await setup(pw);
 
             // # Visit the team page
-            await page.goto(teamUrl);
-            const members = new MembersBlock(page, '#teamMembers');
+            await systemConsolePage.teams.goto(team.id);
+            const members = systemConsolePage.teams.membersBlock;
             await members.toBeVisible();
 
             // # Search for user1 and remove the only visible user
@@ -88,11 +85,11 @@ test.describe('Team members test', () => {
             await members.saveButton.click();
 
             // * The confirmation modal contains the right message
-            await expect(members.confirmModalBody).toContainText('1 user will be removed.');
-            await expect(members.confirmModalBody).toContainText('Are you sure you wish to remove this user?');
+            await expect(members.confirmModal.body).toContainText('1 user will be removed.');
+            await expect(members.confirmModal.body).toContainText('Are you sure you wish to remove this user?');
 
             // # Cancel
-            await page.locator('#cancelModalButton').click();
+            await members.confirmModal.cancelButton.click();
 
             // # Search for user2 and remove the only visible user
             await members.searchFor(user2.email);
@@ -102,17 +99,17 @@ test.describe('Team members test', () => {
             await members.saveButton.click();
 
             // * The confirmation modal contains the right message
-            await expect(members.confirmModalBody).toContainText('2 users will be removed.');
-            await expect(members.confirmModalBody).toContainText('Are you sure you wish to remove these users?');
+            await expect(members.confirmModal.body).toContainText('2 users will be removed.');
+            await expect(members.confirmModal.body).toContainText('Are you sure you wish to remove these users?');
 
             // # Confirm save
-            await page.locator('#confirmModalButton').click();
+            await members.confirmModal.confirmButton.click();
 
             // * The members block is gone, meaning the save succeeded and the user was redirected
             await expect(members.container).toHaveCount(0);
 
             // # Visit the team page again and search for the removed users
-            await page.goto(teamUrl);
+            await systemConsolePage.teams.goto(team.id);
             await members.searchFor(user1.email);
 
             // * No matching users are found
@@ -121,8 +118,7 @@ test.describe('Team members test', () => {
             await expect(members.rows).toContainText('No users found');
 
             // # Open the add members modal and add both users
-            await page.locator('#addTeamMembers').click();
-            await members.addUsersThroughModal('#addUsersToTeamModal', [user1, user2]);
+            await members.addUsersThroughModal([user1, user2]);
 
             // # Search for user1
             await members.searchFor(user1.email);
@@ -151,7 +147,7 @@ test.describe('Team members test', () => {
             await members.save();
 
             // # Visit the team page and search for user1
-            await page.goto(teamUrl);
+            await systemConsolePage.teams.goto(team.id);
             await members.searchFor(user1.email);
 
             // * The user is saved as a team admin

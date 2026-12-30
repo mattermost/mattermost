@@ -11,7 +11,17 @@ export default class InvitePeopleModal {
     readonly inviteInput: Locator;
     readonly inviteButton: Locator;
     readonly copyInviteLinkButton: Locator;
+    readonly copyInviteLinkTestIdButton: Locator;
+    readonly options: Locator;
+    readonly inviteGuestLink: Locator;
     readonly domainRestrictionError: Locator;
+    readonly inviteMembersLink: Locator;
+    readonly usersControl: Locator;
+    readonly usersInput: Locator;
+    readonly usersPlaceholder: Locator;
+    readonly channelsControl: Locator;
+    readonly channelsInput: Locator;
+    readonly channelsPlaceholder: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -20,6 +30,17 @@ export default class InvitePeopleModal {
         this.inviteInput = container.getByRole('combobox', {name: 'Invite People'});
         this.inviteButton = container.getByRole('button', {name: 'Invite', exact: true});
         this.copyInviteLinkButton = container.getByText('Copy invite link');
+        this.copyInviteLinkTestIdButton = container.page().getByTestId('InviteView__copyInviteLink');
+        this.options = container.getByRole('option');
+        this.inviteGuestLink = container.page().getByTestId('inviteGuestLink');
+        const page = container.page();
+        this.inviteMembersLink = page.locator('.InviteAs').getByTestId('inviteMembersLink');
+        this.usersControl = page.locator('.users-emails-input__control');
+        this.usersInput = this.usersControl.locator('input');
+        this.usersPlaceholder = this.usersControl.locator('.users-emails-input__placeholder');
+        this.channelsControl = page.locator('.channels-input__control');
+        this.channelsInput = this.channelsControl.locator('input');
+        this.channelsPlaceholder = this.channelsControl.locator('.channels-input__placeholder');
         this.domainRestrictionError = container.getByText(
             /The following email addresses do not belong to an accepted domain/,
         );
@@ -31,6 +52,24 @@ export default class InvitePeopleModal {
 
     async close() {
         await this.closeButton.click();
+    }
+
+    /** The suggestion of a user in the invite list. */
+    userOption(username: string): Locator {
+        return this.options.filter({hasText: `@${username}`});
+    }
+
+    /** The modal's title, which names the team. */
+    heading(teamDisplayName: string): Locator {
+        return this.container.getByRole('heading', {name: `Invite people to ${teamDisplayName}`});
+    }
+
+    /** Clicks the dimmed backdrop outside the dialog (closes the modal unless the form has input). */
+    async clickBackdrop() {
+        await this.container
+            .page()
+            .locator('.modal-backdrop')
+            .click({force: true, position: {x: 2, y: 2}});
     }
 
     async addEmail(email: string) {

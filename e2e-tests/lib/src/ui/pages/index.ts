@@ -17,11 +17,15 @@ import OAuthToEmailPage from './oauth_to_email';
 import EmailToLdapPage from './email_to_ldap';
 import LdapToEmailPage from './ldap_to_email';
 import SystemConsolePage from './system_console';
+import TermsOfServicePage from './terms_of_service';
 import ScheduledPostsPage from './scheduled_posts';
 import DraftsPage from './drafts';
 import ErrorPage from './error';
 import ThreadsPage from './threads';
 import ContentReviewPage from './content_review_dm';
+import IntegrationsPage from './integrations';
+import MatterpollPlugin from './third_party/matterpoll';
+import WebhookSidecarPage from './third_party/webhook_sidecar';
 
 const pages = {
     ChannelsPage,
@@ -41,7 +45,11 @@ const pages = {
     LdapToEmailPage,
     ScheduledPostsPage,
     ContentReviewPage,
+    IntegrationsPage,
+    MatterpollPlugin,
+    WebhookSidecarPage,
     SystemConsolePage,
+    TermsOfServicePage,
     DraftsPage,
     ErrorPage,
     ThreadsPage,
@@ -52,8 +60,12 @@ export {
     ChannelsPage,
     CustomEmojiPage,
     ContentReviewPage,
+    IntegrationsPage,
+    MatterpollPlugin,
+    WebhookSidecarPage,
     DraftsPage,
     ErrorPage,
+    ThreadsPage,
     KeycloakLoginPage,
     LandingLoginPage,
     LoginPage,
@@ -69,4 +81,5 @@ export {
     LdapToEmailPage,
     ScheduledPostsPage,
     SystemConsolePage,
+    TermsOfServicePage,
 };

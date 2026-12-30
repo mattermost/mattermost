@@ -10,6 +10,8 @@ import {
     NumberInputSetting,
     DropdownSetting,
     AdminSectionPanel,
+    saveSettingButton,
+    saveErrorMessage,
 } from '../../base_components';
 
 /**
@@ -43,8 +45,8 @@ export default class MobileSecurity {
             container.getByTestId('MobileSecuritySettings.EphemeralMode'),
         );
 
-        this.saveButton = container.getByRole('button', {name: 'Save'});
-        this.errorMessage = container.getByTestId('errorMessage');
+        this.saveButton = saveSettingButton(container);
+        this.errorMessage = saveErrorMessage(container);
     }
 
     async toBeVisible() {

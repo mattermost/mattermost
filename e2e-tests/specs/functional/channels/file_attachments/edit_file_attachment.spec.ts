@@ -263,9 +263,9 @@ test('MM-T5655_1 removing message content and files should delete the post', asy
     await channelsPage.centerView.postEdit.writeMessage('');
     await channelsPage.centerView.postEdit.sendMessage();
 
-    await channelsPage.centerView.postEdit.deleteConfirmationDialog.toBeVisible();
-    await channelsPage.centerView.postEdit.deleteConfirmationDialog.confirmDeletion();
-    await channelsPage.centerView.postEdit.deleteConfirmationDialog.notToBeVisible();
+    await channelsPage.deletePostModal.toBeVisible();
+    await channelsPage.deletePostModal.confirm();
+    await channelsPage.deletePostModal.notToBeVisible();
 
     await channelsPage.toNotContainText(originalMessage);
     await channelsPage.toNotContainText('sample_text_file.txt');

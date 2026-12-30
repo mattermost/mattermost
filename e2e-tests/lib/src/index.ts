@@ -132,12 +132,19 @@ export {
     CustomEmojiPage,
     LandingLoginPage,
     LoginPage,
+    MfaSetupPage,
     RecapsPage,
     ResetPasswordPage,
     SignupPage,
     ScheduledPostsPage,
     SystemConsolePage,
+    VerifyEmailPage,
     DraftsPage,
+    ErrorPage,
+    ThreadsPage,
+    IntegrationsPage,
+    MatterpollPlugin,
+    WebhookSidecarPage,
 } from './ui/pages';
 
 export {
@@ -153,6 +160,8 @@ export {
     ChannelsPostCreate,
     ChannelsPostEdit,
     ChannelsPost,
+    InteractiveDialog,
+    MmBlocks,
     ChannelSettingsModal,
     DraftPost,
     FindChannelsModal,
@@ -165,10 +174,13 @@ export {
     Footer,
     MainHeader,
     PostReminderMenu,
+    CustomStatusModal,
+    FilePreviewModal,
     EmojiGifPicker,
     ForwardMessageModal,
     MarketplaceModal,
     GenericConfirmModal,
+    guestBadge,
     ScheduleMessageMenu,
     ScheduleMessageModal,
     ScheduledPostIndicator,
@@ -179,7 +191,6 @@ export {
     MessagePriority,
     UserProfilePopover,
     UserAccountMenu,
-    DeletePostConfirmationDialog,
     RestorePostConfirmationDialog,
     ProfileModal,
     WysiwygEditor,
@@ -195,7 +206,33 @@ export {
 
 export {TextInputSetting} from './ui/components/system_console/base_components';
 
+export {default as MembershipPolicyForm} from './ui/components/system_console/sections/system_attributes/membership_policy_form';
+export {default as PermissionPolicyForm} from './ui/components/system_console/sections/system_attributes/permission_policy_form';
+export type {
+    PermissionPolicyPermission,
+    PermissionPolicyRole,
+} from './ui/components/system_console/sections/system_attributes/permission_policy_form';
+export {default as PolicyDataGrid} from './ui/components/system_console/sections/system_attributes/policy_data_grid';
+export {default as PolicyRuleEditor} from './ui/components/system_console/sections/system_attributes/policy_rule_editor';
+export {default as AccessRuleTestModal} from './ui/components/system_console/sections/system_attributes/access_rule_test_modal';
+export type {TestAccessRuleResult} from './ui/components/system_console/sections/system_attributes/access_rule_test_modal';
+export {default as SyncJobs} from './ui/components/system_console/sections/system_attributes/sync_jobs';
+export {default as UserAttributesQuickSetup} from './ui/components/system_console/sections/system_attributes/user_attributes_quick_setup';
+export {default as TeamMembershipPolicy} from './ui/components/system_console/sections/user_management/team_membership_policy';
+
+export type {default as DataRetention} from './ui/components/system_console/sections/compliance/data_retention';
+export type {default as ComplianceExport} from './ui/components/system_console/sections/compliance/compliance_export';
+export type {ExportFormat} from './ui/components/system_console/sections/compliance/compliance_export';
+export type {default as PermissionsSchemes} from './ui/components/system_console/sections/user_management/permissions_schemes';
+export type {default as GroupDetail} from './ui/components/system_console/sections/user_management/group_detail';
+export type {default as JobTable} from './ui/components/system_console/sections/compliance/job_table';
+export {
+    default as PermissionCheckboxes,
+    moderatedPermissionCheckboxIds,
+    permissionCheckboxIds,
+} from './ui/components/system_console/sections/user_management/permission_checkboxes';
 export {expectFilesVisible, expectFilesRedacted} from './ui/components/channels/post';
+export {customStatusEmoji} from './ui/components/channels/custom_status_modal';
 
 export {TestArgs, ScreenshotOptions} from './types';
 

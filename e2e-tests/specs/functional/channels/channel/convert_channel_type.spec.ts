@@ -25,7 +25,7 @@ async function convertToPrivate(channelsPage: ChannelsPage) {
     await info.save();
     await info.convertConfirmModal.toBeVisible();
     await info.convertConfirmModal.confirm();
-    await expect(info.saveChangesPanel).toContainText('Settings saved');
+    await expect(info.saveChanges.container).toContainText('Settings saved');
     await settings.close();
 }
 

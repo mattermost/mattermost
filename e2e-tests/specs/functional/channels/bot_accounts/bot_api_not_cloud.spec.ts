@@ -27,20 +27,20 @@ test('MM-T1861 Bots do not re-enable if the owner is re-activated', {tag: '@bot_
         await adminClient.updateUserActive(sysadmin.id, false);
 
         // # Open the bot list as the main admin and search for the bot
-        const {page} = await pw.testBrowser.login(adminUser);
-        await page.goto(`/${team.name}/integrations/bots`);
-        await page.locator('#searchInput').fill(bot.username);
+        const {integrationsPage} = await pw.testBrowser.login(adminUser);
+        await integrationsPage.gotoSection(team.name, 'botAccounts');
+        await integrationsPage.list.search(bot.username);
 
         // * Verify the bot is disabled since its owner is deactivated
-        await expect(page.locator('.bot-list__disabled')).toBeVisible();
+        await expect(integrationsPage.bots.disabledSection).toBeVisible();
 
         // # Re-activate the new admin and reload the bot list
         await adminClient.updateUserActive(sysadmin.id, true);
-        await page.goto(`/${team.name}/integrations/bots`);
-        await page.locator('#searchInput').fill(bot.username);
+        await integrationsPage.gotoSection(team.name, 'botAccounts');
+        await integrationsPage.list.search(bot.username);
 
         // * Verify the bot is still disabled even though its owner is active again
-        await expect(page.locator('.bot-list__disabled')).toBeVisible();
+        await expect(integrationsPage.bots.disabledSection).toBeVisible();
     } finally {
         await adminClient.patchConfig({ServiceSettings: {DisableBotsWhenOwnerIsDeactivated: originalSetting}});
     }

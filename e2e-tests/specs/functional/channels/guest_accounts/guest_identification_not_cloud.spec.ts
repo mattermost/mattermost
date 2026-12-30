@@ -27,7 +27,7 @@ test(
         await channelsPage.toBeVisible();
 
         // * The header shows 'Channel has guests'
-        const guestHeader = channelsPage.page.locator('#channelHeaderDescription').getByText('Channel has guests');
+        const guestHeader = channelsPage.centerView.header.getDescriptionText('Channel has guests');
         await expect(guestHeader).toBeVisible();
 
         // # Deactivate the guest
@@ -38,7 +38,7 @@ test(
         await channelsPage.sidebarLeft.goToItem(channel.name);
 
         // * 'Channel has guests' is removed from the header
-        await expect(channelsPage.page.locator('#channelHeaderDescription')).toBeVisible();
+        await expect(channelsPage.centerView.header.description).toBeVisible();
         await expect(guestHeader).toHaveCount(0);
     },
 );

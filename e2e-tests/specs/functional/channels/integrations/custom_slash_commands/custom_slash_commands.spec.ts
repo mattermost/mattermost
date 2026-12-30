@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {
     expect,
     patchConfigWithRestore,
@@ -10,7 +8,7 @@ import {
     test,
     sendMessageToChannelUrl,
 } from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {IntegrationsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createCommand, runSlashCommand} from './custom_slash_commands_helpers';
 
@@ -30,25 +28,25 @@ async function setup(pw: PlaywrightExtended) {
     return {adminClient, adminUser: adminUser!, team, user, townSquare, ...session};
 }
 
-async function editFirstCommand(page: Page, teamName: string) {
-    await page.goto(`/${teamName}/integrations/commands/installed`);
-    await page.locator('.backstage-list .backstage-list__item').first().getByText('Edit', {exact: true}).click();
+async function editFirstCommand(integrationsPage: IntegrationsPage, teamName: string) {
+    await integrationsPage.gotoInstalledCommands(teamName);
+    await integrationsPage.list.firstItem().editText.click();
 }
 
-async function deleteCommand(page: Page, teamName: string, commandTrigger: string) {
+async function deleteCommand(integrationsPage: IntegrationsPage, teamName: string, commandTrigger: string) {
     // # Open the slash commands page
-    await page.goto(`/${teamName}/integrations/commands/installed`);
-    const item = page.locator('.backstage-list .backstage-list__item').filter({hasText: `- /${commandTrigger}`});
+    await integrationsPage.gotoInstalledCommands(teamName);
+    const item = integrationsPage.list.item(`- /${commandTrigger}`);
 
     // * The command is listed
-    await expect(item).toHaveCount(1);
+    await expect(item.container).toHaveCount(1);
 
     // # Delete it
-    await item.getByText('Delete', {exact: true}).click();
-    await page.locator('#confirmModalButton').click();
+    await item.deleteText.click();
+    await integrationsPage.list.confirmDelete();
 
     // * It no longer shows in the list
-    await expect(page.getByText(`- /${commandTrigger}`)).toHaveCount(0);
+    await expect(integrationsPage.list.text(`- /${commandTrigger}`)).toHaveCount(0);
 }
 
 test.describe('Slash commands', () => {
@@ -62,7 +60,7 @@ test.describe('Slash commands', () => {
     test('MM-T669 Custom slash command in DM and GM', {tag: '@integrations'}, async ({pw}) => {
         const gmTrigger = 'gm_trigger';
         const dmTrigger = 'dm_trigger';
-        const {adminClient, adminUser, team, user, page, channelsPage} = await setup(pw);
+        const {adminClient, adminUser, team, user, integrationsPage, channelsPage} = await setup(pw);
 
         // # Create a group message of at least 3 users, plus another user for a DM
         const groupUsers = [];
@@ -85,14 +83,14 @@ test.describe('Slash commands', () => {
         await createCommand(adminClient, team.id, dmTrigger, sendMessageToChannelUrl(dmChannel.id));
 
         // * Running the command in the GM replies with a bot post
-        await runSlashCommand(channelsPage, team.name, `channels/${groupChannel.name}`, gmTrigger);
+        await runSlashCommand(channelsPage, team.name, groupChannel.name, gmTrigger);
 
         // * Running the command in the DM replies with a bot post
-        await runSlashCommand(channelsPage, team.name, `messages/@${otherUser.username}`, dmTrigger);
+        await runSlashCommand(channelsPage, team.name, `@${otherUser.username}`, dmTrigger);
 
         // # Cleanup commands
-        await deleteCommand(page, team.name, dmTrigger);
-        await deleteCommand(page, team.name, gmTrigger);
+        await deleteCommand(integrationsPage, team.name, dmTrigger);
+        await deleteCommand(integrationsPage, team.name, gmTrigger);
     });
 
     /**
@@ -109,26 +107,27 @@ test.describe('Slash commands', () => {
         });
 
         // # Log in as another user and open the slash commands page
-        const {page} = await pw.testBrowser.login(user);
-        await page.goto(`/${team.name}/integrations/commands/installed`);
+        const {integrationsPage} = await pw.testBrowser.login(user);
+        const {list} = integrationsPage;
+        await integrationsPage.gotoInstalledCommands(team.name);
 
         // * The page loads, and the command of the other user is not listed so it cannot be edited or deleted
-        await expect(page.getByRole('heading', {name: 'Slash Commands'})).toBeVisible();
-        await expect(page.getByText('Slash commands could not be loaded')).toHaveCount(0);
-        await expect(page.getByText(`/${trigger}`)).toHaveCount(0);
-        await expect(page.getByText('Edit', {exact: true})).toHaveCount(0);
-        await expect(page.getByText('Delete', {exact: true})).toHaveCount(0);
+        await expect(list.heading('Slash Commands')).toBeVisible();
+        await expect(list.text('Slash commands could not be loaded')).toHaveCount(0);
+        await expect(list.text(`/${trigger}`)).toHaveCount(0);
+        await expect(list.editText).toHaveCount(0);
+        await expect(list.deleteText).toHaveCount(0);
     });
 
     /**
      * @objective Verify a deleted slash command can no longer be run.
      */
     test('MM-T697 Delete slash command', {tag: '@integrations'}, async ({pw}) => {
-        const {adminClient, team, page, channelsPage} = await setup(pw);
+        const {adminClient, team, integrationsPage, channelsPage} = await setup(pw);
         await createCommand(adminClient, team.id, trigger, 'http://dot.com');
 
         // # Delete the command
-        await deleteCommand(page, team.name, trigger);
+        await deleteCommand(integrationsPage, team.name, trigger);
 
         // # Run the command
         await channelsPage.goto(team.name, 'town-square');
@@ -136,14 +135,14 @@ test.describe('Slash commands', () => {
         await channelsPage.centerView.postMessage(`/${trigger} `);
 
         // * An error is shown
-        await expect(page.getByText(`Command with a trigger of '/${trigger}' not found.`)).toBeVisible();
+        await expect(channelsPage.centerView.postCreate.unknownCommandError(trigger)).toBeVisible();
     });
 
     /**
      * @objective Verify a slash command can override the username of its responses.
      */
     test('MM-T700 Slash command - Override username', {tag: '@integrations'}, async ({pw}) => {
-        const {adminClient, team, townSquare, page, channelsPage} = await setup(pw);
+        const {adminClient, team, townSquare, page, integrationsPage, channelsPage} = await setup(pw);
         const original = (await adminClient.getConfig()).ServiceSettings.EnablePostUsernameOverride;
 
         try {
@@ -152,9 +151,9 @@ test.describe('Slash commands', () => {
             await createCommand(adminClient, team.id, trigger, sendMessageToChannelUrl(townSquare.id));
 
             // # Set a username on the command
-            await editFirstCommand(page, team.name);
-            await page.locator('#username').fill('newname');
-            await page.locator('#saveCommand').click();
+            await editFirstCommand(integrationsPage, team.name);
+            await integrationsPage.form.username.fill('newname');
+            await integrationsPage.form.saveCommand.click();
             await expect(page).toHaveURL(/\/integrations\/commands\/installed$/);
 
             // # Run the command in town square
@@ -164,7 +163,7 @@ test.describe('Slash commands', () => {
 
             // * The last post is by the overridden username
             const lastPost = await channelsPage.getLastPost();
-            await expect(lastPost.container.getByRole('button', {name: 'newname', exact: true})).toBeVisible();
+            await expect(lastPost.markdown.authorButton('newname')).toBeVisible();
         } finally {
             await adminClient.patchConfig({ServiceSettings: {EnablePostUsernameOverride: original}});
         }
@@ -174,7 +173,7 @@ test.describe('Slash commands', () => {
      * @objective Verify a slash command can override the profile picture of its responses.
      */
     test('MM-T701 Slash command - Override profile picture', {tag: '@integrations'}, async ({pw}) => {
-        const {adminClient, team, townSquare, page, channelsPage} = await setup(pw);
+        const {adminClient, team, townSquare, page, integrationsPage, channelsPage} = await setup(pw);
 
         // # Allow icon overrides and create a command
         const restore = await patchConfigWithRestore(adminClient, {
@@ -184,9 +183,9 @@ test.describe('Slash commands', () => {
             await createCommand(adminClient, team.id, trigger, sendMessageToChannelUrl(townSquare.id));
 
             // # Set an icon URL on the command
-            await editFirstCommand(page, team.name);
-            await page.locator('#iconUrl').fill(iconURL);
-            await page.locator('#saveCommand').click();
+            await editFirstCommand(integrationsPage, team.name);
+            await integrationsPage.form.commandIconUrl.fill(iconURL);
+            await integrationsPage.form.saveCommand.click();
             await expect(page).toHaveURL(/\/integrations\/commands\/installed$/);
 
             // # Run the command in town square
@@ -196,7 +195,7 @@ test.describe('Slash commands', () => {
 
             // * The last post uses the override icon
             const lastPost = await channelsPage.getLastPost();
-            await expect(lastPost.profileIcon.locator('img').first()).toHaveAttribute('src', iconURL);
+            await expect(lastPost.markdown.authorProfileImage).toHaveAttribute('src', iconURL);
         } finally {
             await restore();
         }
@@ -208,17 +207,15 @@ test.describe('Slash commands', () => {
     test('MM-T703 Show custom slash command in autocomplete', {tag: '@integrations'}, async ({pw}) => {
         const hint = '[test-hint]';
         const desc = 'Auto description';
-        const {adminClient, team, townSquare, page, channelsPage} = await setup(pw);
+        const {adminClient, team, townSquare, page, integrationsPage, channelsPage} = await setup(pw);
         await createCommand(adminClient, team.id, trigger, sendMessageToChannelUrl(townSquare.id));
 
         // # Enable autocomplete with a hint and description on the command
-        await editFirstCommand(page, team.name);
-        await page.locator('#autocomplete').check();
-        await page.locator('#autocompleteHint').fill(hint);
-
-        // The command form has two description fields; the autocomplete one is the last
-        await page.locator('#description').last().fill(desc);
-        await page.locator('#saveCommand').click();
+        await editFirstCommand(integrationsPage, team.name);
+        await integrationsPage.form.autocomplete.check();
+        await integrationsPage.form.autocompleteHint.fill(hint);
+        await integrationsPage.form.autocompleteDescription.fill(desc);
+        await integrationsPage.form.saveCommand.click();
         await expect(page).toHaveURL(/\/integrations\/commands\/installed$/);
 
         // # Type a slash in the message box
@@ -234,14 +231,15 @@ test.describe('Slash commands', () => {
         await input.pressSequentially(trigger);
 
         // * The autocomplete info is correct
-        const suggestion = suggestionOptions.filter({hasText: trigger});
-        await expect(suggestion.locator('.slash-command__title')).toHaveText(`${trigger} ${hint}`);
-        await expect(suggestion.locator('.slash-command__desc')).toHaveText(desc);
+        const {postCreate} = channelsPage.centerView;
+        const suggestion = postCreate.suggestionOption(trigger);
+        await expect(postCreate.slashCommandTitle(suggestion)).toHaveText(`${trigger} ${hint}`);
+        await expect(postCreate.slashCommandDescription(suggestion)).toHaveText(desc);
 
         // # Remove autocomplete from the command
-        await editFirstCommand(page, team.name);
-        await page.locator('#autocomplete').uncheck();
-        await page.locator('#saveCommand').click();
+        await editFirstCommand(integrationsPage, team.name);
+        await integrationsPage.form.autocomplete.uncheck();
+        await integrationsPage.form.saveCommand.click();
         await expect(page).toHaveURL(/\/integrations\/commands\/installed$/);
 
         // # Type a slash in the message box again

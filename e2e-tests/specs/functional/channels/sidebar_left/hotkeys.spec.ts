@@ -26,23 +26,23 @@ async function setup(pw: PlaywrightExtended) {
  * @objective Verify Alt + Up/Down arrows switch to the previous/next channel in the sidebar.
  */
 test('should switch channels when pressing the alt + arrow hotkeys', {tag: '@channel_sidebar'}, async ({pw}) => {
-    const {team, testChannel, channelsPage, page} = await setup(pw);
+    const {team, testChannel, channelsPage} = await setup(pw);
 
     // # Post any message
     await channelsPage.postMessage('hello');
 
     // # Press alt + up
-    await page.keyboard.press('Alt+ArrowUp');
+    await channelsPage.sidebarLeft.switchToPreviousChannelWithShortcut();
 
     // * Verify the channel changed to the test channel
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${testChannel.name}`));
+    await channelsPage.expectOnTeamChannel(team.name, testChannel.name);
     await channelsPage.centerView.header.toHaveTitle(testChannel.display_name);
 
     // # Press alt + down
-    await page.keyboard.press('Alt+ArrowDown');
+    await channelsPage.sidebarLeft.switchToNextChannelWithShortcut();
 
     // * Verify the channel changed to Off-Topic
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/off-topic`));
+    await channelsPage.expectOnTeamChannel(team.name, 'off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
 });
 
@@ -53,7 +53,7 @@ test(
     'should switch to unread channels when pressing the alt + shift + arrow hotkeys',
     {tag: '@channel_sidebar'},
     async ({pw}) => {
-        const {adminClient, team, testChannel, channelsPage, page} = await setup(pw);
+        const {adminClient, team, testChannel, channelsPage} = await setup(pw);
 
         // # Create a second channel the user is not a member of and have another user post in the test channel
         await adminClient.createChannel(pw.random.channel({teamId: team.id, name: 'c2', displayName: 'C2', type: 'O'}));
@@ -65,10 +65,10 @@ test(
         const offTopicId = (await adminClient.getChannelByName(team.id, 'off-topic')).id;
 
         // # Press alt + shift + up
-        await page.keyboard.press('Alt+Shift+ArrowUp');
+        await channelsPage.sidebarLeft.switchToPreviousUnreadChannelWithShortcut();
 
         // * Verify the channel changed to the test channel
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${testChannel.name}`));
+        await channelsPage.expectOnTeamChannel(team.name, testChannel.name);
         await channelsPage.centerView.header.toHaveTitle(testChannel.display_name);
 
         // # Have another user post in Off-Topic
@@ -76,10 +76,10 @@ test(
         await channelsPage.sidebarLeft.assertItemUnread('off-topic');
 
         // # Press alt + shift + down
-        await page.keyboard.press('Alt+Shift+ArrowDown');
+        await channelsPage.sidebarLeft.switchToNextUnreadChannelWithShortcut();
 
         // * Verify the channel changed back to Off-Topic
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/off-topic`));
+        await channelsPage.expectOnTeamChannel(team.name, 'off-topic');
         await channelsPage.centerView.header.toHaveTitle('Off-Topic');
     },
 );
@@ -88,19 +88,19 @@ test(
  * @objective Verify Ctrl/Cmd + K opens and closes the channel switcher.
  */
 test('should open and close channel switcher on ctrl/cmd + k', {tag: '@channel_sidebar'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
+    const {channelsPage} = await setup(pw);
 
     // * Verify the channel has loaded
     await expect(channelsPage.centerView.header.title).toBeVisible();
 
     // # Press ctrl/cmd + k
-    await page.keyboard.press('ControlOrMeta+K');
+    await channelsPage.findChannelsModal.toggleWithShortcut();
 
     // * Verify the modal has been opened
     await channelsPage.findChannelsModal.toBeVisible();
 
     // # Press ctrl/cmd + k
-    await page.keyboard.press('ControlOrMeta+K');
+    await channelsPage.findChannelsModal.toggleWithShortcut();
 
     // * Verify the modal has been closed
     await expect(channelsPage.findChannelsModal.container).not.toBeVisible();

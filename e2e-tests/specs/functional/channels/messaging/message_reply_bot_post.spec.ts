@@ -94,7 +94,7 @@ async function replyToOlderBotPost(
             create_at: Date.now() - dayMs,
             props: {attachments: options.attachments},
         });
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
         await channelsPage.postMessage('First posting');
@@ -114,9 +114,9 @@ async function replyToOlderBotPost(
         await expect(rhsReply.container.getByTestId('post-link')).toHaveCount(0);
 
         // * Verify the root timestamp is unchanged and the reply has a different timestamp
-        const originalStamp = await stamp(page, `CENTER_time_${root.id}`);
-        expect(await stamp(page, `RHS_ROOT_time_${root.id}`)).toBe(originalStamp);
-        expect(await stamp(page, `CENTER_time_${replyId}`)).not.toBe(originalStamp);
+        const originalStamp = await stamp(channelsPage, `CENTER_time_${root.id}`);
+        expect(await stamp(channelsPage, `RHS_ROOT_time_${root.id}`)).toBe(originalStamp);
+        expect(await stamp(channelsPage, `CENTER_time_${replyId}`)).not.toBe(originalStamp);
 
         // # Close the RHS
         await channelsPage.sidebarRight.close();

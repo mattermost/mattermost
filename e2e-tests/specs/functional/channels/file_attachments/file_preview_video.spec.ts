@@ -4,12 +4,12 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {expectPreviewDownloadAndClose, getFilePreviewModal, postFileAndOpenPreview} from './helpers';
+import {expectPreviewDownloadAndClose, postFileAndOpenPreview} from './helpers';
 import type {FileToPreview} from './helpers';
 
 async function testVideoFile(pw: PlaywrightExtended, file: FileToPreview, shouldPreview: boolean) {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -17,7 +17,7 @@ async function testVideoFile(pw: PlaywrightExtended, file: FileToPreview, should
 
     // * Verify the video element exists for the formats the browser can play
     if (shouldPreview) {
-        await expect(getFilePreviewModal(page).container.locator('video')).toBeAttached();
+        await expect(channelsPage.filePreviewModal.video).toBeAttached();
     }
 
     await expectPreviewDownloadAndClose(channelsPage, file.name);

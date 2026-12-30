@@ -3,8 +3,6 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {STATISTICS_URL, readCount} from '../../system_console/reporting/statistics_helpers';
-
 /**
  * @objective Verify Site Statistics on Team Edition shows the expected statistic cards with positive values
  */
@@ -17,8 +15,8 @@ test(
 
         // # Visit the site statistics page
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const page = systemConsolePage.page;
-        await page.goto(STATISTICS_URL);
+        const {siteStatistics} = systemConsolePage;
+        await siteStatistics.goto();
 
         // * Verify the header has loaded
         await expect(systemConsolePage.header.title).toContainText('System Statistics');
@@ -35,9 +33,9 @@ test(
             ['monthlyActiveUsers', 'Monthly Active Users', 1],
         ];
         for (const [id, title, minimum] of stats) {
-            await expect(page.getByTestId(`${id}Title`)).toContainText(title);
+            await expect(siteStatistics.stat(`${id}Title`)).toContainText(title);
             await expect
-                .poll(() => readCount(page, id), {message: `${title} should be at least ${minimum}`})
+                .poll(() => siteStatistics.readCount(id), {message: `${title} should be at least ${minimum}`})
                 .toBeGreaterThanOrEqual(minimum);
         }
     },

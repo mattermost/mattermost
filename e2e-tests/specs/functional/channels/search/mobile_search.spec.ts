@@ -12,20 +12,19 @@ test.describe('Mobile Search', () => {
      */
     test('Opening the Recent Mentions eventually loads the results', {tag: '@search'}, async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
         // # Open the sidebar menu
-        await page.locator('button.menu-toggle').click();
-        await expect(page.locator('#sidebar-menu')).toBeVisible();
+        await channelsPage.mobileSidebarMenu.open();
 
         // # Click the Recent Mentions button
-        await page.locator('#recentMentions').click();
+        await channelsPage.mobileSidebarMenu.recentMentions.click();
 
         // * The RHS is open and the loading spinner eventually goes away
         await expect(channelsPage.sidebarRight.container).toBeVisible();
-        await expect(channelsPage.sidebarRight.container.locator('#loadingSpinner')).toHaveCount(0);
+        await expect(channelsPage.sidebarRight.loadingSpinner).toHaveCount(0);
     });
 
     /**
@@ -33,20 +32,19 @@ test.describe('Mobile Search', () => {
      */
     test('Opening the Saved Posts eventually loads the results', {tag: '@search'}, async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
         // # Open the sidebar menu
-        await page.locator('button.menu-toggle').click();
-        await expect(page.locator('#sidebar-menu')).toBeVisible();
+        await channelsPage.mobileSidebarMenu.open();
 
         // # Click the Saved messages button
-        await page.locator('#flaggedPosts').click();
+        await channelsPage.mobileSidebarMenu.savedMessages.click();
 
         // * The RHS is open and the loading spinner eventually goes away
         await expect(channelsPage.sidebarRight.container).toBeVisible();
-        await expect(channelsPage.sidebarRight.container.locator('#loadingSpinner')).toHaveCount(0);
+        await expect(channelsPage.sidebarRight.loadingSpinner).toHaveCount(0);
     });
 
     /**
@@ -69,7 +67,7 @@ test.describe('Mobile Search', () => {
 
         // * The loading spinner eventually goes away
         await expect(channelsPage.sidebarRight.container).toBeVisible();
-        await expect(channelsPage.sidebarRight.container.locator('#loadingSpinner')).toHaveCount(0);
+        await expect(channelsPage.sidebarRight.loadingSpinner).toHaveCount(0);
     });
 
     /**
@@ -77,7 +75,7 @@ test.describe('Mobile Search', () => {
      */
     test('should be able to autocomplete users and channels in mobile view', {tag: '@search'}, async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -90,8 +88,8 @@ test.describe('Mobile Search', () => {
         await searchInput.pressSequentially('from:');
 
         // * The autocomplete is visible and lists the user
-        const listbox = page.getByRole('listbox');
-        const userOption = listbox.getByRole('option').filter({hasText: user.username});
+        const listbox = channelsPage.sidebarRight.searchSuggestions;
+        const userOption = channelsPage.sidebarRight.searchSuggestionOption(user.username);
         await expect(userOption).toBeVisible();
 
         // # Select the user
@@ -105,7 +103,7 @@ test.describe('Mobile Search', () => {
         await searchInput.pressSequentially('in:');
 
         // * The autocomplete is visible and lists channels
-        const channelOption = listbox.getByRole('option').filter({hasText: 'Off-Topic'});
+        const channelOption = channelsPage.sidebarRight.searchSuggestionOption('Off-Topic');
         await expect(channelOption).toBeVisible();
 
         // # Select the Off-Topic channel

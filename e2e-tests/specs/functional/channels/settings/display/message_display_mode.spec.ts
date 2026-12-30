@@ -33,7 +33,7 @@ async function verifyLineBreaksRemainIntact(pw: PlaywrightExtended, mode: 'Stand
 
     // * The text still includes the line breaks
     const post = await channelsPage.centerView.getPostByText(firstLine);
-    await expect(post.container.getByTestId('post-message-text')).toHaveText(`${firstLine}\n${secondLine}`);
+    await expect(post.messageBody).toHaveText(`${firstLine}\n${secondLine}`);
 
     // # Edit the post and append text
     await post.hover();
@@ -46,9 +46,7 @@ async function verifyLineBreaksRemainIntact(pw: PlaywrightExtended, mode: 'Stand
     await channelsPage.centerView.postEdit.sendMessage();
 
     // * The post keeps the newline, has the edit text and the Edited indicator
-    await expect(post.container.getByTestId('post-message-text')).toContainText(
-        `${firstLine}\n${secondLine}${editMessage}`,
-    );
+    await expect(post.messageBody).toContainText(`${firstLine}\n${secondLine}${editMessage}`);
     await expect(post.editedIndicator).toBeVisible();
 }
 

@@ -41,30 +41,29 @@ test('MM-T571 Integration search gives feed back when there are no results', {ta
     }
 
     // # Visit the integrations page on a narrow viewport
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {page, integrationsPage} = await pw.testBrowser.login(adminUser);
     await page.setViewportSize({width: 768, height: 1024});
-    await page.goto(`/${team.name}/integrations`);
+    await integrationsPage.goto(team.name);
 
     const noResults = pw.random.id();
-    const searchInput = page.locator('#searchInput');
-    const emptyMessage = page.locator('#emptySearchResultsMessage');
+    const {emptySearchMessage: emptyMessage} = integrationsPage.list;
     const sections = [
-        {id: 'incomingWebhooks', message: 'No incoming webhooks match'},
-        {id: 'outgoingWebhooks', message: 'No outgoing webhooks match'},
-        {id: 'slashCommands', message: 'No slash commands match'},
-        {id: 'botAccounts', message: 'No bot accounts match'},
-    ];
+        {section: 'incomingWebhooks', message: 'No incoming webhooks match'},
+        {section: 'outgoingWebhooks', message: 'No outgoing webhooks match'},
+        {section: 'slashCommands', message: 'No slash commands match'},
+        {section: 'botAccounts', message: 'No bot accounts match'},
+    ] as const;
 
-    for (const {id, message} of sections) {
+    for (const {section, message} of sections) {
         // # Open the section and search for a term that matches
-        await page.locator(`#${id}`).click();
-        await searchInput.fill('Test');
+        await integrationsPage.sidebar.open(section);
+        await integrationsPage.list.search('Test');
 
         // * No empty-results message is shown
         await expect(emptyMessage).not.toBeVisible();
 
         // # Search for a term that matches nothing
-        await searchInput.fill(noResults);
+        await integrationsPage.list.search(noResults);
 
         // * The no-match message is shown
         await expect(emptyMessage).toContainText(`${message} ${noResults}`);

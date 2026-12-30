@@ -16,7 +16,7 @@ test(
     {tag: ['@system_console', '@email_verification_required']},
     async ({pw}) => {
         await pw.requireUnlicensedServer();
-        const {testUser, systemConsolePage, page} = await openUsersPage(pw);
+        const {testUser, systemConsolePage} = await openUsersPage(pw);
 
         // # Search for the user
         const {users} = systemConsolePage;
@@ -27,13 +27,13 @@ test(
         // * Verify the actions menu does not offer Manage User Settings
         const actionMenu = await row.openActionMenu();
         await expect(actionMenu.getMenuItem('Manage User Settings')).toHaveCount(0);
-        await page.keyboard.press('Escape');
+        await actionMenu.close();
 
         // # Open the user's page
         await row.userName.click();
 
         // * Verify the Manage User Settings button is visible but disabled
-        const manageButton = page.getByRole('button', {name: /Manage User Settings/});
+        const manageButton = systemConsolePage.users.userDetail.userCard.manageUserSettingsButton;
         await expect(manageButton).toBeVisible();
         await expect(manageButton).toHaveClass(/disabled/);
     },

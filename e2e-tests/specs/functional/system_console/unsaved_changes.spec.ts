@@ -4,8 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-const FILE_STORAGE_URL = '/admin_console/environment/file_storage';
-
 async function openFileStorageWithDraft(pw: PlaywrightExtended, draftValue: string) {
     // Not applicable to Cloud
 
@@ -17,8 +15,8 @@ async function openFileStorageWithDraft(pw: PlaywrightExtended, draftValue: stri
     const {page} = systemConsolePage;
 
     // # Make a change on the File Storage page
-    await page.goto(FILE_STORAGE_URL);
-    const maxFileSize = page.getByTestId('FileSettings.MaxFileSizenumber');
+    await systemConsolePage.fileStorage.goto();
+    const maxFileSize = systemConsolePage.fileStorage.maxFileSizeInput;
     await maxFileSize.fill(draftValue);
 
     // # Click a navigation item in the left nav
@@ -47,7 +45,7 @@ test(
         await expect(page).toHaveURL(/\/environment\/database/);
 
         // * Verify the changes were discarded
-        await page.goto(FILE_STORAGE_URL);
+        await systemConsolePage.fileStorage.goto();
         await expect(maxFileSize).toHaveValue(defaultMaxFileSizeMB);
     },
 );
@@ -67,7 +65,7 @@ test(
 
         // # When prompted, cancel
         await systemConsolePage.users.confirmModal.toBeVisible();
-        await page.locator('#cancelModalButton').click();
+        await systemConsolePage.confirmModal.cancelButton.click();
 
         // * Verify the user stays on the current page with the changes kept
         await expect(page).toHaveURL(/\/environment\/file_storage/);

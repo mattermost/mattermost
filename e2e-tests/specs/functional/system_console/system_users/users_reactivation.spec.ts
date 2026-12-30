@@ -35,9 +35,9 @@ test(
         const dmModal = await channelsPage.openDirectChannelsModal();
         await dmModal.fillSearchInput(id);
 
-        const rows = dmModal.results.getByTestId('direct-message-row');
-        const row1 = rows.filter({hasText: user1.username});
-        const row2 = rows.filter({hasText: user2.username});
+        const rows = dmModal.userRows;
+        const row1 = dmModal.userRow(user1.username);
+        const row2 = dmModal.userRow(user2.username);
 
         // * Verify both users are listed without the deactivated label, and note their order
         await expect(rows).toHaveCount(2);

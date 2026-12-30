@@ -1,21 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
+import {expect, permissionCheckboxIds, test} from '@mattermost/playwright-lib';
+import type {PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
-import {Switch, expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
-
-import {
-    addGroupToSyncable,
-    createLinkedLdapGroup,
-    expectSaved,
-    gridSearchInput,
-    ldapGroupTags,
-    pressChannelPrivacyToggle,
-    provisionLdapUser,
-    requireLdapGroups,
-} from './ldap_group_helpers';
+import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from './ldap_group_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     await requireLdapGroups(pw);
@@ -43,33 +32,30 @@ async function createTwoLinkedGroups(pw: PlaywrightExtended, adminClient: Parame
     return {board, developers};
 }
 
-async function gotoChannelConfiguration(page: Page, channelId: string) {
-    await page.goto(`/admin_console/user_management/channels/${channelId}`);
-    await expect(page.getByTestId('admin-console-header')).toContainText('Channel Configuration');
+async function gotoChannelConfiguration(systemConsolePage: SystemConsolePage, channelId: string) {
+    await systemConsolePage.gotoChannelConfiguration(channelId);
+    await expect(systemConsolePage.header.title).toContainText('Channel Configuration');
 }
 
-async function gotoTeamConfiguration(page: Page, teamId: string) {
-    await page.goto(`/admin_console/user_management/teams/${teamId}`);
-    await expect(page.getByTestId('admin-console-header')).toContainText('Team Configuration');
+async function gotoTeamConfiguration(systemConsolePage: SystemConsolePage, teamId: string) {
+    await systemConsolePage.teams.goto(teamId);
+    await expect(systemConsolePage.header.title).toContainText('Team Configuration');
 }
 
-async function expectChannelPrivacy(page: Page, privacy: 'public' | 'private') {
-    await expect(page.getByTestId('allow-all-toggle').getByText('Public channel or private channel')).toBeVisible();
-    await expect(page.getByTestId('allow-all-toggle-public')).toHaveAttribute(
-        'aria-pressed',
-        String(privacy === 'public'),
-    );
-    await expect(page.getByTestId('allow-all-toggle-private')).toHaveAttribute(
-        'aria-pressed',
-        String(privacy === 'private'),
-    );
+async function expectChannelPrivacy(
+    {teamChannelConfiguration: config}: SystemConsolePage,
+    privacy: 'public' | 'private',
+) {
+    await expect(config.allowAllToggleLabel).toBeVisible();
+    await expect(config.publicButton).toHaveAttribute('aria-pressed', String(privacy === 'public'));
+    await expect(config.privateButton).toHaveAttribute('aria-pressed', String(privacy === 'private'));
 }
 
 /** Saves the channel/team configuration page, confirming the privacy change dialog if it appears. */
-async function saveAndConfirm(page: Page) {
-    await expect(page.locator('#saveSetting')).toBeEnabled();
-    await page.locator('#saveSetting').click();
-    await page.locator('#confirmModalButton').click();
+async function saveAndConfirm({saveButton, confirmModal}: SystemConsolePage) {
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+    await confirmModal.confirmButton.click();
 }
 
 /**
@@ -82,36 +68,36 @@ async function saveAndConfirm(page: Page) {
 test('MM-T1537 - Sync Group Removal from Channel Configuration Page', {tag: ldapGroupTags}, async ({pw}) => {
     const {adminClient, adminUser, channel} = await setup(pw);
     const {board, developers} = await createTwoLinkedGroups(pw, adminClient);
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {teamChannelConfiguration: config, saveButton, header} = systemConsolePage;
 
     // # Link the two groups to the channel
-    await gotoChannelConfiguration(page, channel.id);
-    await addGroupToSyncable(page, '#addGroupsToChannelToggle', board.name);
-    await addGroupToSyncable(page, '#addGroupsToChannelToggle', developers.name);
+    await gotoChannelConfiguration(systemConsolePage, channel.id);
+    await config.addGroup('channel', board.name);
+    await config.addGroup('channel', developers.name);
 
     // # Save the settings
-    await expect(page.locator('#saveSetting')).toBeEnabled();
-    await page.locator('#saveSetting').click();
-    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+    await expect(header.title).toContainText('Mattermost Channels');
 
     // # Go back to the channel configuration page and remove the board group
-    await gotoChannelConfiguration(page, channel.id);
-    const boardRow = page.locator('.group-row').filter({hasText: board.name});
-    await boardRow.scrollIntoViewIfNeeded();
-    await expect(boardRow.locator('.group-name')).toHaveText(board.name);
-    await boardRow.locator('.group-actions > a').filter({hasText: 'Remove'}).click();
+    await gotoChannelConfiguration(systemConsolePage, channel.id);
+    await config.groupRow(board.name).scrollIntoViewIfNeeded();
+    await expect(config.groupName(board.name)).toHaveText(board.name);
+    await config.removeGroupLink(board.name).click();
 
     // # Save the settings
-    await expect(page.locator('#saveSetting')).toBeEnabled();
-    await page.locator('#saveSetting').click();
-    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+    await expect(header.title).toContainText('Mattermost Channels');
 
     // # Go back to the channel configuration page
-    await gotoChannelConfiguration(page, channel.id);
+    await gotoChannelConfiguration(systemConsolePage, channel.id);
 
     // * Verify only the other group is left
-    await expect(page.locator('.group-row')).toHaveCount(1);
-    await expect(page.locator('.group-row').locator('.group-name')).toHaveText(developers.name);
+    await expect(config.groupRows).toHaveCount(1);
+    await expect(config.groupNames).toHaveText(developers.name);
 });
 
 /**
@@ -128,34 +114,35 @@ test(
     async ({pw}) => {
         const {adminClient, adminUser, team} = await setup(pw);
         const {board} = await createTwoLinkedGroups(pw, adminClient);
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {teamChannelConfiguration: config, saveButton, confirmModal, groupDetail, header} = systemConsolePage;
 
         // # Go to the team configuration page and turn on sync group members
-        await gotoTeamConfiguration(page, team.id);
-        await new Switch(page.locator('body'), 'syncGroupSwitch-button').set(true);
+        await gotoTeamConfiguration(systemConsolePage, team.id);
+        await config.syncGroupSwitch.set(true);
 
         // # Add the board group to the team
-        await addGroupToSyncable(page, '#addGroupsToTeamToggle', board.name);
+        await config.addGroup('team', board.name);
 
         // # Save the settings and accept the confirmation
-        await expect(page.locator('#saveSetting')).toBeEnabled();
-        await page.locator('#saveSetting').click();
-        await page.locator('#confirmModalButton').click();
-        await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Teams');
+        await expect(saveButton).toBeEnabled();
+        await saveButton.click();
+        await confirmModal.confirmButton.click();
+        await expect(header.title).toContainText('Mattermost Teams');
 
         // # Go to the board group page and remove the team
-        await page.goto(`/admin_console/user_management/groups/${board.group.id}`);
-        await page.getByTestId(`${team.display_name}_groupsyncable_remove`).click();
+        await systemConsolePage.gotoGroup(board.group.id);
+        await groupDetail.removeSyncableLink(team.display_name).click();
 
         // * Verify the confirmation explains the consequence
-        await expect(page.locator('#confirmModalBody')).toHaveText(
+        await expect(confirmModal.body).toHaveText(
             `Removing this membership will prevent future users in this group from being added to the ${team.display_name} team.`,
         );
 
         // # Accept the confirmation and save
-        await page.locator('#confirmModalButton').click();
-        await page.locator('#saveSetting').click();
-        await expectSaved(page);
+        await confirmModal.confirmButton.click();
+        await saveButton.click();
+        await expect(saveButton).toHaveText('Save');
     },
 );
 
@@ -168,33 +155,32 @@ test(
  */
 test('MM-T2621 - Team List Management Column', {tag: ldapGroupTags}, async ({pw}) => {
     const {adminClient, adminUser, team} = await setup(pw);
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {teamChannelConfiguration: config, saveButton, header, teamsList} = systemConsolePage;
 
     // # Make the team joinable by anyone
-    await gotoTeamConfiguration(page, team.id);
-    await page.getByTestId('allowAllToggleSwitch').scrollIntoViewIfNeeded();
-    await page.getByTestId('allowAllToggleSwitch').click();
-    await expect(page.locator('#saveSetting')).toBeEnabled();
-    await page.locator('#saveSetting').click();
-    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Teams');
+    await gotoTeamConfiguration(systemConsolePage, team.id);
+    await config.allowAllToggleSwitch.scrollIntoViewIfNeeded();
+    await config.allowAllToggleSwitch.click();
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+    await expect(header.title).toContainText('Mattermost Teams');
 
     // # Create another team, which stays invite only
     const team2 = await pw.createNewTeam(adminClient);
 
     // # Search for the first team in the team list
-    await page.goto('/admin_console/user_management/teams');
-    await gridSearchInput(page).fill(team.display_name);
-    await gridSearchInput(page).press('Enter');
+    await systemConsolePage.gotoTeamsList();
+    await teamsList.search(team.display_name);
 
     // * Verify it shows Anyone Can Join
-    await expect(page.getByTestId(`${team.name}Management`)).toHaveText('Anyone Can Join');
+    await expect(teamsList.managementCell(team.name)).toHaveText('Anyone Can Join');
 
     // # Search for the second team
-    await gridSearchInput(page).fill(team2.display_name);
-    await gridSearchInput(page).press('Enter');
+    await teamsList.search(team2.display_name);
 
     // * Verify it shows Invite Only
-    await expect(page.getByTestId(`${team2.name}Management`)).toHaveText('Invite Only');
+    await expect(teamsList.managementCell(team2.name)).toHaveText('Invite Only');
 });
 
 /**
@@ -207,27 +193,28 @@ test('MM-T2621 - Team List Management Column', {tag: ldapGroupTags}, async ({pw}
  */
 test('MM-T2628 - List of Channels', {tag: ldapGroupTags}, async ({pw}) => {
     const {adminUser, channel, team} = await setup(pw);
-    const {page, channelsPage} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage, channelsPage} = await pw.testBrowser.login(adminUser);
+    const {teamChannelConfiguration: config} = systemConsolePage;
 
     // # Make the channel private, then cancel
-    await gotoChannelConfiguration(page, channel.id);
-    await pressChannelPrivacyToggle(page, 'private');
-    await page.locator('#cancelButtonSettings').click();
-    await page.locator('#confirmModalButton').click();
-    await gotoChannelConfiguration(page, channel.id);
+    await gotoChannelConfiguration(systemConsolePage, channel.id);
+    await config.pressChannelPrivacyToggle('private');
+    await config.cancelButton.click();
+    await systemConsolePage.confirmModal.confirmButton.click();
+    await gotoChannelConfiguration(systemConsolePage, channel.id);
 
     // * Verify the channel is still public
-    await expectChannelPrivacy(page, 'public');
+    await expectChannelPrivacy(systemConsolePage, 'public');
 
     // # Make the channel private and save
-    await pressChannelPrivacyToggle(page, 'private');
-    await saveAndConfirm(page);
+    await config.pressChannelPrivacyToggle('private');
+    await saveAndConfirm(systemConsolePage);
 
     // # Visit the channel configuration page again
-    await gotoChannelConfiguration(page, channel.id);
+    await gotoChannelConfiguration(systemConsolePage, channel.id);
 
     // * Verify the channel is private
-    await expectChannelPrivacy(page, 'private');
+    await expectChannelPrivacy(systemConsolePage, 'private');
 
     // # Go to the team and look for the channel in the channel directory
     await channelsPage.goto(team.name);
@@ -235,7 +222,7 @@ test('MM-T2628 - List of Channels', {tag: ldapGroupTags}, async ({pw}) => {
     await browseChannelsModal.fillSearchInput(channel.display_name);
 
     // * Verify the private channel is still listed
-    await expect(browseChannelsModal.container.getByText(channel.display_name).first()).toBeVisible();
+    await expect(browseChannelsModal.channelText(channel.display_name)).toBeVisible();
 });
 
 /**
@@ -257,31 +244,32 @@ test('MM-T2629 - Private to public - More....', {tag: ldapGroupTags}, async ({pw
             unique: true,
         }),
     );
-    const {page, channelsPage} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage, channelsPage} = await pw.testBrowser.login(adminUser);
+    const {teamChannelConfiguration: config, header} = systemConsolePage;
 
     // # Make the channel public, then cancel
-    await gotoChannelConfiguration(page, privateChannel.id);
-    await pressChannelPrivacyToggle(page, 'public');
-    await page.locator('#cancelButtonSettings').click();
-    await page.locator('#confirmModalButton').click();
-    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
+    await gotoChannelConfiguration(systemConsolePage, privateChannel.id);
+    await config.pressChannelPrivacyToggle('public');
+    await config.cancelButton.click();
+    await systemConsolePage.confirmModal.confirmButton.click();
+    await expect(header.title).toContainText('Mattermost Channels');
 
     // # Reload the channel configuration page
-    await gotoChannelConfiguration(page, privateChannel.id);
+    await gotoChannelConfiguration(systemConsolePage, privateChannel.id);
 
     // * Verify the channel is still private
-    await expectChannelPrivacy(page, 'private');
+    await expectChannelPrivacy(systemConsolePage, 'private');
 
     // # Make the channel public and save
-    await pressChannelPrivacyToggle(page, 'public');
-    await saveAndConfirm(page);
-    await expect(page.getByTestId('admin-console-header')).toContainText('Mattermost Channels');
+    await config.pressChannelPrivacyToggle('public');
+    await saveAndConfirm(systemConsolePage);
+    await expect(header.title).toContainText('Mattermost Channels');
 
     // # Reload the channel configuration page
-    await gotoChannelConfiguration(page, privateChannel.id);
+    await gotoChannelConfiguration(systemConsolePage, privateChannel.id);
 
     // * Verify the channel is public
-    await expectChannelPrivacy(page, 'public');
+    await expectChannelPrivacy(systemConsolePage, 'public');
 
     // # Visit the channel
     await channelsPage.goto(team.name, privateChannel.name);
@@ -304,14 +292,15 @@ test('MM-T2629 - Private to public - More....', {tag: ldapGroupTags}, async ({pw
 test('MM-T2630 - Default channel cannot be toggled to private', {tag: ldapGroupTags}, async ({pw}) => {
     const {adminClient, adminUser, team} = await setup(pw);
     const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {teamChannelConfiguration: config} = systemConsolePage;
 
     // # Open the channel configuration page of Town Square
-    await gotoChannelConfiguration(page, townSquare.id);
+    await gotoChannelConfiguration(systemConsolePage, townSquare.id);
 
     // * Verify the public/private toggles are disabled
-    await expect(page.getByTestId('allow-all-toggle-public')).toBeDisabled();
-    await expect(page.getByTestId('allow-all-toggle-private')).toBeDisabled();
+    await expect(config.publicButton).toBeDisabled();
+    await expect(config.privateButton).toBeDisabled();
 });
 
 /**
@@ -335,14 +324,14 @@ test(
         });
 
         // # Log in as the user and leave the channel with the /leave command
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
         await channelsPage.postMessage('/leave ');
         await channelsPage.centerView.header.toHaveTitle('Town Square');
 
         // # Visit the permalink
-        await page.goto(`/${team.name}/pl/${post.id}`);
+        await channelsPage.gotoPermalink(team.name, post.id);
 
         // * Verify the permalink opens the channel
         await channelsPage.centerView.header.toHaveTitle(channel.display_name);
@@ -355,10 +344,10 @@ test(
         await adminClient.updateChannelPrivacy(channel.id, 'P');
 
         // # Visit the permalink again as the user
-        await page.goto(`/${team.name}/pl/${post.id}`);
+        await channelsPage.gotoPermalink(team.name, post.id);
 
         // * Verify the user gets a "Message Not Found" error
-        await expect(page.getByTestId('errorMessageTitle')).toContainText('Message Not Found');
+        await expect(channelsPage.channelNotFound.errorMessageTitle).toContainText('Message Not Found');
     },
 );
 
@@ -383,27 +372,30 @@ test('MM-T2639 - Policy settings (in System Console tests, likely)', {tag: ldapG
 
     // * Verify members can be added
     await userSession.channelsPage.sidebarRight.addMembersButton.click();
-    await expect(userSession.page.getByRole('dialog', {name: `Add people to ${channel.display_name}`})).toBeVisible();
+    await expect(userSession.channelsPage.getAddPeopleToChannelModal(channel.display_name).container).toBeVisible();
 
     // # As admin, uncheck "Manage Channel Members" under "Manage Private Channels" for all members in the system scheme
     const adminSession = await pw.testBrowser.login(adminUser);
-    await adminSession.page.goto('/admin_console/user_management/permissions/system_scheme');
-    const privateChannelPermissions = adminSession.page.getByTestId(
-        'all_users-private_channel-manage_private_channel_members_and_read_groups-checkbox',
+    const {permissionsSchemes, saveButton} = adminSession.systemConsolePage;
+    await adminSession.systemConsolePage.gotoSystemScheme();
+    const privateChannelPermissions = permissionsSchemes.permission(
+        permissionCheckboxIds.ALL_USERS_MANAGE_PRIVATE_CHANNEL_MEMBERS,
     );
     await expect(privateChannelPermissions).toBeVisible();
 
     // (the page resets the form once it finishes loading the roles, which undoes a click made too early, so the
     // click is repeated until the box stays unchecked and Save is enabled)
     await expect(async () => {
-        if (/\bchecked\b/.test((await privateChannelPermissions.getAttribute('class')) ?? '')) {
+        if (
+            await permissionsSchemes.isPermissionChecked(permissionCheckboxIds.ALL_USERS_MANAGE_PRIVATE_CHANNEL_MEMBERS)
+        ) {
             await privateChannelPermissions.click();
         }
         await expect(privateChannelPermissions).not.toHaveClass(/\bchecked\b/, {timeout: 2000});
-        await expect(adminSession.page.locator('#saveSetting')).toBeEnabled({timeout: 2000});
+        await expect(saveButton).toBeEnabled({timeout: 2000});
     }).toPass();
-    await adminSession.page.locator('#saveSetting').click();
-    await expectSaved(adminSession.page);
+    await saveButton.click();
+    await expect(saveButton).toHaveText('Save');
 
     // * The server no longer grants members the right to manage private channel members
     await expect
@@ -447,16 +439,14 @@ test(
         );
 
         // # As the user, open the channel switcher
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
         await channelsPage.sidebarLeft.findChannelButton.click();
         await channelsPage.findChannelsModal.toBeVisible();
 
         // * Verify the switcher hint shows
-        await expect(
-            page.getByText('Type to find a channel. Use UP/DOWN to browse, ENTER to select, ESC to dismiss.'),
-        ).toBeVisible();
+        await expect(channelsPage.findChannelsModal.hint).toBeVisible();
 
         // # Type the channel display name
         await channelsPage.findChannelsModal.input.fill(publicChannel.display_name);
@@ -475,7 +465,7 @@ test(
         await channelsPage.findChannelsModal.input.fill(publicChannel.display_name);
 
         // * Verify there are no results
-        await expect(page.getByTestId('no-results-title')).toContainText('No results for');
+        await expect(channelsPage.findChannelsModal.noResultsTitle).toContainText('No results for');
     },
 );
 
@@ -508,7 +498,7 @@ test(
         await browseChannelsModal.fillSearchInput(publicChannel.display_name);
 
         // * Verify the public channel is listed
-        await expect(browseChannelsModal.container.getByText(publicChannel.display_name).first()).toBeVisible();
+        await expect(browseChannelsModal.channelText(publicChannel.display_name)).toBeVisible();
 
         // # As admin, make the channel private
         await adminClient.updateChannelPrivacy(publicChannel.id, 'P');
@@ -520,7 +510,7 @@ test(
         await reopenedModal.fillSearchInput(publicChannel.display_name);
 
         // * Verify the private channel is not listed
-        await expect(reopenedModal.container.getByText('No results for')).toBeVisible();
+        await expect(reopenedModal.noResultsMessage).toBeVisible();
     },
 );
 
@@ -536,22 +526,23 @@ test(
     {tag: ldapGroupTags},
     async ({pw}) => {
         const {adminClient, adminUser, team, channel} = await setup(pw);
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {integrationsPage} = await pw.testBrowser.login(adminUser);
+        const {channelSelect} = integrationsPage.form;
 
         // # Open the add outgoing webhook page
-        await page.goto(`/${team.name}/integrations/outgoing_webhooks/add`);
+        await integrationsPage.gotoAdd(team.name, 'outgoingWebhooks');
 
         // * Verify the channel is offered in the channel select
-        await expect(page.locator('#channelSelect')).toContainText(channel.display_name);
+        await expect(channelSelect).toContainText(channel.display_name);
 
         // # Make the channel private
         await adminClient.updateChannelPrivacy(channel.id, 'P');
 
         // # Open the add outgoing webhook page again
-        await page.goto(`/${team.name}/integrations/outgoing_webhooks/add`);
-        await expect(page.locator('#channelSelect')).toBeVisible();
+        await integrationsPage.gotoAdd(team.name, 'outgoingWebhooks');
+        await expect(channelSelect).toBeVisible();
 
         // * Verify the channel is not offered anymore
-        await expect(page.locator('#channelSelect')).not.toContainText(channel.display_name);
+        await expect(channelSelect).not.toContainText(channel.display_name);
     },
 );

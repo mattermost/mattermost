@@ -27,8 +27,8 @@ test('MM-T2146 Remove all text from a post (no attachment)', {tag: '@messaging'}
     await channelsPage.centerView.postEdit.sendMessage();
 
     // # Confirm deletion
-    await channelsPage.centerView.postEdit.deleteConfirmationDialog.toBeVisible();
-    await channelsPage.centerView.postEdit.deleteConfirmationDialog.confirmDeletion();
+    await channelsPage.deletePostModal.toBeVisible();
+    await channelsPage.deletePostModal.confirm();
 
     // * Verify the post is gone
     await expect(channelsPage.centerView.postById(postId)).toHaveCount(0);

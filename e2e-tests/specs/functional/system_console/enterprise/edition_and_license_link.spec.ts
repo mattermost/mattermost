@@ -26,7 +26,7 @@ test(
             {text: 'Enterprise Edition Terms of Use', link: 'https://mattermost.com/pl/terms-of-use/'},
         ];
         for (const {text, link} of links) {
-            const anchor = systemConsolePage.page.getByRole('link', {name: text});
+            const anchor = systemConsolePage.link(text);
             await anchor.scrollIntoViewIfNeeded();
             await expect(anchor).toBeVisible();
             await expect.poll(() => anchor.getAttribute('href')).toContain(link);

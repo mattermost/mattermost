@@ -4,9 +4,9 @@
 import type {APIRequestContext, Page} from '@playwright/test';
 
 import {expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {InteractiveDialog, PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {appsModal, closeAppsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 import {waitForDialogExecute, waitForDialogSubmitApi} from './dialog_network';
 
 // The width each tier resolves to on a window wide enough to hold it.
@@ -28,20 +28,18 @@ async function openGridDialog(
         await page.setViewportSize(viewport);
     }
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
-    await expect(modal.locator('.apps-form-grid table')).toBeVisible();
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
+    await expect(modal.gridTable).toBeVisible();
     return {channelsPage, page, modal};
 }
 
-const gridRows = (page: Page) => appsModal(page).locator('.apps-form-grid tbody tr');
-
-async function expectTierWidth(page: Page, tier: keyof typeof TIER_WIDTHS) {
+async function expectTierWidth(modal: InteractiveDialog, tier: keyof typeof TIER_WIDTHS) {
     // Poll for the width to settle on the tier: a resize is animated, and an earlier, wider width must not pass
     await expect
         .poll(
             async () => {
-                const box = await page.locator('.modal-dialog.apps-form-modal-dialog').boundingBox();
+                const box = await modal.dialogBox.boundingBox();
                 return Math.abs(Math.round(box?.width ?? 0) - TIER_WIDTHS[tier]);
             },
             {message: `${tier} tier width`},
@@ -49,11 +47,10 @@ async function expectTierWidth(page: Page, tier: keyof typeof TIER_WIDTHS) {
         .toBeLessThanOrEqual(2);
 }
 
-async function chooseWidth(page: Page, label: string) {
-    const modal = appsModal(page);
-    await modal.locator('.form-group').filter({hasText: 'Dialog width'}).locator("[id^='MultiInput_']").click();
+async function chooseWidth(page: Page, modal: InteractiveDialog, label: string) {
+    await modal.openSelectOfField('Dialog width');
     const refreshed = waitForDialogSubmitApi(page);
-    await page.locator('.react-select__option').filter({hasText: label}).click();
+    await modal.selectOptionWithText(label).click();
     expect((await refreshed).status()).toBe(200);
 }
 
@@ -62,15 +59,15 @@ async function chooseWidth(page: Page, label: string) {
  */
 test('Grid container renders child sections as table rows', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     // # Open the grid dialog
-    const {page, modal} = await openGridDialog(pw, request);
+    const {modal} = await openGridDialog(pw, request);
 
-    await expect(modal.locator('#appsModalLabel')).toContainText('Order Queue');
+    await expect(modal.title).toContainText('Order Queue');
 
     // * The container's display_name is the section heading above the table
-    await expect(modal.locator('.apps-form-collapsible-section__title')).toContainText('Orders');
+    await expect(modal.gridSectionTitle).toContainText('Orders');
 
     // * Column headers come from the first row, so each appears once
-    const headers = modal.locator('.apps-form-grid table thead th');
+    const headers = modal.gridHeaders;
     await expect(headers).toHaveCount(4);
     await expect(headers.nth(0)).toContainText('Order #');
     await expect(headers.nth(1)).toContainText('Weight (kg)');
@@ -79,13 +76,12 @@ test('Grid container renders child sections as table rows', {tag: '@interactive_
     await expect(headers.nth(0)).toHaveClass(/apps-form-grid__corner/);
 
     // * One row per record, each with a cell per column
-    const rows = gridRows(page);
-    await expect(rows).toHaveCount(2);
+    await expect(modal.gridRows).toHaveCount(2);
     for (let i = 0; i < 2; i++) {
-        await expect(rows.nth(i).locator('th, td')).toHaveCount(4);
+        await expect(modal.gridRowCells(i)).toHaveCount(4);
     }
 
-    await closeAppsModal(page);
+    await modal.close();
 });
 
 /**
@@ -96,25 +92,25 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         // # Narrow the window until the grid genuinely overflows, then open the dialog
-        const {page, modal} = await openGridDialog(pw, request, {width: 500, height: 900});
+        const {modal} = await openGridDialog(pw, request, {width: 500, height: 900});
 
         // * The first cell of each row is a pinned row header
-        const rowHeader = gridRows(page).first().locator('th[scope="row"]');
+        const rowHeader = modal.gridRowHeader(0);
         await expect(rowHeader).toHaveCount(1);
         await expect(rowHeader).toHaveClass(/apps-form-grid__row-header/);
         await expect(rowHeader).toHaveCSS('position', 'sticky');
 
         // * The table is genuinely wider than the box it sits in
-        const scroll = modal.locator('.apps-form-grid__scroll');
-        await expect.poll(() => scroll.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+        const scroll = modal.gridScroll;
+        await expect.poll(() => scroll.evaluate((el: Element) => el.scrollWidth > el.clientWidth)).toBe(true);
 
         // # Record where the row header and the first data cell start
-        const firstCell = gridRows(page).first().locator('td').first();
+        const firstCell = modal.gridFirstDataCell(0);
         const headerLeft = (await rowHeader.boundingBox())!.x;
         const cellLeft = (await firstCell.boundingBox())!.x;
 
         // # Scroll the table sideways
-        await scroll.evaluate((el) => {
+        await scroll.evaluate((el: Element) => {
             el.scrollLeft = el.scrollWidth;
         });
 
@@ -125,12 +121,12 @@ test(
         expect(Math.abs((await rowHeader.boundingBox())!.x - headerLeft)).toBeLessThanOrEqual(1);
 
         // * It holds a real input that can be edited
-        const headerInput = rowHeader.locator('input');
+        const headerInput = modal.gridRowHeaderInput(0);
         await expect(headerInput).toHaveValue('SO-1042');
         await headerInput.fill('SO-9999');
         await expect(headerInput).toHaveValue('SO-9999');
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -142,13 +138,13 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         // # Open the grid dialog
-        const {page, modal} = await openGridDialog(pw, request);
+        const {modal} = await openGridDialog(pw, request);
 
         // * Per-cell labels are clipped (not shown a second time in every row) rather than hidden
-        const labels = modal.locator('.apps-form-grid tbody .form-group > label');
+        const labels = modal.gridCellLabels;
         expect(await labels.count()).toBeGreaterThan(0);
-        const clipped = await labels.evaluateAll((els) =>
-            els.map((el) => {
+        const clipped = await labels.evaluateAll((els: Element[]) =>
+            els.map((el: Element) => {
                 const rect = el.getBoundingClientRect();
                 return {width: rect.width, height: rect.height, position: getComputedStyle(el).position};
             }),
@@ -160,12 +156,11 @@ test(
         }
 
         // * The table and each row are named for a screen reader
-        const caption = modal.locator('.apps-form-grid table caption');
-        await expect(caption).toHaveClass(/sr-only/);
-        await expect(caption).toContainText('Orders');
-        await expect(gridRows(page).first().locator('th[scope="row"] .sr-only')).toContainText('SO-1042');
+        await expect(modal.gridCaption).toHaveClass(/sr-only/);
+        await expect(modal.gridCaption).toContainText('Orders');
+        await expect(modal.gridRowHeaderScreenReaderText(0)).toContainText('SO-1042');
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -179,30 +174,26 @@ test(
         const {page, modal} = await openGridDialog(pw, request);
 
         // # Type a whole number into a cell of the first row (decimals are truncated by number inputs)
-        await gridRows(page).first().locator('td input').first().fill('12');
+        await modal.gridCellInput(0).fill('12');
 
         // # Toggle the refresh-enabled add-row field
         const refreshed = waitForDialogSubmitApi(page);
-        await modal
-            .locator('.form-group')
-            .filter({hasText: 'Add an order'})
-            .locator('input[type="checkbox"]')
-            .check({force: true});
+        await modal.field('Add an order').rawCheckboxInputs.check({force: true});
         expect((await refreshed).status()).toBe(200);
 
         // * The modal stays open on the same dialog and the table grew by one row
-        await expect(modal.locator('#appsModalLabel')).toContainText('Order Queue');
-        await expect(gridRows(page)).toHaveCount(3);
+        await expect(modal.title).toContainText('Order Queue');
+        await expect(modal.gridRows).toHaveCount(3);
 
         // * Half-finished input survives the refresh
-        await expect(gridRows(page).first().locator('td input').first()).toHaveValue('12');
-        await expect(gridRows(page).first().locator('th[scope="row"] input')).toHaveValue('SO-1042');
+        await expect(modal.gridCellInput(0)).toHaveValue('12');
+        await expect(modal.gridRowHeaderInput(0)).toHaveValue('SO-1042');
 
         // * The added row is blank and sits under the same columns
-        await expect(gridRows(page).nth(2).locator('th[scope="row"] input')).toHaveValue('');
-        await expect(modal.locator('.apps-form-grid thead th')).toHaveCount(4);
+        await expect(modal.gridRowHeaderInput(2)).toHaveValue('');
+        await expect(modal.gridHeaders).toHaveCount(4);
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -213,22 +204,22 @@ test('A server error lands on the one offending cell', {tag: '@interactive_dialo
     const {page, modal} = await openGridDialog(pw, request);
 
     // # Enter a negative weight, which the client accepts and the server rejects
-    await gridRows(page).nth(1).locator('td input').first().fill('-5');
+    await modal.gridCellInput(1).fill('-5');
 
     // # Submit the whole table
     const submitted = waitForDialogSubmitApi(page);
-    await modal.locator('#appsModalSubmit').click();
+    await modal.submit();
     expect((await submitted).status()).toBe(200);
 
     // * The modal stays open with every value intact
-    await expect(modal.locator('#appsModalLabel')).toContainText('Order Queue');
-    await expect(gridRows(page).nth(1).locator('td input').first()).toHaveValue('-5');
+    await expect(modal.title).toContainText('Order Queue');
+    await expect(modal.gridCellInput(1)).toHaveValue('-5');
 
     // * The error is rendered in that cell and nowhere else
-    await expect(gridRows(page).nth(1).getByText('Enter a weight of 0 or more')).toHaveCount(1);
-    await expect(gridRows(page).nth(0).getByText('Enter a weight of 0 or more')).toHaveCount(0);
+    await expect(modal.gridRowText(1, 'Enter a weight of 0 or more')).toHaveCount(1);
+    await expect(modal.gridRowText(0, 'Enter a weight of 0 or more')).toHaveCount(0);
 
-    await closeAppsModal(page);
+    await modal.close();
 });
 
 /**
@@ -238,28 +229,28 @@ test(
     'Dialog width tier sizes the modal, and a refresh resizes it without losing input',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page} = await openGridDialog(pw, request);
+        const {page, modal} = await openGridDialog(pw, request);
 
         // * The dialog asked for the large tier
-        await expectTierWidth(page, 'large');
+        await expectTierWidth(modal, 'large');
 
         // # Type into a cell, then change the width
-        await gridRows(page).first().locator('td input').first().fill('7');
-        await chooseWidth(page, 'Medium');
+        await modal.gridCellInput(0).fill('7');
+        await chooseWidth(page, modal, 'Medium');
 
         // * The same modal is now one tier narrower
-        await expectTierWidth(page, 'medium');
-        await expect(page.locator('#appsModalLabel')).toContainText('Order Queue');
+        await expectTierWidth(modal, 'medium');
+        await expect(modal.title).toContainText('Order Queue');
 
-        await chooseWidth(page, 'Small');
+        await chooseWidth(page, modal, 'Small');
 
         // * ...and down to the historical width
-        await expectTierWidth(page, 'small');
+        await expectTierWidth(modal, 'small');
 
         // * Typed values survive both resizes
-        await expect(gridRows(page).first().locator('td input').first()).toHaveValue('7');
+        await expect(modal.gridCellInput(0)).toHaveValue('7');
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -271,20 +262,16 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         // # Use a window narrower than the large tier
-        const {page} = await openGridDialog(pw, request, {width: 700, height: 900});
+        const {modal} = await openGridDialog(pw, request, {width: 700, height: 900});
 
         // * The tier is capped to the window instead of overflowing it
-        const dialog = page.locator('.modal-dialog.apps-form-modal-dialog');
-        await expect(dialog).toHaveClass(/apps-form-modal--large/);
-        await expect.poll(async () => (await dialog.boundingBox())!.width).toBeLessThan(700);
+        await expect(modal.dialogBox).toHaveClass(/apps-form-modal--large/);
+        await expect.poll(async () => (await modal.dialogBox.boundingBox())!.width).toBeLessThan(700);
 
         // * Nothing pushed the page itself sideways
-        const noOverflow = await page.evaluate(
-            () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-        );
-        expect(noOverflow).toBe(true);
+        expect(await modal.hasNoHorizontalPageOverflow()).toBe(true);
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -292,19 +279,19 @@ test(
  * @objective Verify a button cell opens a child dialog named for its own row
  */
 test('A button cell opens a child dialog for its own row', {tag: '@interactive_dialog'}, async ({pw, request}) => {
-    const {page} = await openGridDialog(pw, request);
+    const {page, modal} = await openGridDialog(pw, request);
 
     // # Click the Details button in the second row
     const executed = waitForDialogExecute(page);
-    await gridRows(page).nth(1).locator('td').last().getByRole('button').click();
+    await modal.gridRowButton(1).click();
     expect((await executed).status()).toBe(200);
 
     // * A child dialog stacks on top, named for the row whose button was clicked
-    await expect(page.locator('[id="appsModalLabel"]').filter({hasText: 'r2 Dialog'})).toBeVisible();
-    await expect(page.locator('.apps-form-modal')).toHaveCount(2);
+    await expect(modal.titleWithText('r2 Dialog')).toBeVisible();
+    await expect(modal.modals).toHaveCount(2);
 
     // * The parent grid is still mounted underneath
-    await expect(page.locator('.apps-form-modal .modal-title').filter({hasText: 'Order Queue'})).toHaveCount(1);
+    await expect(modal.modalTitle('Order Queue')).toHaveCount(1);
 });
 
 /**
@@ -317,16 +304,16 @@ test(
         const {channelsPage, page, modal} = await openGridDialog(pw, request);
 
         // # Fill in both rows
-        await gridRows(page).nth(0).locator('td input').first().fill('10');
-        await gridRows(page).nth(1).locator('td input').first().fill('20');
+        await modal.gridCellInput(0).fill('10');
+        await modal.gridCellInput(1).fill('20');
 
         // # Submit the whole table at once
         const submitted = waitForDialogSubmitApi(page);
-        await modal.locator('#appsModalSubmit').click();
+        await modal.submit();
         expect((await submitted).status()).toBe(200);
 
         // * The modal closes and the server received the cells keyed by their own names
-        await expect(modal).toHaveCount(0);
+        await expect(modal.container).toHaveCount(0);
         const lastPost = (await channelsPage.getLastPost()).container;
         await expect(lastPost).toContainText('Grid submitted');
         await expect(lastPost).toContainText('"weight":"10"');

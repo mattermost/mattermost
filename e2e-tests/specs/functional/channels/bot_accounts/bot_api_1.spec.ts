@@ -28,7 +28,7 @@ test('MM-T1862 Only system admin are able to create bots', {tag: '@bot_accounts'
 
     // * Verify the integrations page is shown
     await expect(admin.page).toHaveURL(new RegExp(`/${team.name}/integrations`));
-    await expect(admin.page.locator('.backstage-header').getByText('Integrations')).toBeVisible();
+    await expect(admin.integrationsPage.headerTitle).toBeVisible();
 
     // # Log in as a regular user and open the product switch menu
     const regular = await pw.testBrowser.login(user);
@@ -88,7 +88,7 @@ test('MM-T1865 Create post as bot', {tag: '@bot_accounts'}, async ({pw}) => {
     await channelsPage.toBeVisible();
 
     // * Verify the post was created
-    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+    await expect(channelsPage.centerView.messageText(message)).toBeVisible();
 });
 
 /**
@@ -111,7 +111,7 @@ test('MM-T1866 Create two posts in a row to the same channel', {tag: '@bot_accou
     const second = await channelsPage.centerView.getPostById(post2.id);
     await expect(first.container).toContainText(msg1);
     await expect(second.container).toContainText(msg2);
-    await expect(first.container.locator('.Avatar')).toBeVisible();
+    await expect(first.avatarImage).toBeVisible();
     await expect(second.container).toHaveClass(/same--user/);
 });
 
@@ -131,9 +131,9 @@ test('MM-T1867 Post as a bot and include an @ mention', {tag: '@bot_accounts'}, 
     await channelsPage.toBeVisible();
 
     // * Verify the post was created with a highlighted mention
-    const postText = channelsPage.page.locator(`#postMessageText_${data.id}`);
-    await expect(postText).toContainText(message);
-    await expect(postText.locator('.mention--highlight').first()).toBeVisible();
+    const post = await channelsPage.centerView.getPostById(data.id);
+    await expect(channelsPage.postMessageTextById(data.id)).toContainText(message);
+    await expect(post.markdown.highlightedMentions.first()).toBeVisible();
 });
 
 /**

@@ -31,8 +31,20 @@ export default class NewChannelModal {
         this.classificationSwitch = new Switch(container, 'channelClassificationToggle-button');
     }
 
+    /** Text shown in the modal, such as a name validation error. */
+    text(text: string): Locator {
+        return this.container.getByText(text);
+    }
+
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /**
+     * Locates a message shown in the modal, e.g. the error about a name that is already taken.
+     */
+    message(text: string): Locator {
+        return this.container.getByText(text);
     }
 
     async fillDisplayName(name: string) {

@@ -944,42 +944,6 @@ test.describe('ABAC - Team Advanced membership rules', {tag: ['@abac', '@team_me
         expect((await adminClient.getTeam(team.id)).policy_enforced).toBeFalsy();
     });
 
-    // Parent links are written before the team policy, and nothing rolls them back when the
-    // policy save fails. Enable once the save order or a rollback is fixed. The editor now
-    // catches a ternary before save, so this needs a rule only the save rejects, such as
-    // one that excludes the admin.
-    test.fixme('a rejected save does not leave a parent link behind', async ({pw}) => {
-        const {adminClient, adminUser, team} = await setupFixture(pw);
-
-        const parentName = `Eng Parent ${pw.random.id()}`;
-        const parent = await createTeamMembershipParentPolicy(adminClient, parentName, engineeringRule());
-        createdPolicyIds.push(parent.id);
-
-        const {page} = await pw.testBrowser.login(adminUser);
-        await openTeamRules(page, team);
-
-        await page.locator('[data-testid="link-to-a-policy"]').click();
-        const modal = page.locator('[role="dialog"]').filter({hasText: 'Select a Membership Policy'});
-        await modal.waitFor({state: 'visible', timeout: 5000});
-        await (await findPolicyRow(modal, parentName)).click();
-
-        await switchTeamRulesMode(page);
-        await typeTeamRulesCel(page, ternaryRule());
-        await waitForTeamRulesValidation(page, 'validated');
-        await page.getByTestId('saveSetting').click();
-
-        const confirmModal = page.locator('.ConfirmModal').filter({hasText: 'Apply membership policy'});
-        const errorMessage = page.getByTestId('saveChangesPanel-errorMessage');
-        await expect(confirmModal.or(errorMessage)).toBeVisible({timeout: 15_000});
-        if (await confirmModal.isVisible()) {
-            await confirmModal.getByRole('button', {name: 'Apply'}).click();
-        }
-        await expect(errorMessage).toContainText(NOT_SQLIZABLE_MESSAGE, {timeout: 15_000});
-
-        const response: any = await adminClient.getTeamAccessControlPolicy(team.id).catch(() => null);
-        expect(response?.policy?.imports ?? []).not.toContain(parent.id);
-    });
-
     /**
      * @objective The System Console team membership rules section is System Admin only;
      *            a System Manager sees neither the rule nor the Advanced toggle.

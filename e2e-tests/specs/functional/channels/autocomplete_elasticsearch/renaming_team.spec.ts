@@ -31,7 +31,7 @@ test.describe('Autocomplete with Elasticsearch - Renaming Team', () => {
         // * Verify the user and the channel appear in the suggestions before the change
         await searchAndVerifyUser(channelsPage, user);
         await searchAndVerifyChannel(channelsPage, channel);
-        await channelsPage.page.keyboard.press('Escape');
+        await channelsPage.findChannelsModal.close();
 
         // # Rename the team and reload the team
         await adminClient.patchTeam({id: team.id, display_name: `updatedteam${pw.random.id()}`});

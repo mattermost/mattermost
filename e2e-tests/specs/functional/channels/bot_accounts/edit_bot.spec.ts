@@ -12,38 +12,38 @@ test('MM-T1840 Description allows for special character', {tag: '@bot_accounts'}
     const description = `${'This is a long description. '.repeat(10)}!@#$%&*`;
 
     // # Log in as admin and create a bot through the Integrations page
-    const {page, channelsPage} = await pw.testBrowser.login(adminUser);
+    const {page, channelsPage, integrationsPage} = await pw.testBrowser.login(adminUser);
+    const {bots} = integrationsPage;
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
-    await page.goto(`/${team.name}/integrations/bots`);
-    await page.locator('#addBotAccount').click();
-    await page.locator('#username').fill(userName);
-    await page.locator('#saveBot').click();
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await integrationsPage.list.add('botAccounts');
+    await bots.fillAndSave(userName);
 
     // * Verify the confirmation page and token
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/confirm(\\?.*)?$`));
-    const confirmation = page.locator('div.backstage-form');
+    const confirmation = integrationsPage.confirmation.container;
     await expect(confirmation).toContainText('Setup Successful');
     await expect(confirmation).toContainText(/Token: [a-zA-Z0-9]{26}/);
-    await page.locator('#doneButton').click();
+    await integrationsPage.confirmation.done();
 
     // * Verify the bot is listed
-    const botEntry = page.locator('.backstage-list__item', {hasText: userName});
-    await expect(botEntry).toBeVisible();
+    const botEntry = bots.rowWithText(userName);
+    await expect(botEntry.container).toBeVisible();
 
     // # Edit the bot
-    await botEntry.getByRole('link', {name: 'Edit'}).click();
+    await botEntry.editLink.click();
 
     // * Verify the username is as expected and the details are empty
-    await expect(page.locator('#username')).toHaveValue(userName);
-    await expect(page.locator('#displayName')).toHaveValue('');
-    await expect(page.locator('#description')).toHaveValue('');
+    await expect(bots.username).toHaveValue(userName);
+    await expect(bots.displayName).toHaveValue('');
+    await expect(bots.description).toHaveValue('');
 
     // # Set a long description and update
-    await page.locator('#description').fill(description);
-    await page.locator('#saveBot').click();
+    await bots.description.fill(description);
+    await bots.saveBot.click();
 
     // * Verify the long description is shown on the bot entry
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/bots$`));
-    await expect(botEntry.locator('.bot-details__description')).toHaveText(description);
+    await expect(botEntry.botDescription).toHaveText(description);
 });

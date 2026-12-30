@@ -46,25 +46,22 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
 
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${field.id}$`));
                 // Heading is "Edit {name} Attribute" (attribute_details.tsx's editTitle), not
                 // a static "Edit attribute" -- it includes the attribute's own display name.
-                await expect(page.getByRole('heading', {name: `Edit ${displayName} Attribute`})).toBeVisible();
-                await expect(page.getByTestId('attributeDisplayNameInput')).toHaveValue(displayName);
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await expect(systemConsolePage.globalAttributes.editHeading(displayName)).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.displayNameInput).toHaveValue(displayName);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
 
-                await page.getByTestId('attributeDisplayNameInput').fill(updatedDisplayName);
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(updatedDisplayName);
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                await expect(
-                    page.getByTestId('global-attribute-name').filter({hasText: updatedDisplayName}),
-                ).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.attributeName(updatedDisplayName)).toBeVisible();
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, name);
             }
@@ -96,15 +93,14 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${field.id}$`));
-                await expect(page.getByTestId('attributeAppliesToRow-channel')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.appliesToRow('channel')).toBeVisible();
 
-                await page.getByTestId('attributeDisplayNameInput').fill(updatedDisplayName);
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(updatedDisplayName);
+                await systemConsolePage.globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 const linkedFields = await fetchLinkedFieldsForTemplate(adminClient, field.id);
@@ -141,14 +137,13 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${field.id}$`));
 
-                await page.getByTestId('attributeDisplayNameInput').fill(updatedDisplayName);
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(updatedDisplayName);
+                await systemConsolePage.globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 const linkedFields = await fetchLinkedFieldsForTemplate(adminClient, field.id);
@@ -189,21 +184,19 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 });
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
 
                 // # No-op Edit/Done round-trip -- open Edit, change nothing, click Done
-                await page.getByTestId('attributeNameEditLink').click();
-                await page.getByTestId('attributeNameEditLink').click();
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
 
                 // * Changing Display name afterward must not re-slug the pinned Unique name
-                await page.getByTestId('attributeDisplayNameInput').fill(`${displayName} Updated`);
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await systemConsolePage.globalAttributes.displayNameInput.fill(`${displayName} Updated`);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, name);
             }
@@ -228,19 +221,17 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 });
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
 
-                await page.getByTestId('attributeNameEditLink').click();
-                await page.getByTestId('attributeNameInput').press('Escape');
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                await systemConsolePage.globalAttributes.nameInput.press('Escape');
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
 
-                await page.getByTestId('attributeDisplayNameInput').fill(`${displayName} Updated`);
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(name);
+                await systemConsolePage.globalAttributes.displayNameInput.fill(`${displayName} Updated`);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(name);
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, name);
             }
@@ -267,24 +258,22 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
 
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toBeVisible();
-                await expect(page.getByTestId('attributeTypeMenuButton')).toBeDisabled();
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.typeMenuButton).toBeDisabled();
 
-                await page.getByTestId('attributeAppliesToRow-user-toggle').click();
-                await page.getByTestId('attributeAppliesToRow-user-remove').click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toHaveCount(0);
-                await expect(page.getByTestId('attributeTypeMenuButton')).toBeEnabled();
+                await systemConsolePage.globalAttributes.removeResourceRow('user');
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toHaveCount(0);
+                await expect(systemConsolePage.globalAttributes.typeMenuButton).toBeEnabled();
 
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // # Removing a resource with stored values warns before deleting it
-                await expect(page.getByRole('dialog')).toBeVisible();
-                await page.getByRole('button', {name: 'Remove and save', exact: true}).click();
+                await expect(systemConsolePage.globalAttributes.dialog).toBeVisible();
+                await systemConsolePage.globalAttributes.removeAndSaveButton.click();
 
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
@@ -321,20 +310,17 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
 
-                await page.getByTestId('attributeAppliesToRow-user-toggle').click();
-                await page.getByTestId('attributeAppliesToRow-user-remove').click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toHaveCount(0);
+                await systemConsolePage.globalAttributes.removeResourceRow('user');
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toHaveCount(0);
 
-                await page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-                await page.getByRole('menuitem', {name: 'Users'}).click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toBeVisible();
+                await systemConsolePage.globalAttributes.addResource('Users');
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toBeVisible();
 
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 const remaining = await fetchLinkedFieldsForTemplate(adminClient, field.id);
@@ -369,32 +355,29 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
 
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toBeVisible();
-                await expect(page.getByTestId('attributeNameEditLink')).toBeDisabled();
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.nameEditLink).toBeDisabled();
 
                 // # A pending local removal does not unlock the Name -- the dependent field is
                 // still live on the server until Save actually removes it
-                await page.getByTestId('attributeAppliesToRow-user-toggle').click();
-                await page.getByTestId('attributeAppliesToRow-user-remove').click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toHaveCount(0);
-                await expect(page.getByTestId('attributeNameEditLink')).toBeDisabled();
+                await systemConsolePage.globalAttributes.removeResourceRow('user');
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toHaveCount(0);
+                await expect(systemConsolePage.globalAttributes.nameEditLink).toBeDisabled();
 
-                await page.getByTestId('saveSetting').click();
-                await expect(page.getByRole('dialog')).toBeVisible();
-                await page.getByRole('button', {name: 'Remove and save', exact: true}).click();
+                await systemConsolePage.globalAttributes.saveButton.click();
+                await expect(systemConsolePage.globalAttributes.dialog).toBeVisible();
+                await systemConsolePage.globalAttributes.removeAndSaveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 // * Only once the removal is actually persisted does re-opening the attribute
                 // show the Name as editable
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toHaveCount(0);
-                await expect(page.getByTestId('attributeNameEditLink')).toBeEnabled();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toHaveCount(0);
+                await expect(systemConsolePage.globalAttributes.nameEditLink).toBeEnabled();
             } finally {
                 await deleteAppliesToAttributeAndLinkedFieldsIfExists(adminClient, name);
             }
@@ -421,22 +404,20 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
 
-                await page.getByTestId('attributeAppliesToRow-user-toggle').click();
-                await page.getByTestId('attributeAppliesToRow-user-remove').click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toHaveCount(0);
+                await systemConsolePage.globalAttributes.removeResourceRow('user');
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toHaveCount(0);
 
-                await page.getByTestId('saveSetting').click();
-                await expect(page.getByRole('dialog')).toBeVisible();
-                await page.getByRole('button', {name: 'Cancel', exact: true}).click();
+                await systemConsolePage.globalAttributes.saveButton.click();
+                await expect(systemConsolePage.globalAttributes.dialog).toBeVisible();
+                await systemConsolePage.globalAttributes.dialogCancelButton.click();
 
                 // * Still on the form, Save re-clickable, nothing sent to the server
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${field.id}$`));
-                await expect(page.getByTestId('saveSetting')).toBeEnabled();
+                await expect(systemConsolePage.globalAttributes.saveButton).toBeEnabled();
 
                 const remaining = await fetchLinkedFieldsForTemplate(adminClient, field.id);
                 expect(remaining).toHaveLength(1);
@@ -471,14 +452,12 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
 
-                await page.getByTestId('attributeAppliesToRow-user-toggle').click();
-                await page.getByTestId('attributeAppliesToRow-user-remove').click();
-                await expect(page.getByTestId('attributeAppliesToRow-user')).toHaveCount(0);
+                await systemConsolePage.globalAttributes.removeResourceRow('user');
+                await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toHaveCount(0);
 
                 // # Force the template PATCH to fail for a reason unrelated to type (e.g. a
                 // name conflict), without touching the DELETE/POST linked-field requests
@@ -500,12 +479,12 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                     },
                 );
 
-                await page.getByTestId('saveSetting').click();
-                await expect(page.getByRole('dialog')).toBeVisible();
-                await page.getByRole('button', {name: 'Remove and save', exact: true}).click();
+                await systemConsolePage.globalAttributes.saveButton.click();
+                await expect(systemConsolePage.globalAttributes.dialog).toBeVisible();
+                await systemConsolePage.globalAttributes.removeAndSaveButton.click();
 
                 // * Save reports failure and stays on the form
-                await expect(page.getByTestId('attributeSaveError')).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.saveError).toBeVisible();
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${field.id}$`));
 
                 // * The linked field survives -- PATCH ran (and failed) before any DELETE could
@@ -545,29 +524,28 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${renamingField.id}`).click();
-                await page.locator(`#global-attribute-actions-${renamingField.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(renamingField.id);
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${renamingField.id}$`));
 
                 // # Rename the second attribute's Unique Name to the first attribute's Unique Name
-                await page.getByTestId('attributeNameEditLink').click();
-                const nameInput = page.getByTestId('attributeNameInput');
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                const nameInput = systemConsolePage.globalAttributes.nameInput;
                 await nameInput.fill(takenName);
                 await nameInput.press('Enter');
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(takenName);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(takenName);
 
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * The real server 409 surfaces via the Save error banner, naming the conflicting
                 // attribute, and the admin stays on the form with Save re-clickable
-                const banner = page.getByTestId('attributeSaveError');
+                const banner = systemConsolePage.globalAttributes.saveError;
                 await expect(banner).toBeVisible();
                 await expect(banner).toContainText(takenName);
                 await expect(banner).toContainText('already exists');
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${renamingField.id}$`));
-                await expect(page.getByTestId('saveSetting')).toBeEnabled();
+                await expect(systemConsolePage.globalAttributes.saveButton).toBeEnabled();
 
                 // * The rename was never persisted
                 const templates = await adminClient.getPropertyFields('access_control', 'template', {
@@ -608,24 +586,23 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
                 const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
-                await page.getByTestId(`global-attribute-actions-${field.id}`).click();
-                await page.locator(`#global-attribute-actions-${field.id}-edit`).click();
+                await systemConsolePage.globalAttributes.editFromListing(field.id);
                 await expect(page).toHaveURL(new RegExp(`attribute_details/${field.id}$`));
 
-                const chipLabels = page.getByTestId('attributeOptionsValues__chipLabel');
+                const chipLabels = systemConsolePage.globalAttributes.optionChipLabels;
                 await expect(chipLabels).toHaveText(['Engineering', 'Sales']);
 
                 // # Add a new option to the already-persisted field
-                const optionsInput = page.getByTestId('attributeOptionsValues__addInput');
+                const optionsInput = systemConsolePage.globalAttributes.optionsInput;
                 await optionsInput.fill('Marketing');
                 await optionsInput.press('Enter');
                 await expect(chipLabels).toHaveText(['Engineering', 'Sales', 'Marketing']);
 
                 // # Rename the existing "Sales" option (index 1) via its chip's popover
-                await page.getByTestId('attribute-option-chip-1').click();
-                const labelInput = page.getByRole('textbox', {name: 'Option label'});
+                await systemConsolePage.globalAttributes.optionChipButton(1).click();
+                const labelInput = systemConsolePage.globalAttributes.optionLabelInput;
                 await expect(labelInput).toHaveValue('Sales');
                 await labelInput.fill('Retail');
                 await labelInput.press('Enter');
@@ -639,18 +616,15 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 await optionsInput.press('Enter');
 
                 // * Rejected -- a "Values must be unique." error appears and no fourth chip commits
-                await expect(page.getByRole('alert').filter({hasText: 'Values must be unique.'})).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.uniqueValuesError).toBeVisible();
                 await expect(chipLabels).toHaveText(['Engineering', 'Retail', 'Marketing']);
                 await optionsInput.fill('');
 
-                await page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 // * The saved attribute reflects the edited options, both in the list and via the API
-                const row = page.locator('tr', {
-                    has: page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-options')).toContainText('3 options');
+                await expect(systemConsolePage.globalAttributes.optionsCell(displayName)).toContainText('3 options');
 
                 const templates = await adminClient.getPropertyFields('access_control', 'template', {
                     targetType: 'system',

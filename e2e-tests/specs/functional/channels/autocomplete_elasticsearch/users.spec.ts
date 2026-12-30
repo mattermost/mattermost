@@ -45,21 +45,19 @@ test('MM-T3863 Users in correct in/out of channel sections', {tag: elasticsearch
 
     // # Start an @mention that returns both users, which share a last name
     const {postCreate} = channelsPage.centerView;
-    const channelMembers = postCreate.suggestionList.getByRole('group', {name: 'Channel Members'});
-
     await expect(async () => {
         await postCreate.input.fill('');
         await postCreate.input.fill(`@${prefix}odinson`);
 
         // * Verify Thor is listed as a channel member
-        await expect(channelMembers.getByTestId(`mentionSuggestion_${thor.username}`)).toBeVisible({timeout: 5000});
+        await expect(postCreate.mentionSuggestion(thor.username, 'Channel Members')).toBeVisible({timeout: 5000});
 
         // * Verify Loki is suggested, but not as a channel member
-        await expect(postCreate.suggestionList.getByTestId(`mentionSuggestion_${loki.username}`)).toBeVisible({
+        await expect(postCreate.mentionSuggestion(loki.username)).toBeVisible({
             timeout: 2000,
         });
     }).toPass({timeout: 60 * 1000});
-    await expect(channelMembers.getByTestId(`mentionSuggestion_${loki.username}`)).toHaveCount(0);
+    await expect(postCreate.mentionSuggestion(loki.username, 'Channel Members')).toHaveCount(0);
 });
 
 /**
@@ -86,7 +84,7 @@ test(
 
         // * Verify there is a single result with the expected name and email
         await modal.toHaveNResults(1);
-        const result = modal.results.getByTestId('direct-message-row');
+        const result = modal.userRows;
         await expect(result).toContainText(
             `@${thor.username} - ${thor.first_name} ${thor.last_name} (${thor.nickname})`,
         );

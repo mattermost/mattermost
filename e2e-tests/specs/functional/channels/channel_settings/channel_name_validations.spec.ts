@@ -28,11 +28,11 @@ test(
         await info.updateUrl('uzsfmtmniifsjgesce4u7yznyh__uzsfmtmniifsjgesce5u7yznyh');
 
         // * The appropriate errors are shown
-        await expect(info.saveChangesPanel).toContainText('There are errors in the form above');
-        await expect(info.container.getByRole('alert')).toContainText('User IDs are not allowed in channel URLs.');
+        await expect(info.saveChanges.container).toContainText('There are errors in the form above');
+        await expect(info.errorAlert).toContainText('User IDs are not allowed in channel URLs.');
 
         // # Reset the changes so the modal can be closed, then close it
-        await info.resetButton.click();
+        await info.saveChanges.resetButton.click();
         await channelSettings.close();
     },
 );
@@ -55,7 +55,7 @@ test(
         await modal.create();
 
         // * The hexadecimal-name error is shown
-        await expect(modal.container.getByText(hexError)).toBeVisible();
+        await expect(modal.text(hexError)).toBeVisible();
 
         // # Cancel
         await modal.cancel();
@@ -81,7 +81,7 @@ test(
         await modal.create();
 
         // * The hexadecimal-name error is shown
-        await expect(modal.container.getByText(hexError)).toBeVisible();
+        await expect(modal.text(hexError)).toBeVisible();
 
         // # Cancel
         await modal.cancel();
@@ -120,13 +120,13 @@ test(
 
         // # The URL no longer follows the name, so set it manually with the same spacing
         await info.updateUrl(spaced);
-        await info.container.getByRole('button', {name: 'Done'}).click();
+        await info.urlDoneButton.click();
 
         // # Save changes
-        await info.saveButton.click();
+        await info.saveChanges.saveButton.click();
 
         // * The changes are saved
-        await expect(info.saveChangesPanel).toContainText('Settings saved');
+        await expect(info.saveChanges.container).toContainText('Settings saved');
 
         // # Close the modal
         await channelSettings.close();

@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 /**
@@ -26,11 +24,4 @@ export async function setupCrt(pw: PlaywrightExtended, {otherUsers = 1, prefix =
     }
 
     return {adminClient, userClient, adminUser, team, user, channel, others};
-}
-
-/**
- * Locates the thread items of the global threads list.
- */
-export function threadItems(page: Page) {
-    return page.locator('#threads-list').getByRole('link', {name: /^Thread by/});
 }

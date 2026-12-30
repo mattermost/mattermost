@@ -4,14 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    categoryGroup,
-    expectChannelMuted,
-    menuItem,
-    moveChannelToCategory,
-    openSidebarChannelMenu,
-} from './sidebar_helpers';
-
 async function setup(pw: PlaywrightExtended) {
     const {adminClient, team, user} = await pw.initSetup();
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -40,8 +32,8 @@ test('MM-T3349_1 should be able to mark a channel as read', {tag: '@channel_side
     await channelsPage.sidebarLeft.assertItemUnread('town-square');
 
     // # Open the channel menu and select Mark as Read
-    const menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-    await menuItem(menu, 'Mark as Read').click();
+    const menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+    await channelsPage.sidebarLeft.menuItem(menu, 'Mark as Read').click();
 
     // * Verify Town Square is now read
     await channelsPage.sidebarLeft.assertItemRead('town-square');
@@ -52,21 +44,21 @@ test('MM-T3349_1 should be able to mark a channel as read', {tag: '@channel_side
  */
 test('MM-T3349_2 should be able to favorite/unfavorite a channel', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {channelsPage} = await setup(pw);
-    const inCategory = (header: string) => categoryGroup(channelsPage, header).locator('#sidebarItem_town-square');
+    const inCategory = (header: string) => channelsPage.sidebarLeft.categoryItem(header, 'town-square');
 
     // * Verify the channel starts in the CHANNELS category
     await expect(inCategory('CHANNELS')).toBeVisible();
 
     // # Open the channel menu and select Favorite
-    let menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-    await menuItem(menu, 'Favorite').click();
+    let menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+    await channelsPage.sidebarLeft.menuItem(menu, 'Favorite').click();
 
     // * Verify the channel has moved to the FAVORITES category
     await expect(inCategory('FAVORITES')).toBeVisible();
 
     // # Open the channel menu and select Unfavorite
-    menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-    await menuItem(menu, 'Unfavorite').click();
+    menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+    await channelsPage.sidebarLeft.menuItem(menu, 'Unfavorite').click();
 
     // * Verify the channel has moved back to the CHANNELS category
     await expect(inCategory('CHANNELS')).toBeVisible();
@@ -79,21 +71,21 @@ test('MM-T3349_3 should be able to mute/unmute a channel', {tag: '@channel_sideb
     const {channelsPage} = await setup(pw);
 
     // * Verify the channel starts unmuted
-    await expectChannelMuted(channelsPage, 'town-square', false);
+    await channelsPage.sidebarLeft.expectChannelMuted('town-square', false);
 
     // # Open the channel menu and select Mute Channel
-    let menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-    await menuItem(menu, 'Mute Channel').click();
+    let menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+    await channelsPage.sidebarLeft.menuItem(menu, 'Mute Channel').click();
 
     // * Verify the channel is now muted
-    await expectChannelMuted(channelsPage, 'town-square', true);
+    await channelsPage.sidebarLeft.expectChannelMuted('town-square', true);
 
     // # Open the channel menu and select Unmute Channel
-    menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-    await menuItem(menu, 'Unmute Channel').click();
+    menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+    await channelsPage.sidebarLeft.menuItem(menu, 'Unmute Channel').click();
 
     // * Verify the channel is no longer muted
-    await expectChannelMuted(channelsPage, 'town-square', false);
+    await channelsPage.sidebarLeft.expectChannelMuted('town-square', false);
 });
 
 /**
@@ -102,20 +94,20 @@ test('MM-T3349_3 should be able to mute/unmute a channel', {tag: '@channel_sideb
 test('MM-T3349_4 should be able to move channels between categories', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {channelsPage} = await setup(pw);
     const categoryName = `new-${pw.random.id()}`;
-    const townSquareIn = (header: string) => categoryGroup(channelsPage, header).locator('#sidebarItem_town-square');
+    const townSquareIn = (header: string) => channelsPage.sidebarLeft.categoryItem(header, 'town-square');
 
     // * Verify the channel starts in the CHANNELS category
     await expect(townSquareIn('CHANNELS')).toBeVisible();
 
     // # Move the channel into a new category
-    await moveChannelToCategory(channelsPage, 'town-square', categoryName, true);
+    await channelsPage.sidebarLeft.moveChannelToCategory('town-square', categoryName, true);
 
     // * Verify Town Square has moved into the new category
     await expect(townSquareIn(categoryName)).toBeVisible();
     await expect(townSquareIn('CHANNELS')).toHaveCount(0);
 
     // # Move the channel back to Channels
-    await moveChannelToCategory(channelsPage, 'town-square', 'Channels');
+    await channelsPage.sidebarLeft.moveChannelToCategory('town-square', 'Channels');
 
     // * Verify Town Square has moved back to Channels
     await expect(townSquareIn(categoryName)).toHaveCount(0);
@@ -130,8 +122,8 @@ test('MM-T3349_5 should be able to copy the channel link', {tag: '@channel_sideb
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 
     // # Open the channel menu and select Copy Link
-    const menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-    await menuItem(menu, 'Copy Link').click();
+    const menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+    await channelsPage.sidebarLeft.menuItem(menu, 'Copy Link').click();
 
     // * Verify the clipboard contents are the channel link
     const origin = new URL(page.url()).origin;
@@ -150,16 +142,16 @@ test(
         const {channelsPage} = await setup(pw);
 
         // # Open the channel menu and select Add Members
-        const menu = await openSidebarChannelMenu(channelsPage, 'town-square');
-        await menuItem(menu, 'Add Members').click();
+        const menu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+        await channelsPage.sidebarLeft.menuItem(menu, 'Add Members').click();
 
         // * Verify the modal appears
         const modal = channelsPage.getAddPeopleToChannelModal();
         await expect(modal.container).toBeVisible();
-        await expect(modal.container.getByText('Add people to Town Square')).toBeVisible();
+        await expect(modal.title('Town Square')).toBeVisible();
 
         // # Close the modal
-        await channelsPage.page.keyboard.press('Escape');
+        await modal.closeWithEscape();
         await expect(modal.container).not.toBeVisible();
     },
 );
@@ -182,11 +174,11 @@ test(
         await adminClient.createPost({channel_id: townSquare.id, message: `@${user.username} post1`});
 
         // * Verify a mention badge appears
-        const badge = channelsPage.sidebarLeft.item('town-square').locator('.badge');
+        const badge = channelsPage.sidebarLeft.badge('town-square');
         await expect(badge).toBeVisible();
 
         // # Open the channel menu
-        await openSidebarChannelMenu(channelsPage, 'town-square');
+        await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
 
         // * Verify the mention badge disappears
         await expect(badge).not.toBeVisible();

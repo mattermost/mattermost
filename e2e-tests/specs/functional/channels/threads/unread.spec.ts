@@ -9,7 +9,7 @@ import {markAsUnreadFromMenu, postAs} from '../mark_as_unread/helpers';
 import {setupCrt} from './crt_helpers';
 
 function rhsSeparator(channelsPage: ChannelsPage) {
-    return channelsPage.sidebarRight.container.getByTestId('NotificationSeparator');
+    return channelsPage.sidebarRight.threadNotificationSeparator;
 }
 
 /**
@@ -107,7 +107,7 @@ test(
         });
         await adminClient.addToTeam(otherTeam.id, user.id);
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
@@ -119,27 +119,27 @@ test(
 
         // # Close the RHS and switch to the other team
         await channelsPage.sidebarRight.close();
-        await channelsPage.switchToTeam(otherTeam.name);
+        await channelsPage.teamSidebar.switchToTeam(otherTeam.name);
         await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(otherTeam.display_name);
 
         // * Verify the original team shows a mention badge
-        const testTeamButton = page.locator(`#${team.name}TeamButton`);
-        await expect(testTeamButton.locator('.badge')).toBeVisible();
+        const testTeamBadge = channelsPage.teamSidebar.teamBadge(team.name);
+        await expect(testTeamBadge).toBeVisible();
 
         // # Switch back to the original team and unfollow the thread
-        await channelsPage.switchToTeam(team.name);
+        await channelsPage.teamSidebar.switchToTeam(team.name);
         await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
         const rootInChannel = await channelsPage.centerView.getPostById(root.id);
-        await rootInChannel.threadFooter.container.getByText('Following', {exact: true}).click();
-        await expect(rootInChannel.threadFooter.container.getByText('Follow', {exact: true})).toBeVisible();
+        await rootInChannel.threadFooter.text('Following').click();
+        await expect(rootInChannel.threadFooter.text('Follow')).toBeVisible();
 
         // # Switch to the other team, back and to the other team again
-        await channelsPage.switchToTeam(otherTeam.name);
-        await channelsPage.switchToTeam(team.name);
-        await channelsPage.switchToTeam(otherTeam.name);
+        await channelsPage.teamSidebar.switchToTeam(otherTeam.name);
+        await channelsPage.teamSidebar.switchToTeam(team.name);
+        await channelsPage.teamSidebar.switchToTeam(otherTeam.name);
         await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(otherTeam.display_name);
 
         // * Verify the original team no longer shows a mention badge
-        await expect(testTeamButton.locator('.badge')).toHaveCount(0);
+        await expect(testTeamBadge).toHaveCount(0);
     },
 );

@@ -32,7 +32,7 @@ test(
         await expect(modal.memberLimitHelpText).toContainText("You can't add more than 7 people");
 
         // * The "create a private channel instead" note is only shown when adding to an existing conversation
-        await expect(modal.container.locator('#multiSelectMessageNote')).toBeEmpty();
+        await expect(modal.messageNote).toBeEmpty();
 
         // # Try to add one more user
         await modal.fillSearchInput(others[7].username);
@@ -45,7 +45,7 @@ test(
         await modal.goToChannel();
 
         // * Verify the group message has 8 members
-        await expect(channelsPage.page.locator('#channelMemberCountText')).toHaveText('8');
+        await expect(channelsPage.centerView.header.memberCountText).toHaveText('8');
 
         // * Verify the post textbox shows a placeholder for the group message, even with a long user list
         await expect(channelsPage.centerView.postCreate.input).toHaveAttribute('placeholder', /^Write to /);
@@ -63,11 +63,11 @@ test(
 
         // * Verify the limit message is displayed and the selection is still 7
         await expect(modal.memberLimitHelpText).toContainText("You can't add more than 7 people");
-        await expect(modal.container.locator('#multiSelectMessageNote')).toContainText(maxUsersGMNote);
+        await expect(modal.messageNote).toContainText(maxUsersGMNote);
         await modal.toHaveNUsersSelected(7);
 
         // # Remove the last selected user
-        await modal.container.locator('.react-select__multi-value__remove').last().click();
+        await modal.selectedValueRemoveButtons.last().click();
 
         // * Verify one more person can be added
         await expect(modal.memberLimitHelpText).toContainText('You can add 1 more person');

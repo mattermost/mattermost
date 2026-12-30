@@ -10,7 +10,7 @@ async function createBotViaUi(pw: PlaywrightExtended, tokensEnabled: boolean) {
     const {adminClient, adminUser, team} = await pw.initSetup();
     const patched = await adminClient.patchConfig({ServiceSettings: {EnableUserAccessTokens: tokensEnabled}});
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage, integrationsPage} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
@@ -18,12 +18,12 @@ async function createBotViaUi(pw: PlaywrightExtended, tokensEnabled: boolean) {
         await channelsPage.postMessage('hello');
         const menu = await channelsPage.globalHeader.openSwitchProductMenu();
         await menu.openIntegrations();
-        await page.locator('a.integration-option[href$="/bots"]').click();
-        await page.locator('#addBotAccount').click();
+        await integrationsPage.bots.integrationOption.click();
+        await integrationsPage.list.add('botAccounts');
 
         // # Fill and submit the form, verifying the confirmation page
-        await submitBotForm(page, team.name, `bot-${pw.random.id()}`.toLowerCase());
-        await page.locator('#doneButton').click();
+        await submitBotForm(integrationsPage, team.name, `bot-${pw.random.id()}`.toLowerCase());
+        await integrationsPage.confirmation.done();
     } finally {
         await patched.restore();
     }

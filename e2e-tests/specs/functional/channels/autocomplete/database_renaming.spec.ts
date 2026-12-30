@@ -74,7 +74,7 @@ test('renamed user appears in message input box', {tag: '@autocomplete'}, async 
     spiderman.username = newName;
 
     // * The user appears after the rename
-    await channelsPage.page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
     await searchAndVerifyUser(channelsPage, spiderman);
 });
@@ -101,7 +101,7 @@ test('renamed channel appears in channel switcher', {tag: '@autocomplete'}, asyn
     const renamed = await adminClient.patchChannel(channel.id, {name: `updatedchannel${pw.random.id()}`});
 
     // * The channel appears after the rename
-    await channelsPage.page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
     await searchAndVerifyChannel(channelsPage, renamed);
 });
@@ -125,7 +125,7 @@ test.describe('renamed team', () => {
 
         // # Rename the team
         await adminClient.patchTeam({id: team.id, display_name: `updatedteam${id}`} as Team);
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         return {channelsPage, punisher, channel};

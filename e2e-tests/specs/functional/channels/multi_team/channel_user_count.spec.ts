@@ -14,7 +14,7 @@ test('MM-T481 User count is updated if user automatically joins channel', {tag: 
     await channelsPage.toBeVisible();
 
     // * Verify the channel user count displays 2 (system admin + main user)
-    const memberCount = channelsPage.page.locator('#channelMemberCountText');
+    const memberCount = channelsPage.centerView.header.memberCount;
     await expect(memberCount).toBeVisible();
     await expect(memberCount).toHaveText('2');
 

@@ -77,6 +77,6 @@ export default class DraftsPage {
         await expect(draft.sendButton).toBeVisible();
         await draft.sendButton.click();
         await this.sendMessageNowModal.toBeVisible();
-        await this.sendMessageNowModal.sendNowButton.click();
+        await this.sendMessageNowModal.confirmButton.click();
     }
 }

@@ -36,7 +36,7 @@ test(
             const password = pw.newTestPassword();
 
             // # As the sysadmin, invite the first user
-            const {channelsPage, page: adminPage} = await pw.testBrowser.login(adminUser);
+            const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
             await channelsPage.goto(team.name, 'town-square');
             await channelsPage.toBeVisible();
             const firstInviteStarted = new Date(Date.now() - 5_000);
@@ -51,7 +51,6 @@ test(
                 receivedAfter: firstInviteStarted,
             });
             await pw.hasSeenLandingPage();
-            const page = pw.signupPage.page;
             await pw.signupPage.goto(signupLinkOne);
             await pw.signupPage.toBeVisible();
             await pw.signupPage.usernameInput.fill(usernameOne);
@@ -61,7 +60,7 @@ test(
             await expect(pw.channelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
 
             // # As the sysadmin, invite two more users and close the modal
-            await adminPage.reload();
+            await channelsPage.reload();
             await channelsPage.toBeVisible();
             const laterInvitesStarted = new Date(Date.now() - 5_000);
             await channelsPage.sidebarLeft.teamMenuButton.click();
@@ -76,18 +75,15 @@ test(
             await invitedModal.close();
 
             // # Go to the System Console and invalidate the pending email invites
-            await adminPage.goto('/admin_console/authentication/signup');
-            await adminPage
-                .locator('#InvalidateEmailInvitesButton')
-                .getByText('Invalidate pending email invites')
-                .click();
+            await systemConsolePage.gotoSignup();
+            await systemConsolePage.signupSettings.invalidateEmailInvitesButton.click();
 
             // * The invitations are reported as invalidated before the invite link is followed
-            await expect(adminPage.getByText('Pending email invitations invalidated successfully')).toBeVisible();
+            await expect(systemConsolePage.signupSettings.invalidateEmailInvitesSuccessMessage).toBeVisible();
 
             // # Follow the invitation email link of the second user and try to create an account
             const mailTwo = await getRecentEmail(emailTwo, {receivedAfter: laterInvitesStarted});
-            await page.context().clearCookies();
+            await pw.signupPage.clearCookies();
             await pw.signupPage.goto(extractEmailLink(mailTwo, '/signup_user_complete/'));
 
             // # Attempt to create an account with the invalidated invite
@@ -98,7 +94,7 @@ test(
             await pw.signupPage.createAccountButton.click();
 
             // * The invite was invalidated, so the signup is rejected as not valid and the user stays on the signup page
-            await expect(page.getByText('The signup link does not appear to be valid.')).toBeVisible();
+            await expect(pw.signupPage.invalidSignupLinkError).toBeVisible();
             await expect(pw.signupPage.createAccountButton).toBeVisible();
         } finally {
             await restore();

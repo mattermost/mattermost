@@ -3,7 +3,7 @@
 
 import path from 'node:path';
 
-import type {Page} from '@playwright/test';
+import type {Locator} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -13,8 +13,8 @@ async function setInitialPicture(client: Client4, user: UserProfile) {
     await client.uploadProfileImage(user.id, getFileFromAsset('mattermost-icon_128x128.png'));
 }
 
-async function getProfilePictureId(page: Page) {
-    const src = await page.getByRole('button', {name: "User's account menu"}).locator('img').getAttribute('src');
+async function getProfilePictureId(avatar: Locator) {
+    const src = await avatar.getAttribute('src');
     return new URL(src!, 'http://localhost').searchParams.get('_');
 }
 
@@ -25,21 +25,18 @@ test.describe('Profile Settings > Profile Picture change', {tag: '@account_setti
     test('MM-T2079 Can remove profile pic then choose different pic without saving in between', async ({pw}) => {
         const {adminClient, user} = await pw.initSetup();
         await setInitialPicture(adminClient, user);
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto();
         await channelsPage.toBeVisible();
 
         // # Save the id of the old picture
-        await expect(page.getByRole('button', {name: "User's account menu"}).locator('img')).toHaveAttribute(
-            'src',
-            /image\?_=/,
-        );
-        const idOld = await getProfilePictureId(page);
+        await expect(channelsPage.globalHeader.accountAvatar).toHaveAttribute('src', /image\?_=/);
+        const idOld = await getProfilePictureId(channelsPage.globalHeader.accountAvatar);
 
         // # Open Profile > Profile Settings > Picture > Edit and remove the old picture without saving
         const profileModal = await channelsPage.openProfileModal();
         await profileModal.openSection('picture');
-        await profileModal.container.getByRole('button', {name: /remove profile picture/i}).click();
+        await profileModal.pictureRemoveButton.click();
 
         // # Select a new picture and save
         await profileModal.pictureFileInput.setInputFiles(path.join(assetPath, 'png-image-file.png'));
@@ -48,8 +45,8 @@ test.describe('Profile Settings > Profile Picture change', {tag: '@account_setti
         await profileModal.closeModal();
 
         // * The new picture id differs from the old one
-        await expect.poll(() => getProfilePictureId(page)).not.toBe(idOld);
-        expect(await getProfilePictureId(page)).toBeTruthy();
+        await expect.poll(() => getProfilePictureId(channelsPage.globalHeader.accountAvatar)).not.toBe(idOld);
+        expect(await getProfilePictureId(channelsPage.globalHeader.accountAvatar)).toBeTruthy();
     });
 
     for (const hasInitial of [false, true]) {
@@ -61,22 +58,22 @@ test.describe('Profile Settings > Profile Picture change', {tag: '@account_setti
         }) => {
             // initSetup uploads a custom picture unless told not to
             const {user} = await pw.initSetup({withDefaultProfileImage: hasInitial});
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto();
             await channelsPage.toBeVisible();
 
             // # Save the id of the old picture
-            const idOld = await getProfilePictureId(page);
+            const idOld = await getProfilePictureId(channelsPage.globalHeader.accountAvatar);
 
             // # Select a new picture then cancel
             const profileModal = await channelsPage.openProfileModal();
             await profileModal.openSection('picture');
             await profileModal.pictureFileInput.setInputFiles(path.join(assetPath, 'png-image-file.png'));
-            await profileModal.container.getByTestId('cancelSettingPicture').click();
+            await profileModal.pictureCancelButton.click();
             await profileModal.closeModal();
 
             // * The picture is unchanged
-            expect(await getProfilePictureId(page)).toBe(idOld);
+            expect(await getProfilePictureId(channelsPage.globalHeader.accountAvatar)).toBe(idOld);
         });
     }
 });

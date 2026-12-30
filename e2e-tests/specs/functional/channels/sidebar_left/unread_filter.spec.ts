@@ -6,8 +6,6 @@ import {CollapsedThreads} from '@mattermost/types/config';
 import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {categoryHeaderButton, expectChannelMuted, menuItem, openSidebarChannelMenu} from './sidebar_helpers';
-
 /**
  * Sets up Collapsed Reply Threads as user-selectable and off by default, then logs a new user in.
  */
@@ -48,26 +46,26 @@ async function createChannel(
 }
 
 async function expectAllCategoriesState(channelsPage: ChannelsPage, filtered: boolean) {
-    const region = channelsPage.page.getByRole('application', {name: 'channel sidebar region'});
+    const sidebar = channelsPage.sidebarLeft;
     if (filtered) {
-        await expect(region.getByText('UNREADS', {exact: true})).toBeVisible();
-        await expect(region.getByRole('button', {name: 'CHANNELS', exact: true})).toHaveCount(0);
-        await expect(region.getByRole('button', {name: 'DIRECT MESSAGES', exact: true})).toHaveCount(0);
+        await expect(sidebar.regionUnreadsHeader).toBeVisible();
+        await expect(sidebar.regionCategoryButton('CHANNELS')).toHaveCount(0);
+        await expect(sidebar.regionCategoryButton('DIRECT MESSAGES')).toHaveCount(0);
     } else {
-        await expect(region.getByText('UNREADS', {exact: true})).toHaveCount(0);
-        await expect(region.getByRole('button', {name: 'CHANNELS', exact: true})).toBeVisible();
-        await expect(region.getByRole('button', {name: 'DIRECT MESSAGES', exact: true})).toBeVisible();
+        await expect(sidebar.regionUnreadsHeader).toHaveCount(0);
+        await expect(sidebar.regionCategoryButton('CHANNELS')).toBeVisible();
+        await expect(sidebar.regionCategoryButton('DIRECT MESSAGES')).toBeVisible();
     }
 }
 
 async function enableUnreadFilter(channelsPage: ChannelsPage) {
     await channelsPage.sidebarLeft.toggleUnreadsFilter();
-    await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toBeVisible();
+    await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toBeVisible();
 }
 
 async function disableUnreadFilter(channelsPage: ChannelsPage) {
     await channelsPage.sidebarLeft.toggleUnreadsFilter();
-    await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toHaveCount(0);
 }
 
 /**
@@ -103,20 +101,20 @@ test(
     'MM-T3442 should not persist the state of the unread filter on reload',
     {tag: '@channel_sidebar'},
     async ({pw}) => {
-        const {channelsPage, page} = await setup(pw);
+        const {channelsPage} = await setup(pw);
 
         // * Verify all categories are visible
-        await expect(categoryHeaderButton(channelsPage, 'CHANNELS')).toBeVisible();
-        await expect(categoryHeaderButton(channelsPage, 'DIRECT MESSAGES')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryHeader('CHANNELS')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryHeader('DIRECT MESSAGES')).toBeVisible();
 
         // # Enable the unread filter and reload the page
         await enableUnreadFilter(channelsPage);
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify all categories are visible again
-        await expect(categoryHeaderButton(channelsPage, 'CHANNELS')).toBeVisible();
-        await expect(categoryHeaderButton(channelsPage, 'DIRECT MESSAGES')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryHeader('CHANNELS')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryHeader('DIRECT MESSAGES')).toBeVisible();
     },
 );
 
@@ -141,7 +139,7 @@ test('MM-T3443 should only show unread channels with filter enabled', {tag: '@ch
     await enableUnreadFilter(channelsPage);
 
     // * Verify the read channel has been hidden and the unread channel is still visible
-    await expect(sidebar.container.locator(`#sidebarItem_${readChannel.name}`)).toHaveCount(0);
+    await expect(sidebar.itemBySlug(readChannel.name)).toHaveCount(0);
     await expect(sidebar.item(unreadChannel.name)).toBeVisible();
     await sidebar.assertItemUnread(unreadChannel.name);
 
@@ -217,7 +215,7 @@ test('MM-T3445 should hide channels once they have been read', {tag: '@channel_s
     await sidebar.goToItem(channel2.name);
 
     // * Verify the first channel has disappeared
-    await expect(sidebar.container.locator(`#sidebarItem_${channel1.name}`)).toHaveCount(0);
+    await expect(sidebar.itemBySlug(channel1.name)).toHaveCount(0);
     await expect(sidebar.item(channel2.name)).toBeVisible();
     await sidebar.assertItemRead(channel2.name);
 
@@ -243,9 +241,9 @@ test('MM-T3446 should only show unread channels with filter enabled', {tag: '@ch
         [unreadChannel, 'test'],
     ] as const) {
         // # Open the channel menu and mute the channel
-        const menu = await openSidebarChannelMenu(channelsPage, channel.name);
-        await menuItem(menu, 'Mute Channel').click();
-        await expectChannelMuted(channelsPage, channel.name, true);
+        const menu = await channelsPage.sidebarLeft.openChannelOptionsMenu(channel.name);
+        await channelsPage.sidebarLeft.menuItem(menu, 'Mute Channel').click();
+        await channelsPage.sidebarLeft.expectChannelMuted(channel.name, true);
 
         // # Go to Town Square and have another user post in the channel
         await sidebar.goToItem('town-square');
@@ -254,13 +252,13 @@ test('MM-T3446 should only show unread channels with filter enabled', {tag: '@ch
 
     // * Verify the first channel has a mention and is muted
     await sidebar.assertItemUnread(mentionedChannel.name);
-    await expectChannelMuted(channelsPage, mentionedChannel.name, true);
-    await expect(sidebar.item(mentionedChannel.name).locator('.badge')).toBeVisible();
+    await channelsPage.sidebarLeft.expectChannelMuted(mentionedChannel.name, true);
+    await expect(sidebar.badge(mentionedChannel.name)).toBeVisible();
 
     // * Verify the second channel does not have a mention and is muted
     await sidebar.assertItemRead(unreadChannel.name);
-    await expectChannelMuted(channelsPage, unreadChannel.name, true);
-    await expect(sidebar.item(unreadChannel.name).locator('.badge')).toHaveCount(0);
+    await channelsPage.sidebarLeft.expectChannelMuted(unreadChannel.name, true);
+    await expect(sidebar.badge(unreadChannel.name)).toHaveCount(0);
 
     // # Enable the unread filter
     await enableUnreadFilter(channelsPage);
@@ -269,7 +267,7 @@ test('MM-T3446 should only show unread channels with filter enabled', {tag: '@ch
     await expect(sidebar.item(mentionedChannel.name)).toBeVisible();
 
     // * Verify the muted channel without a mention has been hidden
-    await expect(sidebar.container.locator(`#sidebarItem_${unreadChannel.name}`)).toHaveCount(0);
+    await expect(sidebar.itemBySlug(unreadChannel.name)).toHaveCount(0);
 
     // # Disable the unread filter
     await disableUnreadFilter(channelsPage);
@@ -286,7 +284,7 @@ test(
     {tag: '@channel_sidebar'},
     async ({pw}) => {
         const context = await setup(pw);
-        const {channelsPage, page} = context;
+        const {channelsPage} = context;
         const sidebar = channelsPage.sidebarLeft;
         const id = pw.random.id();
 
@@ -299,17 +297,17 @@ test(
         await sidebar.assertItemUnread(unreadChannel.name);
 
         // # Enable the unread filter with the shortcut
-        await page.keyboard.press('ControlOrMeta+Shift+U');
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toBeVisible();
+        await sidebar.toggleUnreadsFilterWithShortcut();
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toBeVisible();
 
         // * Verify the read channel has been hidden and the unread channel is still visible
-        await expect(sidebar.container.locator(`#sidebarItem_${readChannel.name}`)).toHaveCount(0);
+        await expect(sidebar.itemBySlug(readChannel.name)).toHaveCount(0);
         await expect(sidebar.item(unreadChannel.name)).toBeVisible();
         await sidebar.assertItemUnread(unreadChannel.name);
 
         // # Disable the unread filter with the shortcut
-        await page.keyboard.press('ControlOrMeta+Shift+U');
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toHaveCount(0);
+        await sidebar.toggleUnreadsFilterWithShortcut();
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toHaveCount(0);
 
         // * Verify the read channel has reappeared
         await expect(sidebar.item(readChannel.name)).toBeVisible();
@@ -325,12 +323,12 @@ test(
     {tag: '@channel_sidebar'},
     async ({pw}) => {
         const context = await setup(pw);
-        const {userClient, user, channelsPage, page} = context;
+        const {userClient, user, channelsPage} = context;
         const sidebar = channelsPage.sidebarLeft;
         const id = pw.random.id();
 
         // * Verify there is no Unreads category and the unread filter is in the all channels state
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toHaveCount(0);
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toHaveCount(0);
         await expectAllCategoriesState(channelsPage, false);
 
         // # Turn Collapsed Reply Threads on for the user
@@ -339,8 +337,8 @@ test(
         ]);
 
         // * Verify the Threads global item is present in the sidebar, without an unread threads indicator
-        await expect(sidebar.container.locator('#sidebarItem_threads')).toBeVisible();
-        await expect(page.locator('#threads-list-unread-button .dot')).toHaveCount(0);
+        await expect(sidebar.threadsLink).toBeVisible();
+        await expect(sidebar.threadsUnreadDot).toHaveCount(0);
 
         // # Create a read channel and an unread channel
         const readChannel = await createChannel(pw, context, `globalthreadread${id}`);
@@ -357,12 +355,12 @@ test(
         await expectAllCategoriesState(channelsPage, true);
 
         // * Verify the read channel has been hidden and the unread channel is still visible
-        await expect(sidebar.container.locator(`#sidebarItem_${readChannel.name}`)).toHaveCount(0);
+        await expect(sidebar.itemBySlug(readChannel.name)).toHaveCount(0);
         await expect(sidebar.item(unreadChannel.name)).toBeVisible();
         await sidebar.assertItemUnread(unreadChannel.name);
 
         // * Verify the Threads item is still visible despite not having any unread threads
-        await expect(sidebar.container.locator('#sidebarItem_threads')).toBeVisible();
+        await expect(sidebar.threadsLink).toBeVisible();
 
         // # Disable the unread filter
         await disableUnreadFilter(channelsPage);

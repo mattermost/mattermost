@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {moreModalRows} from './more_modal';
+
 export default class BrowseChannelsModal {
     readonly container: Locator;
 
@@ -13,6 +15,7 @@ export default class BrowseChannelsModal {
     readonly searchInput: Locator;
 
     readonly results: Locator;
+    readonly noResultsMessage: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -24,10 +27,16 @@ export default class BrowseChannelsModal {
 
         // This role seems incorrect and will likely need to be changed later
         this.results = this.container.getByRole('search');
+        this.noResultsMessage = container.getByText('No results for');
     }
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /** The first element of the modal that shows the given channel display name. */
+    channelText(displayName: string): Locator {
+        return this.container.getByText(displayName).first();
     }
 
     async toBeDoneLoading() {
@@ -49,7 +58,7 @@ export default class BrowseChannelsModal {
     }
 
     getChannelRow(channelDisplayName: string): Locator {
-        return this.results.locator('.more-modal__row').filter({hasText: channelDisplayName});
+        return moreModalRows(this.results).filter({hasText: channelDisplayName});
     }
 
     async clickRequestToJoin(channelDisplayName: string) {

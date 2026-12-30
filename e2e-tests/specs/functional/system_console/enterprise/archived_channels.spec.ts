@@ -4,8 +4,6 @@
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
-const CHANNELS_URL = '/admin_console/user_management/channels';
-
 async function setup(pw: PlaywrightExtended, type: 'O' | 'P' = 'O') {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
@@ -24,8 +22,13 @@ async function setup(pw: PlaywrightExtended, type: 'O' | 'P' = 'O') {
     );
     await adminClient.deleteChannel(channel.id);
 
-    const {page} = await pw.testBrowser.login(adminUser!);
-    return {adminClient, channel, page};
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+    return {
+        adminClient,
+        channel,
+        channelsList: systemConsolePage.channelsList,
+        channelDetail: systemConsolePage.channelDetail,
+    };
 }
 
 test.describe('Archived channels', () => {
@@ -36,16 +39,16 @@ test.describe('Archived channels', () => {
      * Server has an enterprise license
      */
     test('are present in the channels list view', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
-        const {channel, page} = await setup(pw);
+        const {channel, channelsList} = await setup(pw);
 
         // # Go to the channels list view
-        await page.goto(CHANNELS_URL);
+        await channelsList.goto();
 
         // * The archived channel is visible
-        await expect(page.getByText(channel.display_name, {exact: true})).toBeVisible();
+        await expect(channelsList.channelName(channel.display_name)).toBeVisible();
 
         // * The archive icon is displayed
-        await expect(page.getByTestId(`${channel.name}-archive-icon`)).toBeVisible();
+        await expect(channelsList.archiveIcon(channel.name)).toBeVisible();
     });
 
     /**
@@ -58,15 +61,14 @@ test.describe('Archived channels', () => {
         'appear in the search results of the channels list view',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {channel, page} = await setup(pw);
+            const {channel, channelsList} = await setup(pw);
 
             // # Go to the channels list view and search for the archived channel
-            await page.goto(CHANNELS_URL);
-            await page.getByTestId('searchInput').fill(channel.display_name);
-            await page.getByTestId('searchInput').press('Enter');
+            await channelsList.goto();
+            await channelsList.search(channel.display_name);
 
             // * The archived channel is in the results
-            await expect(page.getByText(channel.display_name, {exact: true})).toBeVisible();
+            await expect(channelsList.channelName(channel.display_name)).toBeVisible();
         },
     );
 
@@ -80,16 +82,16 @@ test.describe('Archived channels', () => {
         'display an unarchive button and a limited set of other UI elements',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {channel, page} = await setup(pw);
+            const {channel, channelDetail} = await setup(pw);
 
             // # Go to the channel details view
-            await page.goto(`${CHANNELS_URL}/${channel.id}`);
+            await channelDetail.goto(channel.id);
 
             // * The Unarchive Channel button is visible and enabled
-            await expect(page.getByRole('button', {name: 'Unarchive Channel'})).toBeEnabled();
+            await expect(channelDetail.unarchiveButton).toBeEnabled();
 
             // * Only one widget is visible
-            await expect(page.locator('.AdminPanel')).toHaveCount(1);
+            await expect(channelDetail.adminPanels).toHaveCount(1);
         },
     );
 
@@ -100,21 +102,21 @@ test.describe('Archived channels', () => {
      * Server has an enterprise license
      */
     test('can be unarchived', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
-        const {adminClient, channel, page} = await setup(pw);
+        const {adminClient, channel, channelsList, channelDetail} = await setup(pw);
 
         // # Go to the channel details view and click Unarchive Channel
-        await page.goto(`${CHANNELS_URL}/${channel.id}`);
-        await page.getByRole('button', {name: 'Unarchive Channel'}).click();
+        await channelDetail.goto(channel.id);
+        await channelDetail.unarchiveButton.click();
 
         // * The Archive Channel button is visible
-        await expect(page.getByRole('button', {name: 'Archive Channel'})).toBeVisible();
+        await expect(channelDetail.archiveButton).toBeVisible();
 
         // * The other widgets appear
-        await expect(page.locator('.AdminPanel')).toHaveCount(5);
+        await expect(channelDetail.adminPanels).toHaveCount(5);
 
         // # Save and wait for the redirect
-        await page.getByTestId('saveSetting').click();
-        await expect(page.locator('.DataGrid').first()).toBeVisible();
+        await channelDetail.saveButton.click();
+        await expect(channelsList.dataGrid).toBeVisible();
 
         // * The channel is unarchived according to the API
         await expect.poll(async () => (await adminClient.getChannel(channel.id)).delete_at).toBe(0);
@@ -130,14 +132,14 @@ test.describe('Archived channels', () => {
         'display archive icon for public archived channels in channel list',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {channel, page} = await setup(pw, 'O');
+            const {channel, channelsList} = await setup(pw, 'O');
 
             // # Go to the channels list view
-            await page.goto(CHANNELS_URL);
+            await channelsList.goto();
 
             // * The archived public channel is visible with the archive icon
-            await expect(page.getByText(channel.display_name, {exact: true})).toBeVisible();
-            await expect(page.getByTestId(`${channel.name}-archive-icon`)).toBeVisible();
+            await expect(channelsList.channelName(channel.display_name)).toBeVisible();
+            await expect(channelsList.archiveIcon(channel.name)).toBeVisible();
         },
     );
 
@@ -151,14 +153,14 @@ test.describe('Archived channels', () => {
         'display archive-lock icon for private archived channels in channel list',
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
-            const {channel, page} = await setup(pw, 'P');
+            const {channel, channelsList} = await setup(pw, 'P');
 
             // # Go to the channels list view
-            await page.goto(CHANNELS_URL);
+            await channelsList.goto();
 
             // * The archived private channel is visible with the archive icon
-            await expect(page.getByText(channel.display_name, {exact: true})).toBeVisible();
-            await expect(page.getByTestId(`${channel.name}-archive-icon`)).toBeVisible();
+            await expect(channelsList.channelName(channel.display_name)).toBeVisible();
+            await expect(channelsList.archiveIcon(channel.name)).toBeVisible();
         },
     );
 });

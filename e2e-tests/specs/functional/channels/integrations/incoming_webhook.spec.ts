@@ -57,7 +57,7 @@ test('MM-T633 Text in Slack-style attachment is searchable', {tag: '@elasticsear
 
     // * The post with the attachment text renders in the channel
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByText('Findme.')).toBeVisible();
+    await expect(lastPost.textWithin('Findme.')).toBeVisible();
 
     // # Wait until Elasticsearch has indexed the post
     await pw.waitUntil(
@@ -72,6 +72,6 @@ test('MM-T633 Text in Slack-style attachment is searchable', {tag: '@elasticsear
     await channelsPage.searchFor('findme');
 
     // * The search results contain the attachment text
-    await expect(channelsPage.searchResultsContainer.getByText(id)).toBeVisible();
-    await expect(channelsPage.searchResultsContainer.getByText('Findme.')).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultByText(id)).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultByText('Findme.')).toBeVisible();
 });

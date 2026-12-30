@@ -5,7 +5,7 @@ import type {APIRequestContext, Page} from '@playwright/test';
 import type {Command} from '@mattermost/types/integrations';
 
 import {expect, test, testConfig} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {loginAndOpenTeam, postSlashCommand, webhookUrl} from './dialog_helpers';
 import {waitForDialogExecute, waitForDialogRefresh, waitForDialogSubmit} from './dialog_network';
@@ -47,34 +47,32 @@ async function setup(pw: PlaywrightExtended, request: APIRequestContext) {
     return {channelsPage, page, missionCommand, submitButtonsCommand};
 }
 
-// Only the visible dialog carries the appsModal ids; a hidden parent drops them.
-const topDialog = (page: Page) => page.locator('[id="appsModal"]:visible');
-
-async function expectTopDialog(page: Page, title: string) {
-    await expect(page.locator('[id="appsModalLabel"]').filter({hasText: title})).toBeVisible();
-    await expect(topDialog(page)).toHaveCount(1);
+async function expectTopDialog(channelsPage: ChannelsPage, title: string) {
+    const dialog = channelsPage.appsModal;
+    await expect(dialog.titleWithText(title)).toBeVisible();
+    await expect(dialog.top.container).toHaveCount(1);
 }
 
-async function openMissionDialog(channelsPage: Parameters<typeof postSlashCommand>[0], page: Page, trigger: string) {
+async function openMissionDialog(channelsPage: ChannelsPage, trigger: string) {
     await postSlashCommand(channelsPage, `/${trigger} `);
-    await expectTopDialog(page, MISSION_TITLE);
+    await expectTopDialog(channelsPage, MISSION_TITLE);
 }
 
-async function openCargoDialog(channelsPage: Parameters<typeof postSlashCommand>[0], page: Page, trigger: string) {
-    await openMissionDialog(channelsPage, page, trigger);
+async function openCargoDialog(channelsPage: ChannelsPage, page: Page, trigger: string) {
+    await openMissionDialog(channelsPage, trigger);
 
     // # Click the Cargo action button on the Mission dialog
     const executed = waitForDialogExecute(page);
-    await topDialog(page).getByRole('button', {name: 'Cargo'}).click();
+    await channelsPage.appsModal.top.button('Cargo').click();
     expect((await executed).status()).toBe(200);
-    await expectTopDialog(page, CARGO_TITLE);
+    await expectTopDialog(channelsPage, CARGO_TITLE);
 }
 
-const sortieRow = (page: Page, sortieId: string) =>
-    page.locator('[id="appsModal"]:visible .apps-form-action-button').filter({hasText: `${sortieId} ·`});
+const sortieButton = (channelsPage: ChannelsPage, sortieId: string) =>
+    channelsPage.appsModal.top.actionButtonOfRow(`${sortieId} ·`);
 
-const sortieRowText = (page: Page, sortieId: string) =>
-    sortieRow(page, sortieId).locator('.apps-form-action-button__description');
+const sortieRowText = (channelsPage: ChannelsPage, sortieId: string) =>
+    channelsPage.appsModal.top.actionButtonDescription(`${sortieId} ·`);
 
 /**
  * @objective Verify an action button opens a child dialog on top while the parent stays mounted but hidden
@@ -84,40 +82,35 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         const {channelsPage, page, missionCommand} = await setup(pw, request);
+        const modal = channelsPage.appsModal;
 
         // # Open the Mission dialog and click Cargo
         await openCargoDialog(channelsPage, page, missionCommand.trigger);
 
         // * Both dialogs are mounted, but only the child is visible
-        await expect(page.locator('.apps-form-modal')).toHaveCount(2);
-        await expect(topDialog(page)).toHaveCount(1);
+        await expect(modal.modals).toHaveCount(2);
+        await expect(modal.top.container).toHaveCount(1);
 
         // * The parent Mission dialog is still in the DOM but hidden, without the dialog ids
-        const parentTitle = page.locator('.apps-form-modal .modal-title').filter({hasText: MISSION_TITLE});
+        const parentTitle = modal.modalTitle(MISSION_TITLE);
         await expect(parentTitle).toBeHidden();
         await expect(parentTitle).not.toHaveAttribute('id', /.+/);
 
         // * Only the visible dialog has the title id that aria-labelledby points to
-        await expect(page.locator('[id="appsModalLabel"]')).toHaveCount(1);
-        await expect(page.locator('[id="appsModalLabel"]')).toContainText(CARGO_TITLE);
-        await expect(page.locator('[id="appsModal"]')).toHaveAttribute('aria-labelledby', 'appsModalLabel');
+        await expect(modal.anyTitle).toHaveCount(1);
+        await expect(modal.anyTitle).toContainText(CARGO_TITLE);
+        await expect(modal.anyDialog).toHaveAttribute('aria-labelledby', 'appsModalLabel');
 
         // * Only one backdrop is displayed
-        await expect
-            .poll(() =>
-                page
-                    .locator('.modal-backdrop')
-                    .evaluateAll((els) => els.filter((el) => getComputedStyle(el).display !== 'none').length),
-            )
-            .toBe(1);
+        await expect.poll(() => modal.visibleBackdropCount()).toBe(1);
 
         // * The Cargo dialog shows a row with a Schedule button for each sortie
-        const dialog = topDialog(page);
-        await expect(dialog.getByText('Select a sortie to view its schedule.')).toBeVisible();
-        await expect(dialog.locator('#dispatcher_notes')).toBeVisible();
-        await expect(dialog.getByRole('button', {name: 'Schedule'}).first()).toBeVisible();
+        const dialog = modal.top;
+        await expect(dialog.text('Select a sortie to view its schedule.')).toBeVisible();
+        await expect(dialog.form.input('dispatcher_notes')).toBeVisible();
+        await expect(dialog.button('Schedule').first()).toBeVisible();
         for (const sortieId of ['S-101', 'S-102', 'S-103']) {
-            await expect(sortieRow(page, sortieId).getByRole('button')).toContainText('Schedule');
+            await expect(sortieButton(channelsPage, sortieId)).toContainText('Schedule');
         }
     },
 );
@@ -133,7 +126,7 @@ test(
         await openCargoDialog(channelsPage, page, missionCommand.trigger);
 
         // # Read the current task progress for S-103
-        const rowText = (await sortieRowText(page, 'S-103').textContent()) ?? '';
+        const rowText = (await sortieRowText(channelsPage, 'S-103').textContent()) ?? '';
         const match = rowText.match(/tasks (\d+)\/(\d+)/);
         expect(match).not.toBeNull();
         const doneBefore = Number(match![1]);
@@ -141,16 +134,16 @@ test(
 
         // # Open the S-103 schedule on top of the Cargo dialog
         const executed = waitForDialogExecute(page);
-        await sortieRow(page, 'S-103').getByRole('button').click();
+        await sortieButton(channelsPage, 'S-103').click();
         expect((await executed).status()).toBe(200);
-        await expectTopDialog(page, 'S-103 Schedule — KADW');
+        await expectTopDialog(channelsPage, 'S-103 Schedule — KADW');
 
         // * Three dialogs are mounted, one is visible
-        await expect(page.locator('.apps-form-modal')).toHaveCount(3);
-        await expect(page.locator('.apps-form-modal .modal-title').filter({hasText: CARGO_TITLE})).toBeHidden();
+        await expect(channelsPage.appsModal.modals).toHaveCount(3);
+        await expect(channelsPage.appsModal.modalTitle(CARGO_TITLE)).toBeHidden();
 
         // # Toggle the first task
-        const checkbox = topDialog(page).locator('#task_0');
+        const checkbox = channelsPage.appsModal.top.form.input('task_0');
         const wasChecked = await checkbox.isChecked();
         const expectedDone = doneBefore + (wasChecked ? -1 : 1);
         await checkbox.setChecked(!wasChecked);
@@ -158,7 +151,7 @@ test(
         // # Save the schedule
         const submitted = waitForDialogSubmit(page, (b) => b.callback_id === 'mission_schedule');
         const refreshed = waitForDialogRefresh(page);
-        await topDialog(page).locator('#appsModalSubmit').click();
+        await channelsPage.appsModal.top.submit();
 
         // * The schedule submission carries the toggled task
         const submitResponse = await submitted;
@@ -175,9 +168,9 @@ test(
         expect(refreshResponse.status()).toBe(200);
 
         // * Cargo is visible again and shows the updated progress
-        await expect(page.locator('.apps-form-modal')).toHaveCount(2);
-        await expectTopDialog(page, CARGO_TITLE);
-        await expect(sortieRowText(page, 'S-103')).toContainText(`tasks ${expectedDone}/${total}`);
+        await expect(channelsPage.appsModal.modals).toHaveCount(2);
+        await expectTopDialog(channelsPage, CARGO_TITLE);
+        await expect(sortieRowText(channelsPage, 'S-103')).toContainText(`tasks ${expectedDone}/${total}`);
     },
 );
 
@@ -194,18 +187,18 @@ test(
         const notes = `Fragile load ${Date.now()}`;
 
         // # Type into the Cargo dialog's Notes field
-        await topDialog(page).locator('#dispatcher_notes').fill(notes);
-        await expect(topDialog(page).locator('#dispatcher_notes')).toHaveValue(notes);
+        await channelsPage.appsModal.top.form.input('dispatcher_notes').fill(notes);
+        await expect(channelsPage.appsModal.top.form.input('dispatcher_notes')).toHaveValue(notes);
 
         // # Open the S-102 schedule, then cancel it
         const executed = waitForDialogExecute(page);
-        await sortieRow(page, 'S-102').getByRole('button').click();
+        await sortieButton(channelsPage, 'S-102').click();
         expect((await executed).status()).toBe(200);
-        await expectTopDialog(page, 'S-102 Schedule — OKAS');
+        await expectTopDialog(channelsPage, 'S-102 Schedule — OKAS');
 
         const cancelled = waitForDialogSubmit(page, (b) => b.cancelled === true);
         const refreshed = waitForDialogRefresh(page);
-        await topDialog(page).locator('#appsModalCancel').click();
+        await channelsPage.appsModal.top.cancel();
 
         // * The cancel notification is sent for the schedule dialog
         expect((await cancelled).request().postDataJSON().callback_id).toBe('mission_schedule');
@@ -216,8 +209,8 @@ test(
         expect(refreshResponse.status()).toBe(200);
 
         // * Cargo is visible again with the typed value still in place
-        await expectTopDialog(page, CARGO_TITLE);
-        await expect(topDialog(page).locator('#dispatcher_notes')).toHaveValue(notes);
+        await expectTopDialog(channelsPage, CARGO_TITLE);
+        await expect(channelsPage.appsModal.top.form.input('dispatcher_notes')).toHaveValue(notes);
     },
 );
 
@@ -233,23 +226,23 @@ test(
 
         // # Cancel the Cargo dialog
         const cancelled = waitForDialogSubmit(page, (b) => b.cancelled === true);
-        await topDialog(page).locator('#appsModalCancel').click();
+        await channelsPage.appsModal.top.cancel();
 
         // * The cancel notification is sent for the Cargo dialog
         expect((await cancelled).request().postDataJSON().callback_id).toBe('mission_cargo');
 
         // * Only the Mission dialog remains, and it is visible
-        await expect(page.locator('.apps-form-modal')).toHaveCount(1);
-        await expectTopDialog(page, MISSION_TITLE);
-        await expect(page.locator('.apps-form-modal .modal-title').filter({hasText: CARGO_TITLE})).toHaveCount(0);
+        await expect(channelsPage.appsModal.modals).toHaveCount(1);
+        await expectTopDialog(channelsPage, MISSION_TITLE);
+        await expect(channelsPage.appsModal.modalTitle(CARGO_TITLE)).toHaveCount(0);
 
         // # Close the Mission dialog
         const overview = waitForDialogSubmit(page);
-        await topDialog(page).locator('#appsModalSubmit').click();
+        await channelsPage.appsModal.top.submit();
         expect((await overview).request().postDataJSON().callback_id).toBe('mission_overview');
 
         // * No dialogs remain
-        await expect(page.locator('.apps-form-modal')).toHaveCount(0);
+        await expect(channelsPage.appsModal.modals).toHaveCount(0);
     },
 );
 
@@ -265,39 +258,39 @@ test(
         await openCargoDialog(channelsPage, page, missionCommand.trigger);
 
         // # Tick a readiness check in S-103, which this test completes, and one in S-101
-        const matrix = topDialog(page).getByTestId('readiness_checks');
-        await matrix.locator('input[aria-label="S-103, Fuel"]').check();
-        await matrix.locator('input[aria-label="S-101, Customs"]').check();
+        const matrix = channelsPage.appsModal.top.fieldByTestId('readiness_checks');
+        await matrix.matrixInput('S-103, Fuel').check();
+        await matrix.matrixInput('S-101, Customs').check();
 
         // # Complete every task in the S-103 schedule and save it
         const executed = waitForDialogExecute(page);
-        await sortieRow(page, 'S-103').getByRole('button').click();
+        await sortieButton(channelsPage, 'S-103').click();
         expect((await executed).status()).toBe(200);
-        await expectTopDialog(page, 'S-103 Schedule — KADW');
-        for (const task of ['#task_0', '#task_1', '#task_2']) {
-            await topDialog(page).locator(task).check();
+        await expectTopDialog(channelsPage, 'S-103 Schedule — KADW');
+        for (const task of ['task_0', 'task_1', 'task_2']) {
+            await channelsPage.appsModal.top.form.input(task).check();
         }
         const scheduled = waitForDialogSubmit(page, (b) => b.callback_id === 'mission_schedule');
         const refreshed = waitForDialogRefresh(page);
-        await topDialog(page).locator('#appsModalSubmit').click();
+        await channelsPage.appsModal.top.submit();
         await scheduled;
         expect((await refreshed).status()).toBe(200);
 
         // * The refreshed matrix no longer has an S-103 row, and the S-101 selection is kept
-        await expectTopDialog(page, CARGO_TITLE);
-        const refreshedMatrix = topDialog(page).getByTestId('readiness_checks');
-        await expect(refreshedMatrix.locator('tbody th[scope="row"]')).toHaveCount(2);
-        await expect(refreshedMatrix.locator('tbody th[scope="row"]').filter({hasText: 'S-103'})).toHaveCount(0);
-        await expect(refreshedMatrix.locator('input[aria-label="S-101, Customs"]')).toBeChecked();
+        await expectTopDialog(channelsPage, CARGO_TITLE);
+        const refreshedMatrix = channelsPage.appsModal.top.fieldByTestId('readiness_checks');
+        await expect(refreshedMatrix.matrixRowHeaders).toHaveCount(2);
+        await expect(refreshedMatrix.matrixRowHeaderWithText('S-103')).toHaveCount(0);
+        await expect(refreshedMatrix.matrixInput('S-101, Customs')).toBeChecked();
 
         // # Submit the Cargo dialog
         const cargoSubmitted = waitForDialogSubmit(page, (b) => b.callback_id === 'mission_cargo');
-        await topDialog(page).locator('#appsModalSubmit').click();
+        await channelsPage.appsModal.top.submit();
 
         // * The submission carries only the selection that still exists
         const body = (await cargoSubmitted).request().postDataJSON();
         expect(body.submission.readiness_checks).toEqual(['S-101:customs']);
-        await expectTopDialog(page, MISSION_TITLE);
+        await expectTopDialog(channelsPage, MISSION_TITLE);
 
         // # Restore the demo data for the tests that follow
         await resetWebhookData(request);
@@ -315,25 +308,25 @@ test(
 
         // # Open the submit buttons dialog
         await postSlashCommand(channelsPage, `/${submitButtonsCommand.trigger} `);
-        const dialog = topDialog(page);
-        await expect(dialog.locator('#appsModalLabel')).toContainText('Submit Buttons Demo');
-        await expect(dialog.getByText('Notes added: 0')).toBeVisible();
+        const dialog = channelsPage.appsModal.top;
+        await expect(dialog.title).toContainText('Submit Buttons Demo');
+        await expect(dialog.text('Notes added: 0')).toBeVisible();
 
         // * Each option is rendered as its own submit button in place of the default one
-        await expect(dialog.locator('#appsModalSubmitadd')).toContainText('Add Note');
-        await expect(dialog.locator('#appsModalSubmitsave')).toContainText('Save & Close');
-        await expect(dialog.locator('#appsModalSubmit')).toHaveCount(0);
+        await expect(dialog.submitOptionButton('add')).toContainText('Add Note');
+        await expect(dialog.submitOptionButton('save')).toContainText('Save & Close');
+        await expect(dialog.submitButton).toHaveCount(0);
 
         // * The select element itself is not rendered as a field
-        await expect(dialog.locator('.modal-body')).not.toContainText('Action');
+        await expect(dialog.body).not.toContainText('Action');
 
         // * Other fields are still rendered
-        await expect(dialog.locator('#note')).toBeVisible();
+        await expect(dialog.form.input('note')).toBeVisible();
 
         // # Enter a note and click "Add Note"
-        await dialog.locator('#note').fill('First note');
+        await dialog.form.input('note').fill('First note');
         const added = waitForDialogSubmit(page);
-        await dialog.locator('#appsModalSubmitadd').click();
+        await dialog.submitOptionButton('add').click();
 
         // * The clicked option's value is submitted under the select's name
         const addResponse = await added;
@@ -344,18 +337,18 @@ test(
         expect(addResponse.status()).toBe(200);
 
         // * "add" returns a new form, so the dialog stays open with the updated content
-        await expect(dialog.getByText('Notes added: 1')).toBeVisible();
-        await expect(dialog.getByText('Last note: First note')).toBeVisible();
-        await expect(dialog.locator('#appsModalSubmitsave')).toBeVisible();
+        await expect(dialog.text('Notes added: 1')).toBeVisible();
+        await expect(dialog.text('Last note: First note')).toBeVisible();
+        await expect(dialog.submitOptionButton('save')).toBeVisible();
 
         // # Click "Save & Close"
         const saved = waitForDialogSubmit(page);
-        await dialog.locator('#appsModalSubmitsave').click();
+        await dialog.submitOptionButton('save').click();
 
         // * The "save" value is submitted and the dialog closes
         const saveResponse = await saved;
         expect(saveResponse.request().postDataJSON().submission.action).toBe('save');
         expect(saveResponse.status()).toBe(200);
-        await expect(page.locator('.apps-form-modal')).toHaveCount(0);
+        await expect(channelsPage.appsModal.modals).toHaveCount(0);
     },
 );

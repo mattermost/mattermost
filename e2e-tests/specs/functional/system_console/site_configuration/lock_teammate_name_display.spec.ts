@@ -24,19 +24,19 @@ test('MM-T1100 Lock Teammate Name Display for all users', {tag: '@system_console
 
         // # Open Site Configuration > Users and Teams as the admin
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        const page = systemConsolePage.page;
-        await page.goto('/admin_console/site_config/users_and_teams');
+        const usersAndTeams = systemConsolePage.usersAndTeams;
+        await systemConsolePage.gotoUsersAndTeams();
 
         // * Verify the lock setting has its help text
-        await expect(page.getByTestId('TeamSettings.LockTeammateNameDisplayhelp-text')).toContainText(
+        await expect(usersAndTeams.lockTeammateNameDisplayHelpText).toContainText(
             "When true, disables users' ability to change settings under Settings > Display > Teammate Name Display.",
         );
 
         // # Select the nickname/full name option, unlock, and save
-        await page.getByTestId('TeamSettings.TeammateNameDisplaydropdown').selectOption('nickname_full_name');
-        await page.getByTestId('TeamSettings.LockTeammateNameDisplayfalse').check();
-        await page.getByRole('button', {name: 'Save'}).click();
-        await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled();
+        await usersAndTeams.teammateNameDisplayDropdown.selectOption('nickname_full_name');
+        await usersAndTeams.lockTeammateNameDisplayFalse.check();
+        await usersAndTeams.saveButton.click();
+        await expect(usersAndTeams.saveButton).toBeDisabled();
 
         // # As a regular user, open Settings > Display and change Teammate Name Display to first and last name
         const {channelsPage} = await pw.testBrowser.login(user);
@@ -45,33 +45,33 @@ test('MM-T1100 Lock Teammate Name Display for all users', {tag: '@system_console
         const settings = await channelsPage.openSettings();
         const display = await settings.openDisplayTab();
         await display.teammateNameDisplayEditButton.click();
-        await display.container.getByRole('radio', {name: 'Show first and last name', exact: true}).check();
-        await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+        await display.teammateNameDisplayOption('Show first and last name').check();
+        await display.saveButton.click();
 
         // * Verify the description changed to first and last name
-        await expect(display.container.locator('#name_formatDesc')).toContainText('Show first and last name');
+        await expect(display.teammateNameDisplayDescription).toContainText('Show first and last name');
 
         // # Lock Teammate Name Display with the username format as an admin
-        await page.reload();
-        await page.getByTestId('TeamSettings.TeammateNameDisplaydropdown').selectOption('username');
-        await page.getByTestId('TeamSettings.LockTeammateNameDisplaytrue').check();
-        await page.getByRole('button', {name: 'Save'}).click();
-        await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled();
+        await systemConsolePage.reload();
+        await usersAndTeams.teammateNameDisplayDropdown.selectOption('username');
+        await usersAndTeams.lockTeammateNameDisplayTrue.check();
+        await usersAndTeams.saveButton.click();
+        await expect(usersAndTeams.saveButton).toBeDisabled();
 
         // # As the regular user, reload and open Settings > Display
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
         const lockedSettings = await channelsPage.openSettings();
         const lockedDisplay = await lockedSettings.openDisplayTab();
 
         // * Verify the description shows the username format
-        await expect(lockedDisplay.container.locator('#name_formatDesc')).toContainText('Show username');
+        await expect(lockedDisplay.teammateNameDisplayDescription).toContainText('Show username');
 
         // # Click edit for Teammate Name Display
         await lockedDisplay.teammateNameDisplayEditButton.click();
 
         // * Verify the field is reported as locked to the system administrator
-        await expect(lockedDisplay.container.locator('#extraInfo')).toContainText(
+        await expect(lockedDisplay.extraInfo).toContainText(
             'This field is handled through your System Administrator. If you want to change it, you need to do so through your System Administrator.',
         );
     } finally {

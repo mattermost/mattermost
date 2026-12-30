@@ -1,46 +1,36 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
 import type {Team} from '@mattermost/types/teams';
 
 import {expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
 /**
  * Creates a team override scheme for the given team through the System Console and sets one permission of it.
  */
 async function createTeamOverrideSchemeWithPermission(
-    page: Page,
+    systemConsolePage: SystemConsolePage,
     name: string,
     team: Team,
     permissionId: string,
     permissionValue: boolean,
 ) {
-    await page.goto('/admin_console/user_management/permissions');
+    const schemes = systemConsolePage.permissionsSchemes;
+    await schemes.goto();
 
     // # Click `New Team Override Scheme` and enter name and description
-    await page.getByTestId('team-override-schemes-link').click();
-    await page.locator('#scheme-name').fill(name);
-    await page.locator('#scheme-description').fill('Description');
+    await schemes.startTeamOverrideScheme(name, 'Description');
 
     // # Add the test team to the scheme
-    await page.getByTestId('add-teams').click();
-    await page.locator('#selectItems input').fill(team.display_name);
-    await page.locator('#multiSelectList div.more-modal__row.clickable').first().click();
-    await page.locator('#saveItems').click();
+    await schemes.addTeam(team.display_name);
 
     // # Modify the permission of the scheme
-    const permission = page.getByTestId(permissionId);
-    await expect(permission).toBeVisible();
-    const isChecked = /checked/.test((await permission.getAttribute('class')) ?? '');
-    if (isChecked !== permissionValue) {
-        await permission.click();
-    }
+    await schemes.setPermission(permissionId, permissionValue);
 
     // # Save the scheme
-    await page.locator('#saveSetting').click();
-    await expect(page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
+    await schemes.saveScheme();
+    await expect(systemConsolePage.page).toHaveURL(/\/admin_console\/user_management\/permissions$/);
 }
 
 async function setup(pw: PlaywrightExtended) {
@@ -70,20 +60,20 @@ async function setup(pw: PlaywrightExtended) {
         await adminClient.deleteScheme(scheme.id);
     }
 
-    const {page: adminPage} = await pw.testBrowser.login(adminUser!);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
-    return {adminClient, adminPage, team, user, userClient, otherUser, privateChannel};
+    return {adminClient, systemConsolePage, team, user, userClient, otherUser, privateChannel};
 }
 
 /**
  * @objective Verify a member cannot invite people to the team when the team override scheme removes the permission.
  */
 test('MM-T2871 Member cannot add members to the team', {tag: '@permissions'}, async ({pw}) => {
-    const {adminPage, team, user} = await setup(pw);
+    const {systemConsolePage, team, user} = await setup(pw);
 
     // # Create a team override scheme without the invite permission for the team
     await createTeamOverrideSchemeWithPermission(
-        adminPage,
+        systemConsolePage,
         `schemetest-${pw.random.id()}`,
         team,
         'all_users-teams_team_scope-send_invites-checkbox',
@@ -91,7 +81,7 @@ test('MM-T2871 Member cannot add members to the team', {tag: '@permissions'}, as
     );
 
     // # Log in as the member and open the team menu
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.teamMenuButton.click();
@@ -101,22 +91,23 @@ test('MM-T2871 Member cannot add members to the team', {tag: '@permissions'}, as
     await expect(channelsPage.teamMenu.invitePeople).toHaveCount(0);
 
     // # Click `View members`
-    await channelsPage.teamMenu.container.getByRole('menuitem', {name: /View members/}).click();
+    await channelsPage.teamMenu.viewMembers.click();
 
     // * The team members modal opens without an `Invite People` button
-    await expect(page.locator('#teamMembersModal')).toBeVisible();
-    await expect(page.locator('#invitePeople')).toHaveCount(0);
+    const teamMembersModal = channelsPage.teamMembersModal;
+    await expect(teamMembersModal.container).toBeVisible();
+    await expect(teamMembersModal.invitePeopleButton).toHaveCount(0);
 });
 
 /**
  * @objective Verify a member cannot add or remove members of a private channel when the team override scheme removes the permission.
  */
 test('MM-T2876 Member cannot add or remove other members from private channel', {tag: '@permissions'}, async ({pw}) => {
-    const {adminPage, team, user, privateChannel} = await setup(pw);
+    const {systemConsolePage, team, user, privateChannel} = await setup(pw);
 
     // # Create a team override scheme without the private channel member management permission
     await createTeamOverrideSchemeWithPermission(
-        adminPage,
+        systemConsolePage,
         `schemetest-${pw.random.id()}`,
         team,
         'all_users-private_channel-manage_private_channel_members_and_read_groups-checkbox',
@@ -124,7 +115,7 @@ test('MM-T2876 Member cannot add or remove other members from private channel', 
     );
 
     // # Log in as the member and open the private channel menu
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, privateChannel.name);
     await channelsPage.toBeVisible();
     const channelMenu = await channelsPage.openChannelMenu();
@@ -133,11 +124,11 @@ test('MM-T2876 Member cannot add or remove other members from private channel', 
     await expect(channelMenu.members).toBeVisible();
 
     // # Close the menu and open the members list
-    await page.keyboard.press('Escape');
-    await page.locator('#member_rhs').click();
+    await channelMenu.close();
+    await channelsPage.centerView.header.membersButton.click();
 
     // * The members list has neither Add nor Manage buttons
-    await expect(channelsPage.sidebarRight.container.getByText('Members', {exact: true}).first()).toBeVisible();
+    await expect(channelsPage.sidebarRight.membersHeading).toBeVisible();
     await expect(channelsPage.sidebarRight.manageMembersButton).toHaveCount(0);
     await expect(channelsPage.sidebarRight.addMembersButton).toHaveCount(0);
 });
@@ -146,11 +137,11 @@ test('MM-T2876 Member cannot add or remove other members from private channel', 
  * @objective Verify a member cannot create a private channel when the team override scheme removes the permission.
  */
 test('MM-T2878 Member cannot create a private channel', {tag: '@permissions'}, async ({pw}) => {
-    const {adminPage, team, user} = await setup(pw);
+    const {systemConsolePage, team, user} = await setup(pw);
 
     // # Create a team override scheme without the create private channel permission
     await createTeamOverrideSchemeWithPermission(
-        adminPage,
+        systemConsolePage,
         `schemetest-${pw.random.id()}`,
         team,
         'all_users-private_channel-create_private_channel-checkbox',
@@ -175,7 +166,7 @@ test(
     {tag: '@permissions'},
     async ({pw}) => {
         const {team, user, userClient, otherUser} = await setup(pw);
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
 
         // # Create a public channel as the user, making them its channel admin
         const channel = await userClient.createChannel(
@@ -196,22 +187,22 @@ test(
         await channelsPage.sidebarRight.addMembersButton.click();
         const addModal = channelsPage.getAddPeopleToChannelModal();
         await addModal.search(otherUser.username);
-        await addModal.container.locator('#multiSelectList > *').first().click();
+        await addModal.firstResult.click();
         await addModal.addButton.click();
         await expect(addModal.container).not.toBeVisible();
 
         // # Open the members list in manage mode
-        await expect(channelsPage.sidebarRight.container.getByTestId(`memberline-${otherUser.id}`)).toBeVisible();
+        await expect(channelsPage.sidebarRight.memberLine(otherUser.id)).toBeVisible();
         await channelsPage.sidebarRight.manageMembersButton.click();
 
         // # Open the role chooser of the added user
-        const memberLine = channelsPage.sidebarRight.container.getByTestId(`memberline-${otherUser.id}`);
-        const roleChooser = memberLine.getByTestId('rolechooser');
+        const memberLine = channelsPage.sidebarRight.memberLine(otherUser.id);
+        const roleChooser = channelsPage.sidebarRight.memberRoleChooser(otherUser.id);
         await expect(roleChooser).toContainText('Member');
         await roleChooser.click();
 
         // * The user can be removed from the channel
-        const removeItem = page.getByRole('menuitem', {name: 'Remove from Channel'});
+        const removeItem = channelsPage.sidebarRight.removeFromChannelItem;
         await expect(removeItem).toBeVisible();
         await removeItem.click();
         await expect(memberLine).toHaveCount(0);

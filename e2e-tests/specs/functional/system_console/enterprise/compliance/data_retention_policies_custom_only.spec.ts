@@ -5,16 +5,11 @@ import {expect, test} from '@mattermost/playwright-lib';
 
 import {
     RETENTION_POST_TEXT as postText,
-    addChannelsToCustomPolicy,
-    addTeamsToCustomPolicy,
-    clickCreatePolicy,
     createChannelWithMember,
     createTeamWithChannel,
     daysAgo,
     editGlobalPolicyMessageRetention,
     expectCustomPolicyRow,
-    fillOutCustomPolicyFields,
-    gotoGlobalPolicy,
     monthsAgo,
     postWithCreateDate,
     runDataRetentionAndVerifyPostDeleted,
@@ -42,16 +37,16 @@ test.describe('Data Retention - Custom Policy Only', () => {
         async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, adminClient, user, team, channel, token} = setup;
+            const {channelsPage, systemConsolePage, dataRetention, adminClient, user, team, channel, token} = setup;
 
             // # Create a custom policy of 10 days for the channel
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'MyPolicy', 'days', '10');
-            await addChannelsToCustomPolicy(page, [channel.display_name]);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('MyPolicy', 'days', '10');
+            await dataRetention.addChannels([channel.display_name]);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The custom policy row is correct
-            await expectCustomPolicyRow(page, policy.id, 'MyPolicy', '10 days', '0 teams, 1 channel');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'MyPolicy', '10 days', '0 teams, 1 channel');
 
             // # Create another channel and 12 day old posts in both channels
             const channelB = await createChannelWithMember(
@@ -66,10 +61,10 @@ test.describe('Data Retention - Custom Policy Only', () => {
             await postWithCreateDate(channelB.id, postText, token, daysAgo(12));
 
             // * The post in the policy channel is deleted
-            await runDataRetentionAndVerifyPostDeleted(page, team, channel, postText);
+            await runDataRetentionAndVerifyPostDeleted(systemConsolePage, channelsPage, team, channel, postText);
 
             // * The post in the other channel is kept
-            await verifyPostNotDeleted(page, team, channelB, postText);
+            await verifyPostNotDeleted(channelsPage, team, channelB, postText);
         },
     );
 
@@ -82,16 +77,16 @@ test.describe('Data Retention - Custom Policy Only', () => {
         async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, adminClient, user, team, channel, token} = setup;
+            const {channelsPage, systemConsolePage, dataRetention, adminClient, user, team, channel, token} = setup;
 
             // # Create a custom policy of 365 days for the channel
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'MyPolicy', 'days', '365');
-            await addChannelsToCustomPolicy(page, [channel.display_name]);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('MyPolicy', 'days', '365');
+            await dataRetention.addChannels([channel.display_name]);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The custom policy row is correct
-            await expectCustomPolicyRow(page, policy.id, 'MyPolicy', '1 year', '0 teams, 1 channel');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'MyPolicy', '1 year', '0 teams, 1 channel');
 
             // # Create another channel and 14 month old posts in both channels
             const channelB = await createChannelWithMember(
@@ -106,10 +101,10 @@ test.describe('Data Retention - Custom Policy Only', () => {
             await postWithCreateDate(channelB.id, postText, token, monthsAgo(14));
 
             // * The post in the policy channel is deleted
-            await runDataRetentionAndVerifyPostDeleted(page, team, channel, postText);
+            await runDataRetentionAndVerifyPostDeleted(systemConsolePage, channelsPage, team, channel, postText);
 
             // * The post in the other channel is kept
-            await verifyPostNotDeleted(page, team, channelB, postText);
+            await verifyPostNotDeleted(channelsPage, team, channelB, postText);
         },
     );
 
@@ -119,16 +114,16 @@ test.describe('Data Retention - Custom Policy Only', () => {
     test('MM-T4105 - Assign Global Policy = Forever & Custom Policy = 1 year to Teams', {tag: tags}, async ({pw}) => {
         const setup = await setupDataRetention(pw);
         restoreConfig = setup.restoreConfig;
-        const {page, adminClient, user, team, channel, token} = setup;
+        const {channelsPage, systemConsolePage, dataRetention, adminClient, user, team, channel, token} = setup;
 
         // # Create a custom policy of 365 days for the team
-        await clickCreatePolicy(page);
-        await fillOutCustomPolicyFields(page, 'MyPolicy', 'days', '365');
-        await addTeamsToCustomPolicy(page, [team.display_name]);
-        const policy = await saveCustomPolicyAndGetResponse(page);
+        await dataRetention.clickCreatePolicy();
+        await dataRetention.fillOutCustomPolicyFields('MyPolicy', 'days', '365');
+        await dataRetention.addTeams([team.display_name]);
+        const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
         // * The custom policy row is correct
-        await expectCustomPolicyRow(page, policy.id, 'MyPolicy', '1 year', '1 team, 0 channels');
+        await expectCustomPolicyRow(dataRetention, policy.id, 'MyPolicy', '1 year', '1 team, 0 channels');
 
         // # Create a new team with a channel and 14 month old posts in both teams
         const {team: newTeam, channel: channelB} = await createTeamWithChannel(pw, adminClient, user.id);
@@ -136,10 +131,10 @@ test.describe('Data Retention - Custom Policy Only', () => {
         await postWithCreateDate(channelB.id, postText, token, monthsAgo(14));
 
         // * The post in the policy team is deleted
-        await runDataRetentionAndVerifyPostDeleted(page, team, channel, postText);
+        await runDataRetentionAndVerifyPostDeleted(systemConsolePage, channelsPage, team, channel, postText);
 
         // * The post in the other team is kept
-        await verifyPostNotDeleted(page, newTeam, channelB, postText);
+        await verifyPostNotDeleted(channelsPage, newTeam, channelB, postText);
     });
 
     /**
@@ -148,16 +143,16 @@ test.describe('Data Retention - Custom Policy Only', () => {
     test('MM-T4102 - Assign Global Policy = Forever & Custom Policy = 30 days to Teams', {tag: tags}, async ({pw}) => {
         const setup = await setupDataRetention(pw);
         restoreConfig = setup.restoreConfig;
-        const {page, adminClient, user, team, channel, token} = setup;
+        const {channelsPage, systemConsolePage, dataRetention, adminClient, user, team, channel, token} = setup;
 
         // # Create a custom policy of 30 days for the team
-        await clickCreatePolicy(page);
-        await fillOutCustomPolicyFields(page, 'MyPolicy', 'days', '30');
-        await addTeamsToCustomPolicy(page, [team.display_name]);
-        const policy = await saveCustomPolicyAndGetResponse(page);
+        await dataRetention.clickCreatePolicy();
+        await dataRetention.fillOutCustomPolicyFields('MyPolicy', 'days', '30');
+        await dataRetention.addTeams([team.display_name]);
+        const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
         // * The custom policy row is correct
-        await expectCustomPolicyRow(page, policy.id, 'MyPolicy', '30 days', '1 team, 0 channels');
+        await expectCustomPolicyRow(dataRetention, policy.id, 'MyPolicy', '30 days', '1 team, 0 channels');
 
         // # Create a new team with a channel and 32 day old posts in both teams
         const {team: newTeam, channel: channelB} = await createTeamWithChannel(pw, adminClient, user.id);
@@ -165,10 +160,10 @@ test.describe('Data Retention - Custom Policy Only', () => {
         await postWithCreateDate(channelB.id, postText, token, daysAgo(32));
 
         // * The post in the policy team is deleted
-        await runDataRetentionAndVerifyPostDeleted(page, team, channel, postText);
+        await runDataRetentionAndVerifyPostDeleted(systemConsolePage, channelsPage, team, channel, postText);
 
         // * The post in the other team is kept
-        await verifyPostNotDeleted(page, newTeam, channelB, postText);
+        await verifyPostNotDeleted(channelsPage, newTeam, channelB, postText);
     });
 
     /**
@@ -180,7 +175,7 @@ test.describe('Data Retention - Custom Policy Only', () => {
         async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, adminClient, user, team, channel, token} = setup;
+            const {channelsPage, systemConsolePage, dataRetention, adminClient, user, team, channel, token} = setup;
 
             // # Create a second channel in the team
             const channel2 = await createChannelWithMember(
@@ -193,13 +188,13 @@ test.describe('Data Retention - Custom Policy Only', () => {
             );
 
             // # Create a custom policy of 5 days for the team
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'MyPolicy', 'days', '5');
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            const firstPolicy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('MyPolicy', 'days', '5');
+            await dataRetention.addTeams([team.display_name]);
+            const firstPolicy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The custom policy row is correct
-            await expectCustomPolicyRow(page, firstPolicy.id, 'MyPolicy', '5 days', '1 team, 0 channels');
+            await expectCustomPolicyRow(dataRetention, firstPolicy.id, 'MyPolicy', '5 days', '1 team, 0 channels');
 
             // # Create a new team with two channels
             const {team: newTeam, channel: channelA} = await createTeamWithChannel(pw, adminClient, user.id);
@@ -213,13 +208,13 @@ test.describe('Data Retention - Custom Policy Only', () => {
             );
 
             // # Create a custom policy of 10 days for the new team
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'MyPolicy1', 'days', '10');
-            await addTeamsToCustomPolicy(page, [newTeam.display_name]);
-            const secondPolicy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('MyPolicy1', 'days', '10');
+            await dataRetention.addTeams([newTeam.display_name]);
+            const secondPolicy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The second custom policy row is correct
-            await expectCustomPolicyRow(page, secondPolicy.id, 'MyPolicy1', '10 days', '1 team, 0 channels');
+            await expectCustomPolicyRow(dataRetention, secondPolicy.id, 'MyPolicy1', '10 days', '1 team, 0 channels');
 
             // # Create posts that are 7, 3 and 12 days old
             await postWithCreateDate(channel.id, postText, token, daysAgo(7));
@@ -228,18 +223,18 @@ test.describe('Data Retention - Custom Policy Only', () => {
             await postWithCreateDate(channelB.id, postText, token, daysAgo(3));
 
             // * The 7 day old post in the 5 day team is deleted
-            await runDataRetentionAndVerifyPostDeleted(page, team, channel, postText);
+            await runDataRetentionAndVerifyPostDeleted(systemConsolePage, channelsPage, team, channel, postText);
 
             // * The 3 day old post in the 5 day team is kept
-            await verifyPostNotDeleted(page, team, channel2, postText);
+            await verifyPostNotDeleted(channelsPage, team, channel2, postText);
 
             // * The 12 day old post in the 10 day team is deleted
-            await page.goto(`/${newTeam.name}/channels/${channelA.name}`);
-            await expect(page.getByTestId('postView')).toHaveCount(1);
-            await expect(page.getByTestId('postView').filter({hasText: postText})).toHaveCount(0);
+            await channelsPage.goto(newTeam.name, channelA.name);
+            await expect(channelsPage.centerView.postViews).toHaveCount(1);
+            await expect(channelsPage.centerView.postViewWithText(postText)).toHaveCount(0);
 
             // * The 3 day old post in the 10 day team is kept
-            await verifyPostNotDeleted(page, newTeam, channelB, postText);
+            await verifyPostNotDeleted(channelsPage, newTeam, channelB, postText);
         },
     );
 
@@ -249,7 +244,7 @@ test.describe('Data Retention - Custom Policy Only', () => {
     test('MM-T4019 - Global Data Retention policy', {tag: tags}, async ({pw}) => {
         const setup = await setupDataRetention(pw);
         restoreConfig = setup.restoreConfig;
-        const {page, adminClient} = setup;
+        const {dataRetention, adminClient} = setup;
 
         const cases = [
             {input: '365', result: '1 year'},
@@ -259,8 +254,8 @@ test.describe('Data Retention - Custom Policy Only', () => {
         ];
         for (const {input, result} of cases) {
             // # Edit the global policy message retention
-            await gotoGlobalPolicy(page);
-            await editGlobalPolicyMessageRetention(page, adminClient, input, result);
+            await dataRetention.gotoGlobalPolicy();
+            await editGlobalPolicyMessageRetention(dataRetention, adminClient, input, result);
         }
     });
 });

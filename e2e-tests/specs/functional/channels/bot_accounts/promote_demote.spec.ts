@@ -19,23 +19,23 @@ test('MM-T1819 Promote a BOT to team admin', {tag: ['@bot_accounts', '@domain_re
         await adminClient.addToTeam(team.id, bot.user_id);
 
         // # Log in as an admin, open the team menu and click Manage members
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         await channelsPage.sidebarLeft.teamMenuButton.click();
         await channelsPage.teamMenu.manageMembers.click();
 
         // # Find the bot
-        const modal = page.locator('#teamMembersModal');
-        await expect(modal.locator('.more-modal__row').first()).toBeVisible();
-        await modal.locator('#searchUsersInput').fill(bot.username);
-        await expect(modal.locator('.more-modal__row')).toHaveCount(1);
+        const modal = channelsPage.teamMembersModal;
+        await expect(modal.rows.first()).toBeVisible();
+        await modal.searchInput.fill(bot.username);
+        await expect(modal.rows).toHaveCount(1);
 
         // # Open the bot member dropdown and promote the bot to team admin. The list re-renders while the member roles
         // load, which can detach the menu, so open it again until the item is clicked.
-        const memberDropdown = modal.locator(`#teamMembersDropdown_${bot.username}`);
+        const memberDropdown = modal.memberDropdown(bot.username);
         await expect(memberDropdown).toContainText('Member');
-        const makeTeamAdmin = page.getByRole('menuitem', {name: 'Make Team Admin'});
+        const makeTeamAdmin = modal.memberMenuItem('Make Team Admin');
         await expect(async () => {
             if (!(await makeTeamAdmin.isVisible())) {
                 await memberDropdown.click();

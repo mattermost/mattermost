@@ -33,7 +33,7 @@ test(
 
             // # Visit the team URL while logged out
             await pw.hasSeenLandingPage();
-            await page.goto(`/${team.name}`);
+            await pw.channelsPage.goto(team.name);
             await expect(pw.loginPage.bodyCard).toBeVisible();
 
             // # Attempt to create a new account from the login page link
@@ -48,7 +48,7 @@ test(
             await pw.signupPage.createAccountButton.click();
 
             // * The user is told to verify their email
-            await expect(page.getByText('You’re almost done!')).toBeVisible();
+            await expect(pw.verifyEmailPage.title).toBeVisible();
 
             // # Read the welcome email
             const mail = await getRecentEmail(user.email, {receivedAfter: started});
@@ -62,7 +62,7 @@ test(
             );
 
             // # Follow the verification link
-            await page.goto(extractEmailLink(mail, '/do_verify_email'));
+            await pw.verifyEmailPage.gotoVerificationLink(extractEmailLink(mail, '/do_verify_email'));
 
             // * The email is pre-filled and the password input is focused
             await expect(pw.loginPage.loginInput).toHaveValue(user.email);
@@ -73,17 +73,13 @@ test(
             await pw.loginPage.signInButton.click();
 
             // # Close the onboarding task list
-            const taskListButton = page.locator('[data-cy=onboarding-task-list-action-button]');
-            await expect(taskListButton).toBeVisible();
-            if ((await taskListButton.locator('i.icon-close').count()) > 0) {
-                await taskListButton.click();
-            }
+            await pw.channelsPage.onboardingTaskList.closeIfOpen();
 
             // * The display name of the team the user was invited to is shown
             await expect(pw.channelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
 
             // * Town Square is the selected channel
-            await expect(page.locator('.SidebarChannel.active #sidebarItem_town-square')).toBeVisible();
+            await expect(pw.channelsPage.sidebarLeft.activeItem('town-square')).toBeVisible();
             await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
         } finally {
             await restore();

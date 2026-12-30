@@ -22,5 +22,5 @@ test('MM-T2044 Clear fields, values revert', {tag: '@account_setting'}, async ({
     await profileModal.closeSection();
 
     // * The full name was not updated
-    await expect(profileModal.container.locator('#nameDesc')).toContainText(`${user.first_name} ${user.last_name}`);
+    await expect(profileModal.sectionDescription('name')).toContainText(`${user.first_name} ${user.last_name}`);
 });

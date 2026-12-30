@@ -3,7 +3,7 @@
 
 import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {expiryRegExp, openCustomStatusModal} from '../custom_status_support';
+import {expiryRegExp} from '../custom_status_support';
 
 const waitingTimeMinutes = 60;
 
@@ -25,8 +25,8 @@ async function setupWithStatusAndPost(pw: PlaywrightExtended) {
     await expect(lastPost.container).toContainText('Hello World!');
 
     // # Open the custom status modal, select the first suggestion and set the status
-    const modal = await openCustomStatusModal(channelsPage);
-    await modal.container.locator('.statusSuggestion__row').first().click();
+    const modal = await channelsPage.openCustomStatusModal();
+    await modal.firstSuggestionRow.click();
     await modal.setStatusButton.click();
 
     // * The modal is closed
@@ -45,13 +45,13 @@ test(
     'MM-T4064_6 should show expiry time in the tooltip of custom status emoji in the post header',
     {tag: '@custom_status'},
     async ({pw}) => {
-        const {page, lastPost, expiresAt} = await setupWithStatusAndPost(pw);
+        const {channelsPage, lastPost, expiresAt} = await setupWithStatusAndPost(pw);
 
         // # Hover on the custom status emoji present in the post header
         await lastPost.emoticon.first().hover();
 
         // * The custom status tooltip is visible and contains the correct expiry time
-        const tooltip = page.getByRole('tooltip');
+        const tooltip = channelsPage.tooltip;
         await expect(tooltip).toBeVisible();
         await expect(tooltip).toContainText(expiryRegExp(expiresAt));
     },
@@ -61,13 +61,13 @@ test(
  * @objective Verify the profile popover shows the custom status expiry time.
  */
 test('MM-T4064_7 should show custom status expiry time in the user popover', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page, lastPost, expiresAt} = await setupWithStatusAndPost(pw);
+    const {channelsPage, lastPost, expiresAt} = await setupWithStatusAndPost(pw);
 
     // # Hover on the custom status emoji present in the post header
     await lastPost.emoticon.first().hover();
 
     // * The custom status tooltip is visible and contains the correct expiry time
-    const tooltip = page.getByRole('tooltip');
+    const tooltip = channelsPage.tooltip;
     await expect(tooltip).toBeVisible();
     await expect(tooltip).toContainText(expiryRegExp(expiresAt));
 
@@ -75,5 +75,5 @@ test('MM-T4064_7 should show custom status expiry time in the user popover', {ta
     const popover = await channelsPage.openProfilePopover(lastPost);
 
     // * The profile popover shows the custom status expiry time in the Status heading
-    await expect(popover.container.locator('#user-popover-status time')).toHaveText(expiryRegExp(expiresAt));
+    await expect(popover.statusExpiryTime).toHaveText(expiryRegExp(expiresAt));
 });

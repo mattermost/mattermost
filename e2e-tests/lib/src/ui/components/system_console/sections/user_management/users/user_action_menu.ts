@@ -18,6 +18,11 @@ export class UserActionMenu {
         await expect(this.container).toBeVisible();
     }
 
+    /** Closes the open menu with Escape. */
+    async close() {
+        await this.container.page().keyboard.press('Escape');
+    }
+
     /**
      * Get a menu item by text
      */

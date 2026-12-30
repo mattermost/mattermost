@@ -1,14 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
-
-import {
-    emojiSelector,
-    headerStatusEmoji,
-    openCustomStatusModal,
-    setCustomStatusThroughModal,
-} from './custom_status_support';
+import {customStatusEmoji, expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const customStatus = {
     emoji: 'grinning',
@@ -35,13 +28,13 @@ async function setup(pw: PlaywrightExtended) {
  * @objective Verify a custom status can be set with text and an emoji from the picker.
  */
 test('MM-T3847_1 set a status', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
+    const {channelsPage} = await setup(pw);
 
     // # Set a custom status with text and an emoji from the emoji picker
-    await setCustomStatusThroughModal(channelsPage, customStatus.emoji, customStatus.text);
+    await channelsPage.setCustomStatus(customStatus.emoji, customStatus.text);
 
     // * The custom status emoji is visible in the global header
-    await expect(headerStatusEmoji(page)).toHaveAttribute('data-emoticon', customStatus.emoji);
+    await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', customStatus.emoji);
 });
 
 /**
@@ -49,10 +42,10 @@ test('MM-T3847_1 set a status', {tag: '@custom_status'}, async ({pw}) => {
  */
 test('MM-T3847_2 should show status in the top in the Recents list', {tag: '@custom_status'}, async ({pw}) => {
     const {channelsPage} = await setup(pw);
-    await setCustomStatusThroughModal(channelsPage, customStatus.emoji, customStatus.text);
+    await channelsPage.setCustomStatus(customStatus.emoji, customStatus.text);
 
     // # Open the custom status modal and click on the clear button
-    const modal = await openCustomStatusModal(channelsPage, customStatus.text);
+    const modal = await channelsPage.openCustomStatusModal(customStatus.text);
     await modal.clearInputButton.click();
 
     // * The custom status modal input is empty
@@ -70,23 +63,23 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        await setCustomStatusThroughModal(channelsPage, customStatus.emoji, customStatus.text);
-        const modal = await openCustomStatusModal(channelsPage, customStatus.text);
+        await channelsPage.setCustomStatus(customStatus.emoji, customStatus.text);
+        const modal = await channelsPage.openCustomStatusModal(customStatus.text);
         await modal.clearInputButton.click();
 
         // # Hover on the first suggestion in the Recents list
-        const firstRecentRow = modal.recents.locator('.statusSuggestion__row').first();
+        const firstRecentRow = modal.firstRecentRow;
         await firstRecentRow.hover();
 
         // * The clear button is visible
-        const clearButton = firstRecentRow.locator('.suggestion-clear button');
+        const clearButton = modal.recentRowClearButton(firstRecentRow);
         await expect(clearButton).toBeVisible();
 
         // # Click on the clear button of the suggestion
         await clearButton.click();
 
         // * The custom status is removed from the Recents
-        await expect(modal.container.locator('.statusSuggestion__content')).not.toContainText(customStatus.text);
+        await expect(modal.suggestionsContent).not.toContainText(customStatus.text);
     },
 );
 
@@ -94,15 +87,15 @@ test(
  * @objective Verify a default status can be set by clicking on a suggestion.
  */
 test('MM-T3847_4 should set default status when clicked on the status', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
-    const modal = await openCustomStatusModal(channelsPage);
+    const {channelsPage} = await setup(pw);
+    const modal = await channelsPage.openCustomStatusModal();
 
     // # Set a custom status from the suggestions by clicking on it and then clicking the "Set Status" button
     await modal.suggestion(defaultStatus.text).click();
     await modal.setStatusButton.click();
 
     // * The custom status is set, shown by the emoji in the global header
-    await expect(headerStatusEmoji(page)).toHaveAttribute('data-emoticon', defaultStatus.emoji);
+    await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', defaultStatus.emoji);
 });
 
 /**
@@ -113,13 +106,13 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        const firstModal = await openCustomStatusModal(channelsPage);
+        const firstModal = await channelsPage.openCustomStatusModal();
         await firstModal.suggestion(defaultStatus.text).click();
         await firstModal.setStatusButton.click();
-        await expect(headerStatusEmoji(channelsPage.page)).toHaveAttribute('data-emoticon', defaultStatus.emoji);
+        await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', defaultStatus.emoji);
 
         // # Open the custom status modal and click on the clear button in the input
-        const modal = await openCustomStatusModal(channelsPage, defaultStatus.text);
+        const modal = await channelsPage.openCustomStatusModal(defaultStatus.text);
         await modal.clearInputButton.click();
 
         // * The custom status modal input is empty
@@ -138,23 +131,23 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        const firstModal = await openCustomStatusModal(channelsPage);
+        const firstModal = await channelsPage.openCustomStatusModal();
         await firstModal.suggestion(defaultStatus.text).click();
         await firstModal.setStatusButton.click();
-        await expect(headerStatusEmoji(channelsPage.page)).toHaveAttribute('data-emoticon', defaultStatus.emoji);
-        const modal = await openCustomStatusModal(channelsPage, defaultStatus.text);
+        await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', defaultStatus.emoji);
+        const modal = await channelsPage.openCustomStatusModal(defaultStatus.text);
         await modal.clearInputButton.click();
 
         // # Hover on the topmost suggestion in the Recents list
-        const firstRecentRow = modal.recents.locator('.statusSuggestion__row').first();
+        const firstRecentRow = modal.firstRecentRow;
         await firstRecentRow.hover();
-        const clearButton = firstRecentRow.locator('.suggestion-clear button');
+        const clearButton = modal.recentRowClearButton(firstRecentRow);
         await expect(clearButton).toBeVisible();
 
         // * The set status is in the Recents list and not in the Suggestions list
         await expect(modal.recents).toContainText(defaultStatus.text);
         await expect(modal.suggestions).not.toContainText(defaultStatus.text);
-        await expect(firstRecentRow.locator(emojiSelector(defaultStatus.emoji))).toBeVisible();
+        await expect(customStatusEmoji(firstRecentRow, defaultStatus.emoji)).toBeVisible();
 
         // # Click on the clear button of the topmost suggestion
         await clearButton.click();

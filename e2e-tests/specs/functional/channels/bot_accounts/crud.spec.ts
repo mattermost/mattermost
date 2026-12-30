@@ -5,32 +5,32 @@ import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createBot} from './bot_helpers2';
-import {botRow, createBotInteractive, searchBotList} from './bot_list_helpers';
+import {createBotInteractive} from './bot_list_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     const {adminClient, adminUser, team} = await pw.initSetup();
     const bot = await createBot(adminClient, pw.random.id());
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto(`/${team.name}/integrations/bots`);
-    await searchBotList(page, bot.username);
-    return {team, bot, page, row: botRow(page, bot.fullDisplayName)};
+    const {page, integrationsPage} = await pw.testBrowser.login(adminUser);
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await integrationsPage.list.search(bot.username);
+    return {team, bot, page, integrationsPage, row: integrationsPage.bots.row(bot.fullDisplayName)};
 }
 
 /**
  * @objective Verify a bot description accepts up to 1024 characters and truncates further input.
  */
 test('MM-T1841 Long description text', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {team, page, row} = await setup(pw);
+    const {team, page, integrationsPage, row} = await setup(pw);
 
     // # Click the edit link of the bot
-    await row.getByRole('link', {name: 'Edit'}).click();
+    await row.editLink.click();
 
     // * Verify the redirect to the edit screen
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/bots/edit`));
 
     // # Type a long description
     const longDescription = 'A'.repeat(1020); // 1024 is the limit
-    const description = page.locator('#description');
+    const description = integrationsPage.bots.description;
     await description.fill(longDescription);
 
     // * Verify it is fully typed
@@ -44,34 +44,35 @@ test('MM-T1841 Long description text', {tag: '@bot_accounts'}, async ({pw}) => {
     await expect(description).toHaveValue(longDescription + '1234');
 
     // # Update the bot
-    await page.locator('#saveBot').click();
+    await integrationsPage.bots.saveBot.click();
 
     // * Verify the bot saved and the description is listed
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/bots$`));
-    await expect(page.getByText(longDescription + '1234').first()).toBeVisible();
+    await expect(integrationsPage.list.text(longDescription + '1234').first()).toBeVisible();
 });
 
 /**
  * @objective Verify changing a bot's role to System Admin sets its post permissions as read-only and saves.
  */
 test('MM-T1842 Change BOT role', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {team, page, row} = await setup(pw);
+    const {team, page, integrationsPage, row} = await setup(pw);
+    const {bots} = integrationsPage;
 
     // # Click the edit link of the bot
-    await row.getByRole('link', {name: 'Edit'}).click();
+    await row.editLink.click();
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/bots/edit`));
 
     // # Select System Admin
-    await page.locator('select').selectOption({label: 'System Admin'});
+    await bots.roleSelect.selectOption({label: 'System Admin'});
 
     // * Verify the permissions are set and read only
-    await expect(page.locator('#postChannels')).toBeChecked();
-    await expect(page.locator('#postChannels')).toBeDisabled();
-    await expect(page.locator('#postAll')).toBeChecked();
-    await expect(page.locator('#postAll')).toBeDisabled();
+    await expect(bots.postChannels).toBeChecked();
+    await expect(bots.postChannels).toBeDisabled();
+    await expect(bots.postAll).toBeChecked();
+    await expect(bots.postAll).toBeDisabled();
 
     // # Update the bot
-    await page.locator('#saveBot').click();
+    await bots.saveBot.click();
 
     // * Verify the bot saved
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/bots$`));
@@ -82,14 +83,14 @@ test('MM-T1842 Change BOT role', {tag: '@bot_accounts'}, async ({pw}) => {
  */
 test('MM-T1843 ID along with actual token is created', {tag: '@bot_accounts'}, async ({pw}) => {
     const {adminUser, team} = await pw.initSetup();
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
 
     // # Create the bot
     // * Verify the bot ID and token are displayed on the confirmation page
-    await createBotInteractive(page, team, `bot-${pw.random.id()}`);
+    await createBotInteractive(integrationsPage, team, `bot-${pw.random.id()}`);
 
     // # Close the confirmation page
-    await page.locator('#doneButton').click();
+    await integrationsPage.confirmation.done();
 });
 
 /**
@@ -100,21 +101,21 @@ test(
     {tag: '@bot_accounts'},
     async ({pw}) => {
         const {adminUser, team} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {integrationsPage} = await pw.testBrowser.login(adminUser);
         const botUsername = `bot-${pw.random.id()}`;
 
         // # Create the bot and read the token from the confirmation page
-        const text = await createBotInteractive(page, team, botUsername);
+        const text = await createBotInteractive(integrationsPage, team, botUsername);
         const token = text.substring(text.indexOf('Token: ') + 7, text.indexOf('Token: ') + 7 + 26);
 
         // # Close the confirmation page
-        await page.locator('#doneButton').click();
+        await integrationsPage.confirmation.done();
 
         // * Verify the bot is listed
-        await expect(page.getByText(`Test Bot (@${botUsername})`)).toBeVisible();
+        await expect(integrationsPage.list.text(`Test Bot (@${botUsername})`)).toBeVisible();
 
         // * Verify the token is not visible on the list
-        await expect(page.getByText(token)).toHaveCount(0);
+        await expect(integrationsPage.list.text(token)).toHaveCount(0);
     },
 );
 
@@ -122,48 +123,49 @@ test(
  * @objective Verify a new access token can be created for a bot from the bot list.
  */
 test('MM-T1845 Create a new token via the UI', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {bot, page, row} = await setup(pw);
+    const {bot, integrationsPage, row} = await setup(pw);
+    const {bots} = integrationsPage;
 
     // # Click 'Create New Token'
-    await row.getByRole('button', {name: 'Create New Token'}).click();
+    await row.createTokenButton.click();
 
     // * Verify save is disabled until a description is entered
-    await expect(page.getByTestId('saveSetting')).toBeDisabled();
+    await expect(bots.tokenSaveButton).toBeDisabled();
 
     // # Add a description
     const tokenDescription = bot.username + 'description!';
-    await row.getByLabel('Token Description:').fill(tokenDescription);
+    await row.tokenDescriptionInput.fill(tokenDescription);
 
     // # Save
-    await expect(page.getByTestId('saveSetting')).toBeEnabled();
-    await page.getByTestId('saveSetting').click();
+    await expect(bots.tokenSaveButton).toBeEnabled();
+    await bots.tokenSaveButton.click();
 
     // * Verify there is no error and the token description is shown
-    await expect(page.locator('#clientError')).toHaveCount(0);
-    await expect(page.getByText(tokenDescription).first()).toBeVisible();
+    await expect(bots.clientError).toHaveCount(0);
+    await expect(integrationsPage.list.text(tokenDescription).first()).toBeVisible();
 });
 
 /**
  * @objective Verify a bot access token can be deleted.
  */
 test('MM-T1848 Delete Token', {tag: '@bot_accounts'}, async ({pw}) => {
-    const {page, row} = await setup(pw);
+    const {integrationsPage, row} = await setup(pw);
 
     // # Create a token
-    await row.getByRole('button', {name: 'Create New Token'}).click();
-    await row.getByLabel('Token Description:').fill('description!');
-    await page.getByTestId('saveSetting').click();
+    await row.createTokenButton.click();
+    await row.tokenDescriptionInput.fill('description!');
+    await integrationsPage.bots.tokenSaveButton.click();
 
     // # Close the created token notice
-    await row.getByRole('button', {name: 'Close'}).click();
+    await row.closeButton.click();
 
     // * Verify the token is listed
-    await expect(row.getByText(/Token ID:/)).toBeVisible();
+    await expect(row.tokenIds).toBeVisible();
 
     // # Delete the token and confirm
-    await row.getByRole('link', {name: 'Delete'}).click();
-    await page.locator('#confirmModalButton').click();
+    await row.deleteLink.click();
+    await integrationsPage.list.confirmModal.confirmButton.click();
 
     // * Verify the token is no longer listed
-    await expect(row.getByText(/Token ID:/)).toHaveCount(0);
+    await expect(row.tokenIds).toHaveCount(0);
 });

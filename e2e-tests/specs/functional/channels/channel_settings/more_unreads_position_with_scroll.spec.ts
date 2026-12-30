@@ -31,12 +31,12 @@ test('MM-T888 Channel sidebar: More unreads', {tag: ['@channel', '@channel_setti
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
-    const sidebar = channelsPage.sidebarLeft.container;
-    const scroller = sidebar.locator('.simplebar-content-wrapper');
-    const first = page.locator(`#sidebarItem_${channelSlugs[0]}`);
-    const last = page.locator(`#sidebarItem_${channelSlugs[channelSlugs.length - 1]}`);
-    const topPill = page.locator('#unreadIndicatorTop');
-    const bottomPill = page.locator('#unreadIndicatorBottom');
+    const sidebar = channelsPage.sidebarLeft;
+    const scroller = sidebar.scroller;
+    const first = sidebar.itemBySlug(channelSlugs[0]);
+    const last = sidebar.itemBySlug(channelSlugs[channelSlugs.length - 1]);
+    const topPill = sidebar.unreadIndicatorTop;
+    const bottomPill = sidebar.unreadIndicatorBottom;
 
     // # Wait for the channels to load
     await expect(first).toBeVisible();

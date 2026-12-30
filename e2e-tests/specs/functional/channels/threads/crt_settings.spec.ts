@@ -21,11 +21,11 @@ test('MM-T4140 should be able to toggle CRT on/off', {tag: '@collapsed_reply_thr
     });
 
     // # Log in and visit the channel
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
-    const threadsItem = channelsPage.sidebarLeft.container.locator('#sidebarItem_threads');
+    const threadsItem = channelsPage.sidebarLeft.threadsLink;
 
     // # Set CRT to off
     await setCollapsedReplyThreads(channelsPage, 'Off');
@@ -40,18 +40,18 @@ test('MM-T4140 should be able to toggle CRT on/off', {tag: '@collapsed_reply_thr
     await expect(threadsItem).toBeVisible();
 
     // # Visit global threads
-    await page.goto(`/${team.name}/threads`);
+    await threadsPage.goto(team.name);
 
     // * Verify the "No followed threads yet" title is shown
-    await expect(page.getByTestId('no-results-title')).toHaveText('No followed threads yet');
+    await expect(threadsPage.noResultsTitle).toHaveText('No followed threads yet');
 });
 
 async function setCollapsedReplyThreads(channelsPage: ChannelsPage, value: 'On' | 'Off') {
     const settingsModal = await channelsPage.openSettings();
     const displaySettings = await settingsModal.openDisplayTab();
-    await displaySettings.container.locator('#collapsed_reply_threadsEdit').click();
-    await displaySettings.container.getByRole('radio', {name: value, exact: true}).check();
-    await displaySettings.container.getByRole('button', {name: 'Save', exact: true}).click();
-    await expect(displaySettings.container.locator('#collapsed_reply_threadsDesc')).toHaveText(value);
+    await displaySettings.sectionEditButton('collapsed_reply_threads').click();
+    await displaySettings.exactRadio(value).check();
+    await displaySettings.saveButton.click();
+    await expect(displaySettings.sectionDescription('collapsed_reply_threads')).toHaveText(value);
     await settingsModal.closeButton.click();
 }

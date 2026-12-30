@@ -3,21 +3,17 @@
 
 import type {Channel} from '@mattermost/types/channels';
 import type {Team} from '@mattermost/types/teams';
-import type {Page} from '@playwright/test';
 
-import type {PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {GroupDetail, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
 type Context = {
     adminClient: PlaywrightClient4;
-    page: Page;
+    groupDetail: GroupDetail;
     groupID: string;
     team: Team;
     channel: Channel;
-    groupUrl: string;
 };
-
-const NO_TEAMS_OR_CHANNELS = 'No teams or channels specified yet';
 
 async function setup(pw: PlaywrightExtended): Promise<Context> {
     await pw.ensureLicense();
@@ -56,75 +52,50 @@ async function setup(pw: PlaywrightExtended): Promise<Context> {
     }
 
     // # Go to the group configuration view of the linked group
-    const {page} = await pw.testBrowser.login(adminUser!);
-    const groupUrl = `/admin_console/user_management/groups/${group.id}`;
-    await page.goto(groupUrl);
-    await expect(page.locator('#adminConsoleWrapper').locator('.admin-console__header')).toHaveText(
-        'Group Configuration',
-    );
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+    const {groupDetail} = systemConsolePage;
+    await groupDetail.goto(group.id);
+    await expect(groupDetail.header).toHaveText('Group Configuration');
 
     // * The group has no associated teams or channels
-    await verifyNoTeamsOrChannelsIsVisible(page);
+    await verifyNoTeamsOrChannelsIsVisible(groupDetail);
 
-    return {adminClient, page, groupID: group.id, team, channel, groupUrl};
+    return {adminClient, groupDetail, groupID: group.id, team, channel};
 }
 
-async function verifyNoTeamsOrChannelsIsVisible(page: Page) {
-    await expect(page.getByText(NO_TEAMS_OR_CHANNELS)).toBeVisible();
+async function verifyNoTeamsOrChannelsIsVisible(groupDetail: GroupDetail) {
+    await expect(groupDetail.noTeamsOrChannels).toBeVisible();
 }
 
-async function teamOrChannelIsPresent(page: Page, name: string) {
-    await expect(page.locator('.group-teams-and-channels--body').getByText(name, {exact: true})).toBeVisible();
+async function teamOrChannelIsPresent(groupDetail: GroupDetail, name: string) {
+    await expect(groupDetail.syncableName(name)).toBeVisible();
 }
 
-async function clickAwayAndCancel(page: Page) {
+async function clickAwayAndCancel(groupDetail: GroupDetail) {
     // # Click away
-    await page.locator('.sidebar-section').first().click();
+    await groupDetail.clickAway();
 
     // * The discard warning appears
-    await expect(page.locator('.discard-changes-modal')).toBeVisible();
+    await expect(groupDetail.discardChangesModal).toBeVisible();
 }
 
-async function cancelNavigatingAway(page: Page) {
-    await page.locator('#cancelModalButton').click();
+async function removeAndConfirm(groupDetail: GroupDetail, name: string) {
+    await groupDetail.remove(name);
+    await verifyNoTeamsOrChannelsIsVisible(groupDetail);
 }
 
-async function savePage(page: Page) {
-    const saveButton = page.locator('#saveSetting');
-    await saveButton.click();
-    await expect(saveButton).toBeDisabled();
-}
-
-async function removeAndConfirm(page: Page, name: string) {
-    await page.getByTestId(`${name}_groupsyncable_remove`).click();
-    await page.locator('#confirmModalButton').click();
-    await verifyNoTeamsOrChannelsIsVisible(page);
-}
-
-async function changeRole(page: Page, name: string, newRole: string) {
-    await page.getByTestId(`${name}_current_role`).click();
-    await page.locator('.Menu__content').getByText(newRole, {exact: true}).click();
-}
-
-async function verifyRoleIsVisible(page: Page, name: string, role: string) {
-    await expect(page.getByTestId(`${name}_current_role`)).toContainText(role);
+async function verifyRoleIsVisible(groupDetail: GroupDetail, name: string, role: string) {
+    await expect(groupDetail.currentRole(name)).toContainText(role);
 }
 
 /**
  * Adds the first listed team or channel through the add dialog and returns its name.
  */
-async function addGroupSyncable(page: Page, type: 'team' | 'channel'): Promise<string> {
-    await page.locator('#add_team_or_channel').click();
-    await page.locator('.dropdown-menu').locator(`#add_${type}`).click();
-    await expect(page.locator(`.${type}-selector-modal`)).toBeVisible();
-
-    const firstRow = page.locator('#multiSelectList .more-modal__row').first();
-    const name = (await firstRow.locator(type === 'channel' ? '.channel-name' : '.title').innerText()).trim();
-    await firstRow.click();
-    await page.locator('#saveItems').click();
+async function addGroupSyncable(groupDetail: GroupDetail, type: 'team' | 'channel'): Promise<string> {
+    const name = await groupDetail.addFirstSyncable(type);
 
     // * The team or channel was added to the view
-    await teamOrChannelIsPresent(page, name);
+    await teamOrChannelIsPresent(groupDetail, name);
     return name;
 }
 
@@ -138,13 +109,13 @@ test.describe('group configuration', () => {
      * Server has an enterprise license with LDAP and an OpenLDAP directory
      */
     test("Groups - can't navigate to invalid URL", TAGS, async ({pw}) => {
-        const {page} = await setup(pw);
+        const {groupDetail} = await setup(pw);
 
         // # Visit the invalid URL
-        await page.goto('/admin_console/user_management/groups/invalid');
+        await groupDetail.gotoInvalid();
 
         // * The listing is shown (subroute not matched)
-        await expect(page.getByText('AD/LDAP Groups').first()).toBeVisible();
+        await expect(groupDetail.ldapGroupsHeading).toBeVisible();
     });
 
     test.describe('adding a team', () => {
@@ -155,19 +126,19 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not add a team without saving', TAGS, async ({pw}) => {
-            const {page, groupUrl} = await setup(pw);
+            const {groupDetail, groupID} = await setup(pw);
 
             // # Add a team
-            await addGroupSyncable(page, 'team');
+            await addGroupSyncable(groupDetail, 'team');
 
             // # Click away
-            await clickAwayAndCancel(page);
+            await clickAwayAndCancel(groupDetail);
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The added team disappears
-            await verifyNoTeamsOrChannelsIsVisible(page);
+            await verifyNoTeamsOrChannelsIsVisible(groupDetail);
         });
 
         /**
@@ -177,18 +148,18 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does add a team when saved', TAGS, async ({pw}) => {
-            const {page, groupUrl} = await setup(pw);
+            const {groupDetail, groupID} = await setup(pw);
 
             // # Add a team and save
-            const teamName = await addGroupSyncable(page, 'team');
-            await savePage(page);
+            const teamName = await addGroupSyncable(groupDetail, 'team');
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The team persisted and there is no server error
-            await teamOrChannelIsPresent(page, teamName);
-            await expect(page.locator('.error-message')).toBeEmpty();
+            await teamOrChannelIsPresent(groupDetail, teamName);
+            await expect(groupDetail.errorMessage).toBeEmpty();
         });
     });
 
@@ -200,18 +171,17 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('shows default channels', TAGS, async ({pw}) => {
-            const {adminClient, page} = await setup(pw);
+            const {adminClient, groupDetail} = await setup(pw);
 
             // # Make sure there is more than one team with an off-topic channel
             await adminClient.createTeam(await pw.random.team());
 
             // # Search for off-topic in the add channel dialog
-            await page.locator('#add_team_or_channel').click();
-            await page.locator('.dropdown-menu').locator('#add_channel').click();
-            await page.locator('#selectItems input').fill('off-');
+            await groupDetail.openAddDialog('channel');
+            await groupDetail.searchInAddDialog('off-');
 
             // * The off-topic channels are displayed for more than one team
-            const results = page.locator('.more-modal__details');
+            const results = groupDetail.addDialogList.details;
             await expect(results.nth(1)).toBeVisible();
             const teamNames = await results.evaluateAll((elements) =>
                 elements.map((element) => /\(([^)]+)\)\s*$/.exec(element.textContent ?? '')?.[1]),
@@ -226,19 +196,19 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not add a channel without saving', TAGS, async ({pw}) => {
-            const {page, groupUrl} = await setup(pw);
+            const {groupDetail, groupID} = await setup(pw);
 
             // # Add a channel
-            await addGroupSyncable(page, 'channel');
+            await addGroupSyncable(groupDetail, 'channel');
 
             // # Click away
-            await clickAwayAndCancel(page);
+            await clickAwayAndCancel(groupDetail);
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The added channel disappears
-            await verifyNoTeamsOrChannelsIsVisible(page);
+            await verifyNoTeamsOrChannelsIsVisible(groupDetail);
         });
 
         /**
@@ -248,18 +218,18 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does add a channel when saved', TAGS, async ({pw}) => {
-            const {page, groupUrl} = await setup(pw);
+            const {groupDetail, groupID} = await setup(pw);
 
             // # Add a channel and save
-            const channelName = await addGroupSyncable(page, 'channel');
-            await savePage(page);
+            const channelName = await addGroupSyncable(groupDetail, 'channel');
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The channel persisted and there is no server error
-            await teamOrChannelIsPresent(page, channelName);
-            await expect(page.locator('.error-message')).toBeEmpty();
+            await teamOrChannelIsPresent(groupDetail, channelName);
+            await expect(groupDetail.errorMessage).toBeEmpty();
         });
     });
 
@@ -271,25 +241,25 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not remove a team without saving', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, team} = await setup(pw);
+            const {adminClient, groupDetail, groupID, team} = await setup(pw);
 
             // # Link a team and reload the page
             await adminClient.linkGroupSyncable(groupID, team.id, 'team', {});
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The team is in the view
-            await teamOrChannelIsPresent(page, team.display_name);
+            await teamOrChannelIsPresent(groupDetail, team.display_name);
 
             // # Remove the team and click away
-            await removeAndConfirm(page, team.display_name);
-            await clickAwayAndCancel(page);
+            await removeAndConfirm(groupDetail, team.display_name);
+            await clickAwayAndCancel(groupDetail);
 
             // # Cancel navigating away and reload the page
-            await cancelNavigatingAway(page);
-            await page.goto(groupUrl);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.goto(groupID);
 
             // * The team is still visible
-            await teamOrChannelIsPresent(page, team.display_name);
+            await teamOrChannelIsPresent(groupDetail, team.display_name);
         });
 
         /**
@@ -299,26 +269,26 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does remove a team when saved', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, team} = await setup(pw);
+            const {adminClient, groupDetail, groupID, team} = await setup(pw);
 
             // # Link a team and reload the page
             await adminClient.linkGroupSyncable(groupID, team.id, 'team', {});
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The team is in the view
-            await teamOrChannelIsPresent(page, team.display_name);
+            await teamOrChannelIsPresent(groupDetail, team.display_name);
 
             // # Remove the team, click away and cancel navigating away
-            await removeAndConfirm(page, team.display_name);
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
+            await removeAndConfirm(groupDetail, team.display_name);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
 
             // # Save and reload the page
-            await savePage(page);
-            await page.goto(groupUrl);
+            await groupDetail.save();
+            await groupDetail.goto(groupID);
 
             // * The team is no longer present
-            await verifyNoTeamsOrChannelsIsVisible(page);
+            await verifyNoTeamsOrChannelsIsVisible(groupDetail);
         });
     });
 
@@ -330,28 +300,27 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not remove a channel without saving', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, channel} = await setup(pw);
+            const {adminClient, groupDetail, groupID, channel} = await setup(pw);
 
             // # Link a channel and reload the page
             await adminClient.linkGroupSyncable(groupID, channel.id, 'channel', {});
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The channel is in the view
-            await teamOrChannelIsPresent(page, channel.display_name);
+            await teamOrChannelIsPresent(groupDetail, channel.display_name);
 
             // # Remove the channel
-            await page.getByTestId(`${channel.display_name}_groupsyncable_remove`).click();
-            await page.locator('#confirmModalButton').click();
+            await groupDetail.remove(channel.display_name);
 
             // # Click away and cancel navigating away
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The channel is still visible
-            await teamOrChannelIsPresent(page, channel.display_name);
+            await teamOrChannelIsPresent(groupDetail, channel.display_name);
         });
 
         /**
@@ -361,32 +330,29 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does remove a channel when saved', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, channel} = await setup(pw);
+            const {adminClient, groupDetail, groupID, channel} = await setup(pw);
 
             // # Link a channel and reload the page
             await adminClient.linkGroupSyncable(groupID, channel.id, 'channel', {});
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The channel is in the view
-            await teamOrChannelIsPresent(page, channel.display_name);
+            await teamOrChannelIsPresent(groupDetail, channel.display_name);
 
             // # Remove the channel
-            await page.getByTestId(`${channel.display_name}_groupsyncable_remove`).click();
-            await page.locator('#confirmModalButton').click();
+            await groupDetail.remove(channel.display_name);
 
             // # Click away, cancel navigating away and save
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The channel is no longer present; only its team, linked automatically with it, remains
-            await expect(page.locator('.group-teams-and-channels-row')).toHaveCount(1);
-            await expect(
-                page.locator('.group-teams-and-channels--body').getByText(channel.display_name, {exact: true}),
-            ).toHaveCount(0);
+            await expect(groupDetail.syncableRows).toHaveCount(1);
+            await expect(groupDetail.syncableName(channel.display_name)).toHaveCount(0);
         });
     });
 
@@ -398,22 +364,22 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('updates the role for a new team', TAGS, async ({pw}) => {
-            const {page, groupUrl} = await setup(pw);
+            const {groupDetail, groupID} = await setup(pw);
 
             // # Add a team and update its role
-            const teamName = await addGroupSyncable(page, 'team');
-            await changeRole(page, teamName, 'Team Admin');
+            const teamName = await addGroupSyncable(groupDetail, 'team');
+            await groupDetail.changeRole(teamName, 'Team Admin');
 
             // # Click away, cancel navigating away and save
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The new role is visible
-            await verifyRoleIsVisible(page, teamName, 'Team Admin');
+            await verifyRoleIsVisible(groupDetail, teamName, 'Team Admin');
         });
 
         /**
@@ -423,24 +389,24 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('updates the role for an existing team', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, team} = await setup(pw);
+            const {adminClient, groupDetail, groupID, team} = await setup(pw);
 
             // # Link a team and reload the page
             await adminClient.linkGroupSyncable(groupID, team.id, 'team', {});
-            await page.goto(groupUrl);
-            await teamOrChannelIsPresent(page, team.display_name);
+            await groupDetail.goto(groupID);
+            await teamOrChannelIsPresent(groupDetail, team.display_name);
 
             // # Change the role, click away, cancel navigating away and save
-            await changeRole(page, team.display_name, 'Team Admin');
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await groupDetail.changeRole(team.display_name, 'Team Admin');
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The new role is visible
-            await verifyRoleIsVisible(page, team.display_name, 'Team Admin');
+            await verifyRoleIsVisible(groupDetail, team.display_name, 'Team Admin');
         });
 
         /**
@@ -450,23 +416,23 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not update the role if not saved', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, team} = await setup(pw);
+            const {adminClient, groupDetail, groupID, team} = await setup(pw);
 
             // # Link a team and reload the page
             await adminClient.linkGroupSyncable(groupID, team.id, 'team', {});
-            await page.goto(groupUrl);
-            await teamOrChannelIsPresent(page, team.display_name);
+            await groupDetail.goto(groupID);
+            await teamOrChannelIsPresent(groupDetail, team.display_name);
 
             // # Change the role, click away and cancel navigating away
-            await changeRole(page, team.display_name, 'Team Admin');
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
+            await groupDetail.changeRole(team.display_name, 'Team Admin');
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The role is still Member
-            await verifyRoleIsVisible(page, team.display_name, 'Member');
+            await verifyRoleIsVisible(groupDetail, team.display_name, 'Member');
         });
 
         /**
@@ -476,21 +442,21 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not update the role of a removed team', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, team} = await setup(pw);
+            const {adminClient, groupDetail, groupID, team} = await setup(pw);
 
             // # Link a team and reload the page
             await adminClient.linkGroupSyncable(groupID, team.id, 'team', {});
-            await page.goto(groupUrl);
-            await teamOrChannelIsPresent(page, team.display_name);
+            await groupDetail.goto(groupID);
+            await teamOrChannelIsPresent(groupDetail, team.display_name);
 
             // # Change the role and then remove the team
-            await changeRole(page, team.display_name, 'Team Admin');
-            await removeAndConfirm(page, team.display_name);
+            await groupDetail.changeRole(team.display_name, 'Team Admin');
+            await removeAndConfirm(groupDetail, team.display_name);
 
             // # Click away, cancel navigating away and save
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // * The group team is removed (delete_at != 0) and its role was not updated
             const groupTeam = await adminClient.getGroupSyncable(groupID, team.id, 'team');
@@ -507,22 +473,22 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('updates the role for a new channel', TAGS, async ({pw}) => {
-            const {page, groupUrl} = await setup(pw);
+            const {groupDetail, groupID} = await setup(pw);
 
             // # Add a channel and update its role
-            const channelName = await addGroupSyncable(page, 'channel');
-            await changeRole(page, channelName, 'Channel Admin');
+            const channelName = await addGroupSyncable(groupDetail, 'channel');
+            await groupDetail.changeRole(channelName, 'Channel Admin');
 
             // # Click away, cancel navigating away and save
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The new role is visible
-            await verifyRoleIsVisible(page, channelName, 'Channel Admin');
+            await verifyRoleIsVisible(groupDetail, channelName, 'Channel Admin');
         });
 
         /**
@@ -532,24 +498,24 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('updates the role for an existing channel', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, channel} = await setup(pw);
+            const {adminClient, groupDetail, groupID, channel} = await setup(pw);
 
             // # Link a channel and reload the page
             await adminClient.linkGroupSyncable(groupID, channel.id, 'channel', {});
-            await page.goto(groupUrl);
-            await teamOrChannelIsPresent(page, channel.display_name);
+            await groupDetail.goto(groupID);
+            await teamOrChannelIsPresent(groupDetail, channel.display_name);
 
             // # Change the role, click away, cancel navigating away and save
-            await changeRole(page, channel.display_name, 'Channel Admin');
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await groupDetail.changeRole(channel.display_name, 'Channel Admin');
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The new role is visible
-            await verifyRoleIsVisible(page, channel.display_name, 'Channel Admin');
+            await verifyRoleIsVisible(groupDetail, channel.display_name, 'Channel Admin');
         });
 
         /**
@@ -559,23 +525,23 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not update the role if not saved', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, channel} = await setup(pw);
+            const {adminClient, groupDetail, groupID, channel} = await setup(pw);
 
             // # Link a channel and reload the page
             await adminClient.linkGroupSyncable(groupID, channel.id, 'channel', {});
-            await page.goto(groupUrl);
-            await teamOrChannelIsPresent(page, channel.display_name);
+            await groupDetail.goto(groupID);
+            await teamOrChannelIsPresent(groupDetail, channel.display_name);
 
             // # Change the role, click away and cancel navigating away
-            await changeRole(page, channel.display_name, 'Channel Admin');
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
+            await groupDetail.changeRole(channel.display_name, 'Channel Admin');
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
 
             // # Reload the page
-            await page.goto(groupUrl);
+            await groupDetail.goto(groupID);
 
             // * The role is still Member
-            await verifyRoleIsVisible(page, channel.display_name, 'Member');
+            await verifyRoleIsVisible(groupDetail, channel.display_name, 'Member');
         });
 
         /**
@@ -585,22 +551,21 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('does not update the role of a removed channel', TAGS, async ({pw}) => {
-            const {adminClient, page, groupID, groupUrl, channel} = await setup(pw);
+            const {adminClient, groupDetail, groupID, channel} = await setup(pw);
 
             // # Link a channel and reload the page
             await adminClient.linkGroupSyncable(groupID, channel.id, 'channel', {});
-            await page.goto(groupUrl);
-            await teamOrChannelIsPresent(page, channel.display_name);
+            await groupDetail.goto(groupID);
+            await teamOrChannelIsPresent(groupDetail, channel.display_name);
 
             // # Change the role and then remove the channel
-            await changeRole(page, channel.display_name, 'Channel Admin');
-            await page.getByTestId(`${channel.display_name}_groupsyncable_remove`).click();
-            await page.locator('#confirmModalButton').click();
+            await groupDetail.changeRole(channel.display_name, 'Channel Admin');
+            await groupDetail.remove(channel.display_name);
 
             // # Click away, cancel navigating away and save
-            await clickAwayAndCancel(page);
-            await cancelNavigatingAway(page);
-            await savePage(page);
+            await clickAwayAndCancel(groupDetail);
+            await groupDetail.cancelNavigatingAway();
+            await groupDetail.save();
 
             // * The group channel is removed (delete_at != 0) and its role was not updated
             const groupChannel = await adminClient.getGroupSyncable(groupID, channel.id, 'channel');

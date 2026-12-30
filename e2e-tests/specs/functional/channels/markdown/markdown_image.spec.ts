@@ -181,7 +181,7 @@ async function setChannelHeader(
     const info = await settings.openInfoTab();
     await info.updateHeader(header);
     await info.save();
-    await expect(info.saveChangesPanel).toContainText('Settings saved');
+    await expect(info.saveChanges.container).toContainText('Settings saved');
     await settings.close();
 }
 

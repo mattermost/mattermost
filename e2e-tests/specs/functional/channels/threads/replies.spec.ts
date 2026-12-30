@@ -5,7 +5,7 @@ import {expect, test} from '@mattermost/playwright-lib';
 
 import {postAs} from '../mark_as_unread/helpers';
 
-import {setupCrt, threadItems} from './crt_helpers';
+import {setupCrt} from './crt_helpers';
 
 /**
  * @objective Verify the number of replies and participants shown in the thread footer and in the threads list as
@@ -16,7 +16,7 @@ test('MM-T4142 should show number of replies in thread', {tag: '@collapsed_reply
     const otherUser = others[0];
     const rootPost = await postAs(pw, otherUser, channel, 'Root post');
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -35,8 +35,8 @@ test('MM-T4142 should show number of replies in thread', {tag: '@collapsed_reply
     await channelsPage.sidebarLeft.goToItem('threads');
 
     // * Verify the sole thread item says '1 reply'
-    await expect(threadItems(page)).toHaveCount(1);
-    await expect(threadItems(page).locator('.activity')).toHaveText('1 reply');
+    await expect(threadsPage.threadItems).toHaveCount(1);
+    await expect(threadsPage.threadItemActivity).toHaveText('1 reply');
 
     // # Visit the channel and post another reply as the current user
     await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -50,7 +50,7 @@ test('MM-T4142 should show number of replies in thread', {tag: '@collapsed_reply
     await channelsPage.sidebarLeft.goToItem('threads');
 
     // * Verify the sole thread item says '2 replies'
-    await expect(threadItems(page).locator('.activity')).toHaveText('2 replies');
+    await expect(threadsPage.threadItemActivity).toHaveText('2 replies');
 
     // # Visit the channel and post another reply as the other user
     await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -64,7 +64,7 @@ test('MM-T4142 should show number of replies in thread', {tag: '@collapsed_reply
     await channelsPage.sidebarLeft.goToItem('threads');
 
     // * Verify the sole thread item says '1 new reply'
-    await expect(threadItems(page).locator('.activity')).toHaveText('1 new reply');
+    await expect(threadsPage.threadItemActivity).toHaveText('1 new reply');
 });
 
 /**
@@ -76,7 +76,7 @@ test('MM-T4646 should open popover when avatar is clicked', {tag: '@collapsed_re
     const otherUser = others[0];
     const rootPost = await postAs(pw, otherUser, channel, 'Root post for clicking avatar');
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -87,18 +87,18 @@ test('MM-T4646 should open popover when avatar is clicked', {tag: '@collapsed_re
     // # Click the first avatar in the thread footer
     const post = await channelsPage.centerView.getPostById(rootPost.id);
     await post.threadFooter.toHaveNReplies(2);
-    await post.threadFooter.container.locator('.Avatars button').first().click();
+    await post.threadFooter.avatarButtons.first().click();
 
     // * Verify the profile popover is visible and closes on Escape
     await expect(channelsPage.userProfilePopover.container).toBeVisible();
-    await page.keyboard.press('Escape');
+    await channelsPage.userProfilePopover.closeWithEscape();
     await expect(channelsPage.userProfilePopover.container).not.toBeVisible();
 
     // # Visit global threads
     await channelsPage.sidebarLeft.goToItem('threads');
 
     // # Click the first avatar of the thread item
-    await threadItems(page).locator('.activity .Avatars button').first().click();
+    await threadsPage.threadItemAvatarButtons.first().click();
 
     // * Verify the profile popover is visible
     await expect(channelsPage.userProfilePopover.container).toBeVisible();
@@ -126,8 +126,8 @@ test('MM-T4143 Emoji reaction - type +:+1:', {tag: '@collapsed_reply_threads'}, 
     await channelsPage.sidebarRight.postMessage('+:+1:');
 
     // * Verify the thumbs-up reaction is displayed on the post
-    await expect(post.container.getByLabel('reactions')).toBeVisible();
-    await expect(post.container.getByRole('button', {name: /reacted with :\+1:/i})).toBeVisible();
+    await expect(post.reactionsGroup).toBeVisible();
+    await expect(post.reactedWith('+1')).toBeVisible();
 
     // * Verify reacting to a root post does not create a thread (no thread footer)
     await expect(post.threadFooter.container).toHaveCount(0);
@@ -161,7 +161,7 @@ test(
         await post.container.click();
 
         // * Verify the RHS opens and the editor's actions are visible
-        const sendButton = channelsPage.sidebarRight.container.getByTestId('SendMessageButton');
+        const sendButton = channelsPage.sidebarRight.postCreate.sendMessageButton;
         await expect(sendButton).toBeVisible();
 
         // # Close the RHS and open the thread again
@@ -170,7 +170,7 @@ test(
 
         // # Paste a long text into the RHS textbox
         const text = 'word '.repeat(2000);
-        await channelsPage.sidebarRight.container.getByTestId('reply_textbox').fill(text);
+        await channelsPage.sidebarRight.postCreate.input.fill(text);
 
         // * Verify the editor's actions are still visible
         await expect(sendButton).toBeVisible();

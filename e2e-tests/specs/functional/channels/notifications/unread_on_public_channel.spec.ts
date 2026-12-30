@@ -3,7 +3,7 @@
 
 import {CollapsedThreads} from '@mattermost/types/config';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify the new message bar reports a reply posted by another user while the user is scrolled up in the channel.
@@ -37,11 +37,7 @@ test(
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
         await channelsPage.centerView.waitUntilLastPostContains('test39');
-        const postList = channelsPage.centerView.container.locator('.post-list__dynamic');
-        await expect(async () => {
-            await postList.evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
-            expect(await postList.evaluate((element: HTMLElement) => element.scrollTop)).toBe(0);
-        }).toPass();
+        await channelsPage.centerView.scrollToTopUntilSettled();
 
         // # Another user replies to the last post
         await otherClient.createPost({

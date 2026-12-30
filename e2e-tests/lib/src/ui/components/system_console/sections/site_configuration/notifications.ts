@@ -4,7 +4,13 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-import {RadioSetting, TextInputSetting, DropdownSetting} from '../../base_components';
+import {
+    RadioSetting,
+    TextInputSetting,
+    DropdownSetting,
+    saveSettingButton,
+    saveErrorMessage,
+} from '../../base_components';
 
 /**
  * System Console -> Site Configuration -> Notifications
@@ -93,8 +99,8 @@ export default class Notifications {
             'EmailSettings.FeedbackOrganization',
         );
 
-        this.saveButton = container.getByRole('button', {name: 'Save'});
-        this.errorMessage = container.getByTestId('errorMessage');
+        this.saveButton = saveSettingButton(container);
+        this.errorMessage = saveErrorMessage(container);
     }
 
     async toBeVisible() {

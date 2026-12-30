@@ -2,10 +2,9 @@
 // See LICENSE.txt for license information.
 
 import type {UserProfile} from '@mattermost/types/users';
-import type {Page} from '@playwright/test';
 
 import {expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 type PermissionUser = {user: UserProfile; label: string};
 
@@ -40,15 +39,15 @@ async function verifyRenamePrivateChannel(
     users: Array<PermissionUser & {canRename: boolean}>,
 ) {
     for (const {user, canRename, label} of users) {
-        const {page, channelsPage} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(teamName, channelName);
         await channelsPage.toBeVisible();
 
         // # Open the channel menu
-        await openChannelMenu(page);
+        await openChannelMenu(channelsPage);
 
         // * Verify the channel name can be edited (the Info tab of Channel Settings) or not, as expected
-        const settingsItem = page.getByRole('menuitem', {name: 'Channel Settings'});
+        const settingsItem = channelsPage.channelMenu.channelSettings;
         const {channelSettingsModal} = channelsPage;
         if (canRename) {
             await expect(settingsItem, `${label} can open channel settings`).toBeVisible();
@@ -62,11 +61,11 @@ async function verifyRenamePrivateChannel(
     }
 }
 
-async function openChannelMenu(page: Page) {
-    const menuButton = page.locator('#channelHeaderTitle');
+async function openChannelMenu(channelsPage: ChannelsPage) {
+    const menuButton = channelsPage.centerView.header.title;
     await expect(menuButton).toBeVisible();
     await menuButton.click();
-    await expect(page.getByRole('menu')).toBeVisible();
+    await expect(channelsPage.channelMenu.container).toBeVisible();
 }
 
 /**

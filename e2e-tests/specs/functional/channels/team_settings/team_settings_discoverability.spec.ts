@@ -128,7 +128,7 @@ test.describe('Team Settings Modal - Access Tab - Discoverability', {tag: ['@aba
 
         // # Click Public Team card
         await teamSettings.container.locator('#public-private-selector-button-O').click();
-        await expect(teamSettings.saveButton).toBeVisible();
+        await expect(teamSettings.saveChanges.saveButton).toBeVisible();
         await teamSettings.save();
         await teamSettings.verifySavedMessage();
 
@@ -166,7 +166,7 @@ test.describe('Team Settings Modal - Access Tab - Discoverability', {tag: ['@aba
 
         // # Click Private Team card (no policy → no mode-flip modal)
         await teamSettings.container.locator('#public-private-selector-button-P').click();
-        await expect(teamSettings.saveButton).toBeVisible();
+        await expect(teamSettings.saveChanges.saveButton).toBeVisible();
         await expect(page.getByText('Switch to Private Team?')).not.toBeVisible();
         await teamSettings.save();
         await teamSettings.verifySavedMessage();
@@ -325,7 +325,7 @@ test.describe('Team Settings Modal - Access Tab - Discoverability', {tag: ['@aba
         await teamSettings.container.locator('#public-private-selector-button-O').click();
 
         // * SaveChangesPanel appears immediately — no mode-flip modal
-        await expect(teamSettings.saveButton).toBeVisible();
+        await expect(teamSettings.saveChanges.saveButton).toBeVisible();
         await expect(page.getByText('Switch to Private Team?')).not.toBeVisible();
 
         // # Save

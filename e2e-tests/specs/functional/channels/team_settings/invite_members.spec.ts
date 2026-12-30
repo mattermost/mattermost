@@ -13,10 +13,8 @@ async function verifyInviteMembersModal(channelsPage: ChannelsPage, team: Team) 
     const inviteModal = channelsPage.invitePeopleModal!;
 
     // * The header and the 'Copy invite link' button are shown
-    await expect(
-        inviteModal.container.getByRole('heading', {name: `Invite people to ${team.display_name}`}),
-    ).toBeVisible();
-    await expect(channelsPage.page.getByTestId('InviteView__copyInviteLink')).toHaveText('Copy invite link');
+    await expect(inviteModal.heading(team.display_name)).toBeVisible();
+    await expect(inviteModal.copyInviteLinkTestIdButton).toHaveText('Copy invite link');
 }
 
 async function inviteUser(channelsPage: ChannelsPage, user: UserProfile) {
@@ -25,7 +23,7 @@ async function inviteUser(channelsPage: ChannelsPage, user: UserProfile) {
     // # Type the email and select the matching member
     await inviteModal.inviteInput.click();
     await inviteModal.inviteInput.pressSequentially(user.email);
-    const option = inviteModal.container.getByRole('option').first();
+    const option = inviteModal.options.first();
     await expect(option).toContainText(user.username);
     await option.click();
 
@@ -44,9 +42,7 @@ async function verifyMembersInvitedResult(
 
     // * The result dialog is for this team
     await membersInvitedModal.toBeVisible();
-    await expect(
-        membersInvitedModal.container.getByRole('heading', {name: `Members invited to ${team.display_name}`}),
-    ).toBeVisible();
+    await expect(membersInvitedModal.heading(team.display_name)).toBeVisible();
 
     const shown = isInvitationSent ? membersInvitedModal.sentSection : membersInvitedModal.notSentSection;
     const hidden = isInvitationSent ? membersInvitedModal.notSentSection : membersInvitedModal.sentSection;
@@ -56,7 +52,7 @@ async function verifyMembersInvitedResult(
     await expect(shown).toBeVisible();
     await expect(shown).toContainText(isInvitationSent ? 'Successful Invites' : 'Invitations Not Sent');
     await expect(shown).toContainText(`@${user.username} - ${user.first_name} ${user.last_name} (${user.nickname})`);
-    await expect(shown.getByTestId('invitation-result-reason')).toHaveText(reason);
+    await expect(membersInvitedModal.resultReason(shown)).toHaveText(reason);
 
     // * Both buttons are available, and 'Invite More People' returns to the invite form
     await expect(membersInvitedModal.doneButton).toBeVisible();

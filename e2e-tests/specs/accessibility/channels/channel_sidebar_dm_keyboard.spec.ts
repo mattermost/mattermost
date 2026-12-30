@@ -23,12 +23,11 @@ test('MM-T1472 Verify Tab Support in Direct Messages section', {tag: ['@accessib
     await channelsPage.toBeVisible();
 
     // # Press Shift+Tab from the Create DM button once all the DMs are listed
-    const dmSection = page
-        .locator('.SidebarChannelGroup')
-        .filter({has: page.getByRole('button', {name: 'DIRECT MESSAGES', exact: true})});
-    await expect(dmSection.locator('.SidebarChannel .SidebarLink')).toHaveCount(3);
-    const addDirectMessage = channelsPage.sidebarLeft.openDirectMessageButton;
-    const header = dmSection.getByRole('button', {name: 'DIRECT MESSAGES', exact: true});
+    const sidebar = channelsPage.sidebarLeft;
+    const links = sidebar.categorySidebarLinks('DIRECT MESSAGES');
+    await expect(links).toHaveCount(3);
+    const addDirectMessage = sidebar.openDirectMessageButton;
+    const header = sidebar.categoryGroupHeaderButton('DIRECT MESSAGES');
     await addDirectMessage.focus();
     await expect(addDirectMessage).toBeFocused();
     await page.keyboard.press('Shift+Tab');
@@ -38,7 +37,7 @@ test('MM-T1472 Verify Tab Support in Direct Messages section', {tag: ['@accessib
 
     // * Tab moves focus to the category options, then to the Create DM button
     await page.keyboard.press('Tab');
-    await expect(dmSection.getByRole('button', {name: 'Direct Messages category options'})).toBeFocused();
+    await expect(sidebar.categoryOptionsButton('Direct Messages')).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(addDirectMessage).toBeFocused();
     await page.keyboard.press('Shift+Tab');
@@ -46,7 +45,6 @@ test('MM-T1472 Verify Tab Support in Direct Messages section', {tag: ['@accessib
     await expect(header).toBeFocused();
 
     // * Focus moves through the channels in the Direct Messages section
-    const links = dmSection.locator('.SidebarChannel .SidebarLink');
     const linkCount = await links.count();
     expect(linkCount).toBeGreaterThanOrEqual(3);
     for (let index = 0; index < 3; index++) {

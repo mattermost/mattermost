@@ -14,13 +14,13 @@ async function openPasswordEditor(pw: PlaywrightExtended) {
 
     const profileModal = await channelsPage.openProfileModal();
     await profileModal.openSecurityTab();
-    await profileModal.container.locator('#passwordEdit').click();
+    await profileModal.getSectionEditButton('password').click();
 
     const enterPasswords = async (current: string, next: string, confirm: string) => {
         // Click each field before filling it: the inputs validate on blur, and only once the newly
         // focused element receives a click, so a bare focus change leaves the previous field unvalidated.
-        const newPasswordInput = profileModal.container.locator('#newPassword');
-        const confirmPasswordInput = profileModal.container.locator('#confirmPassword');
+        const newPasswordInput = profileModal.newPasswordInput;
+        const confirmPasswordInput = profileModal.confirmPasswordInput;
         await profileModal.currentPasswordInput.click();
         await profileModal.currentPasswordInput.fill(current);
         await newPasswordInput.click();
@@ -48,16 +48,16 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
         await enterPasswords(user.password, newPassword, newPassword);
 
         // * No errors are shown
-        await expect(profileModal.container.locator('#error_currentPassword')).toHaveCount(0);
-        await expect(profileModal.container.locator('#error_newPassword')).toHaveCount(0);
-        await expect(profileModal.container.locator('#error_confirmPassword')).toHaveCount(0);
+        await expect(profileModal.fieldError('currentPassword')).toHaveCount(0);
+        await expect(profileModal.fieldError('newPassword')).toHaveCount(0);
+        await expect(profileModal.fieldError('confirmPassword')).toHaveCount(0);
 
         // # Save
         await profileModal.saveButton.click();
 
         // * No server error, and the editor closes
-        await expect(profileModal.container.locator('#serverError')).toHaveCount(0);
-        await expect(profileModal.container.locator('#passwordEdit')).toBeVisible();
+        await expect(profileModal.serverError).toHaveCount(0);
+        await expect(profileModal.getSectionEditButton('password')).toBeVisible();
     });
 
     /**
@@ -70,7 +70,7 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
         await enterPasswords(user.password, 'MismatchPass14!', 'MISmatchPass14!');
 
         // * Error is shown
-        await expect(profileModal.container.locator('#error_confirmPassword')).toHaveText(
+        await expect(profileModal.fieldError('confirmPassword')).toHaveText(
             'The new passwords you entered do not match.',
         );
     });
@@ -85,9 +85,7 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
         await enterPasswords(user.password, 'pw', 'pw');
 
         // * Error is shown
-        await expect(profileModal.container.locator('#error_newPassword')).toHaveText(
-            'Your password must be 14-72 characters long.',
-        );
+        await expect(profileModal.fieldError('newPassword')).toHaveText('Your password must be 14-72 characters long.');
     });
 
     /**
@@ -103,7 +101,7 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
 
         // * The editor is closed
         await expect(profileModal.currentPasswordInput).toHaveCount(0);
-        await expect(profileModal.container.locator('#passwordEdit')).toBeVisible();
+        await expect(profileModal.getSectionEditButton('password')).toBeVisible();
 
         // # Log out
         await profileModal.closeModal();
@@ -143,7 +141,7 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
         const today = await page.evaluate(() =>
             new Date().toLocaleDateString('en-US', {day: '2-digit', month: 'short', year: 'numeric'}),
         );
-        await expect(profileModal.container.locator('#passwordDesc')).toHaveText(
+        await expect(profileModal.sectionDescription('password')).toHaveText(
             new RegExp(`^Last updated ${escapeRegExp(today)} at \\d{2}:\\d{2} (AM|PM)$`),
         );
 

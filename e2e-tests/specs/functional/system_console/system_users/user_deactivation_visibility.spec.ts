@@ -21,7 +21,7 @@ async function deactivateUserInConsole(systemConsolePage: SystemConsolePage, use
     const actionMenu = await row.openActionMenu();
     await actionMenu.clickDeactivate();
     await users.confirmModal.confirm();
-    await expect(row.container.getByText('Deactivated')).toBeVisible();
+    await expect(row.text('Deactivated')).toBeVisible();
 }
 
 /**
@@ -51,39 +51,35 @@ test('MM-T942 Users - Deactivated user not in drop-down, auto-logged out', {tag:
     await otherLoginPage.submitCredentials(otherUser.username, otherUser.password);
 
     // * Verify the deactivated account error is shown
-    await expect(
-        otherUserPage.getByText(
-            'Login failed because your account has been deactivated. Please contact an administrator.',
-        ),
-    ).toBeVisible();
+    await expect(otherLoginPage.accountDeactivatedError).toBeVisible();
 
     // # Log in as the test user and open the team's View members
-    const {page, channelsPage} = await pw.testBrowser.login(testUser);
+    const {channelsPage} = await pw.testBrowser.login(testUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.teamMenuButton.click();
-    await page.getByRole('menuitem', {name: 'View members'}).click();
+    await channelsPage.teamMenu.viewMembers.click();
 
     // # Search the team members for the deactivated user
-    const teamMembersModal = page.locator('#teamMembersModal');
-    await expect(teamMembersModal).toBeVisible();
-    await teamMembersModal.locator('#searchUsersInput').fill(otherUser.email);
+    const teamMembersModal = channelsPage.teamMembersModal;
+    await expect(teamMembersModal.container).toBeVisible();
+    await teamMembersModal.searchInput.fill(otherUser.email);
 
     // * Verify the deactivated user does not show up in View members for the team
-    await expect(teamMembersModal.getByTestId('noUsersFound')).toBeVisible();
-    await teamMembersModal.getByRole('button', {name: 'Close'}).click();
-    await expect(teamMembersModal).not.toBeVisible();
+    await expect(teamMembersModal.noUsersFound).toBeVisible();
+    await teamMembersModal.closeButton.click();
+    await expect(teamMembersModal.container).not.toBeVisible();
 
     // # Open the channel members
-    await page.locator('.member-rhs__trigger').click();
+    await channelsPage.centerView.header.membersButton.click();
 
     // * Verify the deactivated user does not show up in the channel members
-    const rhs = channelsPage.sidebarRight.container;
-    await expect(rhs.getByText(testUser.username).first()).toBeVisible();
-    await expect(rhs.getByText(otherUser.username)).toHaveCount(0);
+    const rhs = channelsPage.sidebarRight;
+    await expect(rhs.contentWithText(testUser.username).first()).toBeVisible();
+    await expect(rhs.contentWithText(otherUser.username)).toHaveCount(0);
 
     // * Verify the DM with the deactivated user is not in the sidebar
-    await expect(channelsPage.sidebarLeft.container.getByText(otherUser.username, {exact: true})).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.itemsWithExactText(otherUser.username)).toHaveCount(0);
 
     // # Open the direct messages modal and search for the deactivated user
     const dmModal = await channelsPage.openDirectChannelsModal();
@@ -91,7 +87,7 @@ test('MM-T942 Users - Deactivated user not in drop-down, auto-logged out', {tag:
     await dmModal.searchInput.press('Enter');
 
     // * Verify new messages cannot be posted
-    await expect(dmModal.container.getByTestId('post_textbox')).toHaveCount(0);
+    await expect(dmModal.postTextbox).toHaveCount(0);
 });
 
 /**
@@ -129,31 +125,31 @@ test(
             .join(', ');
 
         // # Log in as the test user
-        const {page, channelsPage} = await pw.testBrowser.login(testUser);
+        const {channelsPage} = await pw.testBrowser.login(testUser);
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
 
         // * Verify the DM and the GM are in the sidebar
         const {sidebarLeft} = channelsPage;
-        await expect(sidebarLeft.container.getByText(displayName, {exact: true})).toBeVisible();
-        await expect(sidebarLeft.container.getByText(otherUser.username, {exact: true})).toBeVisible();
+        await expect(sidebarLeft.itemsWithExactText(displayName)).toBeVisible();
+        await expect(sidebarLeft.itemsWithExactText(otherUser.username)).toBeVisible();
 
         // # Deactivate the user in the System Console
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
         await deactivateUserInConsole(systemConsolePage, otherUser);
 
         // # Go back to the team as the test user
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify the DM was removed from the sidebar
-        await expect(sidebarLeft.container.getByText(otherUser.username, {exact: true})).toHaveCount(0);
+        await expect(sidebarLeft.itemsWithExactText(otherUser.username)).toHaveCount(0);
 
         // * Verify the GM stays in the sidebar
-        await expect(sidebarLeft.container.getByText(displayName, {exact: true})).toBeVisible();
+        await expect(sidebarLeft.itemsWithExactText(displayName)).toBeVisible();
 
         // # Open the GM
-        await sidebarLeft.container.getByText(displayName, {exact: true}).click();
+        await sidebarLeft.itemsWithExactText(displayName).click();
 
         // * Verify the GM still has a message box, so it is not archived
         await expect(channelsPage.centerView.postCreate.input).toBeVisible();

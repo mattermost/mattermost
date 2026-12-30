@@ -13,21 +13,21 @@ test('MM-T251 using shortcuts to make post unread', {tag: '@mark_as_unread'}, as
     const post1 = await postAs(pw, otherUser, channelA, 'post1');
     const post2 = await postAs(pw, otherUser, channelA, 'post2');
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channelA.name);
     await channelsPage.toBeVisible();
 
     // # Hover over the post while holding Alt
     const post = await channelsPage.centerView.getPostById(post2.id);
     await post.hover();
-    await page.keyboard.down('Alt');
+    await channelsPage.holdAlt();
 
     // * Verify the pointer cursor is shown
     await expect(post.container).toHaveClass(/cursor--pointer/);
 
     // # Click on the post
     await post.container.click({modifiers: ['Alt']});
-    await page.keyboard.up('Alt');
+    await channelsPage.releaseAlt();
 
     // * Verify the post is marked as unread
     await expectSeparatorAbove(channelsPage, 'post2');

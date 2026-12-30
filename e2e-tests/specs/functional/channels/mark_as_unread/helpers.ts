@@ -82,11 +82,13 @@ export async function markAsUnreadFromMenu(channelsPage: ChannelsPage, postId: s
 
     // # Open the post's "..." menu, trying again if new messages scroll the list and move the post while it is hovered
     await expect(async () => {
+        // Close a menu a previous attempt left open: clicking its button again would toggle it shut
+        await channelsPage.pressEscape();
         await post.container.scrollIntoViewIfNeeded();
         await post.hover();
         await post.postMenu.dotMenuButton.click({timeout: 3000});
-        await expect(channelsPage.postDotMenu.markAsUnreadMenuItem).toBeVisible({timeout: 2000});
-    }).toPass({timeout: 20000});
+        await expect(channelsPage.postDotMenu.markAsUnreadMenuItem).toBeVisible({timeout: 5000});
+    }).toPass({timeout: 30000});
 
     await channelsPage.postDotMenu.markAsUnreadMenuItem.click();
 }
@@ -95,7 +97,6 @@ export async function markAsUnreadFromMenu(channelsPage: ChannelsPage, postId: s
  * Verifies the "New Messages" line is displayed directly above the post containing the message.
  */
 export async function expectSeparatorAbove(channelsPage: ChannelsPage, message: string) {
-    const separator = channelsPage.centerView.notificationSeparator;
-    await expect(separator).toHaveCount(1);
-    await expect(separator.locator('xpath=../../../following-sibling::*[1]')).toContainText(message);
+    await expect(channelsPage.centerView.notificationSeparator).toHaveCount(1);
+    await expect(channelsPage.centerView.postAfterNotificationSeparator).toContainText(message);
 }

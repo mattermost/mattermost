@@ -152,6 +152,8 @@ themselves at `max_specs: "100"` on 10 workers, and Test System IO's `dispatch-b
   `@email_verification_required`, `@signin_restriction`, `@mfa_enforcement`, `@restrict_system_admin`, `@license_removal`. The action reads
   literal tag strings, so specs write the tag, not a constant. A capped run can leave them out unless the window
   picks them. Each of those tests also has its settings restored after it, pass or fail (`e2e-tests/lib/README.md`).
+  The Elasticsearch bulk index (`@bulk_index`) dispatches first (`playwright-sort-first`): it indexes all data on the
+  server, so it runs fastest while the database is still small.
 - **Excluded specs.** `dispatch-begin` lists every spec file of the repo, whatever the project, so the template passes
   `playwright-exclude-specs`: the enterprise and FIPS runs and rolling upgrades drop `specs/functional/subpath/**` and
   `specs/functional/unlicensed/**`, and the subpath run drops `specs/functional/unlicensed/**`. Those specs are never

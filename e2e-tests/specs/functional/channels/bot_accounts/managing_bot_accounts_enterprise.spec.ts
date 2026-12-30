@@ -8,7 +8,7 @@ import {createBot} from './bot_helpers2';
 /**
  * @objective Verify a bot account cannot log in with the login form and the user is told bot login is forbidden.
  */
-test('MM-T1855 Bot cannot login', {tag: '@bot_accounts'}, async ({pw, page}) => {
+test('MM-T1855 Bot cannot login', {tag: '@bot_accounts'}, async ({pw}) => {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
 
@@ -17,13 +17,11 @@ test('MM-T1855 Bot cannot login', {tag: '@bot_accounts'}, async ({pw, page}) => 
 
     // # Visit the login page as a logged-out user, past the landing page a fresh browser is sent to
     await pw.hasSeenLandingPage();
-    await page.goto('/login');
+    await pw.loginPage.goto();
 
     // # Enter the bot username and an invalid password, then log in
-    await page.locator('#input_loginId').fill(bot.username);
-    await page.locator('#input_password-input').fill('invalidPassword@#%(^!');
-    await page.getByRole('button', {name: 'Log in'}).click();
+    await pw.loginPage.submitCredentials(bot.username, 'invalidPassword@#%(^!');
 
     // * Verify the bot login is rejected with the forbidden message
-    await expect(page.getByText('Bot login is forbidden.')).toBeVisible();
+    await expect(pw.loginPage.errorBanner).toContainText('Bot login is forbidden.');
 });

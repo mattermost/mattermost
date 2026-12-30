@@ -11,15 +11,16 @@ test('MM-T991 Database fields can be edited and saved', {tag: '@system_console'}
     const original = (await adminClient.getConfig()).SqlSettings;
 
     try {
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {databaseSettings} = systemConsolePage;
 
         // # Open Environment > Database
-        await page.goto('/admin_console/environment/database');
+        await databaseSettings.goto();
 
         // # Edit the query timeout and max open connections, then save
-        await page.getByTestId('queryTimeoutinput').fill('100');
-        await page.getByTestId('maxOpenConnsinput').fill('1000');
-        await page.getByTestId('saveSetting').click();
+        await databaseSettings.queryTimeoutInput.fill('100');
+        await databaseSettings.maxOpenConnsInput.fill('1000');
+        await systemConsolePage.saveButton.click();
 
         // * Verify the values were saved
         await expect.poll(async () => (await adminClient.getConfig()).SqlSettings.QueryTimeout).toBe(100);
@@ -42,15 +43,16 @@ test('MM-T993 Minimum hashtag length at least 2', {tag: '@system_console'}, asyn
     const original = (await adminClient.getConfig()).ServiceSettings.MinimumHashtagLength;
 
     try {
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {databaseSettings} = systemConsolePage;
 
         // # Open Environment > Database
-        await page.goto('/admin_console/environment/database');
+        await databaseSettings.goto();
 
         for (const length of [4, 1, 2]) {
             // # Set the minimum hashtag length and save
-            await page.getByTestId('minimumHashtagLengthinput').fill(String(length));
-            await page.getByTestId('saveSetting').click();
+            await databaseSettings.minimumHashtagLengthInput.fill(String(length));
+            await systemConsolePage.saveButton.click();
 
             // * Verify the saved value, falling back to the default when below the minimum
             const expectedLength = length < minimumHashtagLength ? defaultHashtagLength : length;

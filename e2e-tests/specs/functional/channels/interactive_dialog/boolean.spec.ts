@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {appsModal, closeAppsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 import {getBooleanDialog} from './dialog_payloads';
 
 /**
@@ -18,38 +18,35 @@ test('MM-T2502 - Boolean element check', {tag: '@interactive_dialog'}, async ({p
         displayName: 'Simple Dialog with boolean element',
     });
     const dialog = getBooleanDialog(command.id, '').dialog;
-    const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
+    const {channelsPage} = await loginAndOpenTeam(pw, user, team.name);
 
     // # Post the slash command
     await postSlashCommand(channelsPage, `/${command.trigger} `);
 
     // * The apps form modal opens
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
 
     // * The header contains the icon, title and close button
-    const header = modal.locator('.modal-header');
-    await expect(header.locator('#appsModalIconUrl')).toHaveAttribute('src', /.+/);
-    await expect(header.locator('#appsModalLabel')).toHaveText(dialog.title);
-    await expect(header.getByRole('button', {name: 'Close'}).first()).toBeVisible();
+    await expect(modal.icon).toHaveAttribute('src', /.+/);
+    await expect(modal.title).toHaveText(dialog.title);
+    await expect(modal.closeButton).toBeVisible();
 
     // * The body contains the boolean element
-    const groups = modal.locator('.modal-body > .form-group');
-    await expect(groups).toHaveCount(1);
+    await expect(modal.formGroups).toHaveCount(1);
     const element = dialog.elements[0];
     expect(element.name).toBe('boolean_input');
 
-    const group = groups.first();
-    await expect(group.locator('label').first()).toContainText(element.display_name);
-    const checkbox = group.locator('.checkbox');
-    await expect(checkbox).toBeVisible();
-    await expect(checkbox.getByRole('checkbox')).toBeChecked();
-    await expect(checkbox.locator('span')).toHaveText(element.placeholder);
-    await expect(group.locator('.help-text')).toContainText(element.help_text);
+    const field = modal.fieldAt(0);
+    await expect(field.label).toContainText(element.display_name);
+    await expect(field.checkbox).toBeVisible();
+    await expect(field.checkboxInput).toBeChecked();
+    await expect(field.checkboxText).toHaveText(element.placeholder);
+    await expect(field.helpText).toContainText(element.help_text);
 
     // * The footer contains cancel and submit buttons
-    await expect(modal.locator('#appsModalCancel')).toHaveText('Cancel');
-    await expect(modal.locator('#appsModalSubmit')).toHaveText(dialog.submit_label);
+    await expect(modal.cancelButton).toHaveText('Cancel');
+    await expect(modal.submitButton).toHaveText(dialog.submit_label);
 
-    await closeAppsModal(page);
+    await modal.close();
 });

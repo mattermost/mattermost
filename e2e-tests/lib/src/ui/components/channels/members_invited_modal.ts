@@ -31,6 +31,16 @@ export default class MembersInvitedModal {
         await this.doneButton.click();
     }
 
+    /** The modal's title, which names the team. */
+    heading(teamDisplayName: string): Locator {
+        return this.container.getByRole('heading', {name: `Members invited to ${teamDisplayName}`});
+    }
+
+    /** The reason shown for an invite result row inside the given section. */
+    resultReason(section: Locator): Locator {
+        return section.getByTestId('invitation-result-reason');
+    }
+
     /**
      * Returns the result reason text for a sent invite row.
      */
@@ -53,5 +63,27 @@ export default class MembersInvitedModal {
     async clickInviteMore() {
         await expect(this.inviteMoreButton).toBeVisible();
         await this.inviteMoreButton.click();
+    }
+
+    /** The result section of sent or not sent invitations. */
+    getSection(kind: 'sent' | 'not-sent') {
+        return kind === 'sent' ? this.sentSection : this.notSentSection;
+    }
+
+    getSectionHeading(kind: 'sent' | 'not-sent') {
+        return this.getSection(kind).getByRole('heading', {level: 2});
+    }
+
+    getColumnHeader(kind: 'sent' | 'not-sent', name: string) {
+        return this.getSection(kind).getByRole('columnheader', {name});
+    }
+
+    /** The result row of the invited person (email or username). */
+    getRow(kind: 'sent' | 'not-sent', user: string) {
+        return this.getSection(kind).getByRole('row').filter({hasText: user});
+    }
+
+    getRowReason(row: Locator) {
+        return row.getByTestId('invitation-result-reason');
     }
 }

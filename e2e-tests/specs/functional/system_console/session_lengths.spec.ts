@@ -3,8 +3,6 @@
 
 import {expect, test, restoreConfigSectionsAfterEach} from '@mattermost/playwright-lib';
 
-import {saveConsoleSettings} from './site_configuration/customization_helpers';
-
 const tags = ['@enterprise', '@system_console'];
 
 const helpText = {
@@ -48,14 +46,15 @@ test.describe('MM-T2574 Session Lengths', () => {
     test('"Extend session length with activity" defaults to true', {tag: tags}, async ({pw}) => {
         const {adminClient, adminUser} = await pw.initSetup();
         await adminClient.patchConfig({ServiceSettings: {ExtendSessionLengthWithActivity: true}});
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {sessionLengths} = systemConsolePage;
 
         // # Go to the Session Lengths page
-        await page.goto('/admin_console/environment/session_lengths');
+        await sessionLengths.goto();
 
         // * Verify the radio is checked and the idle timeout setting does not exist
-        await expect(page.locator('#extendSessionLengthWithActivitytrue')).toBeChecked();
-        await expect(page.locator('#sessionIdleTimeoutInMinutes')).toHaveCount(0);
+        await expect(sessionLengths.extendWithActivityTrue).toBeChecked();
+        await expect(sessionLengths.idleTimeoutSetting).toHaveCount(0);
     });
 
     /**
@@ -66,14 +65,15 @@ test.describe('MM-T2574 Session Lengths', () => {
         {tag: tags},
         async ({pw}) => {
             const {adminUser} = await pw.initSetup();
-            const {page} = await pw.testBrowser.login(adminUser);
-            await page.goto('/admin_console/environment/session_lengths');
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+            const {sessionLengths} = systemConsolePage;
+            await sessionLengths.goto();
 
             // # Turn off session extension
-            await page.locator('#extendSessionLengthWithActivityfalse').check();
+            await sessionLengths.extendWithActivityFalse.check();
 
             // * Verify the idle timeout setting exists in the enterprise edition
-            await expect(page.locator('#sessionIdleTimeoutInMinutes')).toBeVisible();
+            await expect(sessionLengths.idleTimeoutSetting).toBeVisible();
         },
     );
 
@@ -85,15 +85,18 @@ test.describe('MM-T2574 Session Lengths', () => {
         await adminClient.patchConfig({
             ServiceSettings: {ExtendSessionLengthWithActivity: true, SessionIdleTimeoutInMinutes: 43200},
         });
-        const {page} = await pw.testBrowser.login(adminUser);
-        await page.goto('/admin_console/environment/session_lengths');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {sessionLengths} = systemConsolePage;
+        await sessionLengths.goto();
 
         // # Turn off session extension and change the idle timeout
-        await page.locator('#extendSessionLengthWithActivityfalse').check();
-        const idleTimeout = page.locator('#sessionIdleTimeoutInMinutes');
+        await sessionLengths.extendWithActivityFalse.check();
+        const idleTimeout = sessionLengths.idleTimeoutSetting;
         await expect(idleTimeout).toHaveValue('43200');
         await idleTimeout.fill('43201');
-        await saveConsoleSettings(page);
+        await expect(systemConsolePage.saveButton).toHaveText('Save');
+        await systemConsolePage.save();
+        await expect(systemConsolePage.saveButton).toHaveText('Save');
 
         // * Verify the value is kept in the UI
         await expect(idleTimeout).toHaveValue('43201');
@@ -108,28 +111,29 @@ test.describe('MM-T2574 Session Lengths', () => {
      */
     test('should match help text', {tag: tags}, async ({pw}) => {
         const {adminUser} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
-        await page.goto('/admin_console/environment/session_lengths');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {sessionLengths} = systemConsolePage;
+        await sessionLengths.goto();
 
         // # Turn off session extension
-        await page.locator('#extendSessionLengthWithActivityfalse').check();
+        await sessionLengths.extendWithActivityFalse.check();
 
         // * Verify every setting shows its "false" help text
         for (const [key, value] of Object.entries(helpText)) {
-            await expect(page.getByTestId(key)).toBeVisible();
-            await expect(page.getByTestId(`${key}help-text`)).toHaveText(value.false);
+            await expect(sessionLengths.setting(key)).toBeVisible();
+            await expect(sessionLengths.settingHelpText(key)).toHaveText(value.false);
         }
 
         // # Turn on session extension
-        await page.locator('#extendSessionLengthWithActivitytrue').check();
+        await sessionLengths.extendWithActivityTrue.check();
 
         // * Verify every setting shows its "true" help text, and the idle timeout is hidden
         for (const [key, value] of Object.entries(helpText)) {
             if (value.true) {
-                await expect(page.getByTestId(key)).toBeVisible();
-                await expect(page.getByTestId(`${key}help-text`)).toHaveText(value.true);
+                await expect(sessionLengths.setting(key)).toBeVisible();
+                await expect(sessionLengths.settingHelpText(key)).toHaveText(value.true);
             } else {
-                await expect(page.getByTestId(key)).toHaveCount(0);
+                await expect(sessionLengths.setting(key)).toHaveCount(0);
             }
         }
     });

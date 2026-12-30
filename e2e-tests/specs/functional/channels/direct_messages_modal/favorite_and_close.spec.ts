@@ -26,19 +26,15 @@ test('MM-T474 GM: Favorite, and close', {tag: '@direct_messages'}, async ({pw}) 
     await channelsPage.centerView.header.toHaveTitle(displayName);
 
     // # Favorite the channel
-    await channelsPage.page.locator('#toggleFavorite').click();
+    await channelsPage.centerView.header.favoriteToggle.click();
 
     // * Verify the channel is on top of the Favorites list
-    const favorites = channelsPage.sidebarLeft.container
-        .locator('.SidebarChannelGroup')
-        .filter({hasText: /favorites/i})
-        .first();
-    await expect(favorites.locator('.SidebarChannel').first()).toContainText(displayName);
+    await expect(channelsPage.sidebarLeft.firstFavoriteChannel()).toContainText(displayName);
 
     // # Close the conversation via the sidebar channel menu
     await channelsPage.sidebarLeft.closeConversation(gmChannel.name);
 
     // * Verify the user is switched to Town Square and the group message is gone from the sidebar
     await channelsPage.centerView.header.toHaveTitle('Town Square');
-    await expect(channelsPage.sidebarLeft.container.locator(`#sidebarItem_${gmChannel.name}`)).not.toBeVisible();
+    await expect(channelsPage.sidebarLeft.itemBySlug(gmChannel.name)).not.toBeVisible();
 });

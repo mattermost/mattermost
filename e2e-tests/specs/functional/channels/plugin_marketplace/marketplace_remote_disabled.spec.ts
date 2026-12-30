@@ -44,12 +44,12 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
             const marketplace = channelsPage.marketplaceModal;
 
             // * Verify no plugins are offered for install
-            await expect(marketplace.container.getByRole('button', {name: 'Install', exact: true})).toHaveCount(0, {
+            await expect(marketplace.installButtons).toHaveCount(0, {
                 timeout: 20000,
             });
 
             // * Verify no error is shown
-            await expect(marketplace.container.getByText(errorMessage)).toHaveCount(0);
+            await expect(marketplace.text(errorMessage)).toHaveCount(0);
         } finally {
             await restore();
         }
@@ -68,10 +68,10 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
             // * Verify the installed plugin shows up with a Configure link
             const marketplace = channelsPage.marketplaceModal;
             await expect(marketplace.pluginRow(githubPlugin.id)).toBeVisible();
-            await expect(marketplace.pluginRow(githubPlugin.id).getByRole('link', {name: 'Configure'})).toBeVisible();
+            await expect(marketplace.configureLink(githubPlugin.id)).toBeVisible();
 
             // * Verify no error is shown
-            await expect(marketplace.container.getByText(errorMessage)).toHaveCount(0);
+            await expect(marketplace.text(errorMessage)).toHaveCount(0);
         } finally {
             await removePluginIfInstalled(adminClient, githubPlugin.id);
             await restore();

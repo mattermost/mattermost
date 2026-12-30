@@ -34,13 +34,13 @@ test(
         });
 
         // # Open Edition and License
-        await page.goto('/admin_console/about/license');
+        await systemConsolePage.gotoEditionAndLicense();
         await systemConsolePage.header.toHaveTitle('Edition and License');
 
         // * Verify the Enterprise to Enterprise Advanced upgrade content
-        const panel = page.locator('.EnterpriseEditionRightPannel');
-        await expect(panel).toBeVisible();
-        await expect(panel.locator('.upgrade-title')).toHaveText('Upgrade to Enterprise Advanced');
+        const {editionAndLicense} = systemConsolePage;
+        await expect(editionAndLicense.enterpriseRightPanel).toBeVisible();
+        await expect(editionAndLicense.upgradeTitle).toHaveText('Upgrade to Enterprise Advanced');
         for (const advantage of [
             'Dynamic attribute-based access controls',
             'Data spillage handling',
@@ -50,11 +50,11 @@ test(
             'Channel banners',
             'And more...',
         ]) {
-            await expect(panel.getByText(advantage)).toBeVisible();
+            await expect(editionAndLicense.advantage(advantage)).toBeVisible();
         }
-        await expect(panel.getByRole('button', {name: 'Contact Sales'})).toBeVisible();
+        await expect(editionAndLicense.contactSalesButton).toBeVisible();
 
         // * Verify the Compare Plans link is not shown for Enterprise licenses
-        await expect(page.getByRole('link', {name: 'Compare Plans'})).toHaveCount(0);
+        await expect(editionAndLicense.comparePlansLink).toHaveCount(0);
     },
 );

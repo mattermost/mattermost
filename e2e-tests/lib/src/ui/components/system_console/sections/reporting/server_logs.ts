@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {menuRadioItem} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Reporting -> Server Logs
  *
@@ -107,7 +109,7 @@ export default class ServerLogs {
      */
     async selectNode(node: string) {
         await this.nodeMenuButton.click();
-        await this.page().getByRole('menuitemradio', {name: node, exact: true}).click();
+        await menuRadioItem(this.page(), node).click();
     }
 
     /**
@@ -125,7 +127,7 @@ export default class ServerLogs {
      */
     async selectDuration(duration: string) {
         await this.durationMenuButton.click();
-        await this.page().getByRole('menuitemradio', {name: duration, exact: true}).click();
+        await menuRadioItem(this.page(), duration).click();
     }
 
     /**
@@ -161,7 +163,7 @@ export default class ServerLogs {
 
     private async selectLogFormat(format: string) {
         await this.logFormatMenuButton.click();
-        await this.page().getByRole('menuitemradio', {name: format, exact: true}).click();
+        await menuRadioItem(this.page(), format).click();
     }
 
     /**

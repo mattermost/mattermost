@@ -35,4 +35,13 @@ export default class AdvancedSettings {
     async toBeVisible() {
         await expect(this.container).toBeVisible();
     }
+
+    /**
+     * Expands "Enable Join/Leave Messages", turns them off and saves the section.
+     */
+    async turnOffJoinLeaveMessages() {
+        await this.joinLeaveEditButton.click();
+        await this.container.getByRole('radio', {name: 'Off'}).click();
+        await this.container.getByRole('button', {name: 'Save'}).click();
+    }
 }

@@ -58,9 +58,7 @@ test(
                 await systemConsolePage.sidebar.search(plugin.search);
 
                 // * Verify the plugin's sidebar entry is highlighted
-                await expect(
-                    systemConsolePage.sidebar.container.locator(`[id="${plugin.sidebarId}"] mark`).first(),
-                ).toBeVisible();
+                await expect(systemConsolePage.sidebar.searchMatch(plugin.sidebarId)).toBeVisible();
 
                 await systemConsolePage.sidebar.clearSearch();
             }

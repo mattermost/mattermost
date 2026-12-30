@@ -28,7 +28,7 @@ test('MM-T90 Reply to older message', {tag: '@messaging'}, async ({pw}) => {
             message: rootMessage,
             create_at: Date.now() - dayMs,
         });
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
         await channelsPage.postMessage('One');
@@ -53,9 +53,9 @@ test('MM-T90 Reply to older message', {tag: '@messaging'}, async ({pw}) => {
         await rhsReply.toContainText(replyText);
 
         // * Verify the older post's timestamp matches the RHS and differs from the reply
-        const originalStamp = await stamp(page, `CENTER_time_${root.id}`);
-        expect(await stamp(page, `RHS_ROOT_time_${root.id}`)).toBe(originalStamp);
-        expect(await stamp(page, `CENTER_time_${replyId}`)).not.toBe(originalStamp);
+        const originalStamp = await stamp(channelsPage, `CENTER_time_${root.id}`);
+        expect(await stamp(channelsPage, `RHS_ROOT_time_${root.id}`)).toBe(originalStamp);
+        expect(await stamp(channelsPage, `CENTER_time_${replyId}`)).not.toBe(originalStamp);
 
         // # Close the RHS
         await channelsPage.sidebarRight.close();

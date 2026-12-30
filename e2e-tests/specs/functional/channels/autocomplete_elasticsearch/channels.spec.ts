@@ -72,12 +72,12 @@ test('MM-T2510_3 Private channel left does not appear', {tag: elasticsearchAutoc
     const channel = await createChannelAs(adminClient, team.id, 'P', user);
 
     // # Visit the private channel and leave it
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     const channelMenu = await channelsPage.openChannelMenu();
     await channelMenu.leaveChannel.click();
-    await page.getByRole('button', {name: 'Yes, leave channel'}).click();
+    await channelsPage.confirmModal.confirmButton.click();
     await channelsPage.centerView.header.toHaveTitle('Town Square');
 
     // * Verify the private channel does not appear in the channel switcher
@@ -110,6 +110,6 @@ test('MM-T2510_4 Channel outside of team does not appear', {tag: elasticsearchAu
 
     // * Verify neither channel appears in the channel switcher
     await searchAndVerifyChannel(channelsPage, privateChannel, false);
-    await channelsPage.page.keyboard.press('Escape');
+    await channelsPage.findChannelsModal.close();
     await searchAndVerifyChannel(channelsPage, publicChannel, false);
 });

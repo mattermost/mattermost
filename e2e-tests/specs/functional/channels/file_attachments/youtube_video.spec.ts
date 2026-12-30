@@ -30,22 +30,22 @@ test('MM-T2258 YouTube Video play, collapse', {tag: '@file_attachments'}, async 
         await post.toContainText(youtubeUrl);
 
         // # Click the play button
-        await post.container.locator('.play-button').click();
+        await post.playButton.click();
 
         // * Verify the video is loaded in an iframe
-        await expect(post.container.locator('.video-playing iframe')).toBeAttached();
+        await expect(post.playingVideoFrame).toBeAttached();
 
         // # Collapse the video
-        await post.container.locator('.post__embed-visibility').click();
+        await post.embedVisibilityToggle.click();
 
         // * Verify the embed container does not exist
-        await expect(post.container.locator('.post__embed-container')).toHaveCount(0);
+        await expect(post.embedContainer).toHaveCount(0);
 
         // # Expand the video
-        await post.container.locator('.post__embed-visibility').click();
+        await post.embedVisibilityToggle.click();
 
         // * Verify the play button exists and the video is not played in an iframe
-        await expect(post.container.locator('.play-button')).toBeAttached();
-        await expect(post.container.locator('.video-playing iframe')).toHaveCount(0);
+        await expect(post.playButton).toBeAttached();
+        await expect(post.playingVideoFrame).toHaveCount(0);
     });
 });

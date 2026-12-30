@@ -37,8 +37,9 @@ test('MM-T706 Error Handling for Slash Commands', {tag: '@integrations'}, async 
 
     // * The slash command error is shown
     await expect(
-        channelsPage.page.getByText(
+        channelsPage.centerView.messageText(
             `Command '${command.trigger}' failed to post response. Please contact your System Administrator.`,
+            false,
         ),
     ).toBeVisible();
 
@@ -48,8 +49,8 @@ test('MM-T706 Error Handling for Slash Commands', {tag: '@integrations'}, async 
 
     // * Only "Hello World" is posted in off-topic
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByTestId('post-message-text')).toHaveText('Hello World');
-    await expect(channelsPage.page.getByText('Extra response 2')).toHaveCount(0);
+    await expect(lastPost.messageBody).toHaveText('Hello World');
+    await expect(channelsPage.centerView.messageText('Extra response 2', false)).toHaveCount(0);
 });
 
 /**
@@ -91,8 +92,8 @@ test(
         await channelsPage.sidebarLeft.goToItem('off-topic');
 
         // * Both messages are posted in off-topic
-        const posts = channelsPage.centerView.postViews;
-        await expect(posts.last().getByTestId('post-message-text')).toHaveText('Hello World');
-        await expect(posts.nth(-2).getByTestId('post-message-text')).toHaveText('Extra response 2');
+        const posts = channelsPage.centerView.postMessageBodies;
+        await expect(posts.last()).toHaveText('Hello World');
+        await expect(posts.nth(-2)).toHaveText('Extra response 2');
     },
 );

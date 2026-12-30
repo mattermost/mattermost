@@ -3,9 +3,7 @@
 
 import type {Client4} from '@mattermost/client';
 import {CustomStatusDuration} from '@mattermost/types/users';
-import type {Locator, Page} from '@playwright/test';
-
-import {expect, getDayPickerDayCell, goToDisplayedMonth, type ChannelsPage} from '@mattermost/playwright-lib';
+import type {Page} from '@playwright/test';
 
 export const defaultCustomStatuses = [
     'In a meeting',
@@ -24,116 +22,6 @@ export const defaultDurations = [
     'This week',
     'Choose date and time',
 ];
-
-export function getCustomStatusModal(page: Page) {
-    const modal = page.getByRole('dialog', {name: 'Set a status'});
-
-    return {
-        container: modal,
-        statusInput: modal.getByPlaceholder('Set a status'),
-        emojiButton: modal.getByRole('button', {name: 'select an emoji'}),
-        clearInputButton: modal.getByTestId('input-clear'),
-        setStatusButton: modal.getByRole('button', {name: 'Set Status'}),
-        clearStatusButton: modal.getByRole('button', {name: 'Clear Status'}),
-        closeButton: modal.getByRole('button', {name: 'Close'}),
-        suggestion: (text: string) => modal.getByRole('button', {name: text}),
-        recents: modal.locator('#statusSuggestion__recents'),
-        suggestions: modal.locator('#statusSuggestion__suggestions'),
-        recentRows: modal.locator('#statusSuggestion__recents').getByRole('button'),
-        clearAfterButton: modal.getByRole('button', {name: /Clear after/}),
-        // The menu's aria-label is on its wrapper div (the inner ul[role=menu] has no name), so use the wrapper's id
-        expiryMenu: page.locator('#statusExpiryMenu'),
-        dateTime: modal.locator('.dateTime'),
-        dateInput: modal.locator('.dateTime__date .date-time-input'),
-        datePicker: page.locator('.rdp'),
-        timeButton: modal.locator('.dateTime__time button[data-testid="time_button"]'),
-        // The picker renders in a portal outside the modal, which the open modal marks aria-hidden, so role and
-        // name queries cannot see it. Locate it and its items by id.
-        emojiPicker: page.locator('#emojiPicker'),
-        emojiPickerItem: (name: string) =>
-            page
-                .locator('#emojiPicker')
-                .locator(`button[aria-label="${name.replaceAll('_', ' ')} emoji"]`)
-                .first(),
-        emoji: (name: string) => modal.getByRole('button', {name: 'select an emoji'}).locator(emojiSelector(name)),
-    };
-}
-
-export function emojiSelector(name: string) {
-    return `[data-emoticon="${name}"]`;
-}
-
-/**
- * The user's own custom status emoji in the account menu button of the global header.
- */
-export function headerStatusEmoji(page: Page): Locator {
-    return page.locator('#userAccountMenuButton').locator('..').locator('.emoticon');
-}
-
-/**
- * Opens the custom status modal and selects the suggestion with the given text.
- */
-export async function openModalWithStatusSelected(channelsPage: ChannelsPage, statusText: string) {
-    const modal = await openCustomStatusModal(channelsPage);
-    await modal.suggestion(statusText).click();
-
-    return modal;
-}
-
-/**
- * Opens the custom status modal through the account menu. When a status is already set, the menu item
- * is labelled with the status text, so pass that text as `menuItemText`.
- */
-export async function openCustomStatusModal(channelsPage: ChannelsPage, menuItemText = 'Set custom status') {
-    const menu = await channelsPage.openUserAccountMenu();
-    await menu.container.getByText(menuItemText, {exact: false}).first().click();
-
-    const modal = getCustomStatusModal(channelsPage.page);
-    await expect(modal.container).toBeVisible();
-
-    return modal;
-}
-
-/**
- * Sets a custom status through the modal: types the text, picks the emoji from the picker and confirms.
- */
-export async function setCustomStatusThroughModal(channelsPage: ChannelsPage, emoji: string, text: string) {
-    const modal = await openCustomStatusModal(channelsPage);
-    await modal.statusInput.fill(text);
-    await modal.emojiButton.click();
-    await expect(modal.emojiPicker).toBeVisible();
-    await modal.emojiPickerItem(emoji).click();
-    await expect(modal.emojiPicker).not.toBeVisible();
-    await modal.setStatusButton.click();
-    await expect(modal.container).not.toBeVisible();
-    await expect(headerStatusEmoji(channelsPage.page)).toHaveAttribute('data-emoticon', emoji);
-
-    return modal;
-}
-
-/**
- * Opens the "Clear after" menu of the custom status modal and chooses "Choose date and time".
- */
-export async function chooseDateAndTime(modal: ReturnType<typeof getCustomStatusModal>) {
-    await modal.clearAfterButton.click();
-    await modal.expiryMenu.locator('#expiry_menu_item_6').click();
-    await expect(modal.dateTime).toBeVisible();
-}
-
-/**
- * Opens the date picker of the custom status modal and picks the day `daysAhead` days from now.
- * Returns the picked date.
- */
-export async function pickDateAhead(modal: ReturnType<typeof getCustomStatusModal>, daysAhead: number) {
-    const today = new Date();
-    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + daysAhead);
-    await modal.dateInput.click();
-    await expect(modal.datePicker).toBeVisible();
-    await goToDisplayedMonth(modal.datePicker, date);
-    await getDayPickerDayCell(modal.datePicker, date.getDate()).click();
-
-    return date;
-}
 
 /**
  * Sets the user's custom status through the API.

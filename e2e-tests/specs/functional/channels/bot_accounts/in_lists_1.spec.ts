@@ -33,16 +33,16 @@ test(
         }
 
         // # Go to System Console > Users
-        const {page} = await pw.testBrowser.login(adminUser);
-        await page.goto('/admin_console/user_management/users');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        await systemConsolePage.gotoUsers();
 
         for (const {username} of bots) {
             // # Search for the bot
-            await page.locator('#input_searchTerm').fill(username);
+            await systemConsolePage.users.searchInput.fill(username);
 
             // * Verify the bot is not in the list and no users match
-            await expect(page.locator('.noRows')).toHaveText('No data');
-            await expect(page.locator('.adminConsoleListTabletOptionalHead > span')).toHaveText('0 users');
+            await expect(systemConsolePage.users.emptyRows).toHaveText('No data');
+            await expect(systemConsolePage.users.resultCount).toHaveText('0 users');
         }
     },
 );

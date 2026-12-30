@@ -30,7 +30,7 @@ test("MM-T711_2 Click on menu divider shouldn't toggle the menu", {tag: '@menu'}
 
     // # Open the user menu and click its last separator
     const menu = await channelsPage.openUserAccountMenu();
-    await menu.container.getByRole('separator').last().click();
+    await menu.lastSeparator.click();
 
     // * The menu stays open
     await expect(menu.container).toBeVisible();

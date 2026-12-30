@@ -4,16 +4,18 @@
 import type {Locator, Page} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import ChannelBanner from './channel_banner';
 import {MissingRequiredAttributes} from './channel_attributes';
 import ChannelsHeader from './header';
 import ChannelsPostCreate from './post_create';
 import ChannelsPostEdit from './post_edit';
 import ChannelsPost from './post';
+import PostMarkdownContent from './post_markdown_content';
 import ScheduledPostIndicator from './scheduled_post_indicator';
 import FlagPostConfirmationDialog from './flag_post_confirmation_dialog';
 import ChannelToast from './channel_toast';
 
-import {duration, hexToRgb} from '@/util';
+import {duration} from '@/util';
 import {waitUntil} from '@/test_action';
 
 export default class ChannelsCenterView {
@@ -26,13 +28,27 @@ export default class ChannelsCenterView {
     readonly scheduledPostIndicator;
     readonly postEdit;
     readonly editedPostIcon;
-    readonly channelBanner;
+    readonly banner: ChannelBanner;
+    /** The rendered markdown (mentions, links, emphasis) anywhere in the channel view. */
+    readonly markdown: PostMarkdownContent;
     readonly autotranslationBadge;
     readonly flagPostConfirmationDialog;
     readonly notificationSeparator;
     readonly toast;
     readonly postViews;
+    /** The message body of every post in the channel, in display order. */
+    readonly postMessageBodies;
     readonly channelIntro;
+    readonly channelIntroFirstButton;
+    readonly postList;
+    readonly firstPostContent;
+    readonly fileDropTarget;
+    readonly showMoreButton;
+    readonly postAfterNotificationSeparator;
+    readonly firstImageContainer;
+    readonly imageLoadingIndicator;
+    readonly postListContent;
+    readonly archivedMessage: Locator;
     readonly missingRequiredAttributes: MissingRequiredAttributes;
 
     constructor(container: Locator, page: Page) {
@@ -41,11 +57,14 @@ export default class ChannelsCenterView {
 
         this.header = new ChannelsHeader(this.container.locator('#channel-header'));
         this.postCreate = new ChannelsPostCreate(container.getByTestId('post-create'));
+        // Replaces the message box of an archived channel or of a DM with a deactivated user
+        this.archivedMessage = page.locator('.channel-archived__message');
         this.scheduledDraftOptions = new ChannelsPostCreate(container.locator('#dropdown_send_post_options'));
         this.postEdit = new ChannelsPostEdit(container.getByTestId('post-edit-container'));
         this.scheduledPostIndicator = new ScheduledPostIndicator(container.getByTestId('scheduledPostIndicator'));
         this.editedPostIcon = (postID: string) => container.locator(`#postEdited_${postID}`);
-        this.channelBanner = container.getByTestId('channel_banner_container');
+        this.markdown = new PostMarkdownContent(container);
+        this.banner = new ChannelBanner(container.getByTestId('channel_banner_container'));
         this.autotranslationBadge = container.getByTestId('autotranslation-badge');
         this.flagPostConfirmationDialog = new FlagPostConfirmationDialog(
             page.getByRole('dialog', {name: 'Quarantine for Review'}),
@@ -54,8 +73,78 @@ export default class ChannelsCenterView {
         this.notificationSeparator = container.locator('.NotificationSeparator');
         this.toast = new ChannelToast(container);
         this.postViews = container.getByTestId('postView');
+        this.postMessageBodies = container.getByTestId('post-message-text');
+        this.postListContent = container.locator('#postListContent');
         this.channelIntro = container.locator('#channelIntro');
+        this.postList = container.locator('.post-list__dynamic');
+        this.firstPostContent = container.getByTestId('postContent').first();
+        this.fileDropTarget = page.locator('.row.main');
+        this.showMoreButton = page.locator('#showMoreButton').first();
+        // The post row that follows the "New Messages" line.
+        this.postAfterNotificationSeparator = this.notificationSeparator.locator(
+            'xpath=../../../following-sibling::*[1]',
+        );
+        this.firstImageContainer = page.locator('.image-container').first();
+        this.imageLoadingIndicator = this.firstImageContainer.locator('.image-loading__container');
+        this.channelIntroFirstButton = this.channelIntro.getByRole('button').first();
         this.missingRequiredAttributes = new MissingRequiredAttributes(container);
+    }
+
+    /**
+     * The first rendered hashtag link of the given hashtag (with its leading #).
+     */
+    hashtagLink(hashtag: string): Locator {
+        return this.page.locator(`[data-hashtag="${hashtag}"]`).first();
+    }
+
+    /**
+     * Opens the profile popover by clicking the given username in the post list.
+     */
+    async openUserPopover(username: string) {
+        await this.page.locator('#postListContent').getByText(username, {exact: true}).first().click();
+    }
+
+    /**
+     * The rendered message text of the last post.
+     */
+    get lastPostText(): Locator {
+        return this.postViews.last().locator('.post-message__text');
+    }
+
+    /**
+     * The extra spacing row above the post containing the text, shown around the "New Messages" line.
+     */
+    postRowPaddingTop(text: string) {
+        return this.page.locator('.post-row__padding.top').filter({hasText: text});
+    }
+
+    /**
+     * The extra spacing row below the post containing the text, shown around the "New Messages" line.
+     */
+    postRowPaddingBottom(text: string) {
+        return this.page.locator('.post-row__padding.bottom').filter({hasText: text});
+    }
+
+    /**
+     * Returns the datetime of the post time element with the given DOM id, or its text when it renders no <time>.
+     */
+    async getTimeStamp(id: string) {
+        const time = this.page.locator(`#${id} time`);
+        if ((await time.count()) > 0) {
+            return (await time.first().getAttribute('datetime')) ?? '';
+        }
+        return ((await this.page.locator(`#${id}`).textContent()) ?? '').trim();
+    }
+
+    /**
+     * Scrolls the post list up with the mouse wheel until the target is visible.
+     */
+    async scrollUpUntilVisible(target: Locator) {
+        await this.page.locator('#post-list').hover();
+        for (let i = 0; i < 12 && !(await target.isVisible()); i++) {
+            await this.page.mouse.wheel(0, -600);
+        }
+        await expect(target).toBeVisible();
     }
 
     async toBeVisible() {
@@ -78,6 +167,18 @@ export default class ChannelsCenterView {
         return new ChannelsPost(firstPost);
     }
 
+    /** The header cell of a rendered markdown table, by its text. */
+    markdownTableHeaderCell(text: string) {
+        return this.page.locator('.markdown__table th').filter({hasText: text});
+    }
+
+    /** The scrollable wrapper (`.table-responsive`) around the markdown table that has this header cell. */
+    markdownTableWrapper(headerText: string) {
+        return this.markdownTableHeaderCell(headerText).locator(
+            'xpath=ancestor::*[contains(@class,"table-responsive")][1]',
+        );
+    }
+
     /**
      * Return the last post in the Center
      */
@@ -87,9 +188,78 @@ export default class ChannelsCenterView {
         return new ChannelsPost(lastPost);
     }
 
+    /** The heading ("Town Square") in the channel intro at the top of the channel. */
+    channelIntroHeading(name: string): Locator {
+        return this.channelIntro.getByRole('heading', {name});
+    }
+
+    /** All posts rendered by id (`post_<id>`), the element that wraps one post. */
+    postItems(): Locator {
+        return this.container.locator('[id^="post_"]');
+    }
+
+    /** The post item(s) whose text contains the given text. */
+    postItemWithText(text: string): Locator {
+        return this.postItems().filter({hasText: text});
+    }
+
+    /** The text node `text` inside any post item. */
+    postItemText(text: string, exact?: boolean): Locator {
+        return this.postItems().getByText(text, {exact});
+    }
+
+    /** The message text element (`#postMessageText_<id>`) of the last post of the channel view. */
+    get lastPostMessageText(): Locator {
+        return this.container.locator('[id^="postMessageText_"]').last();
+    }
+
+    /**
+     * The avatar images of the channel intro and of the posts of the given user, whose alt text is
+     * "<username> profile image".
+     */
+    profileAvatars(username: string): Locator {
+        return this.page.locator(
+            `#channelIntro .profile-icon > img.Avatar, img.Avatar[alt="${username} profile image"]`,
+        );
+    }
+
+    /** The `postView` element(s) whose text contains the given text. */
+    postViewWithText(text: string | RegExp): Locator {
+        return this.postViews.filter({hasText: text});
+    }
+
+    /** Moves the mouse to the page's corner, away from any hover target (e.g. to avoid opening a submenu). */
+    async moveMouseAway() {
+        await this.page.mouse.move(0, 0);
+    }
+
     /**
      * Return the Center post whose body contains the given text.
      */
+    /** Scrolls the post list to its top, retrying until the scroll position is really 0. */
+    async scrollToTopUntilSettled() {
+        await expect(async () => {
+            await this.postList.evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
+            expect(await this.postList.evaluate((element: HTMLElement) => element.scrollTop)).toBe(0);
+        }).toPass();
+    }
+
+    /** Scrolls the post list to its top once. */
+    async scrollToTop() {
+        await this.postList.evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
+    }
+
+    /** The post wrapper of the `postView` whose text matches; `last` picks the last match instead of requiring one. */
+    getPostView(text: string, last = false) {
+        const posts = this.postViewWithText(text);
+        return new ChannelsPost(last ? posts.last() : posts);
+    }
+
+    /** Any element in the channel view whose text matches. */
+    messageText(text: string, exact = true) {
+        return this.container.getByText(text, {exact});
+    }
+
     async getPostByText(text: string) {
         const post = this.container.getByTestId('postView').filter({hasText: text}).last();
         await expect(post).toBeVisible();
@@ -169,134 +339,5 @@ export default class ChannelsCenterView {
         if (postID) {
             await this.editedPostIcon(postID).click();
         }
-    }
-
-    async assertChannelBanner(text: string, backgroundColor: string) {
-        await expect(this.channelBanner).toBeVisible();
-
-        const actualText = await this.channelBanner.textContent();
-        expect(actualText).toBe(text);
-
-        const actualBackgroundColor = await this.channelBanner.evaluate((el) => {
-            return window.getComputedStyle(el).getPropertyValue('background-color');
-        });
-
-        expect(actualBackgroundColor).toBe(hexToRgb(backgroundColor));
-    }
-
-    async assertChannelBannerNotVisible() {
-        await expect(this.channelBanner).not.toBeVisible();
-    }
-
-    async assertChannelBannerTextNotClipped() {
-        const bannerText = this.channelBanner.getByTestId('channel_banner_text');
-        await expect(bannerText).toBeVisible();
-        await this.assertElementContainedInBanner(bannerText);
-    }
-
-    async assertChannelBannerHasBoldText(text: string) {
-        const boldText = await this.channelBanner.locator('strong');
-        expect(boldText).toBeVisible();
-
-        const actualText = await boldText.textContent();
-        expect(actualText).toBe(text);
-    }
-
-    async assertChannelBannerHasItalicText(text: string) {
-        const italicText = await this.channelBanner.locator('em');
-        expect(italicText).toBeVisible();
-
-        const actualText = await italicText.textContent();
-        expect(actualText).toBe(text);
-    }
-
-    async assertChannelBannerHasStrikethroughText(text: string) {
-        const strikethroughText = await this.channelBanner.locator('del');
-        expect(strikethroughText).toBeVisible();
-
-        const actualText = await strikethroughText.textContent();
-        expect(actualText).toBe(text);
-    }
-
-    async assertChannelBannerHasEmoticon() {
-        const emoji = this.channelBanner.getByTestId(/^postEmoji\./).first();
-        await expect(emoji).toBeVisible();
-
-        const backgroundImage = await emoji.evaluate((el) => {
-            return window.getComputedStyle(el).getPropertyValue('background-image');
-        });
-
-        expect(backgroundImage).not.toBe('none');
-    }
-
-    async assertChannelBannerImageEmojiSize(expectedSizePx: number) {
-        const emoji = this.channelBanner.getByTestId(/^postEmoji\./).first();
-        await expect(emoji).toBeVisible();
-
-        const {width, height} = await emoji.evaluate((el) => {
-            const styles = window.getComputedStyle(el);
-            return {
-                width: styles.getPropertyValue('width'),
-                height: styles.getPropertyValue('height'),
-            };
-        });
-
-        expect(width).toBe(`${expectedSizePx}px`);
-        expect(height).toBe(`${expectedSizePx}px`);
-
-        await this.assertElementContainedInBanner(emoji);
-    }
-
-    async assertChannelBannerUnicodeEmojiSize(expectedSizePx: number) {
-        const emoji = this.channelBanner.getByTestId('channel-banner-unicode-emoji').first();
-        await expect(emoji).toBeVisible();
-
-        const fontSize = await emoji.evaluate((el) => {
-            return window.getComputedStyle(el).getPropertyValue('font-size');
-        });
-
-        expect(fontSize).toBe(`${expectedSizePx}px`);
-
-        await this.assertElementContainedInBanner(emoji);
-    }
-
-    /**
-     * Asserts that the given element's bounding box lies fully within the channel
-     * banner's content area (banner bounds minus computed padding).
-     *
-     * Uses getBoundingClientRect() coordinates, which are NOT clipped by parent
-     * overflow — so if an element protrudes into or beyond the padding zone it will
-     * be visually clipped by `overflow: hidden` on the text container, and this
-     * assertion will catch that.
-     *
-     * A small epsilon is applied to each boundary to avoid flaky failures caused
-     * by sub-pixel rounding differences in layout engines.
-     */
-    private async assertElementContainedInBanner(element: Locator) {
-        const EPSILON = 0.5;
-
-        const bannerBox = await this.channelBanner.boundingBox();
-        const elementBox = await element.boundingBox();
-
-        expect(bannerBox).not.toBeNull();
-        expect(elementBox).not.toBeNull();
-
-        const banner = bannerBox!;
-        const el = elementBox!;
-
-        const {paddingTop, paddingBottom, paddingLeft, paddingRight} = await this.channelBanner.evaluate((node) => {
-            const styles = window.getComputedStyle(node);
-            return {
-                paddingTop: parseFloat(styles.paddingTop),
-                paddingBottom: parseFloat(styles.paddingBottom),
-                paddingLeft: parseFloat(styles.paddingLeft),
-                paddingRight: parseFloat(styles.paddingRight),
-            };
-        });
-
-        expect(el.y).toBeGreaterThanOrEqual(banner.y + paddingTop - EPSILON);
-        expect(el.y + el.height).toBeLessThanOrEqual(banner.y + banner.height - paddingBottom + EPSILON);
-        expect(el.x).toBeGreaterThanOrEqual(banner.x + paddingLeft - EPSILON);
-        expect(el.x + el.width).toBeLessThanOrEqual(banner.x + banner.width - paddingRight + EPSILON);
     }
 }

@@ -21,7 +21,7 @@ test('MM-T2043 Enter first name', {tag: '@account_setting'}, async ({pw}) => {
     await profileModal.saveButton.click();
 
     // * The full name shows the updated first name
-    await expect(profileModal.container.locator('#nameDesc')).toContainText(`${user.first_name}_new ${user.last_name}`);
+    await expect(profileModal.sectionDescription('name')).toContainText(`${user.first_name}_new ${user.last_name}`);
 });
 
 /**
@@ -46,7 +46,7 @@ test('MM-T2042 Full Name starting blank stays blank', {tag: '@account_setting'},
     await profileModal.saveButton.click();
 
     // * The full name remains blank
-    await expect(profileModal.container.getByText("Click 'Edit' to add your full name")).toBeVisible();
+    await expect(profileModal.text("Click 'Edit' to add your full name")).toBeVisible();
 
     // * Both name inputs are empty
     await profileModal.openSection('name');

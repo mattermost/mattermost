@@ -49,7 +49,7 @@ test('Invite and remove a bot within a group synced team', {tag: ldapGroupTags},
     // # Type the bot's username and select it
     await inviteModal.inviteInput.click();
     await inviteModal.inviteInput.pressSequentially(bot.username, {delay: 50});
-    const botOption = inviteModal.container.getByRole('option').filter({hasText: `@${bot.username}`});
+    const botOption = inviteModal.userOption(bot.username);
     await expect(botOption).toHaveCount(1);
     await botOption.click();
 
@@ -72,12 +72,10 @@ test('Invite and remove a bot within a group synced team', {tag: ldapGroupTags},
 
     // # Search for the bot and remove it from the team
     // (the member list re-renders while the search settles and closes an open menu, so opening it is retried)
-    await channelsPage.page.locator('#searchUsersInput').fill(bot.username);
-    await expect(async () => {
-        await channelsPage.page.locator(`#teamMembersDropdown_${bot.username}`).click({timeout: 3000});
-        await channelsPage.page.locator('#removeFromTeam').click({timeout: 3000});
-    }).toPass();
+    const {teamMembersModal} = channelsPage;
+    await teamMembersModal.searchInput.fill(bot.username);
+    await teamMembersModal.removeMemberFromTeam(bot.username);
 
     // * Verify the bot is no longer listed
-    await expect(channelsPage.page.getByTestId('noUsersFound')).toBeVisible();
+    await expect(teamMembersModal.noUsersFound).toBeVisible();
 });

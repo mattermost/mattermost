@@ -4,8 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {categoryGroup, clickCategoryMenuItem, openSidebarChannelMenu} from './sidebar_helpers';
-
 async function setup(pw: PlaywrightExtended) {
     const {team, user} = await pw.initSetup();
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -23,23 +21,22 @@ test(
     'MM-T3171_1 Verify that the 3-dot menu on the Channels Category contains an option to Create New Category',
     {tag: '@channel_sidebar'},
     async ({pw}) => {
-        const {channelsPage, page} = await setup(pw);
+        const {channelsPage} = await setup(pw);
 
         // # Choose "Create New Category" from the Channels category menu
-        await clickCategoryMenuItem(channelsPage, {
+        await channelsPage.sidebarLeft.clickCategoryMenuItem({
             headerName: 'CHANNELS',
             itemName: 'Create New Category',
             menuButtonName: 'Channels',
         });
 
         // * Verify the Create New Category modal is shown
-        const modal = page.locator('#editCategoryModal');
-        await expect(modal).toBeVisible();
-        await expect(modal.getByText('Create New Category', {exact: true})).toBeVisible();
+        const modal = channelsPage.sidebarLeft.categoryModal;
+        await expect(modal.container).toBeVisible();
+        await expect(modal.title).toBeVisible();
 
         // # Close the modal
-        await page.keyboard.press('Escape');
-        await expect(modal).not.toBeVisible();
+        await modal.closeWithEscape();
     },
 );
 
@@ -51,31 +48,30 @@ test(
     'MM-T3171_2 Verify that the 3-dot menu on the Favourites Category contains an option to Create New Category, and that the Create New Category modal shows',
     {tag: '@channel_sidebar'},
     async ({pw}) => {
-        const {channelsPage, page} = await setup(pw);
+        const {channelsPage} = await setup(pw);
 
         // * Verify the channel starts in the CHANNELS category
-        await expect(categoryGroup(channelsPage, 'CHANNELS').locator('#sidebarItem_town-square')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryItem('CHANNELS', 'town-square')).toBeVisible();
 
         // # Open the channel menu and select the Favorite option
-        const channelMenu = await openSidebarChannelMenu(channelsPage, 'town-square');
-        await channelMenu.getByRole('menuitem', {name: 'Favorite', exact: true}).click();
+        const channelMenu = await channelsPage.sidebarLeft.openChannelOptionsMenu('town-square');
+        await channelsPage.sidebarLeft.menuItem(channelMenu, 'Favorite').click();
 
         // * Verify the channel has moved to the FAVORITES category
-        await expect(categoryGroup(channelsPage, 'FAVORITES').locator('#sidebarItem_town-square')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryItem('FAVORITES', 'town-square')).toBeVisible();
 
         // # Choose "Create New Category" from the Favorites category menu
-        await clickCategoryMenuItem(channelsPage, {
+        await channelsPage.sidebarLeft.clickCategoryMenuItem({
             headerName: 'FAVORITES',
             itemName: 'Create New Category',
             menuButtonName: 'Favorites',
         });
 
         // * Verify the Create New Category modal is shown
-        const modal = page.locator('#editCategoryModal');
-        await expect(modal).toBeVisible();
+        const modal = channelsPage.sidebarLeft.categoryModal;
+        await expect(modal.container).toBeVisible();
 
         // # Close the modal
-        await page.keyboard.press('Escape');
-        await expect(modal).not.toBeVisible();
+        await modal.closeWithEscape();
     },
 );

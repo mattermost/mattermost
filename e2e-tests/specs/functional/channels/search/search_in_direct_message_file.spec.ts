@@ -30,10 +30,7 @@ test(
         const {searchBox} = channelsPage;
         await channelsPage.globalHeader.openSearch();
         await searchBox.searchInput.pressSequentially('in:');
-        await searchBox.container
-            .getByRole('option')
-            .filter({hasText: `@${otherUser.username}`})
-            .click();
+        await searchBox.optionContaining(`@${otherUser.username}`).click();
 
         // * The search box contains the username
         await expect(searchBox.searchInput).toHaveValue(`in:@${otherUser.username} `);

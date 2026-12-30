@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {openCustomizationAsAdmin, saveConsoleSettings} from './customization_helpers';
+import {openCustomizationAsAdmin} from './customization_helpers';
 
 type LinkCase = {
     id: string;
@@ -96,19 +96,20 @@ for (const {id, title, section, field, label, helpText, newValue} of cases) {
      * Not applicable to Cloud
      */
     test(`${id} ${title}`, {tag: '@system_console'}, async ({pw}) => {
-        const {page, adminClient, originalConfig} = await openCustomizationAsAdmin(pw);
+        const {systemConsolePage, adminClient, originalConfig} = await openCustomizationAsAdmin(pw);
+        const customization = systemConsolePage.customization;
         const key = `${section}.${field}`;
-        const input = page.getByTestId(`${key}input`);
+        const input = customization.settingInput(key);
 
         // * Verify the label, default value and help text
-        await expect(page.getByTestId(`${key}label`)).toHaveText(label);
+        await expect(customization.settingLabel(key)).toHaveText(label);
         await expect(input).toHaveValue((originalConfig[section] as unknown as Record<string, string>)[field] ?? '');
-        await expect(page.getByTestId(`${key}help-text`)).toHaveText(helpText);
+        await expect(customization.settingHelpText(key)).toHaveText(helpText);
 
         // # Enter a new value and save
         await input.fill(newValue);
         await expect(input).toHaveValue(newValue);
-        await saveConsoleSettings(page);
+        await systemConsolePage.saveSettings();
 
         // * Verify the value is saved, directly via the REST API
         const config = await adminClient.getConfig();
@@ -123,23 +124,22 @@ for (const {id, title, section, field, label, helpText, newValue} of cases) {
  * Not applicable to Cloud
  */
 test('MM-T1214 Can change Report a Problem Link setting', {tag: '@system_console'}, async ({pw}) => {
-    const {page, adminClient} = await openCustomizationAsAdmin(pw);
+    const {systemConsolePage, adminClient} = await openCustomizationAsAdmin(pw);
+    const customization = systemConsolePage.customization;
     const reportAProblemLink = 'https://mattermost.com/pl/report-a-bug';
 
     // # Select 'Custom link' from the Report a Problem dropdown
-    await page.getByTestId('SupportSettings.ReportAProblemTypedropdown').selectOption({label: 'Custom link'});
+    await customization.selectReportAProblemType('Custom link');
 
     // * Verify the link label and help text are visible
-    await expect(page.getByTestId('SupportSettings.ReportAProblemLinklabel')).toHaveText(
-        'Custom Report a Problem Link:',
-    );
-    await expect(page.getByTestId('SupportSettings.ReportAProblemLinkhelp-text')).toHaveText(
+    await expect(customization.reportAProblemLinkLabel).toHaveText('Custom Report a Problem Link:');
+    await expect(customization.reportAProblemLinkHelpText).toHaveText(
         'Enter the URL that users will be directed to when they choose "Report a Problem".',
     );
 
     // # Enter a problem link and save
-    await page.getByTestId('SupportSettings.ReportAProblemLinkinput').fill(reportAProblemLink);
-    await saveConsoleSettings(page);
+    await customization.reportAProblemLinkInput.fill(reportAProblemLink);
+    await systemConsolePage.saveSettings();
 
     // * Verify the Report a Problem link is saved, directly via the REST API
     expect((await adminClient.getConfig()).SupportSettings.ReportAProblemLink).toBe(reportAProblemLink);

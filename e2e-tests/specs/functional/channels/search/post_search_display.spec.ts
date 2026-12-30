@@ -15,7 +15,7 @@ test('MM-T1450 Autocomplete behaviour', {tag: '@search'}, async ({pw}) => {
 
     const {searchBox} = channelsPage;
     const {searchInput} = searchBox;
-    const suggestions = searchBox.container.getByRole('option');
+    const suggestions = searchBox.options;
 
     // # Post a message in town square
     await channelsPage.postMessage('hello');
@@ -85,7 +85,7 @@ test('MM-T2291 Wildcard Search', {tag: '@search'}, async ({pw}) => {
     await channelsPage.searchFor('Hell*');
 
     // * The search results are present and the match is highlighted
-    await expect(channelsPage.searchResultsContainer).toBeVisible();
+    await expect(channelsPage.sidebarRight.searchItemsContainer).toBeVisible();
     await expect(channelsPage.searchResultsPanel.getResultItems()).toHaveCount(1);
     await expect(channelsPage.searchResultsPanel.getHighlightedTerms().first()).toContainText('Hell');
 });

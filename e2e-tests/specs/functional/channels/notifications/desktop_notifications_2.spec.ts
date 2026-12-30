@@ -27,7 +27,7 @@ test('MM-T885 Channel notifications: Desktop notifications mentions only', {tag:
     // # Go to the test channel and set its desktop notifications to mentions only
     await channelsPage.sidebarLeft.goToItem(testChannel.name);
     const notificationPreferences = await channelsPage.openChannelNotificationPreferences();
-    await notificationPreferences.container.getByTestId('desktopNotification-mention').check();
+    await notificationPreferences.desktopMentionsOnlyRadio.check();
     await notificationPreferences.save();
     await expect(notificationPreferences.container).not.toBeVisible();
 
@@ -53,5 +53,5 @@ test('MM-T885 Channel notifications: Desktop notifications mentions only', {tag:
     expect(notifications[0].body).toBe(`@${otherUser.username}: ${message}`);
 
     // * The notification badge is aligned to the right of the sidebar
-    await expect(channelsPage.sidebarLeft.item(testChannel.name).locator('.badge')).toHaveCSS('margin', '0px 4px');
+    await expect(channelsPage.sidebarLeft.badge(testChannel.name)).toHaveCSS('margin', '0px 4px');
 });

@@ -24,7 +24,7 @@ test.describe('Profile Settings > Full Name', {tag: '@account_setting'}, () => {
         await profileModal.saveButton.click();
 
         // * The full name field shows first and last name
-        await expect(profileModal.container.locator('#nameDesc')).toContainText(`${firstName} ${lastName}`);
+        await expect(profileModal.sectionDescription('name')).toContainText(`${firstName} ${lastName}`);
     });
 
     test('MM-T2047 Truncated in popover (visual verification)', async ({pw}) => {
@@ -40,10 +40,7 @@ test.describe('Profile Settings > Full Name', {tag: '@account_setting'}, () => {
         await channelsPage.openProfilePopover(lastPost);
 
         // * The popover full name is clipped rather than wrapped
-        await expect(channelsPage.page.getByTestId(`popover-fullname-${user.username}`)).toHaveCSS(
-            'text-overflow',
-            'clip',
-        );
+        await expect(channelsPage.userProfilePopover.fullName(user.username)).toHaveCSS('text-overflow', 'clip');
     });
 
     test('MM-T2048 Empty full name: @ still displays before username', async ({pw}) => {
@@ -51,20 +48,17 @@ test.describe('Profile Settings > Full Name', {tag: '@account_setting'}, () => {
         const secondUser = await adminClient.createUser(await pw.random.user('second'), '', '');
         await adminClient.addToTeam(team.id, secondUser.id);
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
         // # Open the team members list (a regular member only sees "View members")
-        await channelsPage.sidebarLeft.teamMenuButton.click();
-        await channelsPage.teamMenu.container.getByRole('menuitem', {name: 'View members'}).click();
-        const modal = page.locator('#teamMembersModal');
-        await expect(modal).toBeVisible();
+        const modal = await channelsPage.openTeamMembersModal();
 
         // # Search for a user without a full name
-        await modal.locator('#searchUsersInput').fill(secondUser.username);
+        await modal.searchInput.fill(secondUser.username);
 
         // * The username is preceded by @
-        await expect(modal.getByText(`@${secondUser.username}`)).toBeVisible();
+        await expect(modal.userText(secondUser.username)).toBeVisible();
     });
 });

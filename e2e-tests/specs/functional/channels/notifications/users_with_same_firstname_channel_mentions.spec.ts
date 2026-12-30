@@ -55,21 +55,17 @@ test(
         await secondChannelsPage.expectOnTeamChannel(team.name, 'town-square');
 
         // # The first user logs in and visits town square
-        const {channelsPage: firstChannelsPage, page: firstPage} = await pw.testBrowser.login(firstUser);
+        const {channelsPage: firstChannelsPage} = await pw.testBrowser.login(firstUser);
         await firstChannelsPage.goto(team.name, 'town-square');
         await firstChannelsPage.toBeVisible();
 
         // * The account menu shows the first user
         const accountMenu = await firstChannelsPage.openUserAccountMenu();
-        await expect(accountMenu.container.getByText(`@${firstUser.username}`)).toBeVisible();
-        await firstPage.keyboard.press('Escape');
+        await expect(accountMenu.handle(firstUser.username)).toBeVisible();
+        await firstChannelsPage.pressEscape();
 
         // * Town Square is currently selected
-        await expect(
-            firstChannelsPage.sidebarLeft.container
-                .locator('.active')
-                .filter({has: firstPage.locator('#sidebarItem_town-square')}),
-        ).toBeVisible();
+        await expect(firstChannelsPage.sidebarLeft.activeItem('town-square')).toBeVisible();
 
         // * The first user did not get a mention from the test channel when the second user left
         await expect(firstChannelsPage.sidebarLeft.item(channel.name)).toBeVisible();

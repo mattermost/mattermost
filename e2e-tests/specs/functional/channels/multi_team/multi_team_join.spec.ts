@@ -29,25 +29,21 @@ test('MM-T1805 No infinite loading spinner on Select Team page', {tag: '@multi_t
     }
 
     // # Log in as a user who belongs to none of the created teams
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, selectTeamPage} = await pw.testBrowser.login(user);
     await channelsPage.goto();
 
     // # Join all of the created teams from the Select Team page
     for (const team of teams) {
-        await page.goto('/select_team');
-        await expect(
-            page.getByText('All team communication in one place, searchable and accessible anywhere'),
-        ).toBeVisible();
-        await page.getByRole('link', {name: team.display_name}).click();
-        await expect.poll(() => page.url()).toContain(`/${team.name}/`);
+        await selectTeamPage.goto();
+        await expect(selectTeamPage.tagline).toBeVisible();
+        await selectTeamPage.teamLink(team.display_name).click();
+        await selectTeamPage.expectOnTeam(team.name);
     }
 
     // # Visit the Select Team page again
-    await page.goto('/select_team');
-    await expect(
-        page.getByText('All team communication in one place, searchable and accessible anywhere'),
-    ).toBeVisible();
+    await selectTeamPage.goto();
+    await expect(selectTeamPage.tagline).toBeVisible();
 
     // * Verify no infinite loading spinner is shown
-    await expect(page.locator('.loading-screen')).toHaveCount(0);
+    await expect(selectTeamPage.loadingScreen).toHaveCount(0);
 });

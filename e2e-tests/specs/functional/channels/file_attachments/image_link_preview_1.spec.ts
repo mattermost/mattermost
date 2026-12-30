@@ -41,8 +41,8 @@ test('MM-T332 Image link preview - Bitly links for images and YouTube', {tag: '@
                 // # Post a link to an externally hosted image
                 await channelsPage.postMessage(link);
                 const post = await channelsPage.getLastPost();
-                const toggle = post.container.getByLabel('Toggle Embed Visibility');
-                const thumbnail = post.container.getByLabel('file thumbnail');
+                const toggle = post.embedToggle;
+                const thumbnail = post.fileThumbnails;
 
                 // * Verify it renders correctly in the center channel
                 await expect(toggle).toBeVisible();

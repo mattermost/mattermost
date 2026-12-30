@@ -3,14 +3,7 @@
 
 import {expect, SystemConsolePage, test} from '@mattermost/playwright-lib';
 
-import {
-    closeInvitationResult,
-    createGuestUser,
-    inviteGuest,
-    setupInviteTest,
-    useGuestConfig,
-    verifyInvitationResult,
-} from './guest_helpers';
+import {createGuestUser, inviteGuest, setupInviteTest, useGuestConfig} from './guest_helpers';
 
 const setGuestConfig = useGuestConfig();
 
@@ -29,14 +22,14 @@ test('MM-T1336 Invite Guests - Existing Team Member', {tag: '@guest_account'}, a
     const modal = await inviteGuest(channelsPage, newUser.username, 1, newUser.username);
 
     // * The invitation is not sent, asking to invite them as a member instead
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: newUser.username,
         team,
         kind: 'not-sent',
         reason: alreadyMemberReason,
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -51,20 +44,20 @@ test('MM-T1337 Invite Guests - Existing Team Guest', {tag: '@guest_account'}, as
     let modal = await inviteGuest(channelsPage, guest.first_name, 1, guest.username, 'Off-Topic');
 
     // * The guest is added to the channel
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: guest.username,
         team,
         kind: 'sent',
         reason: 'This guest has been added to the team and channel.',
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 
     // # Search the same guest by last name and invite to Off-Topic again
     modal = await inviteGuest(channelsPage, guest.last_name, 1, guest.username, 'Off-Topic');
 
     // * The invitation is not sent since the guest is already in the channel
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: guest.username,
         team,
         kind: 'not-sent',
@@ -72,7 +65,7 @@ test('MM-T1337 Invite Guests - Existing Team Guest', {tag: '@guest_account'}, as
         inviteType: 'Guests',
         guestBadge: true,
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -86,14 +79,14 @@ test('MM-T1338 Invite Guests - Existing Member not on the team', {tag: '@guest_a
     const modal = await inviteGuest(channelsPage, regularUser.email, 1, regularUser.username);
 
     // * The invitation is not sent, asking to invite them as a member instead
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: regularUser.username,
         team,
         kind: 'not-sent',
         reason: alreadyMemberReason,
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -107,7 +100,7 @@ test('MM-T1339 Invite Guests - Existing Guest not on the team', {tag: '@guest_ac
     const modal = await inviteGuest(channelsPage, guest.email, 1, guest.username);
 
     // * The guest is added to the team and channel
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: guest.username,
         team,
         kind: 'sent',
@@ -115,7 +108,7 @@ test('MM-T1339 Invite Guests - Existing Guest not on the team', {tag: '@guest_ac
         inviteType: 'Guests',
         guestBadge: true,
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -129,14 +122,14 @@ test('MM-T1340 Invite Guests - New User not in the system', {tag: '@guest_accoun
     const modal = await inviteGuest(channelsPage, email, 1, email);
 
     // * The invitation email is sent
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: email,
         team,
         kind: 'sent',
         reason: 'An invitation email has been sent.',
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 });
 
 /**
@@ -155,14 +148,14 @@ test('MM-T1394 Change Email not whitelisted for Guest user', {tag: '@guest_accou
     const modal = await inviteGuest(channelsPage, email, 1, email);
 
     // * The invitation is not sent because of the domain
-    await verifyInvitationResult(modal, {
+    await modal.verifyResult({
         user: email,
         team,
         kind: 'not-sent',
         reason: `The following email addresses do not belong to an accepted domain: ${email}. Please contact your System Administrator for details.`,
         inviteType: 'Guests',
     });
-    await closeInvitationResult(modal);
+    await modal.closeResult();
 
     // # In the System Console, try to update the email of a guest to the same email
     const guest = await createGuestUser(pw, adminClient);

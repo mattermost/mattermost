@@ -20,7 +20,12 @@ export default class GlobalHeader {
     readonly helpButton;
     readonly helpMenu;
     readonly searchBox;
-    readonly userProfileMenu;
+    readonly searchClearButton;
+    readonly accountAvatar;
+    readonly accountStatusDescription;
+    readonly accountStatusIcon;
+    /** The custom status emoji shown beside the account menu button. */
+    readonly statusEmoji;
 
     constructor(channelsPage: ChannelsPage, container: Locator) {
         this.channelsPage = channelsPage;
@@ -37,7 +42,11 @@ export default class GlobalHeader {
         const page = container.page();
         this.helpMenu = page.getByRole('menu').filter({has: page.getByRole('menuitem', {name: /Keyboard shortcuts/})});
         this.searchBox = container.locator('#searchFormContainer');
-        this.userProfileMenu = container.locator('#userAccountMenuButton');
+        this.searchClearButton = this.searchBox.getByTestId('input-clear');
+        this.accountAvatar = this.accountMenuButton.locator('img');
+        this.accountStatusDescription = page.locator('#userAccountMenuButtonDescribedBy');
+        this.accountStatusIcon = this.accountMenuButton.locator('svg').first();
+        this.statusEmoji = this.accountMenuButton.locator('..').locator('.emoticon');
     }
 
     async toBeVisible(name: string) {
@@ -86,6 +95,25 @@ export default class GlobalHeader {
         await this.savedMessagesButton.click();
     }
 
+    /** An item of the open Help menu by its accessible name. */
+    helpMenuItem(name: string): Locator {
+        return this.helpMenu.getByRole('menuitem', {name});
+    }
+
+    /** The link inside an item of the open Help menu. */
+    helpMenuItemLink(name: string): Locator {
+        return this.helpMenuItem(name).locator('a');
+    }
+
+    async closeHelpMenu() {
+        await this.container.page().keyboard.press('Escape');
+    }
+
+    /** Moves the pointer off the Help button so its tooltip goes away. */
+    async moveMouseAwayFromHelpButton() {
+        await this.container.page().mouse.move(600, 400);
+    }
+
     async openHelpMenu() {
         await expect(this.helpButton).toBeVisible();
         await this.helpButton.click();
@@ -104,9 +132,11 @@ export default class GlobalHeader {
         await this.searchBox.click();
     }
 
-    async openUserProfileMenu() {
-        await expect(this.userProfileMenu).toBeVisible();
-        await this.userProfileMenu.click();
+    /**
+     * Locates the status badge of the given CSS class on the account menu button.
+     */
+    accountStatusBadge(badgeClass: string) {
+        return this.accountMenuButton.locator(`.${badgeClass}`);
     }
 
     async closeSearch() {

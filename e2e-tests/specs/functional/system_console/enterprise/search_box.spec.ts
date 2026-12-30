@@ -24,7 +24,7 @@ test(
     {tag: '@system_console'},
     async ({pw}) => {
         const systemConsolePage = await openConsole(pw);
-        const {page, sidebar} = systemConsolePage;
+        const {sidebar} = systemConsolePage;
 
         // * Verify the search box is focused on opening the console
         await expect(sidebar.searchInput).toBeFocused();
@@ -45,7 +45,7 @@ test(
             await expect(sidebar.searchInput).not.toBeFocused();
 
             // # Reload the page
-            await page.reload();
+            await systemConsolePage.reload();
 
             // * Verify focus is back on the search box
             await expect(sidebar.searchInput).toBeFocused();

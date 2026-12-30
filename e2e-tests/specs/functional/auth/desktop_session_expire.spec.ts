@@ -14,7 +14,7 @@ test('MM-T419 Desktop session expires when the focus is on the tab', {tag: '@aut
     // # Set desktop notifications to Never for the user
     await userClient.patchUser({id: user.id, notify_props: {...user.notify_props, desktop: 'none'}});
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, loginPage, page} = await pw.testBrowser.login(user);
     await pw.stubNotification(page, 'granted');
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
@@ -27,7 +27,7 @@ test('MM-T419 Desktop session expires when the focus is on the tab', {tag: '@aut
     await adminClient.revokeAllSessionsForUser(user.id);
 
     // * The login page shows a message that the session has expired
-    await expect(page.locator('.AlertBanner.warning')).toContainText('Your session has expired. Please log in again.', {
+    await expect(loginPage.warningBanner).toContainText('Your session has expired. Please log in again.', {
         timeout: duration.one_min,
     });
 

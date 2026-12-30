@@ -40,10 +40,3 @@ export function waitForDialogExecute(page: Page) {
         (response) => response.request().method() === 'POST' && response.url().endsWith(EXECUTE_PATH),
     );
 }
-
-/** Opens the react-select of the dialog field with this label and picks an option from the portaled menu. */
-export async function pickDialogSelectOption(page: Page, label: string, optionText: string) {
-    const modal = page.locator('#appsModal');
-    await modal.locator('.form-group').filter({hasText: label}).locator("[id^='MultiInput_']").click();
-    await page.getByRole('option', {name: optionText, exact: true}).click();
-}

@@ -22,31 +22,31 @@ test(
 
         const {adminClient, adminUser} = await pw.initSetup();
         await adminClient.patchConfig({GuestAccountsSettings: {Enable: true}});
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
 
         // # Visit the SAML settings and set a guest attribute filter
-        await page.goto('/admin_console/authentication/saml');
-        await page.getByTestId('SamlSettings.GuestAttributeinput').fill('username=e2etest.one');
+        await systemConsolePage.samlSettings.goto();
+        await systemConsolePage.samlSettings.guestAttributeInput.fill('username=e2etest.one');
 
         // # Save the SAML settings
-        const saveButton = page.getByTestId('saveSetting');
+        const {saveButton} = systemConsolePage;
         await saveButton.click();
         await expect(saveButton).toHaveText('Save');
 
         // # Visit the Guest Access settings and turn off Guest Access
-        await page.goto('/admin_console/authentication/guest_access');
-        await page.getByTestId('GuestAccountsSettings.Enablefalse').check();
+        await systemConsolePage.gotoGuestAccess();
+        await systemConsolePage.guestAccess.setEnabled(false);
         await saveButton.click();
 
         // # Confirm disabling Guest Access
-        await page.getByRole('button', {name: 'Save and Disable Guest Access'}).click();
+        await systemConsolePage.confirmModal.confirmButton.click();
         await expect(saveButton).toHaveText('Save');
 
         // # Visit the SAML settings again
-        await page.goto('/admin_console/authentication/saml');
+        await systemConsolePage.samlSettings.goto();
 
         // * Verify the Guest Attribute setting is disabled
-        await expect(page.getByTestId('SamlSettings.GuestAttributeinput')).toBeDisabled();
+        await expect(systemConsolePage.samlSettings.guestAttributeInput).toBeDisabled();
     },
 );
 
@@ -86,5 +86,5 @@ test('MM-T1423_2 SAML User will login as member', {tag: ['@saml', '@enterprise']
     // * Verify the user is a member, so can create a channel
     expect(samlUser.roles.split(' ')).not.toContain('system_guest');
     await pw.channelsPage.sidebarLeft.browseOrCreateChannelButton.click();
-    await expect(pw.loginPage.page.getByRole('menuitem', {name: 'Create new channel'})).toBeVisible();
+    await expect(pw.channelsPage.sidebarLeft.createChannelMenuItem).toBeVisible();
 });

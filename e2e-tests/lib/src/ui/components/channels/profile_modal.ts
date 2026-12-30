@@ -4,7 +4,13 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-export type ProfileSection = 'name' | 'username' | 'picture' | 'email';
+import AccessHistoryModal from './access_history_modal';
+import ActiveSessionsModal from './active_sessions_modal';
+
+export type ProfileSection = 'name' | 'username' | 'picture' | 'email' | 'password' | 'nickname' | 'position' | 'mfa';
+
+export type ProfileFieldError =
+    'username' | 'primaryEmail' | 'confirmEmail' | 'currentPassword' | 'newPassword' | 'confirmPassword';
 
 export default class ProfileModal {
     readonly container: Locator;
@@ -28,11 +34,34 @@ export default class ProfileModal {
     readonly pictureFileInput;
     readonly pictureSaveButton;
     readonly pictureRemoveButton;
+    readonly pictureSelectButton;
+    readonly profileImage;
+    readonly profileImageRemoveMarker;
+
+    readonly profileSettingsTabControl;
+    readonly securityTabControl;
+    readonly settingGroups;
+    readonly mfaActionButton;
+    readonly cancelSettingButton;
+    readonly settingListLink;
 
     readonly primaryEmailInput;
     readonly confirmEmailInput;
     readonly currentPasswordInput;
     readonly domainRestrictionError;
+
+    readonly accountSettingsModal;
+    readonly notificationSettingsTitle;
+    readonly settingsTitle;
+    readonly settingsHelpText;
+    readonly serverError;
+    readonly pictureCancelButton;
+    readonly newPasswordInput;
+    readonly confirmPasswordInput;
+    readonly viewAccessHistoryLink;
+    readonly viewActiveSessionsLink;
+    readonly accessHistoryModal;
+    readonly activeSessionsModal;
 
     constructor(container: Locator) {
         this.container = container;
@@ -63,6 +92,16 @@ export default class ProfileModal {
         this.pictureFileInput = container.getByTestId('uploadPicture');
         this.pictureSaveButton = container.getByTestId('saveSettingPicture');
         this.pictureRemoveButton = container.getByTestId('removeSettingPicture');
+        this.pictureSelectButton = container.getByTestId('inputSettingPictureButton');
+        this.profileImage = container.locator('.profile-img');
+        this.profileImageRemoveMarker = container.locator('.profile-img__remove');
+
+        this.profileSettingsTabControl = container.getByRole('tab', {name: 'profile settings'});
+        this.securityTabControl = container.getByRole('tab', {name: 'security'});
+        this.settingGroups = container.locator('.setting-list-item .form-group');
+        this.mfaActionButton = container.locator('.setting-list').getByRole('button', {name: /Add|Remove/i});
+        this.cancelSettingButton = container.locator('#cancelSetting');
+        this.settingListLink = container.locator('.setting-list').getByRole('link');
 
         this.primaryEmailInput = container.locator('#primaryEmail');
         this.confirmEmailInput = container.locator('#confirmEmail');
@@ -70,10 +109,79 @@ export default class ProfileModal {
         this.domainRestrictionError = container.getByText(
             'The email you provided does not belong to an accepted domain. Please contact your administrator or sign up with a different email.',
         );
+
+        this.accountSettingsModal = container.page().locator('#accountSettingsModal');
+        this.notificationSettingsTitle = container.page().locator('#notificationSettingsTitle');
+        this.settingsTitle = container.locator('#generalSettingsTitle');
+        this.settingsHelpText = container.locator('#extraInfo');
+        this.serverError = container.locator('#serverError');
+        this.pictureCancelButton = container.getByTestId('cancelSettingPicture');
+        this.newPasswordInput = container.locator('#newPassword');
+        this.confirmPasswordInput = container.locator('#confirmPassword');
+        this.viewAccessHistoryLink = container.getByText('View Access History');
+        this.viewActiveSessionsLink = container.getByText('View and Log Out of Active Sessions');
+        this.accessHistoryModal = new AccessHistoryModal(container.page().locator('#accessHistoryModal'));
+        this.activeSessionsModal = new ActiveSessionsModal(container.page().locator('#activityLogModal'));
     }
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /** The validation error element of a settings field, e.g. `#error_username`. */
+    fieldError(field: ProfileFieldError) {
+        return this.container.locator(`#error_${field}`);
+    }
+
+    /** Any text shown in the modal. */
+    text(text: string) {
+        return this.container.getByText(text);
+    }
+
+    /** The description text of a collapsed settings section, e.g. `#nameDesc`. */
+    sectionDescription(section: ProfileSection) {
+        return this.container.locator(`#${section}Desc`);
+    }
+
+    /** The collapsed section heading of a profile settings field (e.g. "Nickname", "Position"). */
+    sectionHeading(name: string) {
+        return this.profileSettingsTab.container.getByRole('heading', {name});
+    }
+
+    /** The text input of an expanded profile settings field (e.g. "Nickname", "Position"). */
+    sectionTextbox(name: string) {
+        return this.container.getByRole('textbox', {name});
+    }
+
+    /** The link inside the help text of an expanded section. */
+    helpTextLink(name: string) {
+        return this.settingsHelpText.getByText(name);
+    }
+
+    async openAccessHistory() {
+        await this.viewAccessHistoryLink.click();
+        await this.accessHistoryModal.toBeVisible();
+        return this.accessHistoryModal;
+    }
+
+    async openActiveSessions() {
+        await this.viewActiveSessionsLink.click();
+        await this.activeSessionsModal.toBeVisible();
+        return this.activeSessionsModal;
+    }
+
+    /**
+     * The input of a settings form group, if the group has one.
+     */
+    groupInput(group: Locator) {
+        return group.locator('input');
+    }
+
+    /**
+     * The visible label of a settings form group.
+     */
+    groupLabel(group: Locator) {
+        return group.locator('.control-label');
     }
 
     async openProfileSettingsTab() {
@@ -171,16 +279,24 @@ class ProfileSettingsTab {
 class SecurityTab {
     readonly container: Locator;
     readonly mfaHeading: Locator;
+    readonly editMfaButton: Locator;
+    readonly addMfaOption: Locator;
+    readonly removeMfaOption: Locator;
     readonly signInHeading: Locator;
     readonly switchToOpenId: Locator;
     readonly switchToSaml: Locator;
     readonly switchToLdap: Locator;
     readonly switchToEmail: Locator;
     readonly editSignInMethod: Locator;
+    readonly editAuthorizedApps: Locator;
 
     constructor(container: Locator) {
         this.container = container;
+        this.editAuthorizedApps = container.locator('#appsEdit');
         this.mfaHeading = container.getByText('Multi-factor Authentication', {exact: true});
+        this.editMfaButton = container.locator('#mfaEdit');
+        this.addMfaOption = container.getByText('Add MFA to Account');
+        this.removeMfaOption = container.getByText('Remove MFA from Account');
         this.signInHeading = container.getByText('Sign-in Method', {exact: true});
         this.editSignInMethod = container.locator('#signinEdit');
         this.switchToOpenId = container.getByRole('link', {name: 'Switch to Using OpenID SSO'});
@@ -191,6 +307,23 @@ class SecurityTab {
 
     async toBeVisible() {
         await expect(this.container).toBeVisible();
+    }
+
+    /** Opens Multi-factor Authentication > Edit and picks "Add MFA to Account", which leads to the MFA setup page. */
+    async clickAddMfa() {
+        await this.editMfaButton.click();
+        await this.addMfaOption.click();
+    }
+
+    /** Opens Multi-factor Authentication > Edit and picks "Remove MFA from Account". */
+    async clickRemoveMfa() {
+        await this.editMfaButton.click();
+        await this.removeMfaOption.click();
+    }
+
+    /** An OAuth 2.0 application listed under the authorized applications (click it to deauthorize). */
+    authorizedApp(appId: string): Locator {
+        return this.container.locator(`[data-app="${appId}"]`);
     }
 
     async openSignInMethod() {

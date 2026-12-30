@@ -9,39 +9,40 @@ async function openFileStorageSettings(pw: PlaywrightExtended) {
     await pw.ensureServerEnvUnset('MM_FILESETTINGS_DRIVERNAME');
 
     const {adminUser, adminClient} = await pw.initSetup();
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
 
     // # Open Environment > File Storage
-    await page.goto('/admin_console/environment/file_storage');
-    await expect(page.getByTestId('FileSettings.DriverNamedropdown')).toBeVisible();
+    const fileStorage = systemConsolePage.fileStorage;
+    await fileStorage.goto();
+    await fileStorage.toBeVisible();
 
-    return {page, adminClient};
+    return {systemConsolePage, fileStorage, adminClient};
 }
 
 /**
  * @objective Verify the Amazon S3 driver enables the S3 fields, disables the local directory, and saves the entered values
  */
 test('MM-T995 Amazon S3 settings', {tag: '@system_console'}, async ({pw}) => {
-    const {page, adminClient} = await openFileStorageSettings(pw);
+    const {systemConsolePage, fileStorage, adminClient} = await openFileStorageSettings(pw);
     const original = (await adminClient.getConfig()).FileSettings;
 
     try {
         // # Select the Amazon S3 driver
-        await page.getByTestId('FileSettings.DriverNamedropdown').selectOption({label: 'Amazon S3'});
+        await fileStorage.selectDriverByLabel('Amazon S3');
 
         // * Verify the local directory is disabled and the S3 fields are enabled
-        await expect(page.getByTestId('FileSettings.Directoryinput')).toBeDisabled();
-        await expect(page.getByTestId('FileSettings.MaxFileSizenumber')).toBeEnabled();
-        await expect(page.getByTestId('FileSettings.AmazonS3Bucketinput')).toBeEnabled();
-        await expect(page.getByTestId('FileSettings.AmazonS3PathPrefixinput')).toBeEnabled();
-        await expect(page.getByTestId('FileSettings.AmazonS3Regioninput')).toBeEnabled();
-        await expect(page.getByTestId('FileSettings.AmazonS3AccessKeyIdinput')).toBeEnabled();
+        await expect(fileStorage.directoryInput).toBeDisabled();
+        await expect(fileStorage.maxFileSizeInput).toBeEnabled();
+        await expect(fileStorage.s3BucketInput).toBeEnabled();
+        await expect(fileStorage.s3PathPrefixInput).toBeEnabled();
+        await expect(fileStorage.s3RegionInput).toBeEnabled();
+        await expect(fileStorage.s3AccessKeyIdInput).toBeEnabled();
 
         // # Fill in the S3 settings and save
-        await page.getByTestId('FileSettings.MaxFileSizenumber').fill('52428800');
-        await page.getByTestId('FileSettings.AmazonS3Bucketinput').fill('test');
-        await page.getByTestId('FileSettings.AmazonS3PathPrefixinput').fill('test');
-        await page.getByTestId('saveSetting').click();
+        await fileStorage.maxFileSizeInput.fill('52428800');
+        await fileStorage.s3BucketInput.fill('test');
+        await fileStorage.s3PathPrefixInput.fill('test');
+        await systemConsolePage.saveButton.click();
 
         // * Verify the values were saved
         await expect.poll(async () => (await adminClient.getConfig()).FileSettings.AmazonS3Bucket).toBe('test');
@@ -62,36 +63,34 @@ test('MM-T995 Amazon S3 settings', {tag: '@system_console'}, async ({pw}) => {
  * @objective Verify the Test Connection button reports clear errors for a missing bucket and for bad credentials
  */
 test('MM-T996 Amazon S3 connection error messaging', {tag: '@system_console'}, async ({pw}) => {
-    const {page, adminClient} = await openFileStorageSettings(pw);
+    const {systemConsolePage, fileStorage, adminClient} = await openFileStorageSettings(pw);
     const original = (await adminClient.getConfig()).FileSettings;
 
     try {
         // # Select the Amazon S3 driver, clear the bucket, set a path prefix and save
-        await page.getByTestId('FileSettings.DriverNamedropdown').selectOption({label: 'Amazon S3'});
-        await page.getByTestId('FileSettings.AmazonS3Bucketinput').fill('');
-        await page.getByTestId('FileSettings.AmazonS3PathPrefixinput').fill('test');
-        await page.getByTestId('saveSetting').click();
+        await fileStorage.selectDriverByLabel('Amazon S3');
+        await fileStorage.s3BucketInput.fill('');
+        await fileStorage.s3PathPrefixInput.fill('test');
+        await systemConsolePage.saveButton.click();
         await expect.poll(async () => (await adminClient.getConfig()).FileSettings.AmazonS3PathPrefix).toBe('test');
-        await expect(page.getByTestId('saveSetting')).toBeDisabled();
+        await expect(systemConsolePage.saveButton).toBeDisabled();
 
         // # Test the connection
-        const testConnection = page.locator('#TestFileStoreConnection');
-        await testConnection.scrollIntoViewIfNeeded();
-        await testConnection.getByText('Test Connection').click();
+        await fileStorage.runTestConnection();
 
         // * Verify the missing bucket error
-        await expect(page.getByText('Connection unsuccessful: S3 Bucket is required')).toBeVisible();
+        await expect(fileStorage.connectionMessage('Connection unsuccessful: S3 Bucket is required')).toBeVisible();
 
         // # Enter a bucket name, save and test again
-        await page.getByTestId('FileSettings.AmazonS3Bucketinput').fill('12');
-        await page.getByTestId('saveSetting').click();
+        await fileStorage.s3BucketInput.fill('12');
+        await systemConsolePage.saveButton.click();
         await expect.poll(async () => (await adminClient.getConfig()).FileSettings.AmazonS3Bucket).toBe('12');
-        await expect(page.getByTestId('saveSetting')).toBeDisabled();
-        await testConnection.getByText('Test Connection').click();
+        await expect(systemConsolePage.saveButton).toBeDisabled();
+        await fileStorage.testConnectionButton.click();
 
         // * Verify the authentication error
         await expect(
-            page.getByText(
+            fileStorage.connectionMessage(
                 'Connection unsuccessful: Unable to authenticate against the file storage backend. Verify your credentials and authentication settings.',
             ),
         ).toBeVisible();
@@ -115,12 +114,10 @@ test.describe('Azure Blob Storage settings', () => {
         {tag: '@system_console'},
         async ({pw}) => {
             // # Open Environment > File Storage
-            const {page} = await openFileStorageSettings(pw);
+            const {fileStorage} = await openFileStorageSettings(pw);
 
             // * Verify the Azure option is present
-            await expect(
-                page.getByTestId('FileSettings.DriverNamedropdown').locator('option[value="azureblob"]'),
-            ).toHaveText('Azure Blob Storage');
+            await expect(fileStorage.driverOption('azureblob')).toHaveText('Azure Blob Storage');
         },
     );
 
@@ -131,36 +128,35 @@ test.describe('Azure Blob Storage settings', () => {
         'enables Azure-only fields and hides S3-only fields when Azure is selected',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page} = await openFileStorageSettings(pw);
+            const {fileStorage} = await openFileStorageSettings(pw);
 
             // # Select the Azure driver
-            await page.getByTestId('FileSettings.DriverNamedropdown').selectOption('azureblob');
+            await fileStorage.selectDriver('azureblob');
 
             // * Verify Azure fields are enabled
-            for (const id of [
-                'FileSettings.AzureStorageAccountinput',
-                'FileSettings.AzureContainerinput',
-                'FileSettings.AzurePathPrefixinput',
-                'FileSettings.AzureAuthModedropdown',
-                'FileSettings.AzureAccessKeyinput',
-                'FileSettings.AzureClouddropdown',
-                'FileSettings.AzureRequestTimeoutMillisecondsnumber',
+            for (const field of [
+                fileStorage.azureStorageAccountInput,
+                fileStorage.azureContainerInput,
+                fileStorage.azurePathPrefixInput,
+                fileStorage.azureAuthModeDropdown,
+                fileStorage.azureAccessKeyInput,
+                fileStorage.azureCloudDropdown,
+                fileStorage.azureRequestTimeoutInput,
             ]) {
-                await expect(page.getByTestId(id)).toBeEnabled();
+                await expect(field).toBeEnabled();
             }
 
             // * Verify the cloud dropdown exposes commercial, government and custom
-            const cloud = page.getByTestId('FileSettings.AzureClouddropdown');
-            await expect(cloud.locator('option[value="commercial"]')).toHaveText('Azure Commercial');
-            await expect(cloud.locator('option[value="government"]')).toHaveText('Azure Government');
-            await expect(cloud.locator('option[value="custom"]')).toHaveText('Custom Endpoint');
+            await expect(fileStorage.azureCloudOption('commercial')).toHaveText('Azure Commercial');
+            await expect(fileStorage.azureCloudOption('government')).toHaveText('Azure Government');
+            await expect(fileStorage.azureCloudOption('custom')).toHaveText('Custom Endpoint');
 
             // * Verify S3 fields are not rendered
-            await expect(page.getByTestId('FileSettings.AmazonS3Bucketinput')).toHaveCount(0);
-            await expect(page.getByTestId('FileSettings.AmazonS3AccessKeyIdinput')).toHaveCount(0);
+            await expect(fileStorage.s3BucketInput).toHaveCount(0);
+            await expect(fileStorage.s3AccessKeyIdInput).toHaveCount(0);
 
             // * Verify the local directory is still rendered but disabled
-            await expect(page.getByTestId('FileSettings.Directoryinput')).toBeDisabled();
+            await expect(fileStorage.directoryInput).toBeDisabled();
         },
     );
 
@@ -171,13 +167,13 @@ test.describe('Azure Blob Storage settings', () => {
         'shows the custom endpoint only for the Custom cloud and the SSL toggle only for the other clouds',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page} = await openFileStorageSettings(pw);
-            const cloud = page.getByTestId('FileSettings.AzureClouddropdown');
-            const endpoint = page.getByTestId('FileSettings.AzureEndpointinput');
-            const ssl = page.getByTestId('FileSettings.AzureSSLtrue');
+            const {fileStorage} = await openFileStorageSettings(pw);
+            const cloud = fileStorage.azureCloudDropdown;
+            const endpoint = fileStorage.azureEndpointInput;
+            const ssl = fileStorage.azureSslToggle;
 
             // # Select the Azure driver, then Commercial
-            await page.getByTestId('FileSettings.DriverNamedropdown').selectOption('azureblob');
+            await fileStorage.selectDriver('azureblob');
             await cloud.selectOption('commercial');
 
             // * Verify the endpoint is hidden and the SSL toggle is enabled
@@ -204,21 +200,21 @@ test.describe('Azure Blob Storage settings', () => {
      * @objective Verify Azure-only fields are hidden when the S3 driver is selected
      */
     test('hides Azure-only fields when the S3 driver is selected', {tag: '@system_console'}, async ({pw}) => {
-        const {page} = await openFileStorageSettings(pw);
+        const {fileStorage} = await openFileStorageSettings(pw);
 
         // # Select the S3 driver
-        await page.getByTestId('FileSettings.DriverNamedropdown').selectOption('amazons3');
+        await fileStorage.selectDriver('amazons3');
 
         // * Verify Azure fields are not rendered
-        for (const id of [
-            'FileSettings.AzureStorageAccountinput',
-            'FileSettings.AzureContainerinput',
-            'FileSettings.AzureAuthModedropdown',
-            'FileSettings.AzureAccessKeyinput',
-            'FileSettings.AzureClouddropdown',
-            'FileSettings.AzureEndpointinput',
+        for (const field of [
+            fileStorage.azureStorageAccountInput,
+            fileStorage.azureContainerInput,
+            fileStorage.azureAuthModeDropdown,
+            fileStorage.azureAccessKeyInput,
+            fileStorage.azureCloudDropdown,
+            fileStorage.azureEndpointInput,
         ]) {
-            await expect(page.getByTestId(id)).toHaveCount(0);
+            await expect(field).toHaveCount(0);
         }
     });
 
@@ -229,12 +225,12 @@ test.describe('Azure Blob Storage settings', () => {
         'hides the access key when the authentication mode is default credential',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page} = await openFileStorageSettings(pw);
-            const authMode = page.getByTestId('FileSettings.AzureAuthModedropdown');
-            const accessKey = page.getByTestId('FileSettings.AzureAccessKeyinput');
+            const {fileStorage} = await openFileStorageSettings(pw);
+            const authMode = fileStorage.azureAuthModeDropdown;
+            const accessKey = fileStorage.azureAccessKeyInput;
 
             // # Select the Azure driver
-            await page.getByTestId('FileSettings.DriverNamedropdown').selectOption('azureblob');
+            await fileStorage.selectDriver('azureblob');
 
             // * Verify shared key is the default and the access key is visible
             await expect(authMode).toHaveValue('shared_key');
@@ -261,16 +257,15 @@ test.describe('Azure Blob Storage settings', () => {
         'exposes the backend-agnostic Test Connection button when Azure is selected',
         {tag: '@system_console'},
         async ({pw}) => {
-            const {page} = await openFileStorageSettings(pw);
+            const {fileStorage} = await openFileStorageSettings(pw);
 
             // # Select the Azure driver
-            await page.getByTestId('FileSettings.DriverNamedropdown').selectOption('azureblob');
+            await fileStorage.selectDriver('azureblob');
 
             // * Verify the generic button is rendered and the S3-named one is not
-            const testConnection = page.locator('#TestFileStoreConnection');
-            await expect(testConnection).toBeVisible();
-            await expect(testConnection.getByText('Test Connection')).toBeVisible();
-            await expect(page.locator('#TestS3Connection')).toHaveCount(0);
+            await expect(fileStorage.testConnection).toBeVisible();
+            await expect(fileStorage.testConnectionButton).toBeVisible();
+            await expect(fileStorage.legacyS3TestConnection).toHaveCount(0);
         },
     );
 });

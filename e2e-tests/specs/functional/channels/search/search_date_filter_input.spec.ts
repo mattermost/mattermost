@@ -14,7 +14,7 @@ test('MM-T598 Dates work without leading 0 for date and month', {tag: '@search_d
     // These must match the date of the first message (2018-06-05), only altering leading zeroes
     for (const date of ['2018-06-5', '2018-6-05', '2018-6-5']) {
         // # Search for the first message using the date without a leading zero
-        await channelsPage.page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // * Verify the first message is returned

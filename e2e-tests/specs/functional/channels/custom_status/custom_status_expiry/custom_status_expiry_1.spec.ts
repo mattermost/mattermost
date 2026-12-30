@@ -5,14 +5,7 @@ import {CustomStatusDuration} from '@mattermost/types/users';
 
 import {expect, test, type ChannelsPage, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    defaultCustomStatuses,
-    expiryRegExp,
-    getCustomStatusModal,
-    headerStatusEmoji,
-    openCustomStatusModal,
-    setCustomStatusThroughApi,
-} from '../custom_status_support';
+import {defaultCustomStatuses, expiryRegExp, setCustomStatusThroughApi} from '../custom_status_support';
 
 const customStatus = {
     emoji: 'hamburger',
@@ -42,12 +35,12 @@ async function setup(pw: PlaywrightExtended, {useClock = false} = {}) {
  * @returns the time the status is expected to expire at
  */
 async function setOutForLunchStatus(channelsPage: ChannelsPage) {
-    const modal = await openCustomStatusModal(channelsPage);
+    const modal = await channelsPage.openCustomStatusModal();
     await modal.suggestion(customStatus.text).click();
     await modal.setStatusButton.click();
     await expect(modal.container).not.toBeVisible();
     const expiresAt = new Date(Date.now() + waitingTimeMinutes * 60 * 1000);
-    await expect(headerStatusEmoji(channelsPage.page)).toHaveAttribute('data-emoticon', customStatus.emoji);
+    await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', customStatus.emoji);
 
     return expiresAt;
 }
@@ -56,7 +49,7 @@ async function setOutForLunchStatus(channelsPage: ChannelsPage) {
  * @objective Verify the status dropdown opens from the account menu button.
  */
 test('MM-T4063_1 should open status dropdown', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
+    const {channelsPage} = await setup(pw);
 
     // # Open the status dropdown
     const menu = await channelsPage.openUserAccountMenu();
@@ -65,7 +58,7 @@ test('MM-T4063_1 should open status dropdown', {tag: '@custom_status'}, async ({
     await expect(menu.container).toBeVisible();
 
     // # Close the status dropdown
-    await page.keyboard.press('Escape');
+    await menu.close();
     await expect(menu.container).not.toBeVisible();
 });
 
@@ -76,11 +69,11 @@ test('MM-T4063_2 Custom status modal opens with 5 default statuses listed', {tag
     const {channelsPage} = await setup(pw);
 
     // # Open the custom status modal
-    const modal = await openCustomStatusModal(channelsPage);
+    const modal = await channelsPage.openCustomStatusModal();
 
     // * All the default suggestions exist
     for (const statusText of defaultCustomStatuses) {
-        await expect(modal.container.getByText(statusText, {exact: true})).toBeVisible();
+        await expect(modal.text(statusText)).toBeVisible();
     }
 });
 
@@ -92,10 +85,10 @@ test(
     {tag: '@custom_status'},
     async ({pw}) => {
         const {channelsPage} = await setup(pw);
-        const modal = await openCustomStatusModal(channelsPage);
+        const modal = await channelsPage.openCustomStatusModal();
 
         // * The default emoji icon is visible in the custom status input and the input is empty
-        await expect(modal.emojiButton.locator('.icon--emoji')).toBeVisible();
+        await expect(modal.emojiButtonIcon).toBeVisible();
         await expect(modal.statusInput).toHaveValue('');
 
         // # Select a custom status from the suggestions
@@ -112,8 +105,8 @@ test(
  * @objective Verify the custom status is set and its emoji shown in the global header when "Set Status" is clicked.
  */
 test('MM-T4063_4 should set custom status when click on Set Status', {tag: '@custom_status'}, async ({pw}) => {
-    const {channelsPage, page} = await setup(pw);
-    const modal = await openCustomStatusModal(channelsPage);
+    const {channelsPage} = await setup(pw);
+    const modal = await channelsPage.openCustomStatusModal();
     await modal.suggestion(customStatus.text).click();
 
     // # Click on the Set Status button
@@ -123,7 +116,7 @@ test('MM-T4063_4 should set custom status when click on Set Status', {tag: '@cus
     await expect(modal.container).not.toBeVisible();
 
     // * The status is set and the emoji is visible in the global header
-    await expect(headerStatusEmoji(page)).toHaveAttribute('data-emoticon', customStatus.emoji);
+    await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', customStatus.emoji);
 });
 
 /**
@@ -140,11 +133,11 @@ test(
         const menu = await channelsPage.openUserAccountMenu();
 
         // * The correct custom status text and emoji are displayed
-        await expect(menu.container.getByText(customStatus.text)).toBeVisible();
-        await expect(menu.container.getByLabel(customStatus.emojiAriaLabel)).toBeVisible();
+        await expect(menu.text(customStatus.text)).toBeVisible();
+        await expect(menu.labeled(customStatus.emojiAriaLabel)).toBeVisible();
 
         // * The correct clear time is displayed
-        await expect(menu.container.getByText(expiryRegExp(expiresAt))).toBeVisible();
+        await expect(menu.text(expiryRegExp(expiresAt))).toBeVisible();
     },
 );
 
@@ -165,8 +158,8 @@ test(
         const menu = await channelsPage.openUserAccountMenu();
 
         // * The clear time and the status text are no longer displayed
-        await expect(menu.container.getByText(expiryRegExp(expiresAt))).toHaveCount(0);
-        await expect(menu.container.getByText(customStatus.text)).toHaveCount(0);
+        await expect(menu.text(expiryRegExp(expiresAt))).toHaveCount(0);
+        await expect(menu.text(customStatus.text)).toHaveCount(0);
     },
 );
 
@@ -177,7 +170,7 @@ test(
     'MM-T4063_7 current custom status should display expiry time in custom status modal',
     {tag: '@custom_status'},
     async ({pw}) => {
-        const {channelsPage, page, userClient} = await setup(pw);
+        const {channelsPage, userClient} = await setup(pw);
         const expiresAt = new Date(Date.now() + waitingTimeMinutes * 60 * 1000);
         await setCustomStatusThroughApi(userClient, {
             emoji: customStatus.emoji,
@@ -185,11 +178,11 @@ test(
             duration: CustomStatusDuration.THIRTY_MINUTES,
             expiresAt,
         });
-        await page.reload();
+        await channelsPage.reload();
         await channelsPage.toBeVisible();
 
         // # Open the custom status modal and select the current status
-        const modal = await openCustomStatusModal(channelsPage, customStatus.text);
+        const modal = await channelsPage.openCustomStatusModal(customStatus.text);
         await modal.suggestion(customStatus.text).click();
 
         // * The expiry time of the status is shown
@@ -197,7 +190,7 @@ test(
 
         // # Close the custom status modal
         await modal.closeButton.click();
-        await expect(getCustomStatusModal(page).container).not.toBeVisible();
+        await expect(channelsPage.customStatusModal.container).not.toBeVisible();
     },
 );
 
@@ -218,6 +211,6 @@ test(
         const menu = await channelsPage.openUserAccountMenu();
 
         // * There is no custom status in the dropdown
-        await expect(menu.container.getByText('Set custom status')).toBeVisible();
+        await expect(menu.text('Set custom status')).toBeVisible();
     },
 );

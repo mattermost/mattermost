@@ -15,14 +15,14 @@ async function createChannelWithName(channelsPage: ChannelsPage, name: string, i
     await modal.displayNameInput.press('Enter');
 
     // * Verify the user gets an error saying the channel URL is taken and cannot create the channel
-    await expect(modal.container.getByText(nameTakenError)).toBeVisible();
+    await expect(modal.message(nameTakenError)).toBeVisible();
     await expect(modal.createButton).toBeDisabled();
 
     return modal;
 }
 
 async function verifyChannelNameIsTaken(channelsPage: ChannelsPage, channel: Channel) {
-    const channelItems = channelsPage.sidebarLeft.container.locator('.SidebarChannel');
+    const channelItems = channelsPage.sidebarLeft.channelItems;
     await expect(channelsPage.sidebarLeft.item(channel.name)).toBeVisible();
     const originalCount = await channelItems.count();
 
@@ -120,7 +120,7 @@ test(
         await modal.displayNameInput.pressSequentially('1');
 
         // * Verify the error is removed and the Create channel button is enabled
-        await expect(modal.container.getByText(nameTakenError)).not.toBeVisible();
+        await expect(modal.message(nameTakenError)).not.toBeVisible();
         await expect(modal.createButton).toBeEnabled();
 
         // # Cancel the modal

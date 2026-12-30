@@ -23,6 +23,11 @@ export default class Footer {
         this.helpLink = container.getByText('Help');
     }
 
+    /** A footer link by its exact accessible name, e.g. 'Terms' or 'Privacy Policy'. */
+    link(name: string): Locator {
+        return this.container.getByRole('link', {name, exact: true});
+    }
+
     async toBeVisible() {
         await expect(this.copyright).toBeVisible();
     }

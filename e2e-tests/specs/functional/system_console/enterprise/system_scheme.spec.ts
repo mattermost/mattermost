@@ -4,8 +4,6 @@
 import {expect, test, patchConfigWithRestore} from '@mattermost/playwright-lib';
 import type {RestoreConfig} from '@mattermost/playwright-lib';
 
-const PERMISSIONS_URL = '/admin_console/user_management/permissions';
-
 test.describe('System Scheme', () => {
     let restoreConfig: RestoreConfig | undefined;
 
@@ -35,16 +33,21 @@ test.describe('System Scheme', () => {
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
             const {adminUser} = await pw.initSetup();
-            const {page} = await pw.testBrowser.login(adminUser!);
-            await page.goto(PERMISSIONS_URL);
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+            const {permissionsSchemes} = systemConsolePage;
+            await permissionsSchemes.goto();
 
             // # Open the system scheme
-            await page.getByTestId('systemScheme-link').click();
+            await permissionsSchemes.openSystemScheme();
 
             // # Make a few scheme changes
-            const publicChannel = page.getByTestId('all_users-public_channel-create_public_channel-checkbox');
-            const privateChannel = page.getByTestId('all_users-private_channel-create_private_channel-checkbox');
-            const inviteGuest = page.getByTestId('all_users-teams-invite_guest-checkbox');
+            const publicChannel = permissionsSchemes.permission(
+                'all_users-public_channel-create_public_channel-checkbox',
+            );
+            const privateChannel = permissionsSchemes.permission(
+                'all_users-private_channel-create_private_channel-checkbox',
+            );
+            const inviteGuest = permissionsSchemes.permission('all_users-teams-invite_guest-checkbox');
             await expect(publicChannel).toHaveClass(/checked/);
             await publicChannel.click();
             await expect(privateChannel).toHaveClass(/checked/);
@@ -53,22 +56,23 @@ test.describe('System Scheme', () => {
             await inviteGuest.click();
 
             // # Save the scheme
-            const saveButton = page.getByTestId('saveSetting');
-            await saveButton.click();
-            await expect(saveButton).toBeDisabled();
+            await permissionsSchemes.saveScheme();
+            await expect(permissionsSchemes.saveSchemeButton).toBeDisabled();
 
             // # Go back to the permission schemes page and start a new team override scheme
-            await page.goto(PERMISSIONS_URL);
-            await page.getByTestId('team-override-schemes-link').click();
+            await permissionsSchemes.goto();
+            await permissionsSchemes.openNewTeamOverrideScheme();
 
             // * The modified settings are reflected in the new scheme
-            await expect(page.getByTestId('all_users-public_channel-create_public_channel-checkbox')).not.toHaveClass(
+            await expect(
+                permissionsSchemes.permission('all_users-public_channel-create_public_channel-checkbox'),
+            ).not.toHaveClass(/checked/);
+            await expect(
+                permissionsSchemes.permission('all_users-private_channel-create_private_channel-checkbox'),
+            ).not.toHaveClass(/checked/);
+            await expect(permissionsSchemes.permission('all_users-teams_team_scope-invite_guest-checkbox')).toHaveClass(
                 /checked/,
             );
-            await expect(page.getByTestId('all_users-private_channel-create_private_channel-checkbox')).not.toHaveClass(
-                /checked/,
-            );
-            await expect(page.getByTestId('all_users-teams_team_scope-invite_guest-checkbox')).toHaveClass(/checked/);
         },
     );
 
@@ -83,20 +87,22 @@ test.describe('System Scheme', () => {
         {tag: ['@system_console', '@enterprise']},
         async ({pw}) => {
             const {adminUser} = await pw.initSetup();
-            const {page} = await pw.testBrowser.login(adminUser!);
-            await page.goto(PERMISSIONS_URL);
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+            const {permissionsSchemes} = systemConsolePage;
+            await permissionsSchemes.goto();
 
-            const guestPrivate = page.getByTestId('guests-guest_create_private_channel-checkbox');
-            const publicChannel = page.getByTestId('all_users-public_channel-create_public_channel-checkbox');
-            const privateChannel = page.getByTestId('all_users-private_channel-create_private_channel-checkbox');
-            const saveButton = page.getByTestId('saveSetting');
-            const resetButton = page.getByTestId('resetPermissionsToDefault');
+            const guestPrivate = permissionsSchemes.permission('guests-guest_create_private_channel-checkbox');
+            const publicChannel = permissionsSchemes.permission(
+                'all_users-public_channel-create_public_channel-checkbox',
+            );
+            const privateChannel = permissionsSchemes.permission(
+                'all_users-private_channel-create_private_channel-checkbox',
+            );
+            const saveButton = permissionsSchemes.saveSchemeButton;
 
             // # Open the system scheme and reset it to defaults
-            await page.getByTestId('systemScheme-link').click();
-            await resetButton.scrollIntoViewIfNeeded();
-            await resetButton.click();
-            await page.locator('#confirmModalButton').click();
+            await permissionsSchemes.openSystemScheme();
+            await permissionsSchemes.resetToDefaults();
 
             // # Make a few changes to the scheme
             await expect(guestPrivate).not.toHaveClass(/checked/);
@@ -111,8 +117,8 @@ test.describe('System Scheme', () => {
             await expect(saveButton).toBeDisabled();
 
             // # Go back and reopen the system scheme
-            await page.goto(PERMISSIONS_URL);
-            await page.getByTestId('systemScheme-link').click();
+            await permissionsSchemes.goto();
+            await permissionsSchemes.openSystemScheme();
 
             // * The previous changes were saved
             await expect(guestPrivate).toHaveClass(/checked/);
@@ -120,14 +126,12 @@ test.describe('System Scheme', () => {
             await expect(privateChannel).not.toHaveClass(/checked/);
 
             // # Reset to defaults again and save
-            await resetButton.scrollIntoViewIfNeeded();
-            await resetButton.click();
-            await page.locator('#confirmModalButton').click();
+            await permissionsSchemes.resetToDefaults();
             await saveButton.click();
             await expect(saveButton).toBeDisabled();
 
             // # Reload the page
-            await page.reload();
+            await systemConsolePage.reload();
 
             // * The settings are back to defaults
             await expect(guestPrivate).not.toHaveClass(/checked/);

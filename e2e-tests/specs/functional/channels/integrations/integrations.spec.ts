@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {IntegrationsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const tags = ['@integrations'];
 
@@ -24,103 +22,103 @@ async function setup(pw: PlaywrightExtended) {
     return {adminClient, team, restore, ...login};
 }
 
-async function expectAllSectionsEnabled(page: Page, teamName: string) {
-    await page.goto(`/${teamName}/integrations`);
-    for (const id of ['incomingWebhooks', 'outgoingWebhooks', 'slashCommands', 'botAccounts', 'oauthApps']) {
-        await expect(page.locator(`#${id}`)).toBeVisible();
+async function expectAllSectionsEnabled(integrationsPage: IntegrationsPage, teamName: string) {
+    await integrationsPage.goto(teamName);
+    for (const section of [
+        'incomingWebhooks',
+        'outgoingWebhooks',
+        'slashCommands',
+        'botAccounts',
+        'oauthApps',
+    ] as const) {
+        await expect(integrationsPage.sidebar.section(section)).toBeVisible();
     }
 }
 
 const notFoundCases = [
     {
         title: 'should display correct message when incoming webhook not found',
-        section: 'incomingWebhooks',
-        add: 'addIncomingWebhook',
+        section: 'incomingWebhooks' as const,
         message: 'No incoming webhooks match',
-        create: async (page: Page) => {
-            await page.locator('#channelSelect').selectOption({label: 'Town Square'});
-            await page.locator('#saveWebhook').click();
+        create: async ({form}: IntegrationsPage) => {
+            await form.channelSelect.selectOption({label: 'Town Square'});
+            await form.saveWebhook.click();
         },
     },
     {
         title: 'should display correct message when outgoing webhook not found',
-        section: 'outgoingWebhooks',
-        add: 'addOutgoingWebhook',
+        section: 'outgoingWebhooks' as const,
         message: 'No outgoing webhooks match',
-        create: async (page: Page) => {
-            await page.locator('#channelSelect').selectOption({label: 'Town Square'});
-            await page.locator('#callbackUrls').fill('https://dummy');
-            await page.locator('#saveWebhook').click();
+        create: async ({form}: IntegrationsPage) => {
+            await form.channelSelect.selectOption({label: 'Town Square'});
+            await form.callbackUrls.fill('https://dummy');
+            await form.saveWebhook.click();
         },
     },
     {
         title: 'should display correct message when slash command not found',
-        section: 'slashCommands',
-        add: 'addSlashCommand',
+        section: 'slashCommands' as const,
         message: 'No slash commands match',
-        create: async (page: Page) => {
-            await page.locator('#trigger').fill(`test-trigger${Date.now()}`);
-            await page.locator('#url').fill('https://dummy');
-            await page.locator('#saveCommand').click();
+        create: async ({form}: IntegrationsPage) => {
+            await form.trigger.fill(`test-trigger${Date.now()}`);
+            await form.url.fill('https://dummy');
+            await form.saveCommand.click();
         },
     },
     {
         title: 'should display correct message when OAuth app not found',
-        section: 'oauthApps',
-        add: 'addOauthApp',
+        section: 'oauthApps' as const,
         message: 'No OAuth 2.0 Applications match',
-        create: async (page: Page) => {
+        create: async ({form}: IntegrationsPage) => {
             const id = Date.now();
-            await page.locator('#name').fill(`test-name${id}`);
-            await page.locator('#description').fill(`test-descr${id}`);
-            await page.locator('#homepage').fill(`https://dummy${id}`);
-            await page.locator('#callbackUrls').fill('https://dummy');
-            await page.locator('#saveOauthApp').click();
+            await form.name.fill(`test-name${id}`);
+            await form.description.fill(`test-descr${id}`);
+            await form.homepage.fill(`https://dummy${id}`);
+            await form.callbackUrls.fill('https://dummy');
+            await form.saveOauthApp.click();
         },
     },
     {
         title: 'should display correct message when bot account not found',
-        section: 'botAccounts',
-        add: 'addBotAccount',
+        section: 'botAccounts' as const,
         message: 'No bot accounts match',
-        create: async (page: Page) => {
-            await page.locator('#username').fill(`test-bot${Date.now()}`);
-            await page.locator('#saveBot').click();
+        create: async ({bots}: IntegrationsPage) => {
+            await bots.username.fill(`test-bot${Date.now()}`);
+            await bots.saveBot.click();
         },
     },
 ];
 
-for (const {title, section, add, message, create} of notFoundCases) {
+for (const {title, section, message, create} of notFoundCases) {
     /**
      * @objective Verify the integration list shows a "no results" message when a search matches nothing.
      */
     test(title, {tag: tags}, async ({pw}) => {
-        const {page, team, restore} = await setup(pw);
+        const {page, integrationsPage, team, restore} = await setup(pw);
         try {
             // # Open the section and add an integration
-            await expectAllSectionsEnabled(page, team.name);
-            await page.locator(`#${section}`).click();
-            await page.locator(`#${add}`).click();
-            await create(page);
+            await expectAllSectionsEnabled(integrationsPage, team.name);
+            await integrationsPage.sidebar.section(section).click();
+            await integrationsPage.list.add(section);
+            await create(integrationsPage);
 
             // * Saving succeeded (bot accounts show a token page instead)
             if (section !== 'botAccounts') {
-                await expect(page.locator('#formTitle')).toHaveText('Setup Successful');
+                await expect(integrationsPage.confirmation.title).toHaveText('Setup Successful');
             }
 
             // # Close the Add dialog
-            await page.locator('#doneButton').click();
+            await integrationsPage.confirmation.done();
             if (section === 'botAccounts') {
                 await expect(page).toHaveURL(/\/integrations\/bots/);
             }
 
             // # Search for something that matches nothing
             const searchString = `some random stuff ${Date.now()}`;
-            await page.locator('#searchInput').fill(searchString);
-            await page.locator('#searchInput').press('Enter');
+            await integrationsPage.list.searchAndSubmit(searchString);
 
             // * The correct empty message is shown
-            await expect(page.locator('#emptySearchResultsMessage')).toHaveText(`${message} ${searchString}`);
+            await expect(integrationsPage.list.emptySearchMessage).toHaveText(`${message} ${searchString}`);
         } finally {
             await restore();
         }
@@ -131,7 +129,7 @@ for (const {title, section, add, message, create} of notFoundCases) {
  * @objective Verify the integration detail names are bolded on the installed integration pages, except slash commands.
  */
 test('MM-T570 Integration Page titles are bolded', {tag: tags}, async ({pw}) => {
-    const {adminClient, channelsPage, page, team, restore} = await setup(pw);
+    const {adminClient, channelsPage, integrationsPage, team, restore} = await setup(pw);
     try {
         // # Create one integration of every kind so each list has an item
         const townSquare = (await adminClient.getMyChannels(team.id)).find((ch) => ch.name === 'town-square')!;
@@ -162,7 +160,7 @@ test('MM-T570 Integration Page titles are bolded', {tag: tags}, async ({pw}) => 
         await channelsPage.toBeVisible();
         const menu = await channelsPage.globalHeader.openSwitchProductMenu();
         await menu.openIntegrations();
-        await page.locator('.integration-option__title').filter({hasText: 'Incoming Webhooks'}).click();
+        await integrationsPage.home.optionTitle('Incoming Webhooks').click();
 
         // * Each section's item name is bold (semibold or heavier; the font weight is a variable value), except for slash commands
         const expectations = [
@@ -173,11 +171,11 @@ test('MM-T570 Integration Page titles are bolded', {tag: tags}, async ({pw}) => 
             {title: 'Bot Accounts', bold: true},
         ];
         for (const {title, bold} of expectations) {
-            await page.locator('.section-title__text').filter({hasText: title}).click();
-            const name = page.locator('.item-details__name').first();
+            await integrationsPage.sidebar.categoryTitle(title).click();
+            const name = integrationsPage.list.itemName.first();
             await expect(name).toBeVisible();
             await expect
-                .poll(async () => name.evaluate((el) => parseInt(getComputedStyle(el).fontWeight, 10) >= 600))
+                .poll(async () => name.evaluate((el: Element) => parseInt(getComputedStyle(el).fontWeight, 10) >= 600))
                 .toBe(bold);
         }
     } finally {
@@ -186,8 +184,7 @@ test('MM-T570 Integration Page titles are bolded', {tag: tags}, async ({pw}) => 
 });
 
 async function openAddSlashCommand(
-    page: Page,
-    channelsPage: Awaited<ReturnType<typeof setup>>['channelsPage'],
+    {page, channelsPage, integrationsPage}: Awaited<ReturnType<typeof setup>>,
     teamName: string,
 ) {
     // # Go to the home channel and open Integrations from the product menu
@@ -200,11 +197,11 @@ async function openAddSlashCommand(
     await expect(page).toHaveURL(/\/integrations/);
 
     // # Open the Slash Commands directory
-    await page.locator('.integrations-list').getByText('Slash Commands', {exact: true}).click({force: true});
+    await integrationsPage.home.option('Slash Commands').click({force: true});
     await expect(page).toHaveURL(/\/integrations\/commands/);
 
     // # Click Add Slash Command
-    await page.getByText('Add Slash Command').click();
+    await integrationsPage.list.add('slashCommands');
     await expect(page).toHaveURL(/\/integrations\/commands\/add/);
 }
 
@@ -212,33 +209,33 @@ async function openAddSlashCommand(
  * @objective Verify the slash command confirmation page and installed list show a copy icon for the token.
  */
 test('MM-T572 Copy icon for Slash Command', {tag: tags}, async ({pw}) => {
-    const {channelsPage, page, team, restore} = await setup(pw);
+    const login = await setup(pw);
+    const {page, integrationsPage, team, restore} = login;
     try {
-        await openAddSlashCommand(page, channelsPage, team.name);
+        await openAddSlashCommand(login, team.name);
         const customSlashName = `Small message ${pw.random.id()}`;
 
         // # Fill in and save the slash command
-        await page.getByLabel('Title').fill(customSlashName);
-        await page.getByLabel('Command Trigger Word').fill('example');
-        await page.getByLabel('Request URL').fill('https://example.com');
-        await page.getByText('Save', {exact: true}).click();
+        await integrationsPage.form.displayName.fill(customSlashName);
+        await integrationsPage.form.trigger.fill('example');
+        await integrationsPage.form.url.fill('https://example.com');
+        await integrationsPage.form.saveCommand.click();
 
         // * The confirmation page shows the token with a copy icon
         await expect(page).toHaveURL(/\/integrations\/commands\/confirm/);
-        await expect(page.getByText('Setup Successful')).toBeVisible();
-        await expect(page.getByText('Token', {exact: true})).toBeVisible();
-        await expect(page.getByTestId('copyText')).toBeVisible();
+        await expect(integrationsPage.confirmation.successMessage).toBeVisible();
+        await expect(integrationsPage.confirmation.tokenLabel).toBeVisible();
+        await expect(integrationsPage.confirmation.copyText).toBeVisible();
 
         // # Click Done
-        await page.getByText('Done', {exact: true}).click();
+        await integrationsPage.confirmation.done();
 
         // * The installed list contains the command, each item with a copy icon
         await expect(page).toHaveURL(/\/integrations\/commands\/installed/);
-        await expect(page.getByText(customSlashName)).toBeVisible();
-        const items = page.locator('.backstage-list').locator('> *');
-        const count = await items.count();
+        await expect(integrationsPage.list.text(customSlashName)).toBeVisible();
+        const count = await integrationsPage.list.listChildren.count();
         for (let i = 0; i < count; i++) {
-            await expect(items.nth(i).getByTestId('copyText')).toBeVisible();
+            await expect(integrationsPage.list.childCopyText(i)).toBeVisible();
         }
     } finally {
         await restore();
@@ -249,46 +246,45 @@ test('MM-T572 Copy icon for Slash Command', {tag: tags}, async ({pw}) => {
  * @objective Verify editing a slash command to an invalid request URL shows an error.
  */
 test('MM-T702 Edit to invalid URL', {tag: tags}, async ({pw}) => {
-    const {channelsPage, page, team, restore} = await setup(pw);
+    const login = await setup(pw);
+    const {page, integrationsPage, team, restore} = login;
     try {
-        await openAddSlashCommand(page, channelsPage, team.name);
+        await openAddSlashCommand(login, team.name);
         const customSlashName = `customSlash-${Date.now()}`;
 
         // # Fill in and save the slash command
-        await page.getByLabel('Title').fill(customSlashName);
-        await page.getByLabel('Command Trigger Word').fill(customSlashName);
-        await page.getByLabel('Request URL').fill('https://example.com');
-        await page.getByText('Save', {exact: true}).click();
+        await integrationsPage.form.displayName.fill(customSlashName);
+        await integrationsPage.form.trigger.fill(customSlashName);
+        await integrationsPage.form.url.fill('https://example.com');
+        await integrationsPage.form.saveCommand.click();
 
         // * Setup succeeded with a token
         await expect(page).toHaveURL(/\/integrations\/commands\/confirm/);
-        await expect(page.getByText('Setup Successful')).toBeVisible();
-        await expect(page.getByText('Token', {exact: true})).toBeVisible();
+        await expect(integrationsPage.confirmation.successMessage).toBeVisible();
+        await expect(integrationsPage.confirmation.tokenLabel).toBeVisible();
 
         // # Click Done, then Edit on the new command
-        await page.getByText('Done', {exact: true}).click();
+        await integrationsPage.confirmation.done();
         await expect(page).toHaveURL(/\/integrations\/commands\/installed/);
-        const item = page.locator('.backstage-list__item').filter({hasText: customSlashName});
-        await expect(item).toBeVisible();
-        await item.getByText('Edit').click();
+        const item = integrationsPage.list.item(customSlashName);
+        await expect(item.container).toBeVisible();
+        await item.editText.click();
         await expect(page).toHaveURL(/\/integrations\/commands\/edit/);
 
         // # Change the request URL to an invalid one and click Update
-        await page.getByLabel('Request URL').fill('mattermost.com');
-        await page.getByText('Update', {exact: true}).click();
+        await integrationsPage.form.url.fill('mattermost.com');
+        await integrationsPage.form.saveCommand.click();
 
         // * A confirmation warns that the changes may break the command; confirm
-        const confirmModal = page.locator('#confirmModal');
-        await expect(
-            confirmModal.getByText(
-                'Your changes may break the existing slash command. Are you sure you would like to update it?',
-            ),
-        ).toBeVisible();
-        await confirmModal.getByText('Update', {exact: true}).click();
+        const {confirmModal} = integrationsPage.form;
+        await expect(confirmModal.body).toContainText(
+            'Your changes may break the existing slash command. Are you sure you would like to update it?',
+        );
+        await confirmModal.confirmButton.click();
 
         // * The invalid URL error is shown
         await expect(
-            page.getByText('Invalid URL. Must be a valid URL and start with http:// or https://.'),
+            integrationsPage.form.text('Invalid URL. Must be a valid URL and start with http:// or https://.'),
         ).toBeVisible();
     } finally {
         await restore();
@@ -302,29 +298,30 @@ test(
     'MM-T580 Custom slash command auto-complete displays trigger word and not command name',
     {tag: tags},
     async ({pw}) => {
-        const {channelsPage, page, team, restore} = await setup(pw);
+        const login = await setup(pw);
+        const {page, channelsPage, integrationsPage, team, restore} = login;
         try {
-            await openAddSlashCommand(page, channelsPage, team.name);
+            await openAddSlashCommand(login, team.name);
             const commandTitle = `abc-${Date.now()}`;
             const commandTrigger = `xyz-${Date.now()}`;
 
             // # Fill in a command whose title differs from its trigger word, with autocomplete
-            await page.getByLabel('Title').fill(commandTitle);
-            await page.getByLabel('Command Trigger Word').fill(commandTrigger);
-            await page.getByLabel('Request URL').fill('https://example.com');
-            await page.getByLabel('Request Method').selectOption('G');
-            await page.getByLabel('Autocomplete').click();
-            await page.getByText('Save', {exact: true}).click();
+            await integrationsPage.form.displayName.fill(commandTitle);
+            await integrationsPage.form.trigger.fill(commandTrigger);
+            await integrationsPage.form.url.fill('https://example.com');
+            await integrationsPage.form.method.selectOption('G');
+            await integrationsPage.form.autocomplete.click();
+            await integrationsPage.form.saveCommand.click();
 
             // * Setup succeeded with a token
             await expect(page).toHaveURL(/\/integrations\/commands\/confirm/);
-            await expect(page.getByText('Setup Successful')).toBeVisible();
-            await expect(page.getByText('Token', {exact: true})).toBeVisible();
+            await expect(integrationsPage.confirmation.successMessage).toBeVisible();
+            await expect(integrationsPage.confirmation.tokenLabel).toBeVisible();
 
             // # Click Done
-            await page.getByText('Done', {exact: true}).click();
+            await integrationsPage.confirmation.done();
             await expect(page).toHaveURL(/\/integrations\/commands\/installed/);
-            await expect(page.getByText(commandTitle)).toBeVisible();
+            await expect(integrationsPage.list.text(commandTitle)).toBeVisible();
 
             // # Return to the channel and type the first 2 letters of the trigger
             await channelsPage.goto(team.name, 'town-square');
@@ -334,8 +331,8 @@ test(
 
             // * The trigger is suggested and the title is not
             await expect(postCreate.suggestionList).toBeVisible();
-            await expect(postCreate.suggestionList.getByText(commandTrigger)).toBeVisible();
-            await expect(postCreate.suggestionList.getByText(commandTitle)).toHaveCount(0);
+            await expect(postCreate.suggestionText(commandTrigger)).toBeVisible();
+            await expect(postCreate.suggestionText(commandTitle)).toHaveCount(0);
 
             // # Select the suggestion, add "Hello" and send
             await postCreate.input.press('Enter');

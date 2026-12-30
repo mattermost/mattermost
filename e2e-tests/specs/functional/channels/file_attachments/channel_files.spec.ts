@@ -14,7 +14,7 @@ test('MM-T4418 Channel files search', {tag: ['@file_attachments', '@filesearch']
     const imageFile = 'jpg-image-file.jpg';
     const {team, user} = await pw.initSetup();
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
@@ -22,24 +22,19 @@ test('MM-T4418 Channel files search', {tag: ['@file_attachments', '@filesearch']
     const filesToPost = [wordFile, wordxFile, imageFile];
     for (const file of filesToPost) {
         await attachFiles(channelsPage, [file]);
-        await expect(channelsPage.centerView.postCreate.filePreview.locator('.post-image__thumbnail')).toBeVisible();
+        await expect(channelsPage.centerView.postCreate.filePreviewThumbnail).toBeVisible();
         await postAttachedFiles(channelsPage);
         // * The file is in the posted message, as a name for documents and as a thumbnail for images
-        await expect(
-            page
-                .getByTestId('fileAttachmentList')
-                .getByText(file)
-                .or(page.getByRole('img', {name: `file thumbnail ${file}`})),
-        ).toBeVisible();
+        await expect(channelsPage.postedFile(file)).toBeVisible();
     }
 
     // # Click the channel files icon
-    const filesButton = page.locator('#channelHeaderFilesButton');
+    const filesButton = channelsPage.centerView.header.filesButton;
     await expect(filesButton).toBeVisible();
     await filesButton.click();
 
-    const results = channelsPage.sidebarRight.container.locator('#search-items-container');
-    const fileNames = results.locator('.fileDataName');
+    const results = channelsPage.sidebarRight.searchItemsContainer;
+    const fileNames = channelsPage.sidebarRight.fileDataNames;
 
     // * Verify all files are shown by default, newest first
     await expect(results).toBeVisible();
@@ -57,14 +52,13 @@ test('MM-T4418 Channel files search', {tag: ['@file_attachments', '@filesearch']
 
     for (const {option, returnedFiles} of filters) {
         // # Filter by the file type
-        await channelsPage.sidebarRight.container.getByRole('button', {name: 'Filter'}).click();
-        await page.getByRole('menuitem', {name: option, exact: true}).click();
+        await channelsPage.sidebarRight.filterFilesBy(option);
 
         // * Verify only the files of that type are listed
         if (returnedFiles) {
             await expect(fileNames).toHaveText(returnedFiles);
         } else {
-            await expect(results.getByText('No files found')).toBeVisible();
+            await expect(channelsPage.sidebarRight.noFilesFound).toBeVisible();
         }
     }
 });

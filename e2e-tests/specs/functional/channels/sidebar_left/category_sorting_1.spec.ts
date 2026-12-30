@@ -4,14 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    categoryChannelLinks,
-    categoryGroup,
-    clickSortCategoryMenuItem,
-    createCategoryFromSidebarMenu,
-    moveChannelToCategory,
-} from './sidebar_helpers';
-
 async function createChannelAndAddToCategory(
     pw: PlaywrightExtended,
     adminClient: PlaywrightClient4,
@@ -30,14 +22,14 @@ async function createChannelAndAddToCategory(
 
     // # Move it to the category
     await expect(channelsPage.sidebarLeft.item(channelName)).toBeVisible();
-    await moveChannelToCategory(channelsPage, channelName, categoryName);
-    await expect(categoryGroup(channelsPage, categoryName).locator(`#sidebarItem_${channelName}`)).toBeVisible();
+    await channelsPage.sidebarLeft.moveChannelToCategory(channelName, categoryName);
+    await expect(channelsPage.sidebarLeft.categoryItem(categoryName, channelName)).toBeVisible();
 
     return channelName;
 }
 
 async function expectChannelOrder(channelsPage: ChannelsPage, categoryName: string, channelNames: string[]) {
-    const links = categoryChannelLinks(channelsPage, categoryName);
+    const links = channelsPage.sidebarLeft.categoryChannelLinks(categoryName);
     await expect(links).toHaveCount(channelNames.length);
     for (const [index, channelName] of channelNames.entries()) {
         await expect(links.nth(index)).toHaveAttribute('id', `sidebarItem_${channelName}`);
@@ -45,7 +37,7 @@ async function expectChannelOrder(channelsPage: ChannelsPage, categoryName: stri
 }
 
 async function expectAlphabeticalOrder(channelsPage: ChannelsPage, categoryName: string, length: number) {
-    const labels = categoryGroup(channelsPage, categoryName).locator('.NavGroupContent li .SidebarChannelLinkLabel');
+    const labels = channelsPage.sidebarLeft.categoryChannelLabels(categoryName);
     await expect(labels).toHaveCount(length);
 
     // * Verify the order in the sidebar matches the alphabetical order
@@ -64,8 +56,8 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
-    const categoryName = await createCategoryFromSidebarMenu(pw, channelsPage);
-    await expect(categoryGroup(channelsPage, categoryName)).toBeVisible();
+    const categoryName = await channelsPage.sidebarLeft.createCategoryFromSidebarMenu(`category-${pw.random.id()}`);
+    await expect(channelsPage.sidebarLeft.categoryGroup(categoryName)).toBeVisible();
 
     // # Create 5 channels and add them to the custom category
     const channelNames: string[] = [];
@@ -76,7 +68,7 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
     }
 
     // # Sort alphabetically
-    await clickSortCategoryMenuItem(channelsPage, categoryName, 'Alphabetically');
+    await channelsPage.sidebarLeft.clickSortCategoryMenuItem(categoryName, 'Alphabetically');
 
     // * Verify channels are sorted alphabetically
     await expectAlphabeticalOrder(channelsPage, categoryName, channelNames.length);
@@ -90,7 +82,7 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
     await expectAlphabeticalOrder(channelsPage, categoryName, channelNames.length);
 
     // # Sort by recency
-    await clickSortCategoryMenuItem(channelsPage, categoryName, 'Recent activity');
+    await channelsPage.sidebarLeft.clickSortCategoryMenuItem(categoryName, 'Recent activity');
 
     // * Verify the channels are in the reverse order that they were created (most recent first)
     await expectChannelOrder(channelsPage, categoryName, [...channelNames].reverse());
@@ -104,14 +96,14 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
     await expectChannelOrder(channelsPage, categoryName, [...channelNames].reverse());
 
     // # Move the oldest channel of the category to Favorites from its channel menu
-    await moveChannelToCategory(channelsPage, channelNames[0], 'Favorites');
+    await channelsPage.sidebarLeft.moveChannelToCategory(channelNames[0], 'Favorites');
 
     // * Verify the channel is now in Favorites
-    await expect(categoryGroup(channelsPage, 'FAVORITES').locator(`#sidebarItem_${channelNames[0]}`)).toBeVisible();
+    await expect(channelsPage.sidebarLeft.categoryItem('FAVORITES', channelNames[0])).toBeVisible();
     channelNames.shift();
 
     // # Sort manually
-    await clickSortCategoryMenuItem(channelsPage, categoryName, 'Manually');
+    await channelsPage.sidebarLeft.clickSortCategoryMenuItem(categoryName, 'Manually');
 
     // # Add another channel
     channelNames.push(
@@ -119,7 +111,7 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
     );
 
     // * Verify the channel has been placed first in the category
-    await expect(categoryChannelLinks(channelsPage, categoryName).first()).toHaveAttribute(
+    await expect(channelsPage.sidebarLeft.categoryChannelLinks(categoryName).first()).toHaveAttribute(
         'id',
         `sidebarItem_${channelNames[channelNames.length - 1]}`,
     );

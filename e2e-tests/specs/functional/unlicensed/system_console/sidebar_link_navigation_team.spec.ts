@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {escapeRegExp, expect, test} from '@mattermost/playwright-lib';
+import {expect, test} from '@mattermost/playwright-lib';
 
 type NavigationCase = {id: number; canNavigate: boolean; sidebar: string; title: string; path: string};
 
@@ -336,9 +336,7 @@ test.describe('System Console - Team Edition sidebar navigation', () => {
                 await expect(systemConsolePage.header.title).toHaveText('Edition and License');
 
                 // # Match the whole link name; an unlicensed server adds a lock icon glyph after gated links
-                const link = systemConsolePage.sidebar.container.getByRole('link', {
-                    name: new RegExp(`^${escapeRegExp(testCase.sidebar)}\\s*\\p{Co}?$`, 'u'),
-                });
+                const link = systemConsolePage.sidebar.linkWithName(testCase.sidebar);
 
                 if (testCase.canNavigate) {
                     // # Click the link on the sidebar
@@ -353,7 +351,7 @@ test.describe('System Console - Team Edition sidebar navigation', () => {
                     await expect(link).toHaveCount(0);
 
                     // # Visit the URL directly
-                    await systemConsolePage.page.goto(testCase.path);
+                    await systemConsolePage.gotoPath(testCase.path);
 
                     // * Verify it redirects to Edition and License
                     await expect(systemConsolePage.page).toHaveURL(/\/admin_console\/about\/license/);

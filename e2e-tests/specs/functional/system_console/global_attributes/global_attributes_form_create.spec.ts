@@ -48,38 +48,35 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             try {
                 // # Log in and open the Attribute Management page
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.goto();
 
                 // # Click "New attribute" to open the create page
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
+                await systemConsolePage.globalAttributes.newAttributeButton.click();
                 await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
                 // # Fill in the Display name; the Unique name caption auto-derives live
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(expectedName);
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
                 // # Exercise the Edit/Done round-trip once, confirming the input is focused
                 // and seeded, then revert back to static display without changing the value
-                await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-                const nameInput = systemConsolePage.page.getByTestId('attributeNameInput');
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                const nameInput = systemConsolePage.globalAttributes.nameInput;
                 await expect(nameInput).toBeFocused();
                 await expect(nameInput).toHaveValue(expectedName);
-                await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(expectedName);
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
                 // # Save
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * Redirected back to the Attribute Management list
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 // * The new attribute renders with the expected Display name, Type, and Source
-                const row = systemConsolePage.page.locator('tr', {
-                    has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-name')).toHaveText(displayName);
-                await expect(row.getByTestId('global-attribute-type')).toContainText('Text');
-                await expect(row.getByTestId('global-attribute-source')).toContainText('Managed here');
+                await expect(systemConsolePage.globalAttributes.nameCell(displayName)).toHaveText(displayName);
+                await expect(systemConsolePage.globalAttributes.typeCell(displayName)).toContainText('Text');
+                await expect(systemConsolePage.globalAttributes.sourceCell(displayName)).toContainText('Managed here');
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, expectedName);
             }
@@ -98,19 +95,19 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             // # Log in and open the Attribute Management page
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+            await systemConsolePage.globalAttributes.goto();
 
             // # Open the create page
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.newAttributeButton.click();
             await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
             // # Type a Display name that auto-slugs straight to a reserved CEL keyword
-            await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill('For');
+            await systemConsolePage.globalAttributes.displayNameInput.fill('For');
 
             // * Inline validation error is shown without ever clicking "Edit"
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameError')).toContainText('reserved word');
+            await expect(systemConsolePage.globalAttributes.uniqueNameError).toContainText('reserved word');
             // * Save is disabled
-            await expect(systemConsolePage.page.getByTestId('saveSetting')).toBeDisabled();
+            await expect(systemConsolePage.globalAttributes.saveButton).toBeDisabled();
 
             // * No navigation occurred
             await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
@@ -142,26 +139,21 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             try {
                 // # Log in and open the create page
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
                 await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(
-                    autoDerivedName,
-                );
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(autoDerivedName);
 
                 // # Open the manual Name editor and replace the auto-derived slug with a reserved word
-                await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-                const nameInput = systemConsolePage.page.getByTestId('attributeNameInput');
+                await systemConsolePage.globalAttributes.nameEditLink.click();
+                const nameInput = systemConsolePage.globalAttributes.nameInput;
                 await nameInput.fill('for');
 
                 // * The inline error appears and Done reports itself as unavailable, while staying
                 // focusable (aria-disabled, not the disabled attribute) and pointing at the reason
-                const doneLink = systemConsolePage.page.getByTestId('attributeNameEditLink');
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameError')).toContainText(
-                    'reserved word',
-                );
+                const doneLink = systemConsolePage.globalAttributes.nameEditLink;
+                await expect(systemConsolePage.globalAttributes.uniqueNameError).toContainText('reserved word');
                 await expect(doneLink).toHaveAttribute('aria-disabled', 'true');
                 await expect(doneLink).toHaveAttribute('aria-describedby', 'attribute-unique-name-error');
 
@@ -189,12 +181,10 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 // * Also rejected
                 await expect(nameInput).toBeVisible();
                 await expect(nameInput).toHaveValue('for');
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameError')).toContainText(
-                    'reserved word',
-                );
+                await expect(systemConsolePage.globalAttributes.uniqueNameError).toContainText('reserved word');
 
                 // # Click away onto the Display name field (blur), same commit path as Done/Enter
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').click();
+                await systemConsolePage.globalAttributes.displayNameInput.click();
 
                 // * Also rejected -- the editor stays open rather than committing on click-away
                 await expect(nameInput).toBeVisible();
@@ -207,25 +197,22 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 await nameInput.pressSequentially(`_${timestamp}`);
 
                 // * The error clears and Done is live again
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameError')).toHaveCount(0);
+                await expect(systemConsolePage.globalAttributes.uniqueNameError).toHaveCount(0);
                 await expect(doneLink).not.toHaveAttribute('aria-disabled', 'true');
 
                 // # Commit with Enter this time
                 await nameInput.press('Enter');
 
                 // * Committed -- the editor closed and the corrected Name is shown
-                await expect(systemConsolePage.page.getByTestId('attributeNameInput')).toHaveCount(0);
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(correctedName);
+                await expect(systemConsolePage.globalAttributes.nameInput).toHaveCount(0);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(correctedName);
 
                 // # Save
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * The attribute was created with the corrected Name
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                const row = systemConsolePage.page.locator('tr', {
-                    has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-name')).toHaveText(displayName);
+                await expect(systemConsolePage.globalAttributes.nameCell(displayName)).toHaveText(displayName);
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, correctedName);
             }
@@ -247,19 +234,18 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             // # Log in and open the create page
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
             await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
-            await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
+            await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
 
             // # Escape hatch 1: clear the field. An empty Name has no validation error, so Done
             // goes live again and applies its usual revert.
-            await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-            const nameInput = systemConsolePage.page.getByTestId('attributeNameInput');
+            await systemConsolePage.globalAttributes.nameEditLink.click();
+            const nameInput = systemConsolePage.globalAttributes.nameInput;
             await nameInput.fill('for');
 
-            const doneLink = systemConsolePage.page.getByTestId('attributeNameEditLink');
+            const doneLink = systemConsolePage.globalAttributes.nameEditLink;
             await expect(doneLink).toHaveAttribute('aria-disabled', 'true');
 
             await nameInput.fill('');
@@ -267,26 +253,23 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             await doneLink.click();
 
             // * Exited edit mode, reverted to the auto-derived slug, no error left behind
-            await expect(systemConsolePage.page.getByTestId('attributeNameInput')).toHaveCount(0);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(autoDerivedName);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameError')).toHaveCount(0);
+            await expect(systemConsolePage.globalAttributes.nameInput).toHaveCount(0);
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(autoDerivedName);
+            await expect(systemConsolePage.globalAttributes.uniqueNameError).toHaveCount(0);
 
             // # Escape hatch 2: press Escape while the field is invalid, discarding the edit
-            await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-            await systemConsolePage.page.getByTestId('attributeNameInput').fill('for');
-            await expect(systemConsolePage.page.getByTestId('attributeNameEditLink')).toHaveAttribute(
-                'aria-disabled',
-                'true',
-            );
-            await systemConsolePage.page.getByTestId('attributeNameInput').press('Escape');
+            await systemConsolePage.globalAttributes.nameEditLink.click();
+            await systemConsolePage.globalAttributes.nameInput.fill('for');
+            await expect(systemConsolePage.globalAttributes.nameEditLink).toHaveAttribute('aria-disabled', 'true');
+            await systemConsolePage.globalAttributes.nameInput.press('Escape');
 
             // * Exited edit mode with the reserved word discarded
-            await expect(systemConsolePage.page.getByTestId('attributeNameInput')).toHaveCount(0);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(autoDerivedName);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameError')).toHaveCount(0);
+            await expect(systemConsolePage.globalAttributes.nameInput).toHaveCount(0);
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(autoDerivedName);
+            await expect(systemConsolePage.globalAttributes.uniqueNameError).toHaveCount(0);
 
             // * Save is available again, since the Name is back to a valid auto-derived slug
-            await expect(systemConsolePage.page.getByTestId('saveSetting')).toBeEnabled();
+            await expect(systemConsolePage.globalAttributes.saveButton).toBeEnabled();
         });
 
         /**
@@ -308,42 +291,39 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             // # Log in and open the create page
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
             await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
-            const displayNameInput = systemConsolePage.page.getByTestId('attributeDisplayNameInput');
+            const displayNameInput = systemConsolePage.globalAttributes.displayNameInput;
             await displayNameInput.fill(displayName);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(autoDerivedName);
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(autoDerivedName);
 
             // # Open the editor and click away without changing the seeded value
-            await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-            await expect(systemConsolePage.page.getByTestId('attributeNameInput')).toBeFocused();
+            await systemConsolePage.globalAttributes.nameEditLink.click();
+            await expect(systemConsolePage.globalAttributes.nameInput).toBeFocused();
             await displayNameInput.click();
 
             // * Exited edit mode, still showing the auto-derived slug
-            await expect(systemConsolePage.page.getByTestId('attributeNameInput')).toHaveCount(0);
-            await expect(systemConsolePage.page.getByTestId('attributeNameEditLink')).toHaveText('Edit');
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(autoDerivedName);
+            await expect(systemConsolePage.globalAttributes.nameInput).toHaveCount(0);
+            await expect(systemConsolePage.globalAttributes.nameEditLink).toHaveText('Edit');
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(autoDerivedName);
 
             // * Auto-derivation is still live
             await displayNameInput.fill(extendedDisplayName);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(
-                extendedAutoDerivedName,
-            );
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(extendedAutoDerivedName);
 
             // # Open the editor, type a different Name, and click away
-            await systemConsolePage.page.getByTestId('attributeNameEditLink').click();
-            await systemConsolePage.page.getByTestId('attributeNameInput').fill(pinnedName);
+            await systemConsolePage.globalAttributes.nameEditLink.click();
+            await systemConsolePage.globalAttributes.nameInput.fill(pinnedName);
             await displayNameInput.click();
 
             // * Committed -- the editor closed and the typed Name is shown
-            await expect(systemConsolePage.page.getByTestId('attributeNameInput')).toHaveCount(0);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(pinnedName);
+            await expect(systemConsolePage.globalAttributes.nameInput).toHaveCount(0);
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(pinnedName);
 
             // * Manual override stays in effect -- further Display name edits do not overwrite it
             await displayNameInput.fill(`${extendedDisplayName} Three`);
-            await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(pinnedName);
+            await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(pinnedName);
         });
 
         /**
@@ -362,42 +342,37 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
                 await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(expectedName);
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
                 // # Switch type to Select
-                await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
-                await systemConsolePage.page.getByRole('menuitemradio', {name: 'Select', exact: true}).click();
+                await systemConsolePage.globalAttributes.typeMenuButton.click();
+                await systemConsolePage.globalAttributes.typeOption('Select').click();
 
                 // * Save is disabled with zero options, with an inline reason shown
-                await expect(systemConsolePage.page.getByTestId('attributeOptionsRequiredError')).toContainText(
+                await expect(systemConsolePage.globalAttributes.optionsRequiredError).toContainText(
                     'At least one option is required',
                 );
-                await expect(systemConsolePage.page.getByTestId('saveSetting')).toBeDisabled();
+                await expect(systemConsolePage.globalAttributes.saveButton).toBeDisabled();
 
                 // # Add two options via Enter
-                const optionsInput = systemConsolePage.page.getByTestId('attributeOptionsValues__addInput');
+                const optionsInput = systemConsolePage.globalAttributes.optionsInput;
                 await optionsInput.fill('Engineering');
                 await optionsInput.press('Enter');
                 await optionsInput.fill('Sales');
                 await optionsInput.press('Enter');
 
                 // * Save is now enabled
-                await expect(systemConsolePage.page.getByTestId('saveSetting')).toBeEnabled();
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await expect(systemConsolePage.globalAttributes.saveButton).toBeEnabled();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * Redirected back to the list, showing the correct type and option count
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                const row = systemConsolePage.page.locator('tr', {
-                    has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-type')).toContainText('Select');
-                await expect(row.getByTestId('global-attribute-options')).toContainText('2 options');
+                await expect(systemConsolePage.globalAttributes.typeCell(displayName)).toContainText('Select');
+                await expect(systemConsolePage.globalAttributes.optionsCell(displayName)).toContainText('2 options');
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, expectedName);
             }
@@ -419,23 +394,21 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(expectedName);
+                await systemConsolePage.globalAttributes.typeMenuButton.click();
+                await systemConsolePage.globalAttributes.typeOption('Ranked').click();
 
-                await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
-                await systemConsolePage.page.getByRole('menuitemradio', {name: /Ranked/}).click();
-
-                const optionsInput = systemConsolePage.page.getByTestId('attributeOptionsRankValues__addInput');
+                const optionsInput = systemConsolePage.globalAttributes.rankOptionsInput;
                 await optionsInput.fill('Low');
                 await optionsInput.press('Enter');
                 await optionsInput.fill('High');
                 await optionsInput.press('Enter');
 
                 // * Chips render in ascending rank order
-                const chipLabels = systemConsolePage.page.getByTestId('attributeOptionsRankValues__chipLabel');
+                const chipLabels = systemConsolePage.globalAttributes.rankChipLabels;
                 await expect(chipLabels).toHaveText(['Low', 'High']);
 
                 // # Reorder "High" to position 1 via its popover's Rank submenu.
@@ -444,25 +417,16 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 // on the nested item would move the mouse off the trigger first, racing
                 // the close and detaching the item mid-click. Hover to open, then select
                 // with the keyboard so the pointer never leaves the trigger.
-                await chipLabels.filter({hasText: 'High'}).click();
-                const rankTrigger = systemConsolePage.page.getByText('Rank', {exact: true});
-                await rankTrigger.hover();
-                const rankOneOption = systemConsolePage.page.getByRole('menuitemradio', {name: '1'});
-                await rankOneOption.waitFor();
-                await rankOneOption.focus();
-                await systemConsolePage.page.keyboard.press('Enter');
+                await systemConsolePage.globalAttributes.moveRankOption('High', 1);
 
                 // * Reordered — "High" now renders first
                 await expect(chipLabels).toHaveText(['High', 'Low']);
 
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                const row = systemConsolePage.page.locator('tr', {
-                    has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-type')).toContainText('Ranked');
-                await expect(row.getByTestId('global-attribute-options')).toContainText('2 options');
+                await expect(systemConsolePage.globalAttributes.typeCell(displayName)).toContainText('Ranked');
+                await expect(systemConsolePage.globalAttributes.optionsCell(displayName)).toContainText('2 options');
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, expectedName);
             }
@@ -480,23 +444,16 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
             await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
-            await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
+            await systemConsolePage.globalAttributes.typeMenuButton.click();
 
             for (const label of ['Text', 'Phone', 'URL', 'Select', 'Multiselect', 'Ranked']) {
-                await expect(
-                    systemConsolePage.page.getByRole('menuitemradio', {name: label, exact: true}),
-                ).toBeVisible();
+                await expect(systemConsolePage.globalAttributes.typeOption(label)).toBeVisible();
             }
-            await expect(
-                systemConsolePage.page.getByRole('menuitemradio', {name: 'Text', exact: true}),
-            ).toHaveAttribute('aria-checked', 'true');
-            await expect(systemConsolePage.page.getByRole('menuitemradio', {name: 'Email', exact: true})).toHaveCount(
-                0,
-            );
+            await expect(systemConsolePage.globalAttributes.typeOption('Text')).toHaveAttribute('aria-checked', 'true');
+            await expect(systemConsolePage.globalAttributes.typeOption('Email')).toHaveCount(0);
         });
 
         for (const {uiType, valueType, displayPrefix, expectedNamePrefix} of [
@@ -524,33 +481,28 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 try {
                     const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                    await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-                    await systemConsolePage.page.getByTestId('newAttributeButton').click();
+                    await systemConsolePage.globalAttributes.openNewAttributeForm();
                     await expect(systemConsolePage.page).toHaveURL(/attribute_details/);
 
-                    await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                    await expect(systemConsolePage.page.getByTestId('attributeUniqueNameValue')).toHaveText(
-                        expectedName,
-                    );
+                    await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                    await expect(systemConsolePage.globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
-                    await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
-                    await systemConsolePage.page.getByRole('menuitemradio', {name: uiType, exact: true}).click();
+                    await systemConsolePage.globalAttributes.typeMenuButton.click();
+                    await systemConsolePage.globalAttributes.typeOption(uiType).click();
 
                     // * Phone/URL keep the free-text options help — they are text subtypes,
                     // not option lists
-                    await expect(systemConsolePage.page.getByTestId('attributeOptionsHelp')).toBeVisible();
-                    await expect(systemConsolePage.page.getByTestId('attributeOptionsValues')).toHaveCount(0);
-                    await expect(systemConsolePage.page.getByTestId('attributeTypeMenuButton')).toContainText(uiType);
+                    await expect(systemConsolePage.globalAttributes.optionsHelp).toBeVisible();
+                    await expect(systemConsolePage.globalAttributes.optionsEditor).toHaveCount(0);
+                    await expect(systemConsolePage.globalAttributes.typeMenuButton).toContainText(uiType);
 
-                    await systemConsolePage.page.getByTestId('saveSetting').click();
+                    await systemConsolePage.globalAttributes.saveButton.click();
 
                     await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                    const row = systemConsolePage.page.locator('tr', {
-                        has: systemConsolePage.page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                    });
-                    await expect(row.getByTestId('global-attribute-type')).toContainText(uiType);
-                    await expect(row.getByTestId('global-attribute-options')).toContainText('Free Text');
+                    await expect(systemConsolePage.globalAttributes.typeCell(displayName)).toContainText(uiType);
+                    await expect(systemConsolePage.globalAttributes.optionsCell(displayName)).toContainText(
+                        'Free Text',
+                    );
 
                     const field = await getGlobalAttributeFieldByName(adminClient, expectedName);
                     expect(field?.type).toBe('text');
@@ -570,28 +522,24 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
 
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
-
-            await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
-            await systemConsolePage.page.getByRole('menuitemradio', {name: 'Select', exact: true}).click();
-            const optionsInput = systemConsolePage.page.getByTestId('attributeOptionsValues__addInput');
+            await systemConsolePage.globalAttributes.typeMenuButton.click();
+            await systemConsolePage.globalAttributes.typeOption('Select').click();
+            const optionsInput = systemConsolePage.globalAttributes.optionsInput;
             await optionsInput.fill('Engineering');
             await optionsInput.press('Enter');
 
             // # Switch to Text (options editor unmounts) and back to Select
-            await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
-            await systemConsolePage.page.getByRole('menuitemradio', {name: 'Text', exact: true}).click();
-            await expect(systemConsolePage.page.getByTestId('attributeOptionsValues')).toHaveCount(0);
+            await systemConsolePage.globalAttributes.typeMenuButton.click();
+            await systemConsolePage.globalAttributes.typeOption('Text').click();
+            await expect(systemConsolePage.globalAttributes.optionsEditor).toHaveCount(0);
 
-            await systemConsolePage.page.getByTestId('attributeTypeMenuButton').click();
-            await systemConsolePage.page.getByRole('menuitemradio', {name: 'Select', exact: true}).click();
+            await systemConsolePage.globalAttributes.typeMenuButton.click();
+            await systemConsolePage.globalAttributes.typeOption('Select').click();
 
             // * The previously-entered option is still there, not discarded
-            await expect(systemConsolePage.page.getByTestId('attributeOptionsValues__chipLabel')).toHaveText(
-                'Engineering',
-            );
+            await expect(systemConsolePage.globalAttributes.optionChipLabels).toHaveText('Engineering');
         });
     });
 });

@@ -44,6 +44,6 @@ test(
 
         // * The reply has the threaded post styling and text
         await expect(reply.container).toHaveClass(/post--comment/);
-        await expect(reply.container.getByTestId('post-message-text')).toHaveText(replyText);
+        await expect(reply.messageBody).toHaveText(replyText);
     },
 );

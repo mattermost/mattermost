@@ -59,9 +59,9 @@ test.describe('sending a draft from the Drafts panel', () => {
         await expect.poll(async () => (await userClient.getUserDrafts(team1.id))?.length ?? 0).toBe(0);
 
         // # Switch to the other team and back, which refetches drafts from the server
-        await channelsPage.switchToTeam(team2.name);
+        await channelsPage.teamSidebar.switchToTeam(team2.name);
         await channelsPage.sidebarLeft.draftsNotVisible();
-        await channelsPage.switchToTeam(team1.name);
+        await channelsPage.teamSidebar.switchToTeam(team1.name);
         await channelsPage.toBeVisible();
 
         // * The sent draft did not reappear

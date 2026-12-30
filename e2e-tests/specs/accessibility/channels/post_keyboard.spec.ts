@@ -20,7 +20,7 @@ async function setup(pw: PlaywrightExtended) {
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
-    await expect(page.locator('#postListContent')).toBeVisible();
+    await expect(channelsPage.centerView.postListContent).toBeVisible();
 
     /** Posts as the current user, then as the other user; returns the other user's message. */
     async function postMessages(count: number) {
@@ -29,7 +29,7 @@ async function setup(pw: PlaywrightExtended) {
             await channelsPage.postMessage(`hello from current user: ${pw.random.id()}`);
             lastMessage = `hello from ${otherUser.username}: ${pw.random.id()}`;
             await otherClient.createPost({channel_id: channel.id, message: lastMessage});
-            await expect(channelsPage.centerView.container.getByText(lastMessage, {exact: true})).toBeVisible();
+            await expect(channelsPage.centerView.messageText(lastMessage)).toBeVisible();
         }
         return {lastMessage};
     }
@@ -45,8 +45,8 @@ async function setup(pw: PlaywrightExtended) {
             {user_id: user.id, category: 'flagged_post', name: postId, value: 'true'},
         ]);
         await userClient.pinPost(postId);
-        await expect(page.locator(`#postReaction-${postId}-grinning`)).toBeVisible();
-        await expect(page.locator(`#postReaction-${postId}-smile`)).toBeVisible();
+        await expect(channelsPage.accessibility.postReaction(postId, 'grinning')).toBeVisible();
+        await expect(channelsPage.accessibility.postReaction(postId, 'smile')).toBeVisible();
         return postId;
     }
 
@@ -61,11 +61,12 @@ async function shiftTab(page: Page, times: number) {
 }
 
 /**
- * Moves focus backwards from the formatting bar of the given textbox region until it reaches a control inside a post.
- * The number of presses depends on the formatting bar controls and the post's controls, so it is not hardcoded.
+ * Moves focus backwards from the bold control of the formatting bar of a textbox region until it reaches a control
+ * inside a post. The number of presses depends on the formatting bar controls and the post's controls, so it is not
+ * hardcoded.
  */
-async function focusLastPostControl(page: Page, scope = '') {
-    await page.locator(`${scope} #FormattingControl_bold`.trim()).focus();
+async function focusLastPostControl(page: Page, boldControl: Locator) {
+    await boldControl.focus();
     for (let index = 0; index < 10; index++) {
         await page.keyboard.press('Shift+Tab');
         if (await page.evaluate(() => Boolean(document.activeElement?.closest('.post')))) {
@@ -96,13 +97,13 @@ test.describe('Accessibility Support in Post', () => {
             const postId = await performActionsToLastPost();
 
             // # Shift focus to the last post
-            await focusLastPostControl(page);
+            await focusLastPostControl(page, channelsPage.accessibility.centerFormattingControl('bold'));
             await page.keyboard.press('ArrowUp');
             await page.keyboard.press('ArrowDown');
 
             // * The reader reads out the post correctly
             await expectPostLabel(
-                channelsPage.centerView.container.locator(`#post_${postId}`),
+                channelsPage.centerView.postById(postId),
                 otherUser.username,
                 `wrote, ${lastMessage}, 2 reactions, message is saved and pinned`,
             );
@@ -130,23 +131,23 @@ test.describe('Accessibility Support in Post', () => {
             await rhs.postMessage(replyMessage);
 
             // # Shift the focus to the root post
-            await focusLastPostControl(page, '#rhsContainer');
+            await focusLastPostControl(page, channelsPage.accessibility.rhsFormattingControl('bold'));
             await page.keyboard.press('ArrowUp');
 
             // * The reader reads out the root post correctly
             await expectPostLabel(
-                rhs.container.locator(`#rhsPost_${postId}`),
+                channelsPage.sidebarRight.postById(postId),
                 otherUser.username,
                 `wrote, ${lastMessage}, 2 reactions, message is saved and pinned`,
             );
 
             // # Shift the focus to the reply
-            await focusLastPostControl(page, '#rhsContainer');
+            await focusLastPostControl(page, channelsPage.accessibility.rhsFormattingControl('bold'));
             await page.keyboard.press('ArrowUp');
             await page.keyboard.press('ArrowDown');
 
             // * The reader reads out the reply correctly
-            const replyPost = rhs.container.getByTestId('rhsPostView').last();
+            const replyPost = channelsPage.sidebarRight.threadPosts.last();
             await expectPostLabel(replyPost, user.username, `replied, ${replyMessage}`);
         },
     );
@@ -162,7 +163,7 @@ test.describe('Accessibility Support in Post', () => {
             await postMessages(5);
 
             // # Shift focus to the last post
-            await focusLastPostControl(page);
+            await focusLastPostControl(page, channelsPage.accessibility.centerFormattingControl('bold'));
             await page.keyboard.press('ArrowUp');
 
             // * Focus changes to earlier posts with the up arrow
@@ -205,11 +206,11 @@ test.describe('Accessibility Support in Post', () => {
                 root_id: postId,
             });
         }
-        const posts = rhs.container.getByTestId('rhsPostView');
+        const posts = channelsPage.sidebarRight.threadPosts;
         await expect(posts).toHaveCount(7);
 
         // # Shift focus to the last post
-        await focusLastPostControl(page, '#rhsContainer');
+        await focusLastPostControl(page, channelsPage.accessibility.rhsFormattingControl('bold'));
         await page.keyboard.press('ArrowUp');
 
         // * Focus changes to earlier posts with the up arrow
@@ -236,7 +237,8 @@ test.describe('Accessibility Support in Post', () => {
             await postMessages(1);
 
             // # Shift focus to the last post's first control
-            await page.locator('#FormattingControl_bold').focus();
+            const accessibility = channelsPage.accessibility;
+            await accessibility.centerFormattingControl('bold').focus();
             await shiftTab(page, 5);
 
             const lastPost = await channelsPage.getLastPost();
@@ -244,37 +246,36 @@ test.describe('Accessibility Support in Post', () => {
             const post = lastPost.container;
 
             // * Focus is on the profile image
-            await expect(post.locator('button.status-wrapper').first()).toBeFocused();
+            await expect(accessibility.postAvatarButton(post)).toBeFocused();
             await page.keyboard.press('Tab');
 
             // * Focus is on the username
-            await expect(post.locator('button.user-popover')).toBeFocused();
+            await expect(accessibility.postUsernameButton(post)).toBeFocused();
             await page.keyboard.press('Tab');
 
             // * Focus is on the time
-            await expect(post.locator(`#CENTER_time_${postId}`)).toBeFocused();
+            await expect(accessibility.postTimeLink(post, 'CENTER', postId)).toBeFocused();
             await page.keyboard.press('Tab');
 
             // * Focus is on each recent reaction button, which is labelled with a hidden emoji
             for (let index = 0; index < 3; index++) {
-                const reaction = post.locator(`#recent_reaction_${index}`);
+                const reaction = accessibility.postRecentReaction(post, index);
                 await expect(reaction).toHaveClass(/post-menu__emoticon/);
-                await expect(reaction.locator('.emoticon--post-menu')).toHaveAttribute('aria-hidden', 'true');
+                await expect(accessibility.recentReactionEmoji(reaction)).toHaveAttribute('aria-hidden', 'true');
                 await expect(reaction).toHaveAttribute('aria-label', /.+/);
                 await expect(reaction).toBeFocused();
                 await page.keyboard.press('Tab');
             }
 
             // * Focus moves through the post menu buttons with their labels
-            const controls: Array<[string, string]> = [
-                [`#CENTER_reaction_${postId}`, 'Add Reaction'],
-                [`#CENTER_flagIcon_${postId}`, 'save message'],
-                [`#CENTER_actions_button_${postId}`, 'actions'],
-                [`#CENTER_commentIcon_${postId}`, 'reply'],
-                [`#CENTER_button_${postId}`, 'more'],
+            const controls: Array<[Locator, string]> = [
+                [accessibility.postMenuControl(post, 'CENTER', 'reaction', postId), 'Add Reaction'],
+                [accessibility.postMenuControl(post, 'CENTER', 'flagIcon', postId), 'save message'],
+                [accessibility.postMenuControl(post, 'CENTER', 'actions_button', postId), 'actions'],
+                [accessibility.postMenuControl(post, 'CENTER', 'commentIcon', postId), 'reply'],
+                [accessibility.postMenuControl(post, 'CENTER', 'button', postId), 'more'],
             ];
-            for (const [selector, label] of controls) {
-                const control = post.locator(selector);
+            for (const [control, label] of controls) {
                 await expect(control).toBeFocused();
                 await expect(control).toHaveAttribute('aria-label', label);
                 await page.keyboard.press('Tab');
@@ -287,6 +288,7 @@ test.describe('Accessibility Support in Post', () => {
      */
     test('MM-T1486_4 Verify Tab support on Post on RHS', {tag: ['@accessibility', '@post']}, async ({pw}) => {
         const {channel, channelsPage, otherClient, otherUser, page} = await setup(pw);
+        const accessibility = channelsPage.accessibility;
 
         // # Post a message, open it in the RHS and add replies from both users
         const rootMessage = `hello from current user: ${pw.random.id()}`;
@@ -303,40 +305,39 @@ test.describe('Accessibility Support in Post', () => {
             message: `reply from ${otherUser.username}: ${pw.random.id()}`,
             root_id: rootId,
         });
-        const lastReply = rhs.container.getByTestId('rhsPostView').last();
+        const lastReply = channelsPage.sidebarRight.threadPosts.last();
         await expect(lastReply).toContainText(`reply from ${otherUser.username}`);
         const postId = (await lastReply.getAttribute('id'))?.replace(/^rhsPost_/, '') ?? '';
 
         // # Shift focus to the last post
-        await page.locator('#rhsContainer #FormattingControl_bold').focus();
+        await accessibility.rhsFormattingControl('bold').focus();
         await shiftTab(page, 3);
 
         // * Focus is on the time
-        await expect(lastReply.locator(`#RHS_COMMENT_time_${postId}`)).toBeFocused();
+        await expect(accessibility.postTimeLink(lastReply, 'RHS_COMMENT', postId)).toBeFocused();
         await page.keyboard.press('Shift+Tab');
 
         // * Focus is on the username
-        await expect(lastReply.locator('button.user-popover')).toBeFocused();
+        await expect(accessibility.postUsernameButton(lastReply)).toBeFocused();
         await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
 
         // * Focus is on the most recent reaction
-        const reaction = lastReply.locator('#recent_reaction_0');
+        const reaction = accessibility.postRecentReaction(lastReply, 0);
         await expect(reaction).toHaveClass(/post-menu__emoticon/);
-        await expect(reaction.locator('.emoticon--post-menu')).toHaveAttribute('aria-hidden', 'true');
+        await expect(accessibility.recentReactionEmoji(reaction)).toHaveAttribute('aria-hidden', 'true');
         await expect(reaction).toHaveAttribute('aria-label', /.+/);
         await expect(reaction).toBeFocused();
         await page.keyboard.press('Tab');
 
         // * Focus moves through the post menu buttons with their labels
-        const controls: Array<[string, string]> = [
-            [`#RHS_COMMENT_reaction_${postId}`, 'Add Reaction'],
-            [`#RHS_COMMENT_flagIcon_${postId}`, 'save message'],
-            [`#RHS_COMMENT_actions_button_${postId}`, 'actions'],
-            [`#RHS_COMMENT_button_${postId}`, 'more'],
+        const controls: Array<[Locator, string]> = [
+            [accessibility.postMenuControl(lastReply, 'RHS_COMMENT', 'reaction', postId), 'Add Reaction'],
+            [accessibility.postMenuControl(lastReply, 'RHS_COMMENT', 'flagIcon', postId), 'save message'],
+            [accessibility.postMenuControl(lastReply, 'RHS_COMMENT', 'actions_button', postId), 'actions'],
+            [accessibility.postMenuControl(lastReply, 'RHS_COMMENT', 'button', postId), 'more'],
         ];
-        for (const [selector, label] of controls) {
-            const control = lastReply.locator(selector);
+        for (const [control, label] of controls) {
             await expect(control).toBeFocused();
             await expect(control).toHaveAttribute('aria-label', label);
             await page.keyboard.press('Tab');
@@ -347,21 +348,20 @@ test.describe('Accessibility Support in Post', () => {
      * @objective Verify incoming messages are announced through a polite live region.
      */
     test('MM-T1462 Verify incoming messages are read', {tag: ['@accessibility', '@post']}, async ({pw}) => {
-        const {channel, channelsPage, otherClient, otherUser, page} = await setup(pw);
+        const {channel, channelsPage, otherClient, otherUser} = await setup(pw);
 
         // # Mark the channel as read by switching back and forth
         await channelsPage.sidebarLeft.goToItem('off-topic');
-        await expect(page.locator('#postListContent')).toBeVisible();
+        await expect(channelsPage.centerView.postListContent).toBeVisible();
         await channelsPage.sidebarLeft.goToItem(channel.name);
-        await expect(page.locator('#postListContent')).toBeVisible();
+        await expect(channelsPage.centerView.postListContent).toBeVisible();
 
         // # Another user submits a post
         const message = `verify incoming message from ${otherUser.username}: ${pw.random.id()}`;
         await otherClient.createPost({channel_id: channel.id, message});
-        await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+        await expect(channelsPage.centerView.messageText(message)).toBeVisible();
 
         // * The incoming message is read through the polite live region
-        const liveRegion = page.locator('#postListContent .sr-only[aria-live="polite"]');
-        await expect(liveRegion).toContainText(message);
+        await expect(channelsPage.accessibility.postLiveRegion).toContainText(message);
     });
 });

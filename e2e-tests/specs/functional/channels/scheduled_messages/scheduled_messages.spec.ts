@@ -16,7 +16,7 @@ test.beforeEach(async ({pw}) => {
  * @precondition
  * A test server with valid license to support scheduled message features
  */
-test.fixme(
+test(
     'MM-T5643_1 creates scheduled message from channel and posts at scheduled time',
     {tag: '@scheduled_messages'},
     async ({pw}) => {
@@ -159,7 +159,7 @@ test(
         await scheduledPost.hover();
         await scheduledPost.sendNowButton.click();
         await scheduledPostsPage.sendMessageNowModal.toBeVisible();
-        await scheduledPostsPage.sendMessageNowModal.sendNowButton.click();
+        await scheduledPostsPage.sendMessageNowModal.confirmButton.click();
 
         // * Verify message is posted in the thread
         await sidebarRight.toBeVisible();
@@ -333,7 +333,7 @@ test(
 
         // # Confirm deletion in the modal
         await scheduledPostsPage.deleteScheduledPostModal.toBeVisible();
-        await scheduledPostsPage.deleteScheduledPostModal.deleteButton.click();
+        await scheduledPostsPage.deleteScheduledPostModal.confirmButton.click();
 
         // * Verify the scheduled message is removed and no longer appears
         await expect(scheduledPostsPage.noScheduledDrafts).toBeVisible();
@@ -381,7 +381,7 @@ test(
         await scheduledPost.hover();
         await scheduledPost.sendNowButton.click();
         await scheduledPostsPage.sendMessageNowModal.toBeVisible();
-        await scheduledPostsPage.sendMessageNowModal.sendNowButton.click();
+        await scheduledPostsPage.sendMessageNowModal.confirmButton.click();
 
         // * Verify page redirects to the channel
         await expect(channelsPage.page).toHavePath(townSquareUrl);
@@ -455,7 +455,7 @@ test(
         await scheduledPost.hover();
         await scheduledPost.sendNowButton.click();
         await scheduledPostsPage.sendMessageNowModal.toBeVisible();
-        await scheduledPostsPage.sendMessageNowModal.sendNowButton.click();
+        await scheduledPostsPage.sendMessageNowModal.confirmButton.click();
 
         // * Verify page redirects to the DM channel
         await expect(channelsPage.page).toHavePath(`/${team.name}/messages/@${otherUser.username}`);
@@ -571,7 +571,7 @@ test(
         await scheduledPost.hover();
         await scheduledPost.sendNowButton.click();
         await scheduledPostsPage.sendMessageNowModal.toBeVisible();
-        await scheduledPostsPage.sendMessageNowModal.sendNowButton.click();
+        await scheduledPostsPage.sendMessageNowModal.confirmButton.click();
 
         // * Verify page redirects to the channel
         await expect(channelsPage.page).toHavePath(townSquareUrl);

@@ -5,6 +5,7 @@ import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
 import Switch from '../../switch';
+import SaveChangesPanel from '../save_changes_panel';
 
 export default class ConfigurationSettings {
     readonly container: Locator;
@@ -14,6 +15,7 @@ export default class ConfigurationSettings {
     readonly autotranslationSwitch: Switch;
     readonly joinLeaveMessagesSwitch: Switch;
     readonly shareWithWorkspacesSwitch: Switch;
+    readonly saveChanges: SaveChangesPanel;
 
     constructor(container: Locator) {
         this.container = container;
@@ -23,6 +25,7 @@ export default class ConfigurationSettings {
         this.autotranslationSwitch = new Switch(container, 'channelTranslationToggle-button');
         this.joinLeaveMessagesSwitch = new Switch(container, 'channelJoinLeaveMessagesToggle-button');
         this.shareWithWorkspacesSwitch = new Switch(container, 'shareChannelWithWorkspacesToggle-button');
+        this.saveChanges = new SaveChangesPanel(container);
     }
 
     async toBeVisible() {
@@ -30,7 +33,7 @@ export default class ConfigurationSettings {
     }
 
     async save() {
-        const saveButton = this.container.getByTestId('SaveChangesPanel__save-btn');
+        const saveButton = this.saveChanges.saveButton;
 
         // Wait up to 5s for the save panel to appear. Some toggle-only changes
         // (e.g. disable sharing after a reload) may not trigger the save panel

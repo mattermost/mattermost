@@ -8,7 +8,7 @@ import {expect, test} from '@mattermost/playwright-lib';
  */
 test('should switch channels when clicking on a channel in the sidebar', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
@@ -19,14 +19,14 @@ test('should switch channels when clicking on a channel in the sidebar', {tag: '
     await channelsPage.sidebarLeft.goToItem('off-topic');
 
     // * Verify the channel changed
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/off-topic`));
+    await channelsPage.expectOnTeamChannel(team.name, 'off-topic');
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
 
     // # Click on Town Square
     await channelsPage.sidebarLeft.goToItem('town-square');
 
     // * Verify the channel changed
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
+    await channelsPage.expectOnTeamChannel(team.name, 'town-square');
     await channelsPage.centerView.header.toHaveTitle('Town Square');
 });
 
@@ -57,7 +57,7 @@ test('should mark channel as read and unread in sidebar', {tag: '@channel_sideba
  */
 test('should remove channel from sidebar after leaving it', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.centerView.header.toHaveTitle('Off-Topic');
@@ -68,7 +68,7 @@ test('should remove channel from sidebar after leaving it', {tag: '@channel_side
 
     // * Verify we switched to Town Square
     await channelsPage.centerView.header.toHaveTitle('Town Square');
-    await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
+    await channelsPage.expectOnTeamChannel(team.name, 'town-square');
 
     // * Verify Off-Topic has disappeared from the sidebar
     await expect(channelsPage.sidebarLeft.item('off-topic')).not.toBeVisible();
@@ -82,7 +82,7 @@ test(
     {tag: '@channel_sidebar'},
     async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         await channelsPage.centerView.header.toHaveTitle('Off-Topic');
@@ -91,10 +91,10 @@ test(
         await channelsPage.archiveChannel();
 
         // * Verify we stay in the archived channel (no redirect)
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/off-topic`));
+        await channelsPage.expectOnTeamChannel(team.name, 'off-topic');
 
         // * Verify the archived channel message is displayed
-        await expect(page.getByText('You are viewing an archived channel')).toBeVisible();
+        await expect(channelsPage.archivedChannelMessage).toContainText('You are viewing an archived channel');
 
         // * Verify the channel is still visible in the sidebar while viewing it
         await expect(channelsPage.sidebarLeft.item('off-topic')).toBeVisible();

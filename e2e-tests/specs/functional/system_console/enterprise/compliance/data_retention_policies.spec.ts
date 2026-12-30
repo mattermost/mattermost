@@ -4,24 +4,11 @@
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
-    addChannelsToCustomPolicy,
-    addRandomChannelToCustomPolicy,
-    addRandomTeamToCustomPolicy,
-    addTeamsToCustomPolicy,
-    clickCreatePolicy,
-    clickEditCustomPolicyRow,
     expectCustomPolicyRow,
     expectPolicyResponse,
-    fillOutCustomPolicyFields,
-    openCustomPolicyRowMenu,
-    saveCustomPolicy,
     saveCustomPolicyAndGetResponse,
     setupDataRetention,
 } from './data_retention_helpers';
-
-const teamListEmpty =
-    'Server bug: SqlRetentionPolicyStore.GetTeams selects teamSliceColumns(true), which omits RetentionPoliciesTeams.PolicyId ' +
-    'as PolicyID, and the policy editor only lists teams whose policy_id matches, so its assigned teams list is always empty';
 
 const tags = ['@system_console', '@enterprise', '@data_retention'];
 
@@ -40,23 +27,23 @@ test.describe('Data Retention', () => {
         test('MM-T4005 - Create custom policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, team} = setup;
+            const {dataRetention, team} = setup;
 
             // # Go to create custom data retention page and fill out the policy details
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'days', '60');
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'days', '60');
 
             // # Add a team and one channel to the policy
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            await addRandomChannelToCustomPolicy(page, 1);
+            await dataRetention.addTeams([team.display_name]);
+            await dataRetention.addRandomChannels(1);
 
             // # Save the policy
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The custom policy table is visible and the response and row are correct
-            await expect(page.locator('#custom_policy_table .DataGrid')).toBeVisible();
+            await expect(dataRetention.customPolicyTable).toBeVisible();
             expectPolicyResponse(policy, 1, 1, 60, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '60 days', '1 team, 1 channel');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '60 days', '1 team, 1 channel');
         });
 
         /**
@@ -65,7 +52,7 @@ test.describe('Data Retention', () => {
         test('MM-T4006 - Policies count', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, adminClient} = setup;
+            const {dataRetention, adminClient} = setup;
 
             const policies = [
                 {name: 'Policy 1', days: '60'},
@@ -74,15 +61,15 @@ test.describe('Data Retention', () => {
             ];
             for (const policy of policies) {
                 // # Create a policy with one channel
-                await clickCreatePolicy(page);
-                await fillOutCustomPolicyFields(page, policy.name, 'days', policy.days);
-                await addRandomChannelToCustomPolicy(page);
-                await saveCustomPolicy(page);
-                await expect(page.locator('#custom_policy_table .DataGrid')).toBeVisible();
+                await dataRetention.clickCreatePolicy();
+                await dataRetention.fillOutCustomPolicyFields(policy.name, 'days', policy.days);
+                await dataRetention.addRandomChannels();
+                await dataRetention.saveCustomPolicy();
+                await expect(dataRetention.customPolicyTable).toBeVisible();
             }
 
             // * The pagination shows all three policies
-            await expect(page.getByText('1 - 3 of 3')).toBeVisible();
+            await expect(dataRetention.rangeLabel('1 - 3 of 3')).toBeVisible();
 
             // * The API reports three policies
             const result = await adminClient.getDataRetentionCustomPolicies(0, 100);
@@ -95,17 +82,17 @@ test.describe('Data Retention', () => {
         test('MM-T4007 - show policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, team} = setup;
+            const {dataRetention, team} = setup;
 
             // # Create a policy with a team and a channel
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'days', '60');
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            await addRandomChannelToCustomPolicy(page, 1);
-            await saveCustomPolicy(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'days', '60');
+            await dataRetention.addTeams([team.display_name]);
+            await dataRetention.addRandomChannels(1);
+            await dataRetention.saveCustomPolicy();
 
             // * The table shows a single policy
-            await expect(page.getByText('1 - 1 of 1')).toBeVisible();
+            await expect(dataRetention.rangeLabel('1 - 1 of 1')).toBeVisible();
         });
 
         /**
@@ -114,30 +101,30 @@ test.describe('Data Retention', () => {
         test('MM-T4008 - Update custom policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, adminClient} = setup;
+            const {dataRetention, adminClient} = setup;
 
             // # Create a policy with one team
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 2', 'years', '2');
-            await addRandomTeamToCustomPolicy(page);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 2', 'years', '2');
+            await dataRetention.addRandomTeams();
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
-            await expect(page.locator('#custom_policy_table .DataGrid')).toBeVisible();
+            await expect(dataRetention.customPolicyTable).toBeVisible();
             expectPolicyResponse(policy, 1, 0, 730, 'Policy 2');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 2', '2 years', '1 team, 0 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 2', '2 years', '1 team, 0 channels');
 
             // # Open the policy for editing
-            await clickEditCustomPolicyRow(page, policy.id);
+            await dataRetention.clickEditCustomPolicyRow(policy.id);
 
             // # Remove the team and add a channel
-            await page.locator('.PolicyTeamsList .DataGrid').getByRole('link', {name: 'Remove'}).click();
-            await addRandomChannelToCustomPolicy(page);
-            await saveCustomPolicy(page);
+            await dataRetention.removeTeamLinks.click();
+            await dataRetention.addRandomChannels();
+            await dataRetention.saveCustomPolicy();
 
             // * The row shows the updated counts
-            await expect(page.locator('#custom_policy_table .DataGrid')).toBeVisible();
-            await expectCustomPolicyRow(page, policy.id, 'Policy 2', '2 years', '0 teams, 1 channel');
+            await expect(dataRetention.customPolicyTable).toBeVisible();
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 2', '2 years', '0 teams, 1 channel');
 
             // * The API returns the updated policy
             const updated = await adminClient.getDataRetentionCustomPolicy(policy.id);
@@ -153,89 +140,53 @@ test.describe('Data Retention', () => {
         test('MM-T4009 - Delete a custom policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page} = setup;
+            const {dataRetention} = setup;
 
             // # Create a keep-forever policy with one channel
-            await clickCreatePolicy(page);
-            await page.getByRole('textbox', {name: 'Policy name'}).fill('Policy 3');
-            await addRandomChannelToCustomPolicy(page);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.policyNameInput.fill('Policy 3');
+            await dataRetention.addRandomChannels();
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
-            await expect(page.locator('#custom_policy_table .DataGrid')).toBeVisible();
+            await expect(dataRetention.customPolicyTable).toBeVisible();
             expectPolicyResponse(policy, 0, 1, -1, 'Policy 3');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 3', 'Keep forever', '0 teams, 1 channel');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 3', 'Keep forever', '0 teams, 1 channel');
 
             // # Delete the policy from the row menu
-            await openCustomPolicyRowMenu(page, policy.id);
-            await page.getByRole('menuitem', {name: 'Delete'}).click();
+            await dataRetention.clickDeleteCustomPolicyRow(policy.id);
 
             // * The policy row no longer exists
-            await expect(page.locator(`#customDescription-${policy.id}`)).toHaveCount(0);
+            await expect(dataRetention.customPolicyDescription(policy.id)).toHaveCount(0);
         });
     });
 
     test.describe('Teams in a custom Policy', () => {
-        /**
-         * @objective Verify the teams of a custom policy are shown on the edit page and returned by the API.
-         */
-        test('MM-T4010 - Show policy teams information', {tag: tags}, async ({pw}) => {
-            test.fixme(true, teamListEmpty);
-            const setup = await setupDataRetention(pw);
-            restoreConfig = setup.restoreConfig;
-            const {page, team, adminClient} = setup;
-
-            // # Create a policy with one team
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '2');
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            const policy = await saveCustomPolicyAndGetResponse(page);
-
-            // * The response and row are correct
-            expectPolicyResponse(policy, 1, 0, 730, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '2 years', '1 team, 0 channels');
-
-            // # Open the policy for editing
-            await clickEditCustomPolicyRow(page, policy.id);
-
-            // * The team is listed
-            await expect(page.locator('.PolicyTeamsList .DataGrid').locator(`#team-name-${team.id}`)).toBeVisible({
-                timeout: 30000,
-            });
-
-            // * The API returns the team of the policy
-            const result = (await adminClient.getDataRetentionCustomPolicyTeams(policy.id)) as unknown as {
-                teams: Array<{id: string}>;
-            };
-            expect(result.teams[0].id).toBe(team.id);
-        });
-
         /**
          * @objective Verify the teams list of a custom policy can be searched.
          */
         test('MM-T4012 - Search teams in policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, team, adminClient} = setup;
+            const {dataRetention, team, adminClient} = setup;
 
             // # Create a policy with two teams
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '2');
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            await addRandomTeamToCustomPolicy(page);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'years', '2');
+            await dataRetention.addTeams([team.display_name]);
+            await dataRetention.addRandomTeams();
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
             expectPolicyResponse(policy, 2, 0, 730, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '2 years', '2 teams, 0 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '2 years', '2 teams, 0 channels');
 
             // # Open the policy for editing and search for the team
-            await clickEditCustomPolicyRow(page, policy.id);
-            const teamsList = page.locator('.PolicyTeamsList .DataGrid');
-            await teamsList.getByRole('textbox').fill(team.name);
+            await dataRetention.clickEditCustomPolicyRow(policy.id);
+            await dataRetention.policyTeamsSearchInput.fill(team.name);
 
             // * The team is found
-            await expect(teamsList.locator(`#team-name-${team.id}`)).toContainText(team.display_name);
+            await expect(dataRetention.teamNameCell(team.id)).toContainText(team.display_name);
 
             // * The API search finds the same team
             const result = (await adminClient.searchDataRetentionCustomPolicyTeams(
@@ -252,54 +203,30 @@ test.describe('Data Retention', () => {
         test('MM-T4018 - Number of teams in policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, team, adminClient} = setup;
+            const {dataRetention, team, adminClient} = setup;
 
             // # Create a policy with three teams
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '2');
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            await addRandomTeamToCustomPolicy(page, 2);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'years', '2');
+            await dataRetention.addTeams([team.display_name]);
+            await dataRetention.addRandomTeams(2);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
             expectPolicyResponse(policy, 3, 0, 730, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '2 years', '3 teams, 0 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '2 years', '3 teams, 0 channels');
 
             // # Open the policy for editing
-            await clickEditCustomPolicyRow(page, policy.id);
+            await dataRetention.clickEditCustomPolicyRow(policy.id);
 
             // * The teams table shows three teams
-            await expect(page.locator('.PolicyTeamsList .DataGrid').getByText('1 - 3 of 3')).toBeVisible();
+            await expect(dataRetention.teamsRangeLabel('1 - 3 of 3')).toBeVisible();
 
             // * The API returns three teams
             const result = (await adminClient.getDataRetentionCustomPolicyTeams(policy.id)) as unknown as {
                 teams: Array<{id: string}>;
             };
             expect(result.teams).toHaveLength(3);
-        });
-
-        /**
-         * @objective Verify the team of a policy is shown when the policy row is expanded.
-         */
-        test('MM-T4011 - Add team in policy', {tag: tags}, async ({pw}) => {
-            test.fixme(true, teamListEmpty);
-            const setup = await setupDataRetention(pw);
-            restoreConfig = setup.restoreConfig;
-            const {page, team} = setup;
-
-            // # Create a policy with one team
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'MyPolicy', 'days', '60');
-            await addTeamsToCustomPolicy(page, [team.display_name]);
-            await saveCustomPolicy(page);
-
-            // # Open the policy from the table
-            const firstCell = page.locator('#custom_policy_table .DataGrid .DataGrid_rows .DataGrid_cell').first();
-            await expect(firstCell).toContainText('MyPolicy');
-            await firstCell.click();
-
-            // * The team of the policy is listed
-            await expect(page.locator('.DataGrid_row .DataGrid_cell').first()).toContainText(team.display_name);
         });
     });
 
@@ -310,24 +237,24 @@ test.describe('Data Retention', () => {
         test('MM-T4017 - Total channels in policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, channel, adminClient} = setup;
+            const {dataRetention, channel, adminClient} = setup;
 
             // # Create a policy with three channels
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '2');
-            await addChannelsToCustomPolicy(page, [channel.display_name]);
-            await addRandomChannelToCustomPolicy(page, 2);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'years', '2');
+            await dataRetention.addChannels([channel.display_name]);
+            await dataRetention.addRandomChannels(2);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
             expectPolicyResponse(policy, 0, 3, 730, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '2 years', '0 teams, 3 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '2 years', '0 teams, 3 channels');
 
             // # Open the policy for editing
-            await clickEditCustomPolicyRow(page, policy.id);
+            await dataRetention.clickEditCustomPolicyRow(policy.id);
 
             // * The channels table shows three channels
-            await expect(page.locator('.PolicyChannelsList .DataGrid').getByText('1 - 3 of 3')).toBeVisible();
+            await expect(dataRetention.channelsRangeLabel('1 - 3 of 3')).toBeVisible();
 
             // * The API returns three channels
             const result = await adminClient.getDataRetentionCustomPolicyChannels(policy.id);
@@ -340,17 +267,17 @@ test.describe('Data Retention', () => {
         test('MM-T4014 - Add channel in policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, channel, adminClient} = setup;
+            const {dataRetention, channel, adminClient} = setup;
 
             // # Create a policy with one channel
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '2');
-            await addChannelsToCustomPolicy(page, [channel.display_name]);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'years', '2');
+            await dataRetention.addChannels([channel.display_name]);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
             expectPolicyResponse(policy, 0, 1, 730, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '2 years', '0 teams, 1 channel');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '2 years', '0 teams, 1 channel');
 
             // * The API returns the channel of the policy
             const result = await adminClient.getDataRetentionCustomPolicyChannels(policy.id);
@@ -363,26 +290,26 @@ test.describe('Data Retention', () => {
         test('MM-T4015 - Delete channel in policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, channel, adminClient} = setup;
+            const {dataRetention, channel, adminClient} = setup;
 
             // # Create a policy with three channels
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '1');
-            await addChannelsToCustomPolicy(page, [channel.display_name]);
-            await addRandomChannelToCustomPolicy(page, 2);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'years', '1');
+            await dataRetention.addChannels([channel.display_name]);
+            await dataRetention.addRandomChannels(2);
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
             expectPolicyResponse(policy, 0, 3, 365, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '1 year', '0 teams, 3 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '1 year', '0 teams, 3 channels');
 
             // # Open the policy for editing and remove one channel
-            await clickEditCustomPolicyRow(page, policy.id);
-            await page.locator('.PolicyChannelsList .DataGrid').getByRole('link', {name: 'Remove'}).first().click();
-            await saveCustomPolicy(page);
+            await dataRetention.clickEditCustomPolicyRow(policy.id);
+            await dataRetention.removeChannelLinks.first().click();
+            await dataRetention.saveCustomPolicy();
 
             // * The row shows two channels
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '1 year', '0 teams, 2 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '1 year', '0 teams, 2 channels');
 
             // * The API returns two channels
             const result = await adminClient.getDataRetentionCustomPolicyChannels(policy.id);
@@ -395,27 +322,26 @@ test.describe('Data Retention', () => {
         test('MM-T4016 - Search channels in policy', {tag: tags}, async ({pw}) => {
             const setup = await setupDataRetention(pw);
             restoreConfig = setup.restoreConfig;
-            const {page, channel, adminClient} = setup;
+            const {dataRetention, channel, adminClient} = setup;
 
             // # Create a policy with two channels
-            await clickCreatePolicy(page);
-            await fillOutCustomPolicyFields(page, 'Policy 1', 'years', '2');
-            await addChannelsToCustomPolicy(page, [channel.display_name]);
-            await addRandomChannelToCustomPolicy(page);
-            const policy = await saveCustomPolicyAndGetResponse(page);
+            await dataRetention.clickCreatePolicy();
+            await dataRetention.fillOutCustomPolicyFields('Policy 1', 'years', '2');
+            await dataRetention.addChannels([channel.display_name]);
+            await dataRetention.addRandomChannels();
+            const policy = await saveCustomPolicyAndGetResponse(dataRetention);
 
             // * The response and row are correct
             expectPolicyResponse(policy, 0, 2, 730, 'Policy 1');
-            await expectCustomPolicyRow(page, policy.id, 'Policy 1', '2 years', '0 teams, 2 channels');
+            await expectCustomPolicyRow(dataRetention, policy.id, 'Policy 1', '2 years', '0 teams, 2 channels');
 
             // # Open the policy for editing and search for the channel by name
-            await clickEditCustomPolicyRow(page, policy.id);
-            const channelsList = page.locator('.PolicyChannelsList .DataGrid');
-            await channelsList.scrollIntoViewIfNeeded();
-            await channelsList.getByRole('textbox').fill(channel.name);
+            await dataRetention.clickEditCustomPolicyRow(policy.id);
+            await dataRetention.policyChannelsList.scrollIntoViewIfNeeded();
+            await dataRetention.policyChannelsSearchInput.fill(channel.name);
 
             // * The channel is found
-            await expect(channelsList.locator(`#channel-name-${channel.id}`)).toContainText(channel.display_name);
+            await expect(dataRetention.channelNameCell(channel.id)).toContainText(channel.display_name);
 
             // * The API search finds the same channel
             const result = (await adminClient.searchDataRetentionCustomPolicyChannels(

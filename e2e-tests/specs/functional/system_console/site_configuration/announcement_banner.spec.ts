@@ -23,79 +23,73 @@ test(
         const bannerTextColor = '#ffffff';
 
         const {adminUser} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage, channelsPage} = await pw.testBrowser.login(adminUser);
+        const settings = systemConsolePage.announcementBanner;
+        const banner = channelsPage.announcement;
 
         // # Go to the announcement banner config page of the System Console
-        await page.goto('/admin_console/site_config/announcement_banner');
+        await systemConsolePage.gotoAnnouncementBanner();
 
         // # Enable the banner
-        await page.getByTestId('AnnouncementSettings.EnableBannertrue').check();
+        await settings.enableBannerTrue.check();
 
         // # Enter the long banner text
-        await page.getByTestId('AnnouncementSettings.BannerText').getByRole('textbox').fill(bannerText);
+        await settings.bannerTextInput.fill(bannerText);
 
         // # Change the banner background and text colors, typing them since the color input ignores a filled value
-        for (const [setting, color] of [
-            ['AnnouncementSettings.BannerColor', bannerBgColor],
-            ['AnnouncementSettings.BannerTextColor', bannerTextColor],
-        ]) {
-            const colorInput = page.getByTestId(setting).getByRole('textbox');
-            await colorInput.click();
-            await colorInput.clear();
-            await colorInput.pressSequentially(color);
+        for (const [colorInput, color] of [
+            [settings.bannerColorInput, bannerBgColor],
+            [settings.bannerTextColorInput, bannerTextColor],
+        ] as const) {
+            await settings.typeColor(colorInput, color);
             await expect(colorInput).toHaveValue(color);
         }
 
         // # Allow banner dismissal
-        await page.getByTestId('AnnouncementSettings.AllowBannerDismissaltrue').check();
+        await settings.allowBannerDismissalTrue.check();
 
         // # Save
-        await page.getByTestId('saveSetting').click();
+        await systemConsolePage.saveButton.click();
 
         // * Verify the banner overflow is hidden, its colors match the configuration, and the URL renders as a link
-        const banner = page.locator('.announcement-bar');
-        await expect(banner).toBeVisible();
-        await expect(banner).toHaveCSS('overflow', 'hidden');
-        await expect(banner).toHaveCSS('background-color', 'rgb(67, 120, 218)');
-        await expect(banner).toHaveCSS('color', 'rgb(255, 255, 255)');
-        await expect(banner.getByRole('link', {name: bannerEmbedLink, exact: true})).toHaveAttribute(
-            'href',
-            bannerEmbedLink,
-        );
+        await expect(banner.container).toBeVisible();
+        await expect(banner.container).toHaveCSS('overflow', 'hidden');
+        await expect(banner.container).toHaveCSS('background-color', 'rgb(67, 120, 218)');
+        await expect(banner.container).toHaveCSS('color', 'rgb(255, 255, 255)');
+        await expect(banner.link(bannerEmbedLink)).toHaveAttribute('href', bannerEmbedLink);
 
         // * Verify only the first part of the banner text is visible: the first link is, the second is not
-        const bannerLead = banner.getByText(/Here's an announcement! It has a link: /);
-        await expect(bannerLead.locator(`a[href="${bannerEmbedLink}"]`)).toBeVisible();
-        await expect(bannerLead.locator(`a[href="${bannerEndLink}"]`)).not.toBeInViewport();
+        const bannerLead = /Here's an announcement! It has a link: /;
+        await expect(banner.anchorInText(bannerLead, bannerEmbedLink)).toBeVisible();
+        await expect(banner.anchorInText(bannerLead, bannerEndLink)).not.toBeInViewport();
 
         // # Go back to Channels
-        await page.locator('a.backstage-navbar__back').click();
+        await systemConsolePage.navbar.clickBack();
 
         // # Hover over the banner
         await banner.hover();
 
         // * Verify the tooltip shows the complete banner text
-        const tooltip = page.locator('.announcementBarTooltip');
-        await expect(tooltip).toBeVisible();
-        await expect(tooltip.getByText(/Here's an announcement! It has a link: /)).toBeVisible();
+        await expect(banner.tooltip).toBeVisible();
+        await expect(banner.tooltipText(/Here's an announcement! It has a link: /)).toBeVisible();
         await expect(
-            tooltip.getByText(
+            banner.tooltipText(
                 /\. It's a really long announcement, because we have a lot to say\. Be sure to read it all, click the link, then dismiss the banner, and then you can go on to the next test, which will have a shorter announcement\. Thank you for reading/,
             ),
         ).toBeVisible();
-        await expect(tooltip.getByRole('link', {name: 'to the end'})).toHaveAttribute('href', bannerEndLink);
-        await expect(tooltip).toContainText('and have a nice day!');
+        await expect(banner.tooltipLink('to the end')).toHaveAttribute('href', bannerEndLink);
+        await expect(banner.tooltip).toContainText('and have a nice day!');
 
         // # Move the mouse out of the banner area
-        await page.mouse.move(0, 400);
+        await banner.moveMouseAway();
 
         // * Verify the tooltip is gone
-        await expect(tooltip).toHaveCount(0);
+        await expect(banner.tooltip).toHaveCount(0);
 
         // # Close the banner
-        await page.locator('.announcement-bar__close').click();
+        await banner.close();
 
         // * Verify the banner is closed
-        await expect(banner).toHaveCount(0);
+        await expect(banner.container).toHaveCount(0);
     },
 );

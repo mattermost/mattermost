@@ -771,7 +771,7 @@ test.describe('Team Settings Modal - Policy Editor', () => {
         await teamSettings3.close();
     });
 
-    test.fixme('Add channels modal shows only private member channels even when team has >50 public channels', async ({
+    test('Add channels modal shows only private member channels even when team has >50 public channels', async ({
         pw,
     }) => {
         // Regression: the non-sysConsole fast path previously called AutocompleteChannelsForTeam

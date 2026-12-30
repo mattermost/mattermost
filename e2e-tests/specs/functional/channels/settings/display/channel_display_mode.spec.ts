@@ -35,9 +35,9 @@ test('Channel Display Mode should render in min setting view', {tag: '@account_s
     const {display} = await openDisplaySettings(channelsPage);
 
     // * The min view shows the title, description and Edit button
-    await display.container.locator('#channel_display_modeTitle').scrollIntoViewIfNeeded();
-    await expect(display.container.locator('#channel_display_modeTitle')).toContainText('Channel Display');
-    await expect(display.container.locator('#channel_display_modeDesc')).toContainText('Full width');
+    await display.sectionTitle('channel_display_mode').scrollIntoViewIfNeeded();
+    await expect(display.sectionTitle('channel_display_mode')).toContainText('Channel Display');
+    await expect(display.sectionDescription('channel_display_mode')).toContainText('Full width');
     await expect(display.channelDisplayModeEditButton).toContainText('Edit');
 });
 
@@ -51,10 +51,10 @@ test('Channel Display Mode should render in max setting view', {tag: '@account_s
     const {display} = await expandChannelDisplay(channelsPage);
 
     // * Both options and the Save/Cancel buttons are shown
-    await expect(display.container.getByText('Full width', {exact: true})).toBeVisible();
-    await expect(display.container.getByText('Fixed width, centered', {exact: true})).toBeVisible();
-    await expect(display.container.getByRole('button', {name: 'Save', exact: true})).toBeVisible();
-    await expect(display.container.getByRole('button', {name: 'Cancel', exact: true})).toBeVisible();
+    await expect(display.text('Full width')).toBeVisible();
+    await expect(display.text('Fixed width, centered')).toBeVisible();
+    await expect(display.saveButton).toBeVisible();
+    await expect(display.cancelButton).toBeVisible();
 });
 
 /**
@@ -65,17 +65,17 @@ test('MM-T296 change channel display mode setting to "Full width"', {tag: '@acco
 
     // # Choose Full width and save
     const {modal, display} = await expandChannelDisplay(channelsPage);
-    await display.container.getByRole('radio', {name: 'Full width'}).check({force: true});
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.radio('Full width').check({force: true});
+    await display.saveButton.click();
 
     // * The min view shows Full width
-    await expect(display.container.locator('#channel_display_modeDesc')).toContainText('Full width');
+    await expect(display.sectionDescription('channel_display_mode')).toContainText('Full width');
 
     // # Close the Settings modal
     await modal.close();
 
     // * Post content is not centered
-    const postContent = channelsPage.centerView.container.getByTestId('postContent').first();
+    const postContent = channelsPage.centerView.firstPostContent;
     await expect(postContent).toBeVisible();
     await expect(postContent).toHaveClass(/post__content/);
     await expect(postContent).not.toHaveClass(/center/);
@@ -89,18 +89,18 @@ test('MM-T295 Channel display mode setting to "Fixed width, centered"', {tag: '@
 
     // # Choose Fixed width, centered and save
     const {modal, display} = await expandChannelDisplay(channelsPage);
-    await display.container.getByRole('radio', {name: 'Fixed width, centered'}).check({force: true});
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.radio('Fixed width, centered').check({force: true});
+    await display.saveButton.click();
 
     // * The min view shows Fixed width
-    await expect(display.container.locator('#channel_display_modeDesc')).toContainText('Fixed width');
+    await expect(display.sectionDescription('channel_display_mode')).toContainText('Fixed width');
 
     // # Close the Settings modal and go to Town Square
     await modal.close();
     await channelsPage.sidebarLeft.goToItem('town-square');
 
     // * Post content is fixed and centered
-    const postContent = channelsPage.centerView.container.getByTestId('postContent').first();
+    const postContent = channelsPage.centerView.firstPostContent;
     await expect(postContent).toBeVisible();
     await expect(postContent).toHaveClass(/post__content center/);
 });

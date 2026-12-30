@@ -27,6 +27,7 @@ export default class PostDotMenu {
     readonly deleteMenuItem;
     readonly flagMessageMenuItem;
     readonly showTranslationMenuItem;
+    readonly entries;
 
     constructor(container: Locator, mountedContainer: Locator) {
         this.container = container;
@@ -50,6 +51,9 @@ export default class PostDotMenu {
         this.deleteMenuItem = getMenuItem('Delete');
         this.flagMessageMenuItem = getMenuItem('Quarantine for Review');
         this.showTranslationMenuItem = getMenuItem('Show translation');
+
+        // The menu items and the divider lines between them.
+        this.entries = container.locator('[role="menuitem"], hr, [role="separator"]');
     }
 
     async toBeVisible() {

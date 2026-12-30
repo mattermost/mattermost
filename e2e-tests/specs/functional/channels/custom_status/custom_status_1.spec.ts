@@ -3,7 +3,7 @@
 
 import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {backdateUser, getCustomStatusModal} from './custom_status_support';
+import {backdateUser} from './custom_status_support';
 
 /**
  * Logs in a user whose account the webapp sees as older than 7 days and posts a message.
@@ -24,7 +24,7 @@ async function setupOldUserWithPost(pw: PlaywrightExtended) {
     await expect(lastPost.container).toContainText('Hello World!');
 
     // # Reload so the webapp loads the post author through the rewritten response
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
     const reloadedPost = await channelsPage.getLastPost();
     await expect(reloadedPost.container).toContainText('Hello World!');
@@ -40,7 +40,7 @@ test('MM-T3851_1 should show Update your status in the post header', {tag: '@cus
     const {lastPost} = await setupOldUserWithPost(pw);
 
     // * The post header contains the "Update your status" button
-    await expect(lastPost.container.getByRole('button', {name: 'Update your status'})).toBeVisible();
+    await expect(lastPost.updateStatusButton).toBeVisible();
 });
 
 /**
@@ -53,7 +53,7 @@ test(
         const {channelsPage, lastPost} = await setupOldUserWithPost(pw);
 
         // # Click the "Update your status" button
-        await lastPost.container.getByRole('button', {name: 'Update your status'}).click();
+        await lastPost.updateStatusButton.click();
 
         // * The status dropdown opens with the custom status item. The webapp no longer renders the pulsating dot on it
         await expect(channelsPage.userAccountMenu.container).toBeVisible();
@@ -68,17 +68,17 @@ test(
     'MM-T3851_3 should remove Update your status post header after opening modal',
     {tag: '@custom_status'},
     async ({pw}) => {
-        const {channelsPage, page, lastPost} = await setupOldUserWithPost(pw);
+        const {channelsPage, lastPost} = await setupOldUserWithPost(pw);
 
         // # Open the status dropdown from the post header, then open the custom status modal from its item and close it
-        await lastPost.container.getByRole('button', {name: 'Update your status'}).click();
+        await lastPost.updateStatusButton.click();
         await channelsPage.userAccountMenu.setCustomStatus.click();
-        const modal = getCustomStatusModal(page);
+        const modal = channelsPage.customStatusModal;
         await expect(modal.container).toBeVisible();
         await modal.closeButton.click();
         await expect(modal.container).not.toBeVisible();
 
         // * The post header no longer contains the "Update your status" button
-        await expect(lastPost.container.getByRole('button', {name: 'Update your status'})).toHaveCount(0);
+        await expect(lastPost.updateStatusButton).toHaveCount(0);
     },
 );

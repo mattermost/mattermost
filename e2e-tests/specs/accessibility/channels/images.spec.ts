@@ -11,19 +11,19 @@ test('MM-T1508 Accessibility support in different images', {tag: ['@accessibilit
     const otherUser = await pw.createNewUserProfile(adminClient, {prefix: 'other'});
     await adminClient.addToTeam(team.id, otherUser.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
     // * The profile image in the header has an alt text
-    await expect(channelsPage.globalHeader.userProfileMenu.getByAltText('user profile image')).toBeVisible();
+    await expect(channelsPage.globalHeader.accountAvatar).toBeVisible();
 
     // # Upload an image in a post
     await channelsPage.postMessage('Image upload', ['small-image.png']);
 
     // * The uploaded image in the post body (not the avatar) has an accessible label
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.locator('.post__body img').first()).toHaveAttribute(
+    await expect(channelsPage.accessibility.postBodyImage(lastPost.container)).toHaveAttribute(
         'aria-label',
         'file thumbnail small-image.png',
     );
@@ -38,25 +38,23 @@ test('MM-T1508 Accessibility support in different images', {tag: ['@accessibilit
     await channelsPage.openProfilePopover(otherPost);
 
     // * The popover avatar has an alt text
-    await expect(page.locator('.user-profile-popover .Avatar')).toHaveAttribute(
+    await expect(channelsPage.accessibility.profilePopoverAvatar).toHaveAttribute(
         'alt',
         `${otherUser.username} profile image`,
     );
 
     // # Close the popover and open Settings > Display > Theme
-    await page.keyboard.press('Escape');
+    await channelsPage.pressEscape();
     const settingsModal = await channelsPage.globalHeader.openSettings();
-    await settingsModal.openDisplayTab();
-    await settingsModal.container.locator('#themeEdit').click();
+    const displaySettings = await settingsModal.openDisplayTab();
+    await displaySettings.themeEditButton.click();
 
     // * Theme images have an accessible name in each appearance picker
     for (const [scheme, theme] of [
         ['light', 'Denim'],
         ['dark', 'Onyx'],
     ]) {
-        const icon = settingsModal.container
-            .getByRole('group', {name: `Choose a ${scheme} theme`})
-            .getByRole('img', {name: `${theme} theme icon`});
+        const icon = settingsModal.themeIcon(scheme, theme);
         await icon.scrollIntoViewIfNeeded();
         await expect(icon).toBeVisible();
     }

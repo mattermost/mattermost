@@ -9,7 +9,7 @@ test.describe('Account Settings', {tag: ['@account_settings', '@email_verificati
      */
     test('MM-T2049 Account Settings link in own popover', async ({pw}) => {
         const {team, user} = await pw.initSetup();
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         await channelsPage.postMessage('hello');
@@ -18,7 +18,7 @@ test.describe('Account Settings', {tag: ['@account_settings', '@email_verificati
         const profileModal = await channelsPage.openProfileModal();
 
         // * The profile settings modal is open
-        await expect(page.locator('#accountSettingsModal')).toBeVisible();
+        await expect(profileModal.accountSettingsModal).toBeVisible();
         await profileModal.closeModal();
     });
 
@@ -34,7 +34,7 @@ test.describe('Account Settings', {tag: ['@account_settings', '@email_verificati
         // # Go to Profile > Security and edit Password
         const profileModal = await channelsPage.openProfileModal();
         await profileModal.openSecurityTab();
-        await profileModal.container.locator('#passwordEdit').click();
+        await profileModal.openSection('password');
 
         // * Save is disabled
         await expect(profileModal.saveButton).toBeDisabled();
@@ -76,7 +76,7 @@ test.describe('Account Settings', {tag: ['@account_settings', '@email_verificati
             await other.channelsPage.toBeVisible();
 
             // # Open the profile popover from the channel intro
-            await other.page.locator('#channelIntro').getByRole('button').first().click();
+            await other.channelsPage.centerView.channelIntroFirstButton.click();
 
             // * The popover still shows the old email
             await expect(other.channelsPage.userProfilePopover.container).toContainText(oldEmail);

@@ -36,9 +36,7 @@ test(
         await channelsPage.sidebarRight.toBeVisible();
 
         // # Scroll to the top of the channel
-        await channelsPage.centerView.container
-            .locator('.post-list__dynamic')
-            .evaluate((element: HTMLElement) => element.scrollTo({top: 0}));
+        await channelsPage.centerView.scrollToTop();
 
         // # Post a reply in the right-hand side
         const message = 'This is a test message';

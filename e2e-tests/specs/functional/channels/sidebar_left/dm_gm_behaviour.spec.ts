@@ -7,8 +7,6 @@ import path from 'node:path';
 import {assetPath, expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {categoryGroup, moveChannelToCategory} from './sidebar_helpers';
-
 /**
  * Creates a user with admin rights and logs them in on Town Square.
  */
@@ -62,7 +60,7 @@ test(
         await expect(botItem).toBeVisible();
 
         // * Verify the bot icon appears and matches the default bot avatar
-        const avatar = botItem.locator('.Avatar');
+        const avatar = channelsPage.sidebarLeft.itemAvatar(bot.username);
         await expect(avatar).toBeVisible();
         const src = await avatar.getAttribute('src');
         expect(src).toBeTruthy();
@@ -129,7 +127,7 @@ test(
         await modal.goToChannel();
 
         // * Verify a GM channel shows up in the sidebar
-        const gmItem = channelsPage.sidebarLeft.container.locator('.SidebarLink').filter({hasText: user1.username});
+        const gmItem = channelsPage.sidebarLeft.linkWithText(user1.username);
         await expect(gmItem).toBeVisible();
         await expect(gmItem).toContainText(user2.username);
     },
@@ -159,13 +157,13 @@ test(
         await channelsPage.closeGroupMessage();
 
         // * Verify the GM channel disappears
-        await expect(channelsPage.sidebarLeft.container.locator(`#sidebarItem_${gmChannel.name}`)).not.toBeVisible();
+        await expect(channelsPage.sidebarLeft.itemBySlug(gmChannel.name)).not.toBeVisible();
 
         // # Post a message as the user again
         await adminClient.createPost({channel_id: gmChannel.id, user_id: user1.id, message: `Hello ${user.username}`});
 
         // * Verify the GM channel re-appears in the sidebar
-        await expect(channelsPage.sidebarLeft.container.locator(`#sidebarItem_${gmChannel.name}`)).toBeVisible();
+        await expect(channelsPage.sidebarLeft.itemBySlug(gmChannel.name)).toBeVisible();
     },
 );
 
@@ -174,7 +172,7 @@ test(
  * category.
  */
 test('MM-T2017_3 Should not double already open GMs in a custom category', {tag: '@channel_sidebar'}, async ({pw}) => {
-    const {adminClient, userClient, user, channelsPage, page} = await setup(pw);
+    const {adminClient, userClient, team, user, channelsPage} = await setup(pw);
     const user1 = await pw.createNewUserProfile(adminClient);
     const user2 = await pw.createNewUserProfile(adminClient);
     // The user creates the GM, so that it has the same three members as the one the DM modal opens: a GM created by
@@ -190,15 +188,14 @@ test('MM-T2017_3 Should not double already open GMs in a custom category', {tag:
 
     // # Move the GM to a new custom category
     const categoryName = `Category ${user1.username}`;
-    await moveChannelToCategory(channelsPage, gmChannel.name, categoryName, true);
+    await channelsPage.sidebarLeft.moveChannelToCategory(gmChannel.name, categoryName, true);
 
     // * Verify the GM has moved to the new category
-    const customGroup = categoryGroup(channelsPage, categoryName);
-    await expect(customGroup.locator(`#sidebarItem_${gmChannel.name}`)).toBeVisible();
+    await expect(channelsPage.sidebarLeft.categoryItem(categoryName, gmChannel.name)).toBeVisible();
 
     // # Go to Town Square
     await channelsPage.sidebarLeft.goToItem('town-square');
-    await expect(page).toHaveURL(/\/channels\/town-square/);
+    await channelsPage.expectOnTeamChannel(team.name, 'town-square');
 
     // # Open the GM again with the same users from the DM modal
     const modal = await channelsPage.openDirectChannelsModal();
@@ -207,11 +204,9 @@ test('MM-T2017_3 Should not double already open GMs in a custom category', {tag:
     await modal.goToChannel();
 
     // * Verify we switched to the GM
-    await expect(page).toHaveURL(new RegExp(`/messages/${gmChannel.name}`));
+    await channelsPage.expectOnMessageChannel(gmChannel.name);
 
     // * Verify the GM is in the original category and was not duplicated in the DM category
-    await expect(customGroup.locator(`#sidebarItem_${gmChannel.name}`)).toBeVisible();
-    await expect(categoryGroup(channelsPage, 'DIRECT MESSAGES').locator(`#sidebarItem_${gmChannel.name}`)).toHaveCount(
-        0,
-    );
+    await expect(channelsPage.sidebarLeft.categoryItem(categoryName, gmChannel.name)).toBeVisible();
+    await expect(channelsPage.sidebarLeft.categoryItem('DIRECT MESSAGES', gmChannel.name)).toHaveCount(0);
 });

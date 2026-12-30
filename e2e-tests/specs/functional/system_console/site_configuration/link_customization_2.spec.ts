@@ -3,12 +3,7 @@
 
 import {expect, test, restoreConfigSectionsAfterEach} from '@mattermost/playwright-lib';
 
-import {
-    hrefTo,
-    openCustomizationAsAdmin,
-    resetSupportSettingsToDefault,
-    saveConsoleSettings,
-} from './customization_helpers';
+import {hrefTo, openCustomizationAsAdmin, resetSupportSettingsToDefault} from './customization_helpers';
 
 const tosLink = 'https://github.com/mattermost/platform/blob/master/README.md';
 const privacyLink = 'https://github.com/mattermost/platform/blob/master/README.md';
@@ -28,12 +23,13 @@ test(
     'MM-T1032 - Customization: Custom Terms and Privacy links in the About modal',
     {tag: ['@system_console']},
     async ({pw}) => {
-        const {page, channelsPage} = await openCustomizationAsAdmin(pw);
+        const {channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+        const customization = systemConsolePage.customization;
 
         // # Edit the TOS and Privacy links and save
-        await page.getByTestId('SupportSettings.TermsOfServiceLinkinput').fill(tosLink);
-        await page.getByTestId('SupportSettings.PrivacyPolicyLinkinput').fill(privacyLink);
-        await saveConsoleSettings(page);
+        await customization.termsOfServiceLinkInput.fill(tosLink);
+        await customization.privacyPolicyLinkInput.fill(privacyLink);
+        await systemConsolePage.saveSettings();
 
         // # Go back to the team and open the About modal
         await channelsPage.goto();
@@ -41,10 +37,10 @@ test(
         const aboutModal = await channelsPage.globalHeader.openAbout();
 
         // * Verify the links are unchanged and point to the default pages
-        await expect(aboutModal.container.locator('#tosLink')).toHaveText(/Terms of Use/);
-        await expect(aboutModal.container.locator('#tosLink')).toHaveAttribute('href', hrefTo(fixedTermsOfService));
-        await expect(aboutModal.container.locator('#privacyLink')).toHaveText(/Privacy Policy/);
-        await expect(aboutModal.container.locator('#privacyLink')).toHaveAttribute('href', hrefTo(fixedPrivacyPolicy));
+        await expect(aboutModal.tosLink).toHaveText(/Terms of Use/);
+        await expect(aboutModal.tosLink).toHaveAttribute('href', hrefTo(fixedTermsOfService));
+        await expect(aboutModal.privacyLink).toHaveText(/Privacy Policy/);
+        await expect(aboutModal.privacyLink).toHaveAttribute('href', hrefTo(fixedPrivacyPolicy));
     },
 );
 
@@ -52,12 +48,13 @@ test(
  * @objective Verify a blank Terms of Service link leaves the default link in the About modal
  */
 test('MM-T1034 - Customization: Blank TOS link field (About modal)', {tag: ['@system_console']}, async ({pw}) => {
-    const {page, channelsPage} = await openCustomizationAsAdmin(pw);
+    const {channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+    const customization = systemConsolePage.customization;
 
     // # Empty the Terms of Service field and save
-    await page.getByTestId('SupportSettings.TermsOfServiceLinkinput').fill('any');
-    await page.getByTestId('SupportSettings.TermsOfServiceLinkinput').clear();
-    await saveConsoleSettings(page);
+    await customization.termsOfServiceLinkInput.fill('any');
+    await customization.termsOfServiceLinkInput.clear();
+    await systemConsolePage.saveSettings();
 
     // # Go back to the team and open the About modal
     await channelsPage.goto();
@@ -65,8 +62,8 @@ test('MM-T1034 - Customization: Blank TOS link field (About modal)', {tag: ['@sy
     const aboutModal = await channelsPage.globalHeader.openAbout();
 
     // * Verify the TOS link is the default
-    await expect(aboutModal.container.locator('#tosLink')).toHaveText(/Terms of Use/);
-    await expect(aboutModal.container.locator('#tosLink')).toHaveAttribute('href', hrefTo(fixedTermsOfService));
+    await expect(aboutModal.tosLink).toHaveText(/Terms of Use/);
+    await expect(aboutModal.tosLink).toHaveAttribute('href', hrefTo(fixedTermsOfService));
 });
 
 /**
@@ -74,10 +71,11 @@ test('MM-T1034 - Customization: Blank TOS link field (About modal)', {tag: ['@sy
  */
 test('MM-T1035 - Customization Blank Privacy hides the link', {tag: ['@system_console']}, async ({pw}) => {
     const {page, channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+    const customization = systemConsolePage.customization;
 
     // # Clear the Privacy Policy field and save
-    await page.getByTestId('SupportSettings.PrivacyPolicyLinkinput').clear();
-    await saveConsoleSettings(page);
+    await customization.privacyPolicyLinkInput.clear();
+    await systemConsolePage.saveSettings();
 
     // # Go back to the team and open the About modal
     await channelsPage.goto();
@@ -85,10 +83,10 @@ test('MM-T1035 - Customization Blank Privacy hides the link', {tag: ['@system_co
     const aboutModal = await channelsPage.globalHeader.openAbout();
 
     // * Verify the TOS and privacy links are there
-    await expect(aboutModal.container.locator('#tosLink')).toBeVisible();
-    await expect(aboutModal.container.locator('#tosLink')).toHaveText(/Terms of Use/);
-    await expect(aboutModal.container.locator('#privacyLink')).toHaveText(/Privacy Policy/);
-    await expect(aboutModal.container.locator('#privacyLink')).toHaveAttribute('href', hrefTo(fixedPrivacyPolicy));
+    await expect(aboutModal.tosLink).toBeVisible();
+    await expect(aboutModal.tosLink).toHaveText(/Terms of Use/);
+    await expect(aboutModal.privacyLink).toHaveText(/Privacy Policy/);
+    await expect(aboutModal.privacyLink).toHaveAttribute('href', hrefTo(fixedPrivacyPolicy));
 
     // # Log out
     await aboutModal.close();
@@ -97,14 +95,14 @@ test('MM-T1035 - Customization Blank Privacy hides the link', {tag: ['@system_co
     // * Verify the user was redirected to the login page and there is no privacy link
     await expect(page).toHaveURL(/\/login/);
     await systemConsolePage.loginPage.toBeVisible();
-    const footer = page.getByTestId('hfroute-footer');
-    await expect(footer.getByRole('link', {name: 'Terms', exact: true})).toBeVisible();
-    await expect(footer.getByText('Privacy Policy')).toHaveCount(0);
+    const footer = systemConsolePage.loginPage.footer;
+    await expect(footer.link('Terms')).toBeVisible();
+    await expect(footer.privacyPolicyLink).toHaveCount(0);
 
     // # Visit the signup page
-    await page.getByRole('link', {name: "Don't have an account?"}).click();
+    await systemConsolePage.loginPage.createAccountLink.click();
 
     // * Verify there is no privacy link
-    await expect(footer).toBeVisible();
-    await expect(footer.getByText('Privacy Policy')).toHaveCount(0);
+    await expect(footer.container).toBeVisible();
+    await expect(footer.privacyPolicyLink).toHaveCount(0);
 });

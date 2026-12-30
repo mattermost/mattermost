@@ -30,20 +30,19 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
 
             // * Empty state renders with its heading/helper text
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToEmptyState')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToEmptyState).toBeVisible();
 
             // * No resource rows exist yet
-            for (const type of ['user', 'channel', 'post']) {
-                await expect(systemConsolePage.page.getByTestId(`attributeAppliesToRow-${type}`)).not.toBeVisible();
+            for (const type of ['user', 'channel', 'post'] as const) {
+                await expect(systemConsolePage.globalAttributes.appliesToRow(type)).not.toBeVisible();
             }
 
             // * Both triggers are available
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader')).toBeVisible();
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonInline')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.addResourceHeaderButton).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.addResourceInlineButton).toBeVisible();
         });
 
         /**
@@ -58,42 +57,36 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
 
             // # Open the picker; all three types are offered, in order
-            await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-            const menuItems = systemConsolePage.page.getByRole('menuitem');
+            await systemConsolePage.globalAttributes.addResourceHeaderButton.click();
+            const menuItems = systemConsolePage.globalAttributes.resourceMenuItems;
             await expect(menuItems).toHaveText(['Users', 'Channels', 'Posts']);
 
             // # Pick Users
-            await systemConsolePage.page.getByRole('menuitem', {name: 'Users'}).click();
+            await systemConsolePage.globalAttributes.resourceMenuItem('Users').click();
 
             // * Users row renders, empty state is gone
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-user')).toBeVisible();
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToEmptyState')).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToEmptyState).not.toBeVisible();
 
             // # Reopen the picker -- only Channels and Posts remain
-            await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-            await expect(systemConsolePage.page.getByRole('menuitem')).toHaveText(['Channels', 'Posts']);
+            await systemConsolePage.globalAttributes.addResourceHeaderButton.click();
+            await expect(systemConsolePage.globalAttributes.resourceMenuItems).toHaveText(['Channels', 'Posts']);
 
             // # Add Channels, then Posts
-            await systemConsolePage.page.getByRole('menuitem', {name: 'Channels'}).click();
-            await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-            await systemConsolePage.page.getByRole('menuitem', {name: 'Posts'}).click();
+            await systemConsolePage.globalAttributes.resourceMenuItem('Channels').click();
+            await systemConsolePage.globalAttributes.addResource('Posts');
 
             // * All three rows render, in insertion order
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-user')).toBeVisible();
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-channel')).toBeVisible();
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-post')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToRow('user')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToRow('channel')).toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToRow('post')).toBeVisible();
 
             // * Both triggers are gone now that all three types are selected
-            await expect(
-                systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader'),
-            ).not.toBeVisible();
-            await expect(
-                systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonInline'),
-            ).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.addResourceHeaderButton).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.addResourceInlineButton).not.toBeVisible();
         });
 
         /**
@@ -106,8 +99,7 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireGlobalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await systemConsolePage.page.getByTestId('newAttributeButton').click();
+            await systemConsolePage.globalAttributes.openNewAttributeForm();
 
             // Regression guard: no property-field delete request fires for a pre-save removal.
             let deleteRequestFired = false;
@@ -122,22 +114,20 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             );
 
             // # Add Channels
-            await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-            await systemConsolePage.page.getByRole('menuitem', {name: 'Channels'}).click();
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-channel')).toBeVisible();
+            await systemConsolePage.globalAttributes.addResource('Channels');
+            await expect(systemConsolePage.globalAttributes.appliesToRow('channel')).toBeVisible();
 
             // # Remove is only reachable once the row is expanded
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-channel-remove')).not.toBeVisible();
-            await systemConsolePage.page.getByTestId('attributeAppliesToRow-channel-toggle').click();
-            await systemConsolePage.page.getByTestId('attributeAppliesToRow-channel-remove').click();
+            await expect(systemConsolePage.globalAttributes.appliesToRowRemoveButton('channel')).not.toBeVisible();
+            await systemConsolePage.globalAttributes.removeResourceRow('channel');
 
             // * The row disappears immediately, no modal/dialog ever rendered
-            await expect(systemConsolePage.page.getByTestId('attributeAppliesToRow-channel')).not.toBeVisible();
-            await expect(systemConsolePage.page.getByRole('dialog')).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.appliesToRow('channel')).not.toBeVisible();
+            await expect(systemConsolePage.globalAttributes.dialog).not.toBeVisible();
 
             // # Reopen the picker -- Channels is offered again
-            await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-            await expect(systemConsolePage.page.getByRole('menuitem', {name: 'Channels'})).toBeVisible();
+            await systemConsolePage.globalAttributes.addResourceHeaderButton.click();
+            await expect(systemConsolePage.globalAttributes.resourceMenuItem('Channels')).toBeVisible();
 
             expect(deleteRequestFired).toBe(false);
         });
@@ -158,18 +148,15 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
 
                 // # Fill Display name, add Users and Channels
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-                await systemConsolePage.page.getByRole('menuitem', {name: 'Users'}).click();
-                await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-                await systemConsolePage.page.getByRole('menuitem', {name: 'Channels'}).click();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                await systemConsolePage.globalAttributes.addResource('Users');
+                await systemConsolePage.globalAttributes.addResource('Channels');
 
                 // # Save
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * Redirected back to the Attribute Management list
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
@@ -217,14 +204,12 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                await systemConsolePage.page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-                await systemConsolePage.page.getByTestId('newAttributeButton').click();
+                await systemConsolePage.globalAttributes.openNewAttributeForm();
 
                 // # Fill Display name, add Users, Channels, and Posts
-                await systemConsolePage.page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                for (const label of ['Users', 'Channels', 'Posts']) {
-                    await systemConsolePage.page.getByTestId('attributeAppliesToAddResourceButtonHeader').click();
-                    await systemConsolePage.page.getByRole('menuitem', {name: label}).click();
+                await systemConsolePage.globalAttributes.displayNameInput.fill(displayName);
+                for (const label of ['Users', 'Channels', 'Posts'] as const) {
+                    await systemConsolePage.globalAttributes.addResource(label);
                 }
 
                 // # Force the "post" linked-field creation request to fail; let user/channel/template through
@@ -244,11 +229,11 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 );
 
                 // # Click Save
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * The banner names the failed resource, and Save is re-clickable
-                await expect(systemConsolePage.page.getByTestId('attributeSaveError')).toContainText('Posts');
-                await expect(systemConsolePage.page.getByTestId('saveSetting')).not.toBeDisabled();
+                await expect(systemConsolePage.globalAttributes.saveError).toContainText('Posts');
+                await expect(systemConsolePage.globalAttributes.saveButton).not.toBeDisabled();
 
                 // * Nothing survived the rollback -- no template, no user/channel linked fields
                 const templateFieldsAfterFailure = await adminClient.getPropertyFields('access_control', 'template', {
@@ -272,7 +257,7 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 // # Remove the interception and retry
                 await systemConsolePage.page.unroute('**/api/v4/properties/groups/access_control/post/fields');
-                await systemConsolePage.page.getByTestId('saveSetting').click();
+                await systemConsolePage.globalAttributes.saveButton.click();
 
                 // * This time it succeeds
                 await expect(systemConsolePage.page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));

@@ -1,20 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Page} from '@playwright/test';
+import type {Locator} from '@playwright/test';
 
 import {expect} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 /**
  * Returns the post time element's datetime, or its text when it renders no <time>.
  */
-export async function stamp(page: Page, id: string) {
-    const time = page.locator(`#${id} time`);
-    if ((await time.count()) > 0) {
-        return (await time.first().getAttribute('datetime')) ?? '';
-    }
-    return ((await page.locator(`#${id}`).textContent()) ?? '').trim();
+export async function stamp(channelsPage: ChannelsPage, id: string) {
+    return channelsPage.centerView.getTimeStamp(id);
 }
 
 /**
@@ -47,12 +43,8 @@ export async function growUntilMax(input: Locator) {
 /**
  * Scrolls the post list up until the target is visible.
  */
-export async function reveal(page: Page, target: Locator) {
-    await page.locator('#post-list').hover();
-    for (let i = 0; i < 12 && !(await target.isVisible()); i++) {
-        await page.mouse.wheel(0, -600);
-    }
-    await expect(target).toBeVisible();
+export async function reveal(channelsPage: ChannelsPage, target: Locator) {
+    await channelsPage.centerView.scrollUpUntilVisible(target);
 }
 
 /**

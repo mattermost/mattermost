@@ -7,14 +7,15 @@ import {expect} from '@playwright/test';
 import UserDetail from '../user_detail';
 
 import {ColumnToggleMenu, DateRangeMenu, FilterMenu, FilterPopover} from './menus';
-import {ManageRolesModal, ResetPasswordModal, UpdateEmailModal} from './modals';
+import {ManageRolesModal, ResetPasswordModal, RevokeAllSessionsModal, UpdateEmailModal} from './modals';
 import {UsersTable, waitForUsersReportResponse} from './users_table';
 
-import {ConfirmModal} from '@/ui/components/system_console/base_modal';
+import GenericConfirmModal from '@/ui/components/channels/generic_confirm_modal';
+import ConfirmModal from '@/ui/components/confirm_modal';
 
 // Re-export sub-components for external use
 export {ColumnToggleMenu, DateRangeMenu, FilterMenu, FilterPopover} from './menus';
-export {ManageRolesModal, ResetPasswordModal, UpdateEmailModal} from './modals';
+export {ManageRolesModal, ResetPasswordModal, RevokeAllSessionsModal, UpdateEmailModal} from './modals';
 export {UserActionMenu} from './user_action_menu';
 export {UserRow, UsersTable} from './users_table';
 
@@ -30,8 +31,11 @@ export default class Users {
 
     // Modals (opened from user actions)
     readonly confirmModal: ConfirmModal;
+    readonly exportModal: GenericConfirmModal;
+    readonly exportInProgressTitle: Locator;
     readonly manageRolesModal: ManageRolesModal;
     readonly resetPasswordModal: ResetPasswordModal;
+    readonly revokeAllSessionsModal: RevokeAllSessionsModal;
     readonly updateEmailModal: UpdateEmailModal;
 
     // Header
@@ -47,6 +51,10 @@ export default class Users {
 
     // Loading indicator
     readonly loadingSpinner: Locator;
+
+    // Empty state and result count of the list table
+    readonly emptyRows: Locator;
+    readonly resultCount: Locator;
 
     // Table
     readonly usersTable: UsersTable;
@@ -71,9 +79,15 @@ export default class Users {
         this.userDetail = new UserDetail(container);
 
         // Modals
-        this.confirmModal = new ConfirmModal(this.page.locator('#confirmModal'));
+        this.confirmModal = ConfirmModal.onPage(this.page);
+        this.exportModal = new GenericConfirmModal(
+            this.page.getByRole('dialog', {name: 'Export user data'}),
+            'Export data',
+        );
+        this.exportInProgressTitle = this.page.getByText('Export is in progress');
         this.manageRolesModal = new ManageRolesModal(this.page.locator('#manageRolesModal'));
         this.resetPasswordModal = new ResetPasswordModal(this.page.locator('#resetPasswordModal'));
+        this.revokeAllSessionsModal = new RevokeAllSessionsModal(this.page.locator('#confirmModal'));
         this.updateEmailModal = new UpdateEmailModal(this.page.locator('#resetEmailModal'));
 
         // The title reads "<site name> Users", so match on its id rather than the text.
@@ -87,6 +101,9 @@ export default class Users {
         this.exportButton = container.getByText('Export');
 
         this.loadingSpinner = container.getByText('Loading');
+
+        this.emptyRows = container.locator('.noRows');
+        this.resultCount = container.locator('.adminConsoleListTabletOptionalHead > span');
 
         this.usersTable = new UsersTable(container.locator('#systemUsersTable'));
 
@@ -118,6 +135,11 @@ export default class Users {
     /**
      * Search for users by typing in the search input
      */
+    /** A piece of text shown anywhere in the users list, e.g. an email address. */
+    getText(text: string) {
+        return this.container.getByText(text);
+    }
+
     async searchUsers(searchTerm: string) {
         // Filling the value the box already holds fires no new request, so there is nothing to wait for
         if ((await this.searchInput.inputValue()) === searchTerm) {

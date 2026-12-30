@@ -28,6 +28,15 @@ export default class NotificationsSettings {
 
     readonly keysWithHighlightDesc;
 
+    readonly otherKeywordsCheckbox;
+    readonly messageNotificationSoundCheckbox;
+    readonly messageNotificationSoundSelect;
+    readonly cancelButton;
+    readonly emailImmediatelyRadio;
+    readonly emailNeverRadio;
+    readonly desktopNotificationLevelRadios;
+    readonly troubleshootingNotice;
+
     constructor(container: Locator) {
         this.container = container;
 
@@ -49,6 +58,33 @@ export default class NotificationsSettings {
         this.troubleshootingDocsButton = container.getByRole('button', {name: 'Troubleshooting docs'});
 
         this.keysWithHighlightDesc = container.locator('#keywordsAndHighlightDesc');
+
+        this.otherKeywordsCheckbox = container.getByRole('checkbox', {
+            name: 'Other non case-sensitive words, press Tab or use commas to separate keywords:',
+        });
+        this.messageNotificationSoundCheckbox = container.getByRole('checkbox', {name: 'Message notification sound'});
+        this.messageNotificationSoundSelect = container.locator('#messageNotificationSoundSelect');
+        this.cancelButton = container.getByRole('button', {name: 'Cancel'});
+        // The radio inputs are visually hidden by the Compass radio, so check them with {force: true}
+        this.emailImmediatelyRadio = container.locator('#emailNotificationImmediately');
+        this.emailNeverRadio = container.locator('#emailNotificationNever');
+        this.desktopNotificationLevelRadios = container.locator('#sendDesktopNotificationsSection').getByRole('radio');
+        this.troubleshootingNotice = container.getByText('Troubleshooting notifications');
+    }
+
+    /** The "Your case-sensitive first name" mention trigger checkbox. */
+    firstNameTriggerCheckbox(firstName: string) {
+        return this.container.getByRole('checkbox', {name: `Your case-sensitive first name "${firstName}"`});
+    }
+
+    /** The "Your non case-sensitive username" mention trigger checkbox. */
+    usernameTriggerCheckbox(username: string) {
+        return this.container.getByRole('checkbox', {name: `Your non case-sensitive username "${username}"`});
+    }
+
+    /** An option of the notification sound dropdown. */
+    soundOption(name: string) {
+        return this.container.page().getByText(name, {exact: true});
     }
 
     async toBeVisible() {

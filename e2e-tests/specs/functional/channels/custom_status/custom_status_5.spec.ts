@@ -1,15 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
+import {customStatusEmoji, expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    emojiSelector,
-    getCustomStatusModal,
-    headerStatusEmoji,
-    openCustomStatusModal,
-    setCustomStatusThroughApi,
-} from './custom_status_support';
+import {setCustomStatusThroughApi} from './custom_status_support';
 
 const customStatus = {
     emoji: 'grinning',
@@ -46,7 +40,7 @@ async function postHelloWorld(channelsPage: Awaited<ReturnType<typeof setup>>['c
  */
 test('MM-T3850_1 set a status', {tag: '@custom_status'}, async ({pw}) => {
     const {channelsPage} = await setup(pw, {withStatus: false});
-    const modal = await openCustomStatusModal(channelsPage);
+    const modal = await channelsPage.openCustomStatusModal();
 
     // # Type the custom status text in the custom status modal input
     await modal.statusInput.fill(customStatus.text);
@@ -57,19 +51,19 @@ test('MM-T3850_1 set a status', {tag: '@custom_status'}, async ({pw}) => {
     await modal.setStatusButton.click();
 
     // * The custom status modal is closed
-    await expect(getCustomStatusModal(channelsPage.page).container).not.toBeVisible();
+    await expect(channelsPage.customStatusModal.container).not.toBeVisible();
 });
 
 /**
  * @objective Verify the custom status emoji shows in the global header.
  */
 test('MM-T3850_2 should display the custom status emoji in LHS header', {tag: '@custom_status'}, async ({pw}) => {
-    const {page} = await setup(pw);
+    const {channelsPage} = await setup(pw);
 
     // # Look at the global header
 
     // * The custom status emoji is visible in the global header
-    await expect(headerStatusEmoji(page)).toHaveAttribute('data-emoticon', customStatus.emoji);
+    await expect(channelsPage.globalHeader.statusEmoji).toHaveAttribute('data-emoticon', customStatus.emoji);
 });
 
 /**
@@ -82,7 +76,7 @@ test('MM-T3850_3 should show custom status emoji in the post header', {tag: '@cu
     const lastPost = await postHelloWorld(channelsPage);
 
     // * The custom status emoji is visible in the post header
-    await expect(lastPost.container.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+    await expect(customStatusEmoji(lastPost.container, customStatus.emoji)).toBeVisible();
 });
 
 /**
@@ -97,7 +91,7 @@ test('MM-T3850_4 should show custom status emoji in the RHS post header', {tag: 
     await channelsPage.sidebarRight.toBeVisible();
 
     // * The custom status emoji is visible in the RHS post header
-    await expect(channelsPage.sidebarRight.container.locator(emojiSelector(customStatus.emoji)).first()).toBeVisible();
+    await expect(customStatusEmoji(channelsPage.sidebarRight.container, customStatus.emoji).first()).toBeVisible();
 });
 
 /**
@@ -111,9 +105,9 @@ test('MM-T3850_5 should show full custom status in the user popover', {tag: '@cu
     const popover = await channelsPage.openProfilePopover(lastPost);
 
     // * The profile popover contains the custom status text and emoji
-    const status = popover.container.locator('#user-popover-status');
+    const status = popover.status;
     await expect(status).toContainText(customStatus.text);
-    await expect(status.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+    await expect(customStatusEmoji(status, customStatus.emoji)).toBeVisible();
 });
 
 /**
@@ -131,9 +125,7 @@ test(
         await channelsPage.sidebarRight.toBeVisible();
 
         // * The custom status emoji is visible next to the username of the current user
-        await expect(
-            channelsPage.sidebarRight.container.locator(emojiSelector(customStatus.emoji)).first(),
-        ).toBeVisible();
+        await expect(customStatusEmoji(channelsPage.sidebarRight.container, customStatus.emoji).first()).toBeVisible();
     },
 );
 
@@ -147,12 +139,12 @@ test(
         const {channelsPage, user} = await setup(pw);
 
         // # Click the members button in the channel header to open the channel members in the right-hand side
-        await channelsPage.centerView.header.container.locator('#member_rhs').click();
+        await channelsPage.centerView.header.membersButton.click();
         await channelsPage.sidebarRight.toBeVisible();
 
         // * The custom status emoji is visible next to the username of the current user in the members list
-        const member = channelsPage.sidebarRight.container.getByTestId(/^memberline-/).filter({hasText: user.username});
-        await expect(member.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+        const member = channelsPage.sidebarRight.memberLineOfUsername(user.username);
+        await expect(customStatusEmoji(member, customStatus.emoji)).toBeVisible();
     },
 );
 
@@ -163,19 +155,16 @@ test(
     'MM-T3850_8 should show custom status emoji next to username in the team members modal',
     {tag: '@custom_status'},
     async ({pw}) => {
-        const {channelsPage, page, user} = await setup(pw);
+        const {channelsPage, user} = await setup(pw);
 
         // # Open the team menu and click on the members item ("View members" for a team member, "Manage members" for an admin)
-        await channelsPage.sidebarLeft.teamMenuButton.click();
-        await channelsPage.teamMenu.container.getByRole('menuitem', {name: /^(View|Manage) members$/}).click();
-        const modal = page.locator('#teamMembersModal');
-        await expect(modal).toBeVisible();
+        const modal = await channelsPage.openTeamMembersModal();
 
         // # Search for the current user's username
-        await modal.locator('#searchUsersInput').fill(user.username);
+        await modal.searchInput.fill(user.username);
 
         // * The custom status emoji is visible next to the username of the current user
-        await expect(modal.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+        await expect(customStatusEmoji(modal.container, customStatus.emoji)).toBeVisible();
     },
 );
 
@@ -196,7 +185,7 @@ test(
 
         // * The custom status emoji is visible next to the username of the current user
         await expect(modal.getUserResult(user.username)).toBeVisible();
-        await expect(modal.results.locator(emojiSelector(customStatus.emoji)).first()).toBeVisible();
+        await expect(customStatusEmoji(modal.results, customStatus.emoji).first()).toBeVisible();
     },
 );
 
@@ -215,13 +204,13 @@ test(
         await channelsPage.directChannelsModal.openSelfDirectMessage(user.username);
 
         // * The custom status text and emoji are displayed in the channel header
-        const headerStatus = channelsPage.centerView.header.container.locator('.header-status__text');
+        const headerStatus = channelsPage.centerView.header.statusText;
         await expect(headerStatus).toContainText(customStatus.text);
-        await expect(headerStatus.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+        await expect(customStatusEmoji(headerStatus, customStatus.emoji)).toBeVisible();
 
         // * The custom status emoji is visible along with the username in the sidebar Direct Messages section
-        const selfDm = channelsPage.sidebarLeft.container.locator('.SidebarLink').filter({hasText: '(you)'});
-        await expect(selfDm.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+        const selfDm = channelsPage.sidebarLeft.selfDirectMessageItem();
+        await expect(customStatusEmoji(selfDm, customStatus.emoji)).toBeVisible();
     },
 );
 
@@ -238,7 +227,7 @@ test('MM-T3850_11 should show custom status emoji at autocomplete', {tag: '@cust
     // * The autocomplete shows the user along with the custom status emoji
     const firstSuggestion = postCreate.suggestionOptions.first();
     await expect(firstSuggestion).toContainText(`@${user.username}`);
-    await expect(firstSuggestion.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+    await expect(customStatusEmoji(firstSuggestion, customStatus.emoji)).toBeVisible();
 });
 
 /**
@@ -256,5 +245,5 @@ test('MM-T3850_12 should show custom status emoji at channel switcher', {tag: '@
     // * The custom status is shown next to the username in the channel switcher
     const result = modal.getResult(user.username);
     await expect(result).toBeVisible();
-    await expect(result.locator(emojiSelector(customStatus.emoji))).toBeVisible();
+    await expect(customStatusEmoji(result, customStatus.emoji)).toBeVisible();
 });

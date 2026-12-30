@@ -8,7 +8,7 @@ import path from 'path';
 
 import type {Client4} from '@mattermost/client';
 import type {Post} from '@mattermost/types/posts';
-import type {Page} from '@playwright/test';
+import type {Locator} from '@playwright/test';
 
 import {
     expect,
@@ -16,85 +16,36 @@ import {
     getRandomId,
     makeTokenClient,
     patchConfigWithRestore,
-    type PlaywrightExtended,
 } from '@mattermost/playwright-lib';
-
-import {newestJobRowText} from './data_retention_helpers';
+import type {ComplianceExport, PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
 export const EXPORT_IMAGE = 'mattermost-icon_128x128.png';
 
-const FIVE_MINUTES = 5 * 60 * 1000;
-const TWO_MINUTES = 2 * 60 * 1000;
-
-export type ExportFormat = 'csv' | 'actiance';
-
-export async function gotoCompliancePage(page: Page) {
-    await page.goto('/admin_console/compliance/export');
-    await expect(page.locator('.admin-console__header')).toContainText('Compliance Export', {timeout: TWO_MINUTES});
-}
-
-/** Enables compliance export in the given format and saves the settings. */
-export async function enableComplianceExport(page: Page, format: ExportFormat = 'csv') {
-    await expect(page.getByText('Enable Compliance Export:')).toBeVisible();
-    await expect(page.getByText('Compliance Export Time:')).toBeVisible();
-    await expect(page.getByText('Export Format:')).toBeVisible();
-
-    // Toggle off and on again, so the dependent fields are (re)enabled
-    await page.getByTestId('enableComplianceExportfalse').check();
-    await page.getByTestId('enableComplianceExporttrue').check();
-
-    await page.getByTestId('exportFormatdropdown').selectOption(format);
-
-    const saveButton = page.locator('#saveSetting');
-    await expect(saveButton).toBeEnabled();
-    await saveButton.click();
-    await expect(saveButton).toHaveText('Save');
-}
-
-export function exportJobRows(page: Page) {
-    return page.locator('.job-table__table tbody tr');
-}
-
-/** Runs a compliance export job and waits until it finished successfully. Returns the newest job row. */
-export async function exportCompliance(page: Page) {
-    const previousRow = await newestJobRowText(page);
-
-    await page.getByRole('button', {name: /run compliance export job now/i}).click();
-
-    const firstRow = exportJobRows(page).first();
-    if (previousRow) {
-        await expect(firstRow).not.toHaveText(previousRow, {timeout: FIVE_MINUTES});
-    }
-    await expect(firstRow.locator('td').first()).toHaveText('Success', {timeout: FIVE_MINUTES});
-
-    return firstRow;
-}
-
-/** Opens the compliance page, optionally enables the export, and runs it. */
-/**
- * Runs the export until the newest job has a file to download. A job that started right after a post
- * was created can finish with no messages; exports are incremental, so the next job picks the post up.
- */
-export async function exportUntilFileAvailable(page: Page) {
-    let firstRow = exportJobRows(page).first();
-    await expect(async () => {
-        firstRow = await exportCompliance(page);
-        await expect(firstRow.getByRole('link', {name: 'Download'})).toBeVisible({timeout: 2000});
-    }).toPass({timeout: FIVE_MINUTES});
-    return firstRow;
-}
-
-export async function goToComplianceAndExport(page: Page, format?: ExportFormat) {
-    await gotoCompliancePage(page);
-    if (format) {
-        await enableComplianceExport(page, format);
-    }
-    return exportCompliance(page);
-}
-
-export async function expectExportedMessagesCount(firstRow: ReturnType<typeof exportJobRows>, count: number) {
+export async function expectExportedMessagesCount(
+    complianceExport: ComplianceExport,
+    firstRow: Locator,
+    count: number,
+) {
     const message = count === 1 ? '1 message exported.' : `${count} messages exported.`;
-    await expect(firstRow.locator('td').nth(4)).toHaveText(message);
+    await expect(complianceExport.jobTable.cells(firstRow).nth(4)).toHaveText(message);
+}
+
+/**
+ * Opens the compliance page, runs an export and verifies the newest job holds the given number of messages. A job that
+ * starts right after a post was created or edited can finish with no messages, and exports are incremental, so only
+ * a job that exported nothing is repeated; any other count is checked as it is. The details of a finished job appear
+ * a moment after its status, so they are awaited before they are read.
+ */
+export async function exportUntilMessagesCount(complianceExport: ComplianceExport, count: number) {
+    await complianceExport.goto();
+    let firstRow = complianceExport.jobTable.firstRow;
+    await expect(async () => {
+        firstRow = await complianceExport.runExport();
+        const details = complianceExport.jobTable.cells(firstRow).nth(4);
+        await expect(details).toHaveText(/^\d+ messages? exported\.$/, {timeout: 30000});
+        await expect(details).not.toHaveText('0 messages exported.', {timeout: 1000});
+    }).toPass({timeout: 5 * 60 * 1000});
+    await expectExportedMessagesCount(complianceExport, firstRow, count);
 }
 
 /**
@@ -115,17 +66,27 @@ export async function setupComplianceExport(
     });
 
     const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
 
-    return {adminClient, adminUser, user, team, townSquare, page, restoreConfig};
+    return {
+        adminClient,
+        adminUser,
+        user,
+        team,
+        townSquare,
+        channelsPage,
+        systemConsolePage,
+        complianceExport: systemConsolePage.complianceExport,
+        restoreConfig,
+    };
 }
 
 /** Posts a message so there is something to export, then enables the export and runs it once. */
-export async function doInitialExport(page: Page, adminClient: Client4, channelId: string) {
+export async function doInitialExport(complianceExport: ComplianceExport, adminClient: Client4, channelId: string) {
     await adminClient.createPost({channel_id: channelId, message: 'hello'});
-    await gotoCompliancePage(page);
-    await enableComplianceExport(page);
-    await exportCompliance(page);
+    await complianceExport.goto();
+    await complianceExport.enable();
+    await complianceExport.runExport();
 }
 
 /** Posts a message with the test image attached. */
@@ -170,11 +131,11 @@ function findFiles(folder: string, pattern: RegExp): string[] {
 }
 
 /** Downloads the export of a job row, verifies it is a zip and unzips it (and the nested csv_export.zip). */
-export async function downloadAndUnzipExportFile(page: Page, firstRow: ReturnType<typeof exportJobRows>) {
-    const href = await firstRow.getByRole('link', {name: 'Download'}).getAttribute('href');
+export async function downloadAndUnzipExportFile(systemConsolePage: SystemConsolePage, firstRow: Locator) {
+    const href = await systemConsolePage.complianceExport.jobTable.downloadLink(firstRow).getAttribute('href');
     expect(href).toBeTruthy();
 
-    const response = await page.request.get(href!);
+    const response = await systemConsolePage.page.request.get(href!);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type']).toBe('application/zip');
 

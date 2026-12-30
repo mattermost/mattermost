@@ -23,42 +23,40 @@ async function verifyLastPost(
     iconUrl: string,
 ) {
     const post = await channelsPage.centerView.getPostByText(text);
-    const authorButton = post.container.locator('.post__header').getByRole('button', {name: username});
-    const profileIcon = post.profileIcon.locator('img');
+    const authorButton = post.markdown.author(username, true);
+    const profileIcon = post.markdown.profileImage;
 
     // * The username and profile icon are overridden
     await expect(authorButton).toBeVisible();
     await expect(profileIcon).toHaveAttribute('src', iconUrl);
 
     // * The BOT label appears and there is no status indicator
-    await expect(post.container.locator('.post__header').getByText('BOT', {exact: true})).toBeVisible();
-    await expect(post.container.locator('.user-status-badge')).toHaveCount(0);
+    await expect(post.markdown.headerBotTag).toBeVisible();
+    await expect(post.markdown.userStatusBadge).toHaveCount(0);
 
     // # Click on the username and verify the profile popover
     const popover = channelsPage.userProfilePopover;
     await authorButton.click();
-    await verifyProfilePopover(popover.container, owner, username, iconUrl);
+    await verifyProfilePopover(popover, owner, username, iconUrl);
 
     // # Close it and open the popover from the profile icon
-    await channelsPage.page.keyboard.press('Escape');
+    await channelsPage.pressEscape();
     await expect(popover.container).not.toBeVisible();
     await post.profileIcon.click();
-    await verifyProfilePopover(popover.container, owner, username, iconUrl);
+    await verifyProfilePopover(popover, owner, username, iconUrl);
 }
 
 async function verifyProfilePopover(
-    popover: ChannelsPage['userProfilePopover']['container'],
+    popover: ChannelsPage['userProfilePopover'],
     owner: string,
     username: string,
     iconUrl: string,
 ) {
     // * The popover shows the override username, icon and integration disclaimer
-    await expect(popover).toBeVisible();
-    await expect(popover).toContainText(username);
-    await expect(popover.locator('#userAvatar')).toHaveAttribute('src', iconUrl);
-    await expect(popover.getByTestId('user-profile-popover-bottom-row')).toHaveText(
-        `This post was created by an integration from @${owner}`,
-    );
+    await expect(popover.container).toBeVisible();
+    await expect(popover.container).toContainText(username);
+    await expect(popover.avatarImage).toHaveAttribute('src', iconUrl);
+    await expect(popover.bottomRow).toHaveText(`This post was created by an integration from @${owner}`);
 }
 
 test.describe('Incoming webhook in-app username and profile picture override', () => {

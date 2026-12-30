@@ -25,20 +25,20 @@ test('MM-T5299 User tries to go to archived team', {tag: '@team_settings'}, asyn
     await channelsPage.toBeVisible();
 
     // * The user is part of both teams
-    await expect(page.locator(`#${team1.name}TeamButton`)).toBeVisible();
-    await expect(page.locator(`#${team2.name}TeamButton`)).toBeVisible();
+    await expect(channelsPage.teamSidebar.teamButton(team1.name)).toBeVisible();
+    await expect(channelsPage.teamSidebar.teamButton(team2.name)).toBeVisible();
 
     // # The admin archives team 1
     await adminClient.deleteTeam(team1.id);
 
     // # The user opens the app again
-    await page.goto('/');
+    await channelsPage.goto();
 
     // * The user lands on team 2
     await expect(page).toHaveURL(new RegExp(`/${team2.name}/channels/town-square`));
 
     // # Try to visit team 1 by URL
-    await page.goto(`/${team1.name}/channels/town-square`);
+    await channelsPage.goto(team1.name, 'town-square');
 
     // * The user is redirected to the team not found error
     await expect(page).toHaveURL(/\/error\?type=team_not_found/);

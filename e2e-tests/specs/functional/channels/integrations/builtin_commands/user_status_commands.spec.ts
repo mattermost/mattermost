@@ -20,9 +20,7 @@ const testCases = [
 
 async function verifyUserStatus(channelsPage: ChannelsPage, testCase: (typeof testCases)[number], compact: boolean) {
     // * The user status is as indicated
-    await expect(channelsPage.page.locator('#userAccountMenuButtonDescribedBy')).toContainText(
-        `Status is "${testCase.status}"`,
-    );
+    await expect(channelsPage.globalHeader.accountStatusDescription).toContainText(`Status is "${testCase.status}"`);
 
     // * The ephemeral message is posted by System as expected
     const lastPost = await channelsPage.getLastPost();
@@ -32,7 +30,7 @@ async function verifyUserStatus(channelsPage: ChannelsPage, testCase: (typeof te
         await expect(lastPost.messageText).toHaveText(`${testCase.message} (Only visible to you)`);
     } else {
         await expect(lastPost.messageText).toHaveText(testCase.message);
-        await expect(lastPost.container.getByText('(Only visible to you)')).toBeVisible();
+        await expect(lastPost.onlyVisibleToYouNotice).toBeVisible();
     }
 }
 
@@ -76,10 +74,7 @@ test('I18456 Built-in slash commands: change user status via suggestion list', {
 
         // * The suggestion list is visible; pick the command
         await expect(postCreate.suggestionList).toBeVisible();
-        await postCreate.suggestionList
-            .getByText(new RegExp(`^${testCase.command}\\b`))
-            .first()
-            .click();
+        await postCreate.firstSuggestionText(new RegExp(`^${testCase.command}\\b`)).click();
 
         // # Hit enter
         await postCreate.input.press('Enter');

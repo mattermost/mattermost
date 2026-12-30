@@ -9,12 +9,12 @@ import type {ChannelsPage} from '@mattermost/playwright-lib';
 async function verifyViewingArchivedChannel(channelsPage: ChannelsPage, channel: Channel) {
     // * Verify the correct channel is shown and its header contains the archived icon
     await channelsPage.centerView.header.toHaveTitle(channel.display_name);
-    await expect(channelsPage.page.getByTestId('channel-header-archive-icon')).toBeVisible();
+    await expect(channelsPage.centerView.header.archiveIcon).toBeVisible();
 
     // * Verify the channel is visible in the sidebar with the archived icon
     const sidebarItem = channelsPage.sidebarLeft.item(channel.name);
     await expect(sidebarItem).toBeVisible();
-    await expect(sidebarItem.locator('.icon-archive-outline')).toBeVisible();
+    await expect(channelsPage.sidebarLeft.archivedIcon(channel.name)).toBeVisible();
 
     // * Verify the archived channel banner is visible at the bottom of the channel view
     await expect(channelsPage.archivedChannelMessage).toBeVisible();
@@ -35,7 +35,7 @@ test(
         const {channelsPage} = await pw.testBrowser.login(user);
 
         // # Visit the permalink of the post
-        await channelsPage.page.goto(`/${team.name}/pl/${post.id}`);
+        await channelsPage.gotoPermalink(team.name, post.id);
 
         // * Verify the archived channel is shown
         await verifyViewingArchivedChannel(channelsPage, channel);

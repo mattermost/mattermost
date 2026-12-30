@@ -20,8 +20,8 @@ test(
         // # Go to town square
         await channelsPage.goto(team.name, 'town-square');
         await channelsPage.toBeVisible();
-        await expect(page.locator('#teamSidebarWrapper')).toBeVisible();
-        await expect(page.locator(`#${team2.name}TeamButton`)).toBeVisible();
+        await expect(channelsPage.teamSidebar.container).toBeVisible();
+        await expect(channelsPage.teamSidebar.teamButton(team2.name)).toBeVisible();
 
         await measurePerformance(
             page,
@@ -30,18 +30,18 @@ test(
             1900,
             async () => {
                 // # Switch to Team 2
-                await page.locator('#teamSidebarWrapper').locator(`#${team2.name}TeamButton`).click();
+                await channelsPage.teamSidebar.teamButton(team2.name).click();
 
                 // * The user has switched teams and the team has loaded
                 await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(team2.display_name);
-                await expect(page.locator('#app-content')).toBeVisible();
+                await expect(channelsPage.appContent).toBeVisible();
                 await expect(page).toHaveURL(new RegExp(`/${team2.name}/`));
             },
             async () => {
                 // # Reset so the next run starts on the initial team
                 await channelsPage.goto(team.name, 'town-square');
-                await expect(page.locator('#teamSidebarWrapper')).toBeVisible();
-                await expect(page.locator(`#${team2.name}TeamButton`)).toBeVisible();
+                await expect(channelsPage.teamSidebar.container).toBeVisible();
+                await expect(channelsPage.teamSidebar.teamButton(team2.name)).toBeVisible();
             },
         );
     },

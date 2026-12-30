@@ -4,7 +4,7 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
-import {RadioSetting} from '../../base_components';
+import {RadioSetting, saveSettingButton} from '../../base_components';
 
 /**
  * System Console -> Site Configuration -> Users and Teams
@@ -15,6 +15,10 @@ export default class UsersAndTeams {
     readonly header: Locator;
     readonly useAnonymousURLs: RadioSetting;
     readonly saveButton: Locator;
+    readonly lockTeammateNameDisplayHelpText: Locator;
+    readonly teammateNameDisplayDropdown: Locator;
+    readonly lockTeammateNameDisplayTrue: Locator;
+    readonly lockTeammateNameDisplayFalse: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -23,7 +27,11 @@ export default class UsersAndTeams {
         this.useAnonymousURLs = new RadioSetting(
             container.getByRole('group', {name: /Use anonymous channel and team URLs/i}),
         );
-        this.saveButton = container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(container);
+        this.lockTeammateNameDisplayHelpText = container.getByTestId('TeamSettings.LockTeammateNameDisplayhelp-text');
+        this.teammateNameDisplayDropdown = container.getByTestId('TeamSettings.TeammateNameDisplaydropdown');
+        this.lockTeammateNameDisplayTrue = container.getByTestId('TeamSettings.LockTeammateNameDisplaytrue');
+        this.lockTeammateNameDisplayFalse = container.getByTestId('TeamSettings.LockTeammateNameDisplayfalse');
     }
 
     async toBeVisible() {

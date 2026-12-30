@@ -34,8 +34,8 @@ test('MM-T1812 Post as a bot when personal access tokens are false', {tag: '@bot
         const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        const post = await channelsPage.centerView.getPostById(data.id);
-        await expect(post.container.locator(`#postMessageText_${data.id}`)).toHaveText(message);
+        await channelsPage.centerView.getPostById(data.id);
+        await expect(channelsPage.postMessageTextById(data.id)).toHaveText(message);
     } finally {
         await patched.restore();
     }

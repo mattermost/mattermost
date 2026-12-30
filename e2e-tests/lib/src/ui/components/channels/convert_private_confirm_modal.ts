@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator} from '@playwright/test';
-import {expect} from '@playwright/test';
+import type {Page} from '@playwright/test';
+
+import ConfirmModal from '../confirm_modal';
 
 import RequiredAttributesForm from './required_attributes_form';
 
@@ -11,25 +12,11 @@ import RequiredAttributesForm from './required_attributes_form';
  * Settings or the System Console channel page. It also asks for any required
  * attribute values the channel still lacks.
  */
-export default class ConvertPrivateConfirmModal {
-    readonly container: Locator;
-    readonly confirmButton: Locator;
-    readonly cancelButton: Locator;
+export default class ConvertPrivateConfirmModal extends ConfirmModal {
     readonly attributes: RequiredAttributesForm;
 
-    constructor(container: Locator) {
-        this.container = container;
-        this.confirmButton = container.locator('#confirmModalButton');
-        this.cancelButton = container.getByRole('button', {name: 'No, cancel', exact: true});
-        this.attributes = new RequiredAttributesForm(container.getByTestId('channelAttributesForm'));
-    }
-
-    async toBeVisible() {
-        await expect(this.container).toBeVisible();
-    }
-
-    async confirm() {
-        await this.confirmButton.click();
-        await expect(this.container).not.toBeVisible();
+    constructor(page: Page) {
+        super(page.locator('#confirmModal'));
+        this.attributes = new RequiredAttributesForm(this.container.getByTestId('channelAttributesForm'));
     }
 }

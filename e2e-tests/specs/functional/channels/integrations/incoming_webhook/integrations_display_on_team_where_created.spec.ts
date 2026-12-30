@@ -21,20 +21,21 @@ test(
             await setup.adminClient.createIncomingWebhook({channel_id: channel.id, display_name: displayName});
         }
 
-        const {page} = await pw.testBrowser.login(setupA.adminUser!);
+        const {integrationsPage} = await pw.testBrowser.login(setupA.adminUser!);
+        const {list} = integrationsPage;
 
         // # Visit Team B incoming webhooks page
-        await page.goto(`/${setupB.team.name}/integrations/incoming_webhooks`);
+        await integrationsPage.gotoSection(setupB.team.name, 'incomingWebhooks');
 
         // * Only the Team B webhook is listed
-        await expect(page.getByText('Team B Webhook')).toBeVisible();
-        await expect(page.getByText('Team A Webhook')).toHaveCount(0);
+        await expect(list.text('Team B Webhook')).toBeVisible();
+        await expect(list.text('Team A Webhook')).toHaveCount(0);
 
         // # Visit Team A incoming webhooks page
-        await page.goto(`/${setupA.team.name}/integrations/incoming_webhooks`);
+        await integrationsPage.gotoSection(setupA.team.name, 'incomingWebhooks');
 
         // * Only the Team A webhook is listed
-        await expect(page.getByText('Team A Webhook')).toBeVisible();
-        await expect(page.getByText('Team B Webhook')).toHaveCount(0);
+        await expect(list.text('Team A Webhook')).toBeVisible();
+        await expect(list.text('Team B Webhook')).toHaveCount(0);
     },
 );

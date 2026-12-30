@@ -18,7 +18,7 @@ test('MM-T208 Input box on main thread can expand with RHS open', {tag: '@messag
     }
 
     // # Open the channel and a reply thread
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem(channel.name);
@@ -45,7 +45,7 @@ test('MM-T208 Input box on main thread can expand with RHS open', {tag: '@messag
     // # Clear the composer, scroll to an older post, and grow it again
     await input.fill('');
     const oldest = channelsPage.centerView.container.getByText('marker 0', {exact: true});
-    await reveal(page, oldest);
+    await reveal(channelsPage, oldest);
     await growUntilMax(input);
 
     // * The older post stays visible

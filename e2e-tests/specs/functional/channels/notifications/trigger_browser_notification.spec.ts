@@ -25,7 +25,7 @@ async function sendTestNotification(channelsPage: ChannelsPage) {
     const notificationsSettings = await settingsModal.openNotificationsTab();
 
     await notificationsSettings.testNotificationButton.scrollIntoViewIfNeeded();
-    await expect(settingsModal.container.getByText('Troubleshooting notifications')).toBeVisible();
+    await expect(notificationsSettings.troubleshootingNotice).toBeVisible();
     await expect(notificationsSettings.troubleshootingDocsButton).toBeVisible();
     await notificationsSettings.testNotificationButton.click();
 
@@ -40,7 +40,7 @@ async function verifySystemBotMessageReceived(channelsPage: ChannelsPage) {
     await expect(unreadMentions).not.toBeVisible();
 
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByTestId('post-message-text')).toHaveText(TEST_NOTIFICATION_MESSAGE);
+    await expect(lastPost.messageBody).toHaveText(TEST_NOTIFICATION_MESSAGE);
 }
 
 /**
@@ -180,11 +180,7 @@ test(
         const settingsModal = await channelsPage.globalHeader.openSettings();
         const notificationsSettings = await settingsModal.openNotificationsTab();
         await notificationsSettings.desktopAndMobileEditButton.click();
-        await settingsModal.container
-            .locator('#sendDesktopNotificationsSection')
-            .getByRole('radio')
-            .last()
-            .check({force: true});
+        await notificationsSettings.desktopNotificationLevelRadios.last().check({force: true});
         await notificationsSettings.save();
         await settingsModal.close();
 

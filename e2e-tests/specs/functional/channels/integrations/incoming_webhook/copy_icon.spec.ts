@@ -16,31 +16,32 @@ test('MM-T637 Copy icon for Incoming Webhook URL', {tag: ['@channels', '@integra
     await adminClient.patchConfig({ServiceSettings: {EnableIncomingWebhooks: true}});
 
     try {
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {integrationsPage} = await pw.testBrowser.login(adminUser);
+        const {form, confirmation, list, sidebar} = integrationsPage;
 
         // # Go to integrations
-        await page.goto(`/${team.name}/integrations`);
+        await integrationsPage.goto(team.name);
 
         // * Incoming webhooks are enabled
-        await expect(page.locator('#incomingWebhooks')).toBeVisible();
+        await expect(sidebar.section('incomingWebhooks')).toBeVisible();
 
         // # Open the incoming webhooks and add a new one
-        await page.locator('#incomingWebhooks').click();
-        await page.getByText('Add Incoming Webhook', {exact: true}).click();
-        await page.getByLabel('Title').fill('test-title');
-        await page.getByLabel('Description').fill('test-description');
-        await page.locator('#channelSelect').selectOption({label: 'Town Square'});
-        await page.getByRole('button', {name: 'Save'}).click();
+        await sidebar.open('incomingWebhooks');
+        await list.add('incomingWebhooks');
+        await form.displayName.fill('test-title');
+        await form.description.fill('test-description');
+        await form.channelSelect.selectOption({label: 'Town Square'});
+        await form.saveWebhook.click();
 
         // * The success screen shows a copy icon next to the URL
-        await expect(page.getByText('Setup Successful')).toBeVisible();
-        await expect(page.getByTestId('copyText')).toBeVisible();
+        await expect(confirmation.successMessage).toBeVisible();
+        await expect(confirmation.copyText).toBeVisible();
 
         // # Click Done
-        await page.getByRole('link', {name: 'Done'}).click();
+        await confirmation.done();
 
         // * The webhook list shows a copy icon next to the URL
-        await expect(page.getByTestId('copyText')).toBeVisible();
+        await expect(list.copyText).toBeVisible();
     } finally {
         await adminClient.patchConfig({ServiceSettings: {EnableIncomingWebhooks: original}});
     }

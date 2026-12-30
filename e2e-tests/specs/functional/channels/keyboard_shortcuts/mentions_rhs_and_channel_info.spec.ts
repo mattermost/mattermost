@@ -31,8 +31,8 @@ test('MM-T1253 opens Recent Mentions with Ctrl+Shift+M', {tag: '@keyboard_shortc
 
     // * Verify Recent Mentions lists the three username mentions
     await expect(channelsPage.sidebarRight.container).toContainText('Recent Mentions');
-    await expect(channelsPage.searchResultItems).toHaveCount(3);
-    await expect(channelsPage.searchResultsContainer.getByText(`@${user.username}`).first()).toBeVisible();
+    await expect(channelsPage.searchResultsPanel.getResultItems()).toHaveCount(3);
+    await expect(channelsPage.sidebarRight.searchItemsContainer.getByText(`@${user.username}`).first()).toBeVisible();
 });
 
 /**

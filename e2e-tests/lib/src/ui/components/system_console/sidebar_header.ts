@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import CommercialSupportModal from './commercial_support_modal';
+
 import AboutBuildModal from '@/ui/components/about_build_modal';
 
 /**
@@ -20,6 +22,8 @@ export default class SystemConsoleSidebarHeader {
     readonly switchTeamsMenu: Locator;
     readonly aboutMenuItem: Locator;
     readonly logOutMenuItem: Locator;
+    readonly commercialSupportModal: CommercialSupportModal;
+    readonly commercialSupportMenuItem: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -34,6 +38,8 @@ export default class SystemConsoleSidebarHeader {
         this.switchTeamsMenu = container.page().getByRole('menu', {name: 'Switch teams'});
         this.aboutMenuItem = container.page().getByRole('menuitem', {name: /^About /});
         this.logOutMenuItem = container.page().getByRole('menuitem', {name: 'Log Out'});
+        this.commercialSupportModal = new CommercialSupportModal(container.page().locator('#commercialSupportModal'));
+        this.commercialSupportMenuItem = container.page().getByRole('menuitem', {name: 'Commercial Support'});
     }
 
     async toBeVisible() {
@@ -48,6 +54,32 @@ export default class SystemConsoleSidebarHeader {
         await this.menuButton.click();
         await expect(this.menu).toBeVisible();
         return this.menu;
+    }
+
+    /**
+     * Locates an item of the open header menu by its name.
+     */
+    menuItem(name: string): Locator {
+        return this.menu.getByRole('menuitem', {name});
+    }
+
+    /**
+     * Closes the open header menu with Escape and waits for it to go away.
+     */
+    async closeMenu() {
+        await this.container.page().keyboard.press('Escape');
+        await expect(this.menu).not.toBeVisible();
+    }
+
+    /**
+     * Opens the header menu and the Commercial Support modal from it.
+     */
+    async openCommercialSupport() {
+        await this.openMenu();
+        await this.commercialSupportMenuItem.click();
+        await this.commercialSupportModal.toBeVisible();
+
+        return this.commercialSupportModal;
     }
 
     /**

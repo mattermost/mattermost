@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveSettingButton} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Site Configuration -> Localization
  * Covers Languages section and Auto-translation block (or feature discovery when no EA license).
@@ -41,7 +43,7 @@ export default class Localization {
         this.libreTranslateUrlInput = container.locator('#URL');
         this.libreTranslateApiKeyInput = container.locator('#APIKey');
         this.targetLanguagesMultiSelect = container.getByTestId('TargetLanguages');
-        this.saveButton = container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(container);
     }
 
     async toBeVisible() {

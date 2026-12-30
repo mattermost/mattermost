@@ -20,7 +20,8 @@ test('MM-T2029 Setup for incoming webhook', {tag: ['@integrations', '@incoming_w
     });
 
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+        const {channelsPage, integrationsPage, page} = await pw.testBrowser.login(adminUser!);
+        const {sidebar, list, form, confirmation} = integrationsPage;
 
         // # Go to the test team and channel, open the product menu and click Integrations
         await channelsPage.goto(team.name, channel.name);
@@ -32,18 +33,18 @@ test('MM-T2029 Setup for incoming webhook', {tag: ['@integrations', '@incoming_w
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations`));
 
         // # Click Incoming Webhooks
-        await page.locator('.backstage-sidebar').getByText('Incoming Webhooks').click();
+        await sidebar.openWithTitle('Incoming Webhooks');
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
 
         // # Click Add Incoming Webhook
-        await page.getByText('Add Incoming Webhook').click();
+        await list.add('incomingWebhooks');
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks/add`));
 
         // # Enter webhook details and save
-        await page.locator('#displayName').fill('Webhook Title');
-        await page.locator('#description').fill('Webhook Description');
-        await page.locator('#channelSelect').selectOption({label: channel.display_name});
-        await page.getByRole('button', {name: 'Save'}).click();
+        await form.displayName.fill('Webhook Title');
+        await form.description.fill('Webhook Description');
+        await form.channelSelect.selectOption({label: channel.display_name});
+        await form.saveWebhook.click();
 
         // * It redirects to the confirmation page
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/confirm\\?type=incoming_webhooks&id=`));
@@ -51,16 +52,16 @@ test('MM-T2029 Setup for incoming webhook', {tag: ['@integrations', '@incoming_w
         const hookUrl = `${testConfig.baseURL}/hooks/${hookId}`;
 
         // * The hook URL matches the one in the page, with a copy link
-        const hookUrlText = page.getByText(hookUrl);
+        const hookUrlText = confirmation.text(hookUrl);
         await expect(hookUrlText).toBeVisible();
-        await expect(page.getByTestId('copyText')).toBeVisible();
+        await expect(confirmation.copyText).toBeVisible();
 
         // # Click Done
-        await page.getByRole('link', {name: 'Done'}).click();
+        await confirmation.done();
         await expect(page).toHaveURL(new RegExp(`${team.name}/integrations/incoming_webhooks`));
 
         // # Click back to the site name
-        await page.getByText(`Back to ${siteName}`).click();
+        await confirmation.backLink(siteName).click();
         await expect(page).toHaveURL(new RegExp(`${team.name}/channels/${channel.name}`));
 
         // # Post an incoming webhook

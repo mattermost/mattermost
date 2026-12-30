@@ -37,6 +37,6 @@ test(
         await expect(page).toHaveTitle(`(1) Town Square - ${team1.display_name} ${siteName}`);
 
         // * The team sidebar shows no unread or mention indicator on team B
-        await channelsPage.toHaveTeamNoUnread(team2.display_name);
+        await channelsPage.teamSidebar.toHaveTeamNoUnread(team2.display_name);
     },
 );

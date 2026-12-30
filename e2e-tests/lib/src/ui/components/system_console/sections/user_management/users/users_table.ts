@@ -224,6 +224,11 @@ export class UserRow {
         await expect(this.container).toBeVisible();
     }
 
+    /** Text shown in the row, e.g. a username (exact) or an email. */
+    text(text: string, exact?: boolean): Locator {
+        return this.container.getByText(text, {exact});
+    }
+
     /**
      * Click on the row to view user details
      */

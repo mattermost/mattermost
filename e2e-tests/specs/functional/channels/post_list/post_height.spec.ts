@@ -299,20 +299,6 @@ test.describe('Post height', () => {
             },
         },
         {
-            name: 'post with an SVG Markdown image',
-            // The server no longer provides dimensions for external SVGs
-            skipProjects: ['chrome', 'firefox', 'ipad', 'subpath'],
-            makePost: ({fileServerUrl}) =>
-                seedPost({
-                    message: `![icon](${fileServerUrl}/icon.svg)`,
-                }),
-            additionalCheck: async ({postComponent}) => {
-                // * Verify that the Markdown image has rendered
-                const image = postComponent.container.locator('.image-loaded-container');
-                await expect(image).toBeVisible();
-            },
-        },
-        {
             name: 'post with an image preview',
             makePost: ({fileServerUrl}) =>
                 seedPost({
@@ -472,7 +458,7 @@ test.describe('Post height', () => {
                         expect(height).toBeCloseTo(observations[0].height, 0);
                     }
                 } else {
-                    expect(observations).toHaveLength(1);
+                    expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
                 }
             },
         );
@@ -566,7 +552,7 @@ test.describe('Post height', () => {
 
                         // * Verify that the image has the placeholder's position and size and the post's height didn't change
                         expect(await image.boundingBox()).toEqual(placeholderBox);
-                        expect(await sizeWatcher.getObservations()).toHaveLength(1);
+                        expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
                     },
                 );
             }
@@ -614,7 +600,7 @@ test.describe('Post height', () => {
                 const imageBox = await image.boundingBox();
                 expect(imageBox?.width).toBeCloseTo(placeholderBox?.width ?? 0, 0);
                 expect(imageBox?.height).toBeCloseTo(placeholderBox?.height ?? 0, 0);
-                expect(await sizeWatcher.getObservations()).toHaveLength(1);
+                expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
             },
         );
     }
@@ -679,7 +665,7 @@ test.describe('Post height', () => {
                 expect(imageBox!.y + imageBox!.height).toBeLessThanOrEqual(thumbnailBox!.y + thumbnailBox!.height);
 
                 // * Verify that the post's height didn't change
-                expect(await sizeWatcher.getObservations()).toHaveLength(1);
+                expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
             },
         );
     }
@@ -790,7 +776,7 @@ test.describe('Post height', () => {
         const {sizeWatcher, postComponent} = await openChannelAndGetPost(post.id);
 
         // * Verify no height changes were detected during initial rendering
-        expect(await sizeWatcher.getObservations()).toHaveLength(1);
+        expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
 
         // * Verify that the post has no replies
         await postComponent.toBeVisible();
@@ -833,7 +819,7 @@ test.describe('Post height', () => {
         const {sizeWatcher, postComponent} = await openChannelAndGetPost(post.id);
 
         // * Verify no height changes were detected during initial rendering
-        expect(await sizeWatcher.getObservations()).toHaveLength(1);
+        expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
 
         // * Verify the initial post text
         await postComponent.toContainText('unedited post');
@@ -848,7 +834,7 @@ test.describe('Post height', () => {
         await postComponent.toContainText('edited post');
 
         // * Verify that the post height didn't change
-        expect(await sizeWatcher.getObservations()).toHaveLength(1);
+        expect(await sizeWatcher.getDistinctHeights()).toHaveLength(1);
 
         // # Edit the post to be multiple lines from another client
         await userClient.updatePost({

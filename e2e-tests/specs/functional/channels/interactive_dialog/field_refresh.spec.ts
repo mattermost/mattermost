@@ -6,8 +6,8 @@ import type {APIRequestContext} from '@playwright/test';
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {appsModal, closeAppsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
-import {pickDialogSelectOption, waitForDialogSubmitApi} from './dialog_network';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {waitForDialogSubmitApi} from './dialog_network';
 
 async function openFieldRefreshDialog(pw: PlaywrightExtended, request: APIRequestContext) {
     const {user, team, command} = await setupDialogCommand(pw, request, {
@@ -18,8 +18,8 @@ async function openFieldRefreshDialog(pw: PlaywrightExtended, request: APIReques
     });
     const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    await expect(appsModal(page)).toBeVisible();
-    return {channelsPage, page, modal: appsModal(page)};
+    await expect(channelsPage.appsModal.container).toBeVisible();
+    return {channelsPage, page, modal: channelsPage.appsModal};
 }
 
 /**
@@ -32,35 +32,34 @@ test(
         const {page, modal} = await openFieldRefreshDialog(pw, request);
 
         // * Verify initial state
-        await expect(modal.locator('#appsModalLabel')).toContainText('Field Refresh Demo');
-        const body = modal.locator('.modal-body');
-        await expect(body.locator('label', {hasText: 'Project Name'})).toBeVisible();
-        await expect(body.locator('label', {hasText: 'Project Type'})).toBeVisible();
-        await expect(body.locator('.form-group')).toHaveCount(2);
+        await expect(modal.title).toContainText('Field Refresh Demo');
+        await expect(modal.bodyLabel('Project Name')).toBeVisible();
+        await expect(modal.bodyLabel('Project Type')).toBeVisible();
+        await expect(modal.bodyFormGroups).toHaveCount(2);
 
         // # Enter project name first
-        const nameInput = modal.getByPlaceholder('Enter project name');
+        const nameInput = modal.inputWithPlaceholder('Enter project name');
         await nameInput.fill('Web App Project');
 
         // # Trigger field refresh by changing project type
         const refreshed = waitForDialogSubmitApi(page);
-        await pickDialogSelectOption(page, 'Project Type', 'Web Application');
+        await modal.pickSelectOption('Project Type', 'Web Application');
         await refreshed;
 
         // * The title stays the same (refresh, not submission)
-        await expect(modal.locator('#appsModalLabel')).toContainText('Field Refresh Demo');
+        await expect(modal.title).toContainText('Field Refresh Demo');
 
         // * Basic fields are still visible, name preserved, selection made
-        await expect(body.locator('label', {hasText: 'Project Name'})).toBeVisible();
-        await expect(body.locator('label', {hasText: 'Project Type'})).toBeVisible();
+        await expect(modal.bodyLabel('Project Name')).toBeVisible();
+        await expect(modal.bodyLabel('Project Type')).toBeVisible();
         await expect(nameInput).toHaveValue('Web App Project');
-        await expect(modal.locator('.react-select__single-value')).toContainText('Web Application');
+        await expect(modal.singleValues).toContainText('Web Application');
 
         // * A framework field appears for web application
-        await expect(body.locator('label', {hasText: 'Framework'})).toBeVisible();
-        await expect(body.locator('.form-group')).toHaveCount(3);
+        await expect(modal.bodyLabel('Framework')).toBeVisible();
+        await expect(modal.bodyFormGroups).toHaveCount(3);
 
-        await closeAppsModal(page);
+        await modal.close();
     },
 );
 
@@ -74,22 +73,22 @@ test(
         const {channelsPage, page, modal} = await openFieldRefreshDialog(pw, request);
 
         // # Fill in initial values
-        const nameInput = modal.getByPlaceholder('Enter project name');
+        const nameInput = modal.inputWithPlaceholder('Enter project name');
         await nameInput.fill('My Test Project');
 
         // # Trigger refresh by selecting project type
         const refreshed = waitForDialogSubmitApi(page);
-        await pickDialogSelectOption(page, 'Project Type', 'Mobile App');
+        await modal.pickSelectOption('Project Type', 'Mobile App');
         await refreshed;
 
         // * Project name and type selection are preserved, and the platform field appeared
         await expect(nameInput).toHaveValue('My Test Project');
-        await expect(modal.locator('.react-select__single-value')).toContainText('Mobile App');
-        await expect(modal.locator('label', {hasText: 'Platform'})).toBeVisible();
+        await expect(modal.singleValues).toContainText('Mobile App');
+        await expect(modal.labelWithText('Platform')).toBeVisible();
 
         // # Fill in the platform field and submit
-        await pickDialogSelectOption(page, 'Platform', 'React Native');
-        await modal.locator('.modal-footer').getByRole('button', {name: 'Submit'}).click();
+        await modal.pickSelectOption('Platform', 'React Native');
+        await modal.footerButton('Submit').click();
 
         // * Verify the form was submitted successfully with preserved values
         const lastPost = (await channelsPage.getLastPost()).container;
@@ -107,7 +106,7 @@ test('MM-T2540C - Multiple refresh cycles work correctly', {tag: '@interactive_d
     const {page, modal} = await openFieldRefreshDialog(pw, request);
 
     // # Enter project name first
-    const nameInput = modal.getByPlaceholder('Enter project name');
+    const nameInput = modal.inputWithPlaceholder('Enter project name');
     await nameInput.fill('Multi-Test Project');
 
     const cycles = [
@@ -120,19 +119,19 @@ test('MM-T2540C - Multiple refresh cycles work correctly', {tag: '@interactive_d
     for (const {type, field} of cycles) {
         // # Select a different project type
         const refreshed = waitForDialogSubmitApi(page);
-        await pickDialogSelectOption(page, 'Project Type', type);
+        await modal.pickSelectOption('Project Type', type);
         await refreshed;
 
         // * Basic fields are always present and the name is preserved
-        await expect(modal.locator('label', {hasText: 'Project Name'})).toBeVisible();
-        await expect(modal.locator('label', {hasText: 'Project Type'})).toBeVisible();
+        await expect(modal.labelWithText('Project Name')).toBeVisible();
+        await expect(modal.labelWithText('Project Type')).toBeVisible();
         await expect(nameInput).toHaveValue('Multi-Test Project');
-        await expect(modal.locator('.react-select__single-value')).toContainText(type);
+        await expect(modal.singleValues).toContainText(type);
 
         // * Project-specific field appears dynamically
-        await expect(modal.locator('label', {hasText: field})).toBeVisible();
-        await expect(modal.locator('.modal-body .form-group')).toHaveCount(3);
+        await expect(modal.labelWithText(field)).toBeVisible();
+        await expect(modal.bodyFormGroups).toHaveCount(3);
     }
 
-    await closeAppsModal(page);
+    await modal.close();
 });

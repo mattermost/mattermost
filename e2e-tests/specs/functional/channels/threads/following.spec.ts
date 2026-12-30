@@ -5,7 +5,7 @@ import {expect, test} from '@mattermost/playwright-lib';
 
 import {markAsUnreadFromMenu, postAs} from '../mark_as_unread/helpers';
 
-import {setupCrt, threadItems} from './crt_helpers';
+import {setupCrt} from './crt_helpers';
 
 /**
  * @objective Verify a thread is followed after replying to it, and the follow state is shown in the footer, the RHS
@@ -17,7 +17,7 @@ test('MM-T4141_1 should follow a thread after replying', {tag: '@collapsed_reply
     // # Post a message as the other user
     const root = await postAs(pw, others[0], channel, 'Root post,');
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -30,7 +30,7 @@ test('MM-T4141_1 should follow a thread after replying', {tag: '@collapsed_reply
     await channelsPage.sidebarRight.toBeVisible();
 
     // * Verify the RHS header button says Follow as the current user is not following
-    const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
+    const rhsFollowButton = channelsPage.sidebarRight.followButton;
     await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
     // # Post a reply as the current user
@@ -38,7 +38,7 @@ test('MM-T4141_1 should follow a thread after replying', {tag: '@collapsed_reply
 
     // * Verify the thread footer exists now and its button says Following
     await expect(post.threadFooter.container).toBeVisible();
-    await expect(post.threadFooter.container.locator('.FollowButton')).toHaveText('Following');
+    await expect(post.threadFooter.followButton).toHaveText('Following');
 
     // * Verify the RHS header button now says Following
     await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
@@ -47,7 +47,7 @@ test('MM-T4141_1 should follow a thread after replying', {tag: '@collapsed_reply
     await channelsPage.sidebarLeft.goToItem('threads');
 
     // * Verify there is a thread
-    await expect(threadItems(page)).toHaveCount(1);
+    await expect(threadsPage.threadItems).toHaveCount(1);
 });
 
 /**
@@ -63,21 +63,21 @@ test(
         const root = await postAs(pw, others[0], channel, 'Another interesting post,');
         const reply = await postAs(pw, others[0], channel, 'Self reply!', root.id);
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
         // * Verify the thread footer is visible and its button says Follow
         const post = await channelsPage.centerView.getPostById(root.id);
         await expect(post.threadFooter.container).toBeVisible();
-        await expect(post.threadFooter.container.locator('.FollowButton')).toHaveText('Follow');
+        await expect(post.threadFooter.followButton).toHaveText('Follow');
 
         // # Click on the root post to open the thread
         await post.container.click();
         await channelsPage.sidebarRight.toBeVisible();
 
         // * Verify the RHS header button says Follow
-        const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
+        const rhsFollowButton = channelsPage.sidebarRight.followButton;
         await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
         // # Mark the reply as unread from its menu in the RHS
@@ -87,13 +87,13 @@ test(
         await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
 
         // * Verify the thread footer button says Following
-        await expect(post.threadFooter.container.locator('.FollowButton')).toHaveText('Following');
+        await expect(post.threadFooter.followButton).toHaveText('Following');
 
         // # Visit global threads
         await channelsPage.sidebarLeft.goToItem('threads');
 
         // * Verify the thread is in the list (each test has its own user, so it is the only one)
-        await expect(threadItems(page)).toHaveCount(1);
+        await expect(threadsPage.threadItems).toHaveCount(1);
     },
 );
 
@@ -120,11 +120,11 @@ test(
         await channelsPage.sidebarRight.toBeVisible();
 
         // * Verify the RHS header button says Following
-        const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
+        const rhsFollowButton = channelsPage.sidebarRight.followButton;
         await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Following');
 
         // * Verify the thread footer exists and its button says Following
-        const footerFollowButton = post.threadFooter.container.locator('.FollowButton');
+        const footerFollowButton = post.threadFooter.followButton;
         await expect(post.threadFooter.container).toBeVisible();
         await expect(footerFollowButton).toHaveText('Following');
 
@@ -165,11 +165,11 @@ test(
         await channelsPage.sidebarRight.toBeVisible();
 
         // * Verify the RHS header button says Follow
-        const rhsFollowButton = channelsPage.sidebarRight.container.locator('.FollowButton');
+        const rhsFollowButton = channelsPage.sidebarRight.followButton;
         await expect(rhsFollowButton).toHaveAttribute('aria-label', 'Follow');
 
         // * Verify the thread footer exists and its button says Follow
-        const footerFollowButton = post.threadFooter.container.locator('.FollowButton');
+        const footerFollowButton = post.threadFooter.followButton;
         await expect(post.threadFooter.container).toBeVisible();
         await expect(footerFollowButton).toHaveText('Follow');
 
@@ -207,7 +207,7 @@ test(
             lastRootId = root.id;
         }
 
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, channel.name);
         await channelsPage.toBeVisible();
 
@@ -219,25 +219,24 @@ test(
 
         // # Go to the threads list
         await channelsPage.sidebarLeft.goToItem('threads');
-        const threadList = page.locator('.ThreadList');
-        const guidance = threadList.locator('.no-results__wrapper');
+        const guidance = threadsPage.threadListGuidance;
 
         // # Scroll load the threads list to reach the end
         await expect(async () => {
-            await threadList.locator('.virtualized-thread-list').evaluate((el) => el.scrollTo(0, el.scrollHeight));
+            await threadsPage.scrollThreadListToEnd();
             await expect(guidance).toBeVisible({timeout: 2000});
         }).toPass({timeout: 30000});
 
         // * Verify the search guidance, with its title, subtitle and shortcut keys, is shown at the end of the list
-        await expect(guidance.getByText('That’s the end of the list')).toBeVisible();
-        const subtitle = guidance.getByText('If you’re looking for older conversations, try searching with ');
+        await expect(threadsPage.endOfListTitle).toBeVisible();
+        const subtitle = threadsPage.searchHint;
         await expect(subtitle).toBeVisible();
-        await expect(subtitle.getByText(/^(⌘|Ctrl)$/)).toBeVisible();
-        await expect(subtitle.getByText('Shift', {exact: true})).toBeVisible();
-        await expect(subtitle.getByText('F', {exact: true})).toBeVisible();
+        await expect(threadsPage.searchHintKey(/^(⌘|Ctrl)$/)).toBeVisible();
+        await expect(threadsPage.searchHintKey('Shift')).toBeVisible();
+        await expect(threadsPage.searchHintKey('F')).toBeVisible();
 
         // # Click the Unreads tab
-        await threadList.getByRole('tab', {name: /Unreads/}).click();
+        await threadsPage.unreadsTab.click();
 
         // * Verify the search guidance is not shown at the end of the Unreads list
         await expect(guidance).toHaveCount(0);

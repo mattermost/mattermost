@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, setupFileServer, test, sendMessageToChannelUrl} from '@mattermost/playwright-lib';
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const tags = ['@integrations'];
 
@@ -22,8 +20,8 @@ async function setup(pw: PlaywrightExtended) {
     return {adminClient, adminUser, team, user, userClient, otherUser};
 }
 
-async function expectLastPostContains(page: Page, ...texts: string[]) {
-    const lastPost = page.getByTestId('postView').last();
+async function expectLastPostContains(channelsPage: ChannelsPage, ...texts: string[]) {
+    const lastPost = channelsPage.centerView.postViews.last();
     for (const text of texts) {
         await expect(lastPost).toContainText(text);
     }
@@ -73,7 +71,7 @@ for (const command of ['join', 'open']) {
             await other.channelsPage.postMessage(`/${command} ${arg} `);
 
             // * An error message from System is shown
-            await expectLastPostContains(other.page, 'An error occurred while joining the channel.', 'System');
+            await expectLastPostContains(other.channelsPage, 'An error occurred while joining the channel.', 'System');
         }
     });
 }
@@ -100,12 +98,10 @@ test('MM-T687 /msg', {tag: tags}, async ({pw}) => {
 
         // * The user stays in the same team, in the DM channel with the other user
         await expect(page).toHaveURL(new RegExp(`/${currentTeam.name}/messages/@${otherUser.username}`));
-        await expect(
-            page.locator('.SidebarChannel.active').filter({has: page.locator(`#sidebarItem_${dmItemId}`)}),
-        ).toBeVisible();
+        await expect(channelsPage.sidebarLeft.activeItem(dmItemId)).toBeVisible();
 
         // * The last message is written by user 1 and has the correct text
-        await expectLastPostContains(page, message, user.username);
+        await expectLastPostContains(channelsPage, message, user.username);
     }
 });
 
@@ -118,7 +114,7 @@ test('MM-T688 /expand', {tag: tags}, async ({pw}) => {
         ServiceSettings: {EnableLinkPreviews: true, AllowedUntrustedInternalConnections: fileServerHostname},
     });
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
@@ -126,15 +122,15 @@ test('MM-T688 /expand', {tag: tags}, async ({pw}) => {
         await channelsPage.postMessage('/expand ');
 
         // * A system post confirms the new setting
-        await expectLastPostContains(page, 'Image links now expand by default', 'System');
+        await expectLastPostContains(channelsPage, 'Image links now expand by default', 'System');
 
         // # Post an image link
         await channelsPage.postMessage(imageUrl);
         const post = await channelsPage.centerView.getPostByText(imageUrl);
 
         // * The preview is expanded and visible
-        await expect(post.container.getByLabel('Toggle Embed Visibility')).toHaveAttribute('data-expanded', 'true');
-        await expect(post.container.getByLabel('file thumbnail')).toBeVisible();
+        await expect(post.embedToggle).toHaveAttribute('data-expanded', 'true');
+        await expect(post.fileThumbnails).toBeVisible();
     } finally {
         await restore();
     }
@@ -149,7 +145,7 @@ test('MM-T689 capital letter autocomplete, /collapse', {tag: tags}, async ({pw})
         ServiceSettings: {EnableLinkPreviews: true, AllowedUntrustedInternalConnections: fileServerHostname},
     });
     try {
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
@@ -164,18 +160,18 @@ test('MM-T689 capital letter autocomplete, /collapse', {tag: tags}, async ({pw})
         await rhs.postCreate.input.fill('/C');
 
         // * The collapse option exists in the autocomplete; select it
-        await rhs.postCreate.suggestionList.getByText('collapse').first().click();
+        await rhs.postCreate.firstSuggestionText('collapse').click();
 
         // # Send the command
         await rhs.postCreate.input.press('Enter');
 
         // * The RHS preview is collapsed and its thumbnail hidden
-        const rhsPost = rhs.container.getByTestId('rhsPostView').first();
-        await expect(rhsPost.getByLabel('Toggle Embed Visibility')).toHaveAttribute('data-expanded', 'false');
-        await expect(rhsPost.getByLabel('file thumbnail')).toHaveCount(0);
+        const rhsPost = await rhs.getFirstPost();
+        await expect(rhsPost.embedToggle).toHaveAttribute('data-expanded', 'false');
+        await expect(rhsPost.fileThumbnails).toHaveCount(0);
 
         // * A system post confirms the new setting
-        await expect(page.getByText('Image links now collapse by default').first()).toBeVisible();
+        await expect(channelsPage.textOnPage('Image links now collapse by default').first()).toBeVisible();
     } finally {
         await restore();
     }
@@ -192,19 +188,19 @@ test('MM-T705 Ephemeral message', {tag: tags}, async ({pw, request}) => {
     const trigger = 'test-ephemeral';
     const commandUrl = sendMessageToChannelUrl(offTopic.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage, integrationsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('hello');
 
     // # Create the slash command through the integrations pages
-    await page.goto(`/${team.name}/integrations/commands/add`);
-    await page.locator('#displayName').fill(`Test${pw.random.id()}`);
-    await page.locator('#trigger').fill(trigger);
-    await page.locator('#url').fill(commandUrl);
-    await page.locator('#saveCommand').click();
-    await page.locator('#doneButton').click();
-    await page.getByText('Back to Mattermost').click();
+    await integrationsPage.gotoAdd(team.name, 'slashCommands');
+    await integrationsPage.form.displayName.fill(`Test${pw.random.id()}`);
+    await integrationsPage.form.trigger.fill(trigger);
+    await integrationsPage.form.url.fill(commandUrl);
+    await integrationsPage.form.saveCommand.click();
+    await integrationsPage.confirmation.done();
+    await integrationsPage.confirmation.backLink('Mattermost').click();
     await channelsPage.toBeVisible();
 
     // # Post the slash command
@@ -212,6 +208,6 @@ test('MM-T705 Ephemeral message', {tag: tags}, async ({pw, request}) => {
 
     // * The response comes from the bot and contains "Hello World"
     const lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container.getByText('BOT', {exact: true})).toBeVisible();
-    await expect(lastPost.container.getByText('Hello World')).toBeVisible();
+    await expect(lastPost.markdown.botTag).toBeVisible();
+    await expect(lastPost.textWithin('Hello World')).toBeVisible();
 });

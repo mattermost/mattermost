@@ -6,8 +6,6 @@ import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {markAsUnreadFromMenu} from '../mark_as_unread/helpers';
 
-import {categoryGroup, categoryHeaderButton, setGroupUnreadsSeparately} from './sidebar_helpers';
-
 /**
  * Creates a test channel, logs the user in, turns on the "Group unread channels separately" setting and has another
  * user post in the test channel.
@@ -24,7 +22,7 @@ async function setup(pw: PlaywrightExtended) {
     await channelsPage.toBeVisible();
 
     // # Turn the unreads category setting on
-    await setGroupUnreadsSeparately(channelsPage, true);
+    await (await channelsPage.openSettings()).setGroupUnreadsSeparately(true);
 
     // # Receive a message in the test channel
     await adminClient.createPost({channel_id: testChannel.id, message: 'test message'});
@@ -40,12 +38,11 @@ test(
     'MM-T3719_1 Unreads category should show only if there is an unread message',
     {tag: '@channel_sidebar'},
     async ({pw}) => {
-        const {team, testChannel, channelsPage, page} = await setup(pw);
-        const channelItem = (group: string) =>
-            categoryGroup(channelsPage, group).locator(`#sidebarItem_${testChannel.name}`);
+        const {team, testChannel, channelsPage} = await setup(pw);
+        const channelItem = (group: string) => channelsPage.sidebarLeft.categoryItem(group, testChannel.name);
 
         // * Verify the UNREADS category is shown and that the channel is in it
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toBeVisible();
         await expect(channelItem('UNREADS')).toBeVisible();
         await expect(channelItem('UNREADS')).toHaveClass(/unread-title/);
 
@@ -53,7 +50,7 @@ test(
         await channelItem('UNREADS').click();
 
         // * Verify we switched to the new channel
-        await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/${testChannel.name}`));
+        await channelsPage.expectOnTeamChannel(team.name, testChannel.name);
 
         // * Verify the channel is no longer unread but has not left the UNREADS category
         await expect(channelItem('UNREADS')).toBeVisible();
@@ -63,7 +60,7 @@ test(
         await channelsPage.sidebarLeft.goToItem('town-square');
 
         // * Verify the UNREADS category has disappeared
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toHaveCount(0);
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toHaveCount(0);
 
         // * Verify the channel is in the CHANNELS category
         await expect(channelItem('CHANNELS')).toBeVisible();
@@ -80,17 +77,17 @@ test(
         const {testChannel, channelsPage} = await setup(pw);
 
         // * Verify the UNREADS category is shown and that the channel is in it
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toBeVisible();
-        await expect(categoryGroup(channelsPage, 'UNREADS').locator(`#sidebarItem_${testChannel.name}`)).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toBeVisible();
+        await expect(channelsPage.sidebarLeft.categoryItem('UNREADS', testChannel.name)).toBeVisible();
 
         // # Disable the unreads category
-        await setGroupUnreadsSeparately(channelsPage, false);
+        await (await channelsPage.openSettings()).setGroupUnreadsSeparately(false);
 
         // * Verify the UNREADS category has disappeared
-        await expect(categoryHeaderButton(channelsPage, 'UNREADS')).toHaveCount(0);
+        await expect(channelsPage.sidebarLeft.categoryHeader('UNREADS')).toHaveCount(0);
 
         // * Verify the channel is unread in the CHANNELS category
-        const channelItem = categoryGroup(channelsPage, 'CHANNELS').locator(`#sidebarItem_${testChannel.name}`);
+        const channelItem = channelsPage.sidebarLeft.categoryItem('CHANNELS', testChannel.name);
         await expect(channelItem).toBeVisible();
         await expect(channelItem).toHaveClass(/unread-title/);
     },
@@ -110,7 +107,7 @@ test(
         await channelsPage.sidebarLeft.goToItem('town-square');
 
         // * Verify the channel is currently read and in the CHANNELS category
-        const channelsItem = categoryGroup(channelsPage, 'CHANNELS').locator(`#sidebarItem_${testChannel.name}`);
+        const channelsItem = channelsPage.sidebarLeft.categoryItem('CHANNELS', testChannel.name);
         await expect(channelsItem).toBeVisible();
         await expect(channelsItem).not.toHaveClass(/unread-title/);
 
@@ -119,7 +116,7 @@ test(
         await markAsUnreadFromMenu(channelsPage, await channelsPage.centerView.getLastPostID());
 
         // * Verify the channel appears unread in the UNREADS category
-        const unreadsItem = categoryGroup(channelsPage, 'UNREADS').locator(`#sidebarItem_${testChannel.name}`);
+        const unreadsItem = channelsPage.sidebarLeft.categoryItem('UNREADS', testChannel.name);
         await expect(unreadsItem).toBeVisible();
         await expect(unreadsItem).toHaveClass(/unread-title/);
     },
@@ -135,24 +132,24 @@ test('MM-T3719_4 Read channels should not enter the unreads category', {tag: '@c
     await channelsPage.sidebarLeft.goToItem('off-topic');
 
     // * Verify the channel is read and not in the UNREADS category
-    const channelItem = categoryGroup(channelsPage, 'CHANNELS').locator('#sidebarItem_off-topic');
+    const channelItem = channelsPage.sidebarLeft.categoryItem('CHANNELS', 'off-topic');
     await expect(channelItem).toBeVisible();
     await expect(channelItem).not.toHaveClass(/unread-title/);
-    await expect(categoryGroup(channelsPage, 'UNREADS').locator('#sidebarItem_off-topic')).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.categoryItem('UNREADS', 'off-topic')).toHaveCount(0);
 });
 
 /**
  * @objective Verify leaving an unread channel with the Unreads category on redirects to Town Square.
  */
 test('MM-T4655 Leaving an unread channel when unread category is ON', {tag: '@channel_sidebar'}, async ({pw}) => {
-    const {testChannel, channelsPage, page} = await setup(pw);
+    const {team, testChannel, channelsPage} = await setup(pw);
 
     // # Click on the unread channel and mark the last message as unread
     await channelsPage.sidebarLeft.goToItem(testChannel.name);
     await markAsUnreadFromMenu(channelsPage, await channelsPage.centerView.getLastPostID());
 
     // * Verify the channel appears unread in the UNREADS category
-    const unreadsItem = categoryGroup(channelsPage, 'UNREADS').locator(`#sidebarItem_${testChannel.name}`);
+    const unreadsItem = channelsPage.sidebarLeft.categoryItem('UNREADS', testChannel.name);
     await expect(unreadsItem).toBeVisible();
     await expect(unreadsItem).toHaveClass(/unread-title/);
 
@@ -161,5 +158,5 @@ test('MM-T4655 Leaving an unread channel when unread category is ON', {tag: '@ch
     await channelMenu.leaveChannel.click();
 
     // * Verify the user is redirected to Town Square
-    await expect(page).toHaveURL(/\/channels\/town-square/);
+    await channelsPage.expectOnTeamChannel(team.name, 'town-square');
 });

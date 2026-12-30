@@ -61,25 +61,25 @@ The following should turn into a user mention and clicking it should open profil
             const post = await channelsPage.centerView.getPostByText(
                 'The following escaped characters should appear normally',
             );
-            const header = post.container.locator('.post__header');
-            const message = post.container.locator('.post-message__text');
+            const {markdown} = post;
+            const message = markdown.message;
 
             // * The username is overridden per the webhook payload
-            await expect(header.getByRole('button', {name: payload.username})).toBeVisible();
+            await expect(markdown.author(payload.username, true)).toBeVisible();
 
             // * The user icon is overridden per the webhook payload
-            await expect(post.profileIcon.locator('img')).toHaveAttribute('src', payload.icon_url);
+            await expect(markdown.profileImage).toHaveAttribute('src', payload.icon_url);
 
             // * The BOT label appears
-            await expect(header.getByText('BOT', {exact: true})).toBeVisible();
+            await expect(markdown.headerBotTag).toBeVisible();
 
             // * There is no status indicator
-            await expect(post.container.locator('.user-status-badge')).toHaveCount(0);
+            await expect(markdown.userStatusBadge).toHaveCount(0);
 
             // * The text and formatting are rendered as expected
             await expect(message).toContainText('(ampersand, open angle, close angle): & < >');
             await expect(message).toContainText('The following should appear as links:');
-            const links = message.locator('.markdown__link');
+            const links = markdown.links;
             await expect(links.nth(0)).toHaveText('This is a link to about-dot-mattermost-dot-com');
             await expect(links.nth(0)).toHaveAttribute('href', 'https://mattermost.com/');
             await expect(links.nth(1)).toHaveText('Markdown Link also to About page');
@@ -91,14 +91,14 @@ The following should turn into a user mention and clicking it should open profil
             await expect(links.nth(3)).toHaveText('Email');
             await expect(links.nth(3)).toHaveAttribute('href', 'mailto:mail@example.com');
             await expect(message).toContainText('(mouse emoji, strawberry emoji, then formatting as indicated):');
-            await expect(message.locator('span[data-emoticon="hamster"]')).toBeVisible();
-            await expect(message.locator('span[data-emoticon="strawberry"]')).toBeVisible();
-            await expect(message.locator('strong')).toHaveText('bold');
-            await expect(message.locator('em')).toHaveText('italic');
-            await expect(message.locator('.codespan__pre-wrap code')).toHaveText('code');
-            await expect(message.locator('del')).toHaveText('strike');
-            await expect(message.locator('.mention-link').nth(0)).toHaveText('#hashtag');
-            await expect(message.locator('.mention-link').nth(1)).toHaveText(`@${user.username}`);
+            await expect(markdown.emoji('hamster')).toBeVisible();
+            await expect(markdown.emoji('strawberry')).toBeVisible();
+            await expect(markdown.strong).toHaveText('bold');
+            await expect(markdown.emphasis).toHaveText('italic');
+            await expect(markdown.codespan).toHaveText('code');
+            await expect(markdown.strikethrough).toHaveText('strike');
+            await expect(markdown.mentionLinks.nth(0)).toHaveText('#hashtag');
+            await expect(markdown.mentionLinks.nth(1)).toHaveText(`@${user.username}`);
         } finally {
             await restoreOverrides();
         }

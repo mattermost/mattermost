@@ -7,7 +7,6 @@ import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createBotAsBot, postAsBot, restoreBotApiConfig, setupBotApi} from './bot_helpers2';
-import {botRow} from './bot_list_helpers';
 
 test.afterEach(async () => {
     await restoreBotApiConfig();
@@ -26,7 +25,7 @@ async function expectPostInChannel(
     await channelsPage.toBeVisible();
 
     // * Verify the post was created
-    await expect(channelsPage.page.locator(`#postMessageText_${postId}`)).toContainText(message);
+    await expect(channelsPage.postMessageTextById(postId)).toContainText(message);
 }
 
 /**
@@ -130,20 +129,20 @@ test('MM-T1877 Reactivate a deactivated bot', {tag: ['@bot_accounts', '@mfa_enfo
     await expectPostInChannel(pw, adminUser, team.name, dm.name, first.data.id, msg1);
 
     // # Disable the bot from the Bot Accounts page
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto(`/${team.name}/integrations/bots`);
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
 
     // # Narrow the paginated list to this bot, which moves out of the first page once disabled
-    await page.getByRole('searchbox', {name: 'Search Bot Accounts'}).fill(bot.username);
-    await botRow(page, bot.fullDisplayName).getByText('Disable', {exact: true}).first().click();
-    await expect(botRow(page, bot.fullDisplayName).getByText('Enable', {exact: true}).first()).toBeVisible();
+    await integrationsPage.list.search(bot.username);
+    await integrationsPage.bots.row(bot.fullDisplayName).disableAction.click();
+    await expect(integrationsPage.bots.row(bot.fullDisplayName).enableAction).toBeVisible();
 
     // * Verify posting fails while disabled
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(401);
 
     // # Enable the bot again
-    await botRow(page, bot.fullDisplayName).getByText('Enable', {exact: true}).first().click();
-    await expect(botRow(page, bot.fullDisplayName).getByText('Disable', {exact: true}).first()).toBeVisible();
+    await integrationsPage.bots.row(bot.fullDisplayName).enableAction.click();
+    await expect(integrationsPage.bots.row(bot.fullDisplayName).disableAction).toBeVisible();
 
     // * Verify posting works again
     const again = await postAsBot(token, dm.id, msg2);
@@ -166,18 +165,18 @@ test('MM-T1878 Disable token can not be used to post', {tag: ['@bot_accounts', '
     await expectPostInChannel(pw, adminUser, team.name, dm.name, first.data.id, msg1);
 
     // # Disable the bot token
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto(`/${team.name}/integrations/bots`);
-    await expect(botRow(page, bot.fullDisplayName)).toBeVisible();
-    await page.locator(`[id="${tokenId}_deactivate"]`).click();
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await expect(integrationsPage.bots.row(bot.fullDisplayName).container).toBeVisible();
+    await integrationsPage.bots.deactivateToken(tokenId).click();
 
     // * Verify posting fails
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(401);
 
     // # Enable the token again
-    await page.reload();
-    await expect(page.getByText('Bot Accounts').first()).toBeVisible();
-    await page.locator(`[id="${tokenId}_activate"]`).click();
+    await integrationsPage.reload();
+    await expect(integrationsPage.bots.pageTitle).toBeVisible();
+    await integrationsPage.bots.activateToken(tokenId).click();
 
     // * Verify posting works again
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(201);
@@ -198,11 +197,11 @@ test('MM-T1880 Deleted token can not be used to post', {tag: ['@bot_accounts', '
     await expectPostInChannel(pw, adminUser, team.name, dm.name, first.data.id, msg1);
 
     // # Delete the bot token from the Bot Accounts page
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto(`/${team.name}/integrations/bots`);
-    await expect(botRow(page, bot.fullDisplayName)).toBeVisible();
-    await page.locator(`[id="${tokenId}_delete"]`).click();
-    await page.locator('#confirmModalButton').click();
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
+    await integrationsPage.gotoSection(team.name, 'botAccounts');
+    await expect(integrationsPage.bots.row(bot.fullDisplayName).container).toBeVisible();
+    await integrationsPage.bots.deleteToken(tokenId).click();
+    await integrationsPage.list.confirmModal.confirmButton.click();
 
     // * Verify posting fails
     await expect.poll(async () => (await postAsBot(token, dm.id, msg2)).status).toBe(401);

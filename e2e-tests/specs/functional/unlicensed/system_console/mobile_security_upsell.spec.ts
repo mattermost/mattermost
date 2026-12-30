@@ -12,7 +12,7 @@ test('should show mobile security upsell when not licensed', {tag: '@system_cons
 
     // # Log in as admin and go to the Mobile Security section (its sidebar link carries a lock icon without a license)
     const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-    await systemConsolePage.page.goto('/admin_console/environment/mobile_security_feature_discovery');
+    await systemConsolePage.gotoMobileSecurityFeatureDiscovery();
 
     // * Verify the feature discovery page is shown with the Enterprise title
     await systemConsolePage.featureDiscovery.toBeVisible();

@@ -3,21 +3,13 @@
 
 import {expect, getRandomId, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {
-    createPostWithToken,
-    downloadAndUnzipExportFile,
-    enableComplianceExport,
-    exportUntilFileAvailable,
-    goToComplianceAndExport,
-    gotoCompliancePage,
-    setupComplianceExport,
-} from './compliance_helpers';
+import {createPostWithToken, downloadAndUnzipExportFile, setupComplianceExport} from './compliance_helpers';
 
 const tags = ['@system_console', '@enterprise', '@compliance_export'];
 
 async function setupBot(pw: PlaywrightExtended) {
     const setup = await setupComplianceExport(pw, {ServiceSettings: {EnforceMultifactorAuthentication: false}});
-    const {adminClient, team, user, page} = setup;
+    const {adminClient, team, user, complianceExport} = setup;
 
     // # Create a bot with system admin roles and a channel it can post in
     const bot = await adminClient.createBot({username: `bot${getRandomId()}`, display_name: 'Export Bot'});
@@ -34,7 +26,7 @@ async function setupBot(pw: PlaywrightExtended) {
     }
 
     // # Enable the CSV export and do an initial export
-    await goToComplianceAndExport(page, 'csv');
+    await complianceExport.gotoAndExport('csv');
 
     return {...setup, bot, channel, token};
 }
@@ -53,7 +45,7 @@ test.describe('Compliance Export - bot posts', () => {
     test('MM-T1175_1 - UserType identifies that the message is posted by a bot', {tag: tags}, async ({pw}) => {
         const setup = await setupBot(pw);
         restoreConfig = setup.restoreConfig;
-        const {page, bot, channel, token, team} = setup;
+        const {channelsPage, systemConsolePage, complianceExport, bot, channel, token, team} = setup;
         const message = `This is CSV bot message from ${bot.display_name} at ${Date.now()}`;
 
         // # Post a message as the bot and verify it is visible
@@ -62,13 +54,13 @@ test.describe('Compliance Export - bot posts', () => {
             message,
             props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
         });
-        await page.goto(`/${team.name}/channels/${channel.name}`);
-        await expect(page.getByText(message, {exact: true})).toBeVisible();
+        await channelsPage.goto(team.name, channel.name);
+        await expect(channelsPage.messageWithText(message)).toBeVisible();
 
         // # Run the export and download it
-        await gotoCompliancePage(page);
-        const firstRow = await exportUntilFileAvailable(page);
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        await complianceExport.goto();
+        const firstRow = await complianceExport.runExportUntilFileAvailable();
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
         try {
             // * The export marks the message as posted by a bot
@@ -84,7 +76,7 @@ test.describe('Compliance Export - bot posts', () => {
     test('MM-T1175_2 - UserType identifies that the message is posted by a bot', {tag: tags}, async ({pw}) => {
         const setup = await setupBot(pw);
         restoreConfig = setup.restoreConfig;
-        const {page, bot, channel, token, team} = setup;
+        const {channelsPage, systemConsolePage, complianceExport, bot, channel, token, team} = setup;
         const message = `This is XML bot message from ${bot.display_name} at ${Date.now()}`;
 
         // # Post a message as the bot and verify it is visible
@@ -93,14 +85,14 @@ test.describe('Compliance Export - bot posts', () => {
             message,
             props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
         });
-        await page.goto(`/${team.name}/channels/${channel.name}`);
-        await expect(page.getByText(message, {exact: true})).toBeVisible();
+        await channelsPage.goto(team.name, channel.name);
+        await expect(channelsPage.messageWithText(message)).toBeVisible();
 
         // # Enable the Actiance export, run it and download it
-        await gotoCompliancePage(page);
-        await enableComplianceExport(page, 'actiance');
-        const firstRow = await exportUntilFileAvailable(page);
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        await complianceExport.goto();
+        await complianceExport.enable('actiance');
+        const firstRow = await complianceExport.runExportUntilFileAvailable();
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
         try {
             // * The export has the message and marks it as posted by a bot

@@ -47,6 +47,6 @@ test(
 
         // * The message is posted even though the webhook creator has been removed
         const post = await channelsPage.centerView.getPostByText(text);
-        await expect(post.container.getByTestId('post-message-text')).toHaveText(text);
+        await expect(post.messageBody).toHaveText(text);
     },
 );

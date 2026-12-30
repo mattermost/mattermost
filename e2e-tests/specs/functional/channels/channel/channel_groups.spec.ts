@@ -44,23 +44,17 @@ test('limits the listed groups if the parent team is group-constrained', {tag: '
         await adminClient.linkGroupSyncable(groups[1].id, offTopic.id, 'channel', {auto_add: true});
         await adminClient.patchChannel(offTopic.id, {group_constrained: true});
 
-        const {channelsPage, page} = await pw.testBrowser.login({...profile, password: ldapUser.password});
+        const {channelsPage} = await pw.testBrowser.login({...profile, password: ldapUser.password});
         await channelsPage.goto(team.name, 'off-topic');
 
         // * The channel is shown
         await expect(channelsPage.centerView.header.container).toBeVisible();
 
-        const openAddGroupsModal = async () => {
-            await channelsPage.centerView.header.openChannelMenu();
-            await page.locator('#channelAddGroups').click();
-            await expect(page.locator('#addGroupsToChannelModal')).toBeVisible();
-        };
-
         // # Open the Add Groups modal
-        await openAddGroupsModal();
+        await channelsPage.openAddGroupsToChannelModal();
 
         // * The groups not yet linked to the channel are listed, including the team's group and the unlinked one
-        const rows = page.locator('#addGroupsToChannelModal .more-modal__row');
+        const {rows} = channelsPage.addGroupsToChannelModal;
         await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(2);
         const beforeCount = await rows.count();
 
@@ -68,7 +62,7 @@ test('limits the listed groups if the parent team is group-constrained', {tag: '
         await adminClient.patchTeam({id: team.id, group_constrained: true});
         await channelsPage.goto(team.name, 'off-topic');
         await expect(channelsPage.centerView.header.container).toBeVisible();
-        await openAddGroupsModal();
+        await channelsPage.openAddGroupsToChannelModal();
 
         // * Only the team's group is listed, instead of every linked group that is not yet on the channel
         await expect(rows).toHaveCount(1);

@@ -29,30 +29,29 @@ const sidebarColors = [
  */
 async function pickSidebarColors(channelsPage: ChannelsPage, verify: boolean) {
     const {modal, display} = await chooseCustomTheme(channelsPage);
-    const container = display.container;
-    await container.getByText('Sidebar Styles', {exact: true}).click();
+    await display.styleGroup('Sidebar Styles').click();
 
     const picked: Record<string, string> = {};
     for (const color of sidebarColors) {
         // # Open the color picker and click a point in its popover
-        const toggle = container.locator(`#${color.themeId}-squareColorIcon`);
+        const toggle = display.colorSwatchToggle(color.themeId);
         await toggle.scrollIntoViewIfNeeded();
         await toggle.click();
-        await container.getByTestId('color-popover').click({position: {x: 15, y: 40 + color.key}});
+        await display.pickColorAt({x: 15, y: 40 + color.key});
 
-        const input = container.locator(`#${color.themeId}-inputColorValue`);
+        const input = display.colorInput(color.themeId);
         await expect(input).toBeVisible();
         picked[color.themeId] = await input.inputValue();
 
         if (verify) {
             // * The swatch shows the picked color
-            await expect(container.locator(`#${color.themeId}-squareColorIconValue`)).toHaveCSS(
+            await expect(display.colorSwatchValue(color.themeId)).toHaveCSS(
                 'background-color',
                 hexToRgb(picked[color.themeId]),
             );
 
             // * The text-sharing box holds the updated theme color
-            const pasteBox = container.locator('#pasteBox');
+            const pasteBox = display.themePasteBox;
             await expect
                 .poll(() => pasteBox.inputValue())
                 .toContain(`"${color.themeId}":"${picked[color.themeId].toLowerCase()}"`);
@@ -96,25 +95,19 @@ test(
         const {modal, display} = await pickSidebarColors(channelsPage, false);
 
         // * The Settings modal sidebar background changed
-        await expect(modal.container.locator('.settings-links')).toHaveCSS(
-            'background-color',
-            'rgba(63, 67, 80, 0.04)',
-        );
+        await expect(modal.settingsLinks).toHaveCSS('background-color', 'rgba(63, 67, 80, 0.04)');
 
         // * The sidebar text color changed
         await expect(modal.displayTab).toHaveCSS('color', 'rgb(28, 88, 217)');
 
         // * The sidebar header background changed
-        await expect(modal.container.locator('#accountSettingsHeader')).toHaveCSS(
-            'background-color',
-            'rgba(0, 0, 0, 0)',
-        );
+        await expect(modal.header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
         // * The sidebar header text color changed
-        await expect(modal.container.locator('#accountSettingsModalLabel')).toHaveCSS('color', 'rgb(63, 67, 80)');
+        await expect(modal.headerLabel).toHaveCSS('color', 'rgb(63, 67, 80)');
 
         // # Save and close
-        await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+        await display.saveButton.click();
         await expect(display.themeEditButton).toBeVisible();
         await modal.close();
     },
@@ -125,52 +118,42 @@ test(
  */
 test('MM-T3853_3 Should take effect each custom color in Channel View', {tag: '@account_setting'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
     // # Pick a color for every sidebar element, then save and close
     const {modal, display, picked} = await pickSidebarColors(channelsPage, false);
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
     await expect(display.themeEditButton).toBeVisible();
     await modal.close();
 
     // * The mention jewel colors are applied
-    const jewel = page.locator('#unreadIndicatorBottom');
+    const jewel = channelsPage.sidebarLeft.unreadIndicatorBottom;
     await expect(jewel).toHaveCSS('background-color', hexToRgb(picked.mentionBg));
     await expect(jewel).toHaveCSS('color', hexToRgb(picked.mentionColor));
 
     const setStatus = async (name: string) => {
         const menu = await channelsPage.openUserAccountMenu();
-        await menu.container.getByRole('menuitemradio', {name}).click();
+        await menu.statusItem(name).click();
     };
 
     // # Set the status to Online
     await setStatus('Online');
 
     // * The online indicator color is applied
-    await expect(channelsPage.userAccountMenuButton.locator('svg').first()).toHaveCSS(
-        'color',
-        hexToRgb(picked.onlineIndicator),
-    );
+    await expect(channelsPage.globalHeader.accountStatusIcon).toHaveCSS('color', hexToRgb(picked.onlineIndicator));
 
     // # Set the status to Away
     await setStatus('Away');
 
     // * The away indicator color is applied
-    await expect(channelsPage.userAccountMenuButton.locator('svg').first()).toHaveCSS(
-        'color',
-        hexToRgb(picked.awayIndicator),
-    );
+    await expect(channelsPage.globalHeader.accountStatusIcon).toHaveCSS('color', hexToRgb(picked.awayIndicator));
 
     // # Set the status to Do not disturb for 30 minutes
     const menu = await channelsPage.openUserAccountMenu();
-    await menu.dnd.hover();
-    await page.getByRole('menuitem', {name: '30 mins'}).click();
+    await menu.setDoNotDisturbFor30Minutes();
 
     // * The do not disturb indicator color is applied
-    await expect(channelsPage.userAccountMenuButton.locator('svg').first()).toHaveCSS(
-        'color',
-        hexToRgb(picked.dndIndicator),
-    );
+    await expect(channelsPage.globalHeader.accountStatusIcon).toHaveCSS('color', hexToRgb(picked.dndIndicator));
 });

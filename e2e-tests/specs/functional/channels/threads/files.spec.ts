@@ -29,7 +29,7 @@ test('MM-T4777_1 should show image thumbnail in thread list item', {tag: '@colla
     const {team, user, channel} = await setupCrt(pw, {otherUsers: 0});
     const image = 'jpg-image-file.jpg';
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -44,10 +44,10 @@ test('MM-T4777_1 should show image thumbnail in thread list item', {tag: '@colla
     await channelsPage.sidebarLeft.goToItem('threads');
 
     // * Verify the file name is shown
-    await expect(page.locator('.file_card__name')).toHaveText(image);
+    await expect(threadsPage.fileCardName).toHaveText(image);
 
     // * Verify the image is shown
-    await expect(page.locator('.file_card__image.post-image.small')).toBeVisible();
+    await expect(threadsPage.fileCardImage).toBeVisible();
 });
 
 for (const file of files) {
@@ -60,7 +60,7 @@ for (const file of files) {
         async ({pw}) => {
             const {team, user, channel} = await setupCrt(pw, {otherUsers: 0});
 
-            const {channelsPage, page} = await pw.testBrowser.login(user);
+            const {channelsPage, threadsPage} = await pw.testBrowser.login(user);
             await channelsPage.goto(team.name, channel.name);
             await channelsPage.toBeVisible();
 
@@ -75,10 +75,10 @@ for (const file of files) {
             await channelsPage.sidebarLeft.goToItem('threads');
 
             // * Verify the thread item displays the correct icon
-            await expect(page.locator('.file_card__attachment')).toHaveClass(new RegExp(file.icon));
+            await expect(threadsPage.fileCardAttachment).toHaveClass(new RegExp(file.icon));
 
             // * Verify the thread item displays the file name
-            await expect(page.locator('.file_card__name')).toHaveText(file.filename);
+            await expect(threadsPage.fileCardName).toHaveText(file.filename);
         },
     );
 }

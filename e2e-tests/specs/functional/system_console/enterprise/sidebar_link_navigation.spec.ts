@@ -24,15 +24,15 @@ test.describe('System Console - Enterprise', () => {
             const {adminUser} = await pw.initSetup();
 
             // # Open the Edition and License page
-            const {page} = await pw.testBrowser.login(adminUser);
-            await page.goto(LICENSE_URL);
+            const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
+            await systemConsolePage.gotoPath(LICENSE_URL);
             await expect(page).toHaveURL(urlPattern(LICENSE_URL));
-            await expect(page.getByTestId('admin-console-header')).toHaveText('Edition and License');
+            await expect(systemConsolePage.sectionHeader()).toHaveText('Edition and License');
 
             if (canNavigate) {
-                await verifyCanNavigate(page, testCase);
+                await verifyCanNavigate(systemConsolePage, testCase);
             } else {
-                await verifyCannotNavigate(page, testCase, LICENSE_URL);
+                await verifyCannotNavigate(systemConsolePage, testCase, LICENSE_URL);
             }
         });
     });

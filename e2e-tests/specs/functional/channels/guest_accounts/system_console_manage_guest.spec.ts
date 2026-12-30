@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, LoginPage, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createChannelWithGuest, useGuestConfig} from './guest_helpers';
@@ -19,12 +19,12 @@ async function setup(pw: PlaywrightExtended) {
     await setGuestConfig(adminClient, {emailInvitations: false});
     const {channel, guest} = await createChannelWithGuest(pw, adminClient, team);
 
-    const {systemConsolePage, page} = await pw.testBrowser.login(adminUser!);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
     await systemConsolePage.gotoUsers();
     await systemConsolePage.users.toBeVisible();
     await systemConsolePage.users.searchUsers(guest.username);
 
-    return {adminClient, team, channel, guest, systemConsolePage, page};
+    return {adminClient, team, channel, guest, systemConsolePage};
 }
 
 /**
@@ -62,7 +62,7 @@ test('MM-T1391 Verify the manage options displayed for Guest User', {tag: '@gues
  * @objective Verify the email of a guest can be changed from the System Console.
  */
 test('Change Email of a Guest User and Verify', {tag: '@guest_account'}, async ({pw}) => {
-    const {guest, systemConsolePage, page} = await setup(pw);
+    const {guest, systemConsolePage} = await setup(pw);
 
     // # Click on the Update email option
     const row = await systemConsolePage.users.usersTable.getRowByUsername(guest.username);
@@ -75,22 +75,22 @@ test('Change Email of a Guest User and Verify', {tag: '@guest_account'}, async (
     await systemConsolePage.users.updateEmailModal.update();
 
     // * The email of the guest is updated
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(systemConsolePage.users.getText(email)).toBeVisible();
 
     // # Reload and search for the guest again
-    await page.reload();
+    await systemConsolePage.reload();
     await systemConsolePage.users.toBeVisible();
     await systemConsolePage.users.searchUsers(guest.username);
 
     // * The updated email is still displayed
-    await expect(page.getByText(email)).toBeVisible();
+    await expect(systemConsolePage.users.getText(email)).toBeVisible();
 });
 
 /**
  * @objective Verify the sessions of a guest can be revoked from the System Console and the guest is logged out.
  */
 test('Revoke Session of a Guest User and Verify', {tag: '@guest_account'}, async ({pw}) => {
-    const {adminClient, team, channel, guest, systemConsolePage, page} = await setup(pw);
+    const {adminClient, team, channel, guest, systemConsolePage} = await setup(pw);
 
     // # Click on the Revoke sessions option
     const row = await systemConsolePage.users.usersTable.getRowByUsername(guest.username);
@@ -98,17 +98,17 @@ test('Revoke Session of a Guest User and Verify', {tag: '@guest_account'}, async
     await actions.clickRevokeSessions();
 
     // * The confirmation modal is displayed
-    const confirmModal = page.locator('#confirmModal');
-    await expect(confirmModal.locator('#genericModalLabel')).toHaveText(`Revoke Sessions for ${guest.username}`);
-    await expect(confirmModal.locator('.ConfirmModal__body')).toHaveText(
+    const confirmModal = systemConsolePage.confirmModal;
+    await expect(confirmModal.title).toHaveText(`Revoke Sessions for ${guest.username}`);
+    await expect(confirmModal.body).toHaveText(
         `This action revokes all sessions for ${guest.username}. They will be logged out from all devices. Are you sure you want to revoke all sessions for ${guest.username}?`,
     );
 
     // # Cancel
-    await confirmModal.locator('#cancelModalButton').click();
+    await confirmModal.cancelButton.click();
 
     // * The modal is closed
-    await expect(confirmModal).toHaveCount(0);
+    await expect(confirmModal.container).toHaveCount(0);
 
     // # Log in as the guest and visit the channel
     const {channelsPage: guestChannelsPage, page: guestPage} = await pw.testBrowser.login(guest);
@@ -119,9 +119,9 @@ test('Revoke Session of a Guest User and Verify', {tag: '@guest_account'}, async
     await adminClient.revokeAllSessionsForUser(guest.id);
 
     // # Initiate browser activity by visiting the channel again
-    await guestPage.goto(`/${team.name}/channels/${channel.name}`);
+    await guestChannelsPage.goto(team.name, channel.name);
 
     // * The guest is logged out and redirected to the login page
     await expect(guestPage).toHaveURL(/\/login/);
-    await expect(guestPage.getByTestId('login-body-card')).toBeVisible();
+    await expect(new LoginPage(guestPage).bodyCard).toBeVisible();
 });

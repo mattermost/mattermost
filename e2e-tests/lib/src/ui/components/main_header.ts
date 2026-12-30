@@ -8,12 +8,14 @@ export default class MainHeader {
     readonly container: Locator;
 
     readonly logo;
+    readonly logoIcon;
     readonly backButton;
 
     constructor(container: Locator) {
         this.container = container;
 
         this.logo = container.getByTestId('header-logo-link');
+        this.logoIcon = this.logo.locator('svg');
         this.backButton = container.getByTestId('back_button');
     }
 

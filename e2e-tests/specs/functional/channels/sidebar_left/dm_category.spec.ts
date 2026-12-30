@@ -4,8 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {categoryChannelLinks, keyboardDragDown, menuItem, openCategoryMenu, settleAnimations} from './sidebar_helpers';
-
 /**
  * Creates a user with direct messages from 8 users, whose usernames are in alphabetical order, and logs the user in.
  * The messages are posted in alphabetical order, so the most recent conversation is the last one.
@@ -39,7 +37,7 @@ test('MM-T3156_1 Should open DM modal on click of + in category header', {tag: '
 
     // * Verify the direct messages modal is visible, then close it
     await channelsPage.directChannelsModal.toBeVisible();
-    await channelsPage.directChannelsModal.container.getByRole('button', {name: 'Close'}).click();
+    await channelsPage.directChannelsModal.closeButton.click();
     await expect(channelsPage.directChannelsModal.container).not.toBeVisible();
 });
 
@@ -51,13 +49,13 @@ test('MM-T3156_2 should order DMs based on recent interactions', {tag: '@channel
     const usernamesReversed = [...usernames].reverse();
 
     // # Open the DIRECT MESSAGES category with the default recency sorting
-    await expect(categoryChannelLinks(channelsPage, 'DIRECT MESSAGES')).toHaveCount(usernames.length);
+    await expect(channelsPage.sidebarLeft.categoryChannelLinks('DIRECT MESSAGES')).toHaveCount(usernames.length);
 
     // * Verify the usernames are in reverse order, i.e. ordered by recent activity
-    const links = categoryChannelLinks(channelsPage, 'DIRECT MESSAGES');
+    const links = channelsPage.sidebarLeft.categoryChannelLinks('DIRECT MESSAGES');
     await expect(links).toHaveCount(usernames.length);
     for (const [index, username] of usernamesReversed.entries()) {
-        await expect(links.nth(index).locator('.SidebarChannelLinkLabel')).toContainText(username);
+        await expect(channelsPage.sidebarLeft.linkLabel(links.nth(index))).toContainText(username);
     }
 });
 
@@ -68,15 +66,13 @@ test('MM-T3156_3 should order DMs alphabetically', {tag: '@channel_sidebar'}, as
     const {channelsPage, usernames} = await setup(pw);
 
     // # Open the DIRECT MESSAGES category menu and change the sorting to alphabetical
-    const menu = await openCategoryMenu(channelsPage, 'DIRECT MESSAGES', 'Direct Messages');
-    await menu.getByRole('menuitem', {name: /^Sort/}).hover();
-    await menuItem(channelsPage.page.locator('body'), 'Alphabetically').click();
+    await channelsPage.sidebarLeft.sortCategoryAlphabetically('DIRECT MESSAGES', 'Direct Messages');
 
     // * Verify the usernames are in alphabetical order
-    const links = categoryChannelLinks(channelsPage, 'DIRECT MESSAGES');
+    const links = channelsPage.sidebarLeft.categoryChannelLinks('DIRECT MESSAGES');
     await expect(links).toHaveCount(usernames.length);
     for (const [index, username] of usernames.entries()) {
-        await expect(links.nth(index).locator('.SidebarChannelLinkLabel')).toContainText(username);
+        await expect(channelsPage.sidebarLeft.linkLabel(links.nth(index))).toContainText(username);
     }
 });
 
@@ -87,19 +83,17 @@ test('MM-T3156_4 should not be able to rearrange DMs', {tag: '@channel_sidebar'}
     const {channelsPage, usernames} = await setup(pw);
 
     // # Order the direct messages alphabetically
-    const menu = await openCategoryMenu(channelsPage, 'DIRECT MESSAGES', 'Direct Messages');
-    await menu.getByRole('menuitem', {name: /^Sort/}).hover();
-    await menuItem(channelsPage.page.locator('body'), 'Alphabetically').click();
-    const links = categoryChannelLinks(channelsPage, 'DIRECT MESSAGES');
-    await expect(links.first().locator('.SidebarChannelLinkLabel')).toContainText(usernames[0]);
+    await channelsPage.sidebarLeft.sortCategoryAlphabetically('DIRECT MESSAGES', 'Direct Messages');
+    const links = channelsPage.sidebarLeft.categoryChannelLinks('DIRECT MESSAGES');
+    await expect(channelsPage.sidebarLeft.linkLabel(links.first())).toContainText(usernames[0]);
 
     // # Try to rearrange the first DM to be below the second one using the keyboard
-    await keyboardDragDown(channelsPage, links.first());
-    await settleAnimations(channelsPage);
+    await channelsPage.sidebarLeft.keyboardDragDown(links.first());
+    await channelsPage.sidebarLeft.settleAnimations();
 
     // * Verify the usernames are still in alphabetical order
     await expect(links).toHaveCount(usernames.length);
     for (const [index, username] of usernames.entries()) {
-        await expect(links.nth(index).locator('.SidebarChannelLinkLabel')).toContainText(username);
+        await expect(channelsPage.sidebarLeft.linkLabel(links.nth(index))).toContainText(username);
     }
 });

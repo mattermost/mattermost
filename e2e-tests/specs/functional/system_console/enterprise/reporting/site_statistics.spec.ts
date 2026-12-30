@@ -44,27 +44,28 @@ test('MM-T904 Site Statistics displays expected content categories', {tag: '@sys
     await pw.skipIfNoLicense();
 
     const {adminUser} = await pw.initSetup();
-    const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {siteStatistics} = systemConsolePage;
 
     // # Visit System Statistics
-    await page.goto('/admin_console/reporting/system_analytics');
+    await siteStatistics.goto();
 
     // * Verify the header loaded
     await expect(systemConsolePage.header.title).toContainText('System Statistics');
-    await expect(page.getByText('Loading')).toHaveCount(0);
+    await expect(siteStatistics.loadingText).toHaveCount(0);
 
     // * Verify the stat rows were generated; installed plugins can contribute more rows than the 4 built in ones
-    await expect.poll(() => page.locator('.admin-console__content .row').count()).toBeGreaterThanOrEqual(4);
+    await expect.poll(() => siteStatistics.statRows.count()).toBeGreaterThanOrEqual(4);
 
     // * Verify the card titles
-    await expect(page.getByTestId('totalActiveUsersTitle')).toHaveText('Total Activated Users');
+    await expect(siteStatistics.totalActiveUsersTitle).toHaveText('Total Activated Users');
     for (const [testId, title] of STAT_TITLES) {
-        await expect(page.getByTestId(testId)).toContainText(title);
+        await expect(siteStatistics.stat(testId)).toContainText(title);
     }
 
     // * Verify each stat is a non-negative number
     for (const testId of STAT_DATA_IDS) {
-        const value = page.getByTestId(testId);
+        const value = siteStatistics.stat(testId);
         await expect(value).toBeVisible();
         expect(parseFloat((await value.innerText()).replace(/,/g, ''))).toBeGreaterThanOrEqual(0);
     }
@@ -105,17 +106,18 @@ test('MM-T902 Reporting Site statistics line graphs show same date', {tag: '@sys
     // # Refresh the post statistics, which the server otherwise only refreshes on a schedule
     await pw.refreshPostStats();
 
-    const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {siteStatistics} = systemConsolePage;
     await systemConsolePage.goto();
     await systemConsolePage.toBeVisible();
 
     // # Open System Statistics and expand the details
     await systemConsolePage.sidebar.reporting.siteStatistics.click();
-    await page.getByTestId('details-expander').click();
+    await siteStatistics.openDetails();
 
     // * Verify the three charts have the same date labels
-    const labelsOf = (testId: string) => page.getByTestId(testId).getAttribute('data-labels');
-    await expect(page.getByTestId('totalPostsLineChart')).toBeVisible();
+    const labelsOf = (testId: string) => siteStatistics.chartLabels(testId);
+    await expect(siteStatistics.stat('totalPostsLineChart')).toBeVisible();
     const totalPosts = await labelsOf('totalPostsLineChart');
     const botPosts = await labelsOf('totalPostsFromBotsLineChart');
     const activeUsers = await labelsOf('activeUsersWithPostsLineChart');
@@ -137,14 +139,15 @@ test('MM-T905 Site Statistics card labels in different languages', {tag: '@syste
     try {
         // # Set the admin's language to French
         await adminClient.patchMe({locale: 'fr'});
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {siteStatistics} = systemConsolePage;
 
         // # Visit System Statistics
-        await page.goto('/admin_console/reporting/system_analytics');
+        await siteStatistics.goto();
 
         // * The French translations are applied before measuring, since the cards render in English first
-        await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
-        await expect(page.getByTestId('totalTeamsTitle')).not.toHaveText('Total Teams');
+        await expect(siteStatistics.documentRoot).toHaveAttribute('lang', 'fr');
+        await expect(siteStatistics.stat('totalTeamsTitle')).not.toHaveText('Total Teams');
 
         // These French titles are long enough to be cut at some widths ("Total des utilisateurs activés"). Whether they
         // are depends on the fonts and viewport of the machine, so they are not asserted either way.
@@ -158,12 +161,8 @@ test('MM-T905 Site Statistics card labels in different languages', {tag: '@syste
 
         // * Verify every other title fits on one line
         for (const id of titleIds.filter((titleId) => !mayTruncate.has(titleId))) {
-            const title = page.getByTestId(id);
-            await expect(title).toBeVisible();
-            const isTruncated = await title.evaluate((el) => {
-                const span = el.childNodes[0] as HTMLElement;
-                return span.scrollWidth > span.clientWidth;
-            });
+            await expect(siteStatistics.stat(id)).toBeVisible();
+            const isTruncated = await siteStatistics.isTitleTruncated(id);
             expect(isTruncated, `${id} truncation`).toBe(false);
         }
     } finally {

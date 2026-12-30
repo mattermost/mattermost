@@ -1,10 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {duration, expect, test} from '@mattermost/playwright-lib';
-import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
 import {runLdapSyncAndWait} from '../../saml/ldap_sync_wait';
 import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
@@ -29,8 +27,7 @@ async function setup(pw: PlaywrightExtended) {
 }
 
 /** Saves the System Console page if there is something to save, and waits for the save to finish. */
-async function saveConfig(page: Page) {
-    const saveButton = page.locator('#saveSetting');
+async function saveConfig({saveButton}: SystemConsolePage) {
     if (await saveButton.isEnabled()) {
         await saveButton.click();
     }
@@ -44,18 +41,19 @@ async function expectGroupReference(adminClient: PlaywrightClient4, groupId: str
         .toBe(allowReference);
 }
 
-async function openGroupPage(page: Page, groupId: string, memberEmail: string) {
-    await page.goto(`/admin_console/user_management/groups/${groupId}`);
+async function openGroupPage(systemConsolePage: SystemConsolePage, groupId: string, memberEmail: string) {
+    const {groupDetail} = systemConsolePage;
+    await systemConsolePage.gotoGroup(groupId);
 
     // # Scroll the users list into view and wait for the member to load
-    await page.locator('#group_users').scrollIntoViewIfNeeded();
-    await expect(page.getByText(memberEmail)).toBeVisible();
+    await groupDetail.usersSection.scrollIntoViewIfNeeded();
+    await expect(groupDetail.member(memberEmail)).toBeVisible();
 
     // * The page has finished loading the group, which resets the mention switch and name to their saved values
-    await page.locator('#group_teams_and_channels').scrollIntoViewIfNeeded();
-    await expect(page.locator('#group_teams_and_channels .group-teams-and-channels')).toBeVisible();
-    await expect(page.locator('.group-teams-and-channels-loading')).toHaveCount(0);
-    await page.locator('#group_profile').scrollIntoViewIfNeeded();
+    await groupDetail.teamsAndChannelsSection.scrollIntoViewIfNeeded();
+    await expect(groupDetail.teamsAndChannelsContent).toBeVisible();
+    await expect(groupDetail.teamsAndChannelsLoading).toHaveCount(0);
+    await groupDetail.profileSection.scrollIntoViewIfNeeded();
 }
 
 async function mentionGroup(channelsPage: ChannelsPage, teamName: string, groupName: string) {
@@ -97,8 +95,8 @@ async function assertGroupMentionEnabled(
 
     // * Verify the post shows the mention as a group mention link
     const lastPost = await mentioner.getLastPost();
-    await expect(lastPost.container.locator('.group-mention-link')).toBeVisible();
-    await expect(lastPost.container.locator('.group-mention-link')).toContainText(`@${groupName}`);
+    await expect(lastPost.markdown.groupMentionLink).toBeVisible();
+    await expect(lastPost.markdown.groupMentionLink).toContainText(`@${groupName}`);
 
     // # As a member of the group, open the channel
     await member.goto(teamName, 'off-topic');
@@ -106,8 +104,8 @@ async function assertGroupMentionEnabled(
 
     // * Verify the mention is highlighted for the member
     const memberLastPost = await member.getLastPost();
-    await expect(memberLastPost.container.locator('.mention--highlight')).toBeVisible();
-    await expect(memberLastPost.container.locator('.mention--highlight')).toContainText(`@${groupName}`);
+    await expect(memberLastPost.markdown.highlightedMentions).toBeVisible();
+    await expect(memberLastPost.markdown.highlightedMentions).toContainText(`@${groupName}`);
 }
 
 /**
@@ -138,7 +136,7 @@ async function assertGroupMentionDisabled(
     // * Verify the post shows the text without a group mention link
     const lastPost = await mentioner.getLastPost();
     await expect(lastPost.container).toContainText(`@${groupName}`);
-    await expect(lastPost.container.locator('.group-mention-link')).toHaveCount(0);
+    await expect(lastPost.markdown.groupMentionLink).toHaveCount(0);
 
     // # As a member of the group, open the channel
     await member.goto(teamName, 'off-topic');
@@ -147,7 +145,7 @@ async function assertGroupMentionDisabled(
     // * Verify the mention is not highlighted for the member
     const memberLastPost = await member.getLastPost();
     await expect(memberLastPost.container).toContainText(`@${groupName}`);
-    await expect(memberLastPost.container.locator('.mention--highlight')).toHaveCount(0);
+    await expect(memberLastPost.markdown.highlightedMentions).toHaveCount(0);
 }
 
 /**
@@ -164,29 +162,30 @@ test('Can enable and disable group mentions with a custom name for a group', {ta
     const member = await pw.testBrowser.login(boardUser);
 
     // # As admin, open the group page and enable group mentions
-    await openGroupPage(admin.page, group.id, ldapUser.email);
-    const mentionSwitch = admin.page.getByTestId('allowReferenceSwitch-button');
+    await openGroupPage(admin.systemConsolePage, group.id, ldapUser.email);
+    const {groupDetail} = admin.systemConsolePage;
+    const mentionSwitch = groupDetail.allowReferenceSwitch.input;
     // The switch input is hidden behind its track, so it is toggled from the keyboard instead of by a click
     await expect(mentionSwitch).not.toBeChecked();
     await mentionSwitch.press('Space');
     await expect(mentionSwitch).toBeChecked();
 
     // # Give the group a custom name different from its display name, and save
-    await admin.page.locator('#groupMention').getByRole('textbox').fill(groupName);
-    await saveConfig(admin.page);
+    await groupDetail.mentionNameInput.fill(groupName);
+    await saveConfig(admin.systemConsolePage);
     await expectGroupReference(adminClient, group.id, true);
 
     // * Verify the mention works, since the group is enabled and a sysadmin may always mention it
     await assertGroupMentionEnabled(admin.channelsPage, member.channelsPage, team.name, groupName);
 
     // # As admin, open the group page and disable group mentions
-    await openGroupPage(admin.page, group.id, ldapUser.email);
+    await openGroupPage(admin.systemConsolePage, group.id, ldapUser.email);
 
     // * The saved setting is shown before the switch is turned off
     await expect(mentionSwitch).toBeChecked();
     await mentionSwitch.press('Space');
     await expect(mentionSwitch).not.toBeChecked();
-    await saveConfig(admin.page);
+    await saveConfig(admin.systemConsolePage);
     await expectGroupReference(adminClient, group.id, false);
 
     // * Verify the mention does nothing since the group is disabled, even though the sysadmin may mention groups

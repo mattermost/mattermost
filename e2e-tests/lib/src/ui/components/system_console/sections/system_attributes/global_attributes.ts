@@ -5,11 +5,20 @@ import type {Locator, Request, Response} from '@playwright/test';
 import {expect} from '@playwright/test';
 
 import ChannelsWithoutValueModal from './channels_without_value_modal';
+import GlobalAttributeExternalSource from './global_attribute_external_source';
+import GlobalAttributeGraph from './global_attribute_graph';
 import NotifyChannelAdminsModal from './notify_channel_admins_modal';
+
+import {menuRadioItem, saveSettingButton} from '@/ui/components/system_console/base_components';
 
 export const GLOBAL_ATTRIBUTES_PATH = '/admin_console/system_attributes/manage_attributes';
 export const ATTRIBUTE_DETAILS_PATH = `${GLOBAL_ATTRIBUTES_PATH}/attribute_details`;
 export const CLASSIFICATION_ATTRIBUTE_PATH = `${GLOBAL_ATTRIBUTES_PATH}/classification`;
+
+export type AppliesToResource = 'user' | 'channel' | 'post';
+
+// Menu labels of the Applies to card's "Add resource" picker.
+export type AppliesToResourceLabel = 'Users' | 'Channels' | 'Posts';
 
 export type ChannelDisplayLocation = 'display_label_header' | 'display_banner_top';
 
@@ -155,7 +164,7 @@ class ChannelResourceSettings {
      */
     async setChangePolicy(policy: string) {
         await this.changePolicyButton.click();
-        await this.container.page().getByRole('menuitemradio', {name: policy, exact: true}).click();
+        await menuRadioItem(this.container.page(), policy).click();
     }
 
     async setDisplayLocations(locations: ChannelDisplayLocation[]) {
@@ -239,11 +248,278 @@ export default class GlobalAttributes {
     readonly container: Locator;
     readonly appliesToChannels: AppliesToChannels;
     readonly attributeAppliesToChannels: AttributeAppliesToChannels;
+    readonly graph: GlobalAttributeGraph;
+    readonly externalSource: GlobalAttributeExternalSource;
 
     constructor(container: Locator) {
         this.container = container;
+        this.graph = new GlobalAttributeGraph(container);
+        this.externalSource = new GlobalAttributeExternalSource(container);
         this.appliesToChannels = new AppliesToChannels(container);
         this.attributeAppliesToChannels = new AttributeAppliesToChannels(container);
+    }
+
+    private get page() {
+        return this.container.page();
+    }
+
+    get newAttributeButton() {
+        return this.page.getByTestId('newAttributeButton');
+    }
+
+    /**
+     * Opens the listing without waiting for any of its content.
+     */
+    async goto() {
+        await this.page.goto(GLOBAL_ATTRIBUTES_PATH);
+    }
+
+    /**
+     * Opens the listing and starts a new attribute from its "New attribute" button.
+     */
+    async openNewAttributeForm() {
+        await this.goto();
+        await this.newAttributeButton.click();
+    }
+
+    /**
+     * Opens the edit page of an existing attribute by URL.
+     */
+    async gotoEdit(fieldId: string) {
+        await this.page.goto(`${ATTRIBUTE_DETAILS_PATH}/${fieldId}`);
+    }
+
+    /**
+     * Listing Edit: opens the row's More-actions menu and picks Edit.
+     */
+    async editFromListing(fieldId: string) {
+        await this.openRowActions(fieldId);
+        await this.page.locator(`#global-attribute-actions-${fieldId}-edit`).click();
+    }
+
+    editHeading(displayName: string) {
+        return this.page.getByRole('heading', {name: `Edit ${displayName} Attribute`});
+    }
+
+    get uniqueNameValue() {
+        return this.page.getByTestId('attributeUniqueNameValue');
+    }
+
+    get uniqueNameError() {
+        return this.page.getByTestId('attributeUniqueNameError');
+    }
+
+    /** The Edit / Done link next to the Unique name. */
+    get nameEditLink() {
+        return this.page.getByTestId('attributeNameEditLink');
+    }
+
+    get nameInput() {
+        return this.page.getByTestId('attributeNameInput');
+    }
+
+    // Options editor (Select, Multiselect, Ranked)
+    get optionsEditor() {
+        return this.page.getByTestId('attributeOptionsValues');
+    }
+
+    get optionChipLabels() {
+        return this.page.getByTestId('attributeOptionsValues__chipLabel');
+    }
+
+    get rankOptionsInput() {
+        return this.page.getByTestId('attributeOptionsRankValues__addInput');
+    }
+
+    get rankChipLabels() {
+        return this.page.getByTestId('attributeOptionsRankValues__chipLabel');
+    }
+
+    optionChipButton(index: number) {
+        return this.page.getByTestId(`attribute-option-chip-${index}`);
+    }
+
+    get optionLabelInput() {
+        return this.page.getByRole('textbox', {name: 'Option label'});
+    }
+
+    get uniqueValuesError() {
+        return this.page.getByRole('alert').filter({hasText: 'Values must be unique.'});
+    }
+
+    get optionsRequiredError() {
+        return this.page.getByTestId('attributeOptionsRequiredError');
+    }
+
+    get optionsRequiredText() {
+        return this.page.getByText('At least one option is required');
+    }
+
+    get optionsNeedUsersError() {
+        return this.page.getByTestId('attributeOptionsNeedUsersError');
+    }
+
+    get optionsHelp() {
+        return this.page.getByTestId('attributeOptionsHelp');
+    }
+
+    get optionsSyncedHelp() {
+        return this.page.getByTestId('attributeOptionsSyncedHelp');
+    }
+
+    /** Text anywhere on the page, for a value the form has just rendered or dropped. */
+    pageText(text: string) {
+        return this.page.getByText(text);
+    }
+
+    /**
+     * Moves an option chip to a position through its popover's Rank submenu.
+     * The submenu opens on hover and closes as soon as the pointer leaves the
+     * "Rank" trigger, so the item is chosen with the keyboard.
+     */
+    async moveRankOption(label: string, position: number) {
+        await this.rankChipLabels.filter({hasText: label}).click();
+        await this.page.getByText('Rank', {exact: true}).hover();
+        const option = this.page.getByRole('menuitemradio', {name: String(position)});
+        await option.waitFor();
+        await option.focus();
+        await this.page.keyboard.press('Enter');
+    }
+
+    // Type menu
+    typeOption(name: string) {
+        return menuRadioItem(this.page, name);
+    }
+
+    get typeOptions() {
+        return this.page.getByRole('menuitemradio');
+    }
+
+    get alert() {
+        return this.page.getByRole('alert');
+    }
+
+    get dialog() {
+        return this.page.getByRole('dialog');
+    }
+
+    get removeAndSaveButton() {
+        return this.page.getByRole('button', {name: 'Remove and save', exact: true});
+    }
+
+    get dialogCancelButton() {
+        return this.page.getByRole('button', {name: 'Cancel', exact: true});
+    }
+
+    // Applies to card
+    get appliesToEmptyState() {
+        return this.page.getByTestId('attributeAppliesToEmptyState');
+    }
+
+    get addResourceHeaderButton() {
+        return this.page.getByTestId('attributeAppliesToAddResourceButtonHeader');
+    }
+
+    get addResourceInlineButton() {
+        return this.page.getByTestId('attributeAppliesToAddResourceButtonInline');
+    }
+
+    get resourceMenuItems() {
+        return this.page.getByRole('menuitem');
+    }
+
+    resourceMenuItem(label: AppliesToResourceLabel) {
+        return this.page.getByRole('menuitem', {name: label});
+    }
+
+    appliesToRow(type: AppliesToResource) {
+        return this.page.getByTestId(`attributeAppliesToRow-${type}`);
+    }
+
+    appliesToRowToggle(type: AppliesToResource) {
+        return this.page.getByTestId(`attributeAppliesToRow-${type}-toggle`);
+    }
+
+    appliesToRowRemoveButton(type: AppliesToResource) {
+        return this.page.getByTestId(`attributeAppliesToRow-${type}-remove`);
+    }
+
+    get appliesToUserBody() {
+        return this.page.getByTestId('attributeAppliesToRow-user-body');
+    }
+
+    get userManagedBy() {
+        return this.page.getByTestId('attributeAppliesToUserManagedBy');
+    }
+
+    /** The glyph of the Managed by indicator, first path of its icon. */
+    get userManagedByIcon() {
+        return this.userManagedBy.locator('svg path').first();
+    }
+
+    get userManagedByValue() {
+        return this.userManagedBy.locator('.AttributeSelect__value');
+    }
+
+    get userManagedByChevron() {
+        return this.userManagedBy.locator('.icon-chevron-down');
+    }
+
+    get notEditableNotice() {
+        return this.page.getByText('Not editable in Mattermost.');
+    }
+
+    get userBodyNotEditableNotice() {
+        return this.appliesToUserBody.getByText('Not editable in Mattermost.');
+    }
+
+    userProfileDisplay(value: string) {
+        return this.page.getByTestId(`attributeAppliesToUserProfileDisplay-${value}`);
+    }
+
+    userWhoCanSet(value: string) {
+        return this.page.getByTestId(`attributeAppliesToUserWhoCanSet-${value}`);
+    }
+
+    /**
+     * Adds a resource row through the header's "Add resource" picker.
+     */
+    async addResource(label: AppliesToResourceLabel) {
+        await this.addResourceHeaderButton.click();
+        await this.resourceMenuItem(label).click();
+    }
+
+    /** Opens a Users row's disclosure, which holds its Profile display / Who can set settings. */
+    async expandUsersRow() {
+        await this.appliesToRowToggle('user').click();
+    }
+
+    /** Removes an applies-to row that is already open to its remove button. */
+    async removeResourceRow(type: AppliesToResource) {
+        await this.appliesToRowToggle(type).click();
+        await this.appliesToRowRemoveButton(type).click();
+    }
+
+    // Listing rows
+    /** The listing's Attribute cell whose text contains `text`. */
+    attributeName(text: string) {
+        return this.page.getByTestId('global-attribute-name').filter({hasText: text});
+    }
+
+    nameCell(label: string) {
+        return this.rowByLabel(label).getByTestId('global-attribute-name');
+    }
+
+    typeCell(label: string) {
+        return this.rowByLabel(label).getByTestId('global-attribute-type');
+    }
+
+    optionsCell(label: string) {
+        return this.rowByLabel(label).getByTestId('global-attribute-options');
+    }
+
+    sourceCell(label: string) {
+        return this.rowByLabel(label).getByTestId('global-attribute-source');
     }
 
     get displayNameInput() {
@@ -259,7 +535,7 @@ export default class GlobalAttributes {
     }
 
     get saveButton() {
-        return this.container.getByTestId('saveSetting');
+        return saveSettingButton(this.container);
     }
 
     get saveError() {
@@ -363,7 +639,7 @@ export default class GlobalAttributes {
             (search) => search.source === LISTING_SOURCE_VALUES[source],
             async () => {
                 await this.sourceFilter.click();
-                await this.container.page().getByRole('menuitemradio', {name: source, exact: true}).click();
+                await menuRadioItem(this.container.page(), source).click();
             },
         );
     }
@@ -373,7 +649,7 @@ export default class GlobalAttributes {
             (search) => search.resource_type === LISTING_RESOURCE_TYPE_VALUES[resourceType],
             async () => {
                 await this.resourceTypeFilter.click();
-                await this.container.page().getByRole('menuitemradio', {name: resourceType, exact: true}).click();
+                await menuRadioItem(this.container.page(), resourceType).click();
             },
         );
     }
@@ -500,7 +776,7 @@ export default class GlobalAttributes {
      */
     async selectType(type: string) {
         await this.typeMenuButton.click();
-        await this.container.page().getByRole('menuitemradio', {name: type, exact: true}).click();
+        await menuRadioItem(this.container.page(), type).click();
     }
 
     async addOptions(options: string[]) {

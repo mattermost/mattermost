@@ -24,7 +24,7 @@ test('MM-T393 Cancel out of leaving team', {tag: '@team_settings'}, async ({pw})
     await channelsPage.leaveTeamModal.toBeVisible();
 
     // # Click 'No'
-    await channelsPage.leaveTeamModal.container.getByRole('button', {name: 'No'}).click();
+    await channelsPage.leaveTeamModal.cancel();
 
     // * The modal closes and the user stays in the team
     await expect(channelsPage.leaveTeamModal.container).not.toBeVisible();
@@ -65,7 +65,7 @@ test('MM-T2340 Team or System Admin searches and adds new team member', {tag: '@
     await inviteModal.inviteInput.pressSequentially(otherUser.first_name);
 
     // * Only the user is listed, with username and full name
-    const options = inviteModal.container.getByRole('option');
+    const options = inviteModal.options;
     await expect(options).toHaveCount(1);
     await expect(options.first()).toContainText(`@${otherUser.username}`);
     await expect(options.first()).toContainText(`${otherUser.first_name} ${otherUser.last_name}`);
@@ -134,7 +134,7 @@ test('MM-T394 Leave team by clicking Yes, leave all teams', {tag: '@team_setting
         await expect(page).toHaveURL(/\/select_team/);
 
         // # Log out
-        const logout = page.locator('#logout');
+        const logout = channelsPage.selectTeamPage.logoutLink;
         await expect(logout).toBeVisible();
         await logout.click();
 
@@ -159,15 +159,12 @@ test('MM-T1535 Team setting / Invite code text', {tag: '@team_settings'}, async 
     await teamSettings.openAccessTab();
 
     // * The Invite Code section and its help text are visible
-    await expect(teamSettings.container.getByText('Invite Code', {exact: true})).toBeVisible();
-    await expect(
-        teamSettings.container.getByText(
-            'The Invite Code is part of the unique team invitation link which is sent to members you’re inviting to this team. Regenerating the code creates a new invitation link and invalidates the previous link.',
-        ),
-    ).toBeVisible();
+    const accessSettings = teamSettings.accessSettings;
+    await expect(accessSettings.inviteCodeLabel).toBeVisible();
+    await expect(accessSettings.inviteCodeHelpText).toBeVisible();
 
     // # Close the team settings with Escape
-    await channelsPage.page.keyboard.press('Escape');
+    await teamSettings.closeWithEscape();
     await expect(teamSettings.container).not.toBeVisible();
 });
 
@@ -197,7 +194,7 @@ test('MM-T2312 Team setting / Team name: Change name', {tag: '@team_settings'}, 
     await expect(channelsPage.sidebarLeft.teamMenuButton).toContainText(teamName);
 
     // * The team initials are shown in the team icon in the sidebar
-    await expect(page.locator(`#${team.name}TeamButton`)).toHaveAttribute('aria-label', 'test team team');
+    await expect(channelsPage.teamSidebar.teamButton(team.name)).toHaveAttribute('aria-label', 'test team team');
 
     // * The URL still has the original team name
     await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
@@ -258,19 +255,19 @@ test('MM-T2318 Allow anyone to join this team', {tag: '@team_settings'}, async (
     await teamSettings.close();
 
     // # Log in as a user that is not in the team
-    const {page: newUserPage} = await pw.testBrowser.login(newUser);
-    await newUserPage.goto('/');
+    const {channelsPage: newUserChannelsPage, page: newUserPage} = await pw.testBrowser.login(newUser);
+    await newUserChannelsPage.goto();
 
     // * The user lands on the team selection page and can see the team
     await expect(newUserPage).toHaveURL(/\/select_team/);
-    await expect(newUserPage.locator('#teamsYouCanJoinContent')).toBeVisible();
+    await expect(newUserChannelsPage.selectTeamPage.content).toBeVisible();
 
     // # Join the team
-    await newUserPage.getByRole('link', {name: team.display_name}).click();
+    await newUserChannelsPage.selectTeamPage.teamLink(team.display_name).click();
 
     // * The user lands in the team's Town Square
     await expect(newUserPage).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
-    await expect(newUserPage.locator('#channelIntro').getByRole('heading', {name: 'Town Square'})).toBeVisible();
+    await expect(newUserChannelsPage.centerView.channelIntroHeading('Town Square')).toBeVisible();
 });
 
 /**
@@ -301,15 +298,15 @@ test('MM-T2322 Do not allow anyone to join this team', {tag: '@team_settings'}, 
     await teamSettings.close();
 
     // # Log in as the team member and open 'Join another team'
-    const {channelsPage: userChannelsPage, page: userPage} = await pw.testBrowser.login(user);
+    const {channelsPage: userChannelsPage} = await pw.testBrowser.login(user);
     await userChannelsPage.goto(team.name, 'town-square');
     await userChannelsPage.toBeVisible();
     await userChannelsPage.sidebarLeft.teamMenuButton.click();
     await userChannelsPage.teamMenu.joinAnotherTeam.click();
 
     // * The joinable team is listed but the original team is not
-    await expect(userPage.getByRole('link', {name: joinableTeam.display_name})).toBeVisible();
-    await expect(userPage.getByRole('link', {name: team.display_name, exact: true})).not.toBeVisible();
+    await expect(userChannelsPage.selectTeamPage.teamLink(joinableTeam.display_name)).toBeVisible();
+    await expect(userChannelsPage.selectTeamPage.teamLink(team.display_name, true)).not.toBeVisible();
 });
 
 /**
@@ -322,20 +319,18 @@ test('MM-T2328 Member can view and search for members', {tag: '@team_settings'},
     const {adminClient} = await pw.getAdminClient();
     await adminClient.addToTeam(team.id, adminUser.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the team menu and click 'View members'
-    await channelsPage.sidebarLeft.teamMenuButton.click();
-    await channelsPage.teamMenu.container.getByRole('menuitem', {name: 'View members'}).click();
+    const modal = await channelsPage.openTeamMembersModal();
 
     // # Search for the admin
-    const modal = page.locator('#teamMembersModal');
-    await expect(modal).toBeVisible();
-    await modal.locator('#searchUsersInput').fill(adminUser.username);
+    await expect(modal.container).toBeVisible();
+    await modal.searchInput.fill(adminUser.username);
 
     // * Exactly one member matches
-    await expect(modal.getByText(`@${adminUser.username}`)).toHaveCount(1);
-    await expect(modal.locator('.more-modal__row')).toHaveCount(1);
+    await expect(modal.userText(adminUser.username)).toHaveCount(1);
+    await expect(modal.rows).toHaveCount(1);
 });

@@ -7,8 +7,6 @@
  * Local runs: upload or use a license with SkuShortName `enterprise`, `entry`, or `advanced`.
  */
 
-import type {Locator, Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {
@@ -39,49 +37,45 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-
-                await page.getByTestId('newAttributeButton').click();
+                const {page, globalAttributes} = systemConsolePage;
+                const {graph} = globalAttributes;
+                await globalAttributes.openNewAttributeForm();
                 await expect(page).toHaveURL(/attribute_details/);
 
-                await page.getByTestId('attributeDisplayNameInput').fill(displayName);
-                await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(expectedName);
+                await globalAttributes.displayNameInput.fill(displayName);
+                await expect(globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
                 // # Switch type to Hierarchical
-                await page.getByTestId('attributeTypeMenuButton').click();
-                await page.getByRole('menuitemradio', {name: 'Hierarchical'}).click();
+                await globalAttributes.typeMenuButton.click();
+                await globalAttributes.typeOption('Hierarchical').click();
 
                 // * Empty canvas, no extra required-options copy, External source hidden, Save disabled
-                await expect(page.getByTestId('attributeTypeMenuButton')).toContainText('Hierarchical');
-                await expect(page.getByTestId('attributeOptionsGraphEmpty')).toBeVisible();
-                await expect(page.getByTestId('attributeExternalSource')).toHaveCount(0);
-                await expect(page.getByTestId('attributeOptionsRequiredError')).toHaveCount(0);
-                await expect(page.getByText('At least one option is required')).toHaveCount(0);
-                await expect(page.getByTestId('saveSetting')).toBeDisabled();
+                await expect(globalAttributes.typeMenuButton).toContainText('Hierarchical');
+                await expect(graph.emptyState).toBeVisible();
+                await expect(globalAttributes.externalSource.section).toHaveCount(0);
+                await expect(globalAttributes.optionsRequiredError).toHaveCount(0);
+                await expect(globalAttributes.optionsRequiredText).toHaveCount(0);
+                await expect(globalAttributes.saveButton).toBeDisabled();
 
                 // # Add a root, then a child from its row menu
-                await page.getByTestId('attributeOptionsGraphEmpty__nameInput').fill('Air');
-                await page.getByTestId('attributeOptionsGraphEmpty__addButton').click();
-                await expect(graphRow(page, 'Air')).toBeVisible();
-                await expect(page.getByTestId('saveSetting')).toBeEnabled();
+                await graph.emptyNameInput.fill('Air');
+                await graph.emptyAddButton.click();
+                await expect(graph.row('Air')).toBeVisible();
+                await expect(globalAttributes.saveButton).toBeEnabled();
 
-                await openGraphRowAddChild(page, 'Air');
-                await page.getByTestId('attributeOptionsGraphRow__childNameInput').fill('Fighter');
-                await page.getByTestId('attributeOptionsGraphRow__childAddButton').click();
+                await graph.openAddChild('Air');
+                await graph.childNameInput.fill('Fighter');
+                await graph.childAddButton.click();
 
-                await expect(graphRow(page, 'Fighter', 'Air')).toBeVisible();
-                await expect(graphRow(page, 'Fighter', 'Air')).toHaveAttribute('data-depth', '1');
+                await expect(graph.row('Fighter', 'Air')).toBeVisible();
+                await expect(graph.row('Fighter', 'Air')).toHaveAttribute('data-depth', '1');
 
-                await page.getByTestId('saveSetting').click();
+                await globalAttributes.saveButton.click();
 
                 // * List shows Hierarchical with two options
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
-                const row = page.locator('tr', {
-                    has: page.getByTestId('global-attribute-name').filter({hasText: displayName}),
-                });
-                await expect(row.getByTestId('global-attribute-type')).toContainText('Hierarchical');
-                await expect(row.getByTestId('global-attribute-options')).toContainText('2 options');
+                await expect(globalAttributes.typeCell(displayName)).toContainText('Hierarchical');
+                await expect(globalAttributes.optionsCell(displayName)).toContainText('2 options');
 
                 // * Saved payload is a graph field; named parents live on the options route
                 const field = await getGlobalAttributeFieldByName(adminClient, expectedName);
@@ -108,33 +102,30 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const expectedName = `playwright_graph_${timestamp}`;
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            const {page} = systemConsolePage;
-            await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await page.getByTestId('newAttributeButton').click();
+            const {globalAttributes} = systemConsolePage;
+            const {graph} = globalAttributes;
+            await globalAttributes.openNewAttributeForm();
 
-            await page.getByTestId('attributeDisplayNameInput').fill(displayName);
-            await expect(page.getByTestId('attributeUniqueNameValue')).toHaveText(expectedName);
+            await globalAttributes.displayNameInput.fill(displayName);
+            await expect(globalAttributes.uniqueNameValue).toHaveText(expectedName);
 
-            await page.getByTestId('attributeTypeMenuButton').click();
-            await page.getByRole('menuitemradio', {name: 'Hierarchical'}).click();
+            await globalAttributes.typeMenuButton.click();
+            await globalAttributes.typeOption('Hierarchical').click();
 
-            await page.getByTestId('attributeOptionsGraphEmpty__nameInput').fill('Engineering');
-            await page.getByTestId('attributeOptionsGraphEmpty__addButton').click();
-            await expect(graphRow(page, 'Engineering')).toBeVisible();
-            await expect(page.getByTestId('saveSetting')).toBeEnabled();
+            await graph.emptyNameInput.fill('Engineering');
+            await graph.emptyAddButton.click();
+            await expect(graph.row('Engineering')).toBeVisible();
+            await expect(globalAttributes.saveButton).toBeEnabled();
 
             // # Try to add the same name again (case-insensitive)
-            await page.getByTestId('attributeOptionsGraphAddTop__nameInput').fill('engineering');
-            await page.getByTestId('attributeOptionsGraphAddTop__nameInput').press('Enter');
+            await graph.addTopNameInput.fill('engineering');
+            await graph.addTopNameInput.press('Enter');
 
             // * Duplicate is refused; the unique-name alert is shown; Save stays enabled
-            await expect(page.getByRole('alert')).toContainText('"engineering" already exists in this field.');
-            await expect(page.getByTestId('attributeOptionsGraphAddTop__nameInput')).toHaveAttribute(
-                'aria-invalid',
-                'true',
-            );
-            await expect(graphRow(page, 'Engineering')).toHaveCount(1);
-            await expect(page.getByTestId('saveSetting')).toBeEnabled();
+            await expect(globalAttributes.alert).toContainText('"engineering" already exists in this field.');
+            await expect(graph.addTopNameInput).toHaveAttribute('aria-invalid', 'true');
+            await expect(graph.row('Engineering')).toHaveCount(1);
+            await expect(globalAttributes.saveButton).toBeEnabled();
         });
 
         /**
@@ -146,30 +137,30 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
             const {adminUser} = await requireHierarchicalAttributesEnabled(pw);
 
             const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            const {page} = systemConsolePage;
-            await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-            await page.getByTestId('newAttributeButton').click();
+            const {globalAttributes} = systemConsolePage;
+            const {graph} = globalAttributes;
+            await globalAttributes.openNewAttributeForm();
 
-            await page.getByTestId('attributeTypeMenuButton').click();
-            await page.getByRole('menuitemradio', {name: 'Select', exact: true}).click();
-            const selectInput = page.getByTestId('attributeOptionsValues__addInput');
+            await globalAttributes.typeMenuButton.click();
+            await globalAttributes.typeOption('Select').click();
+            const selectInput = globalAttributes.optionsInput;
             await selectInput.fill('Engineering');
             await selectInput.press('Enter');
-            await expect(page.getByTestId('attributeOptionsValues__chipLabel')).toHaveText('Engineering');
+            await expect(globalAttributes.optionChipLabels).toHaveText('Engineering');
 
-            await page.getByTestId('attributeTypeMenuButton').click();
-            await page.getByRole('menuitemradio', {name: 'Hierarchical'}).click();
-            await expect(page.getByText('Engineering')).toHaveCount(0);
-            await expect(page.getByTestId('attributeOptionsGraphEmpty')).toBeVisible();
+            await globalAttributes.typeMenuButton.click();
+            await globalAttributes.typeOption('Hierarchical').click();
+            await expect(globalAttributes.pageText('Engineering')).toHaveCount(0);
+            await expect(graph.emptyState).toBeVisible();
 
-            await page.getByTestId('attributeOptionsGraphEmpty__nameInput').fill('Root');
-            await page.getByTestId('attributeOptionsGraphEmpty__addButton').click();
-            await expect(graphRow(page, 'Root')).toBeVisible();
+            await graph.emptyNameInput.fill('Root');
+            await graph.emptyAddButton.click();
+            await expect(graph.row('Root')).toBeVisible();
 
-            await page.getByTestId('attributeTypeMenuButton').click();
-            await page.getByRole('menuitemradio', {name: 'Select', exact: true}).click();
-            await expect(graphRow(page, 'Root')).toHaveCount(0);
-            await expect(page.getByTestId('attributeOptionsValues__chipLabel')).toHaveCount(0);
+            await globalAttributes.typeMenuButton.click();
+            await globalAttributes.typeOption('Select').click();
+            await expect(graph.row('Root')).toHaveCount(0);
+            await expect(globalAttributes.optionChipLabels).toHaveCount(0);
         });
 
         /**
@@ -187,24 +178,24 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-                await page.getByTestId('newAttributeButton').click();
-                await page.getByTestId('attributeDisplayNameInput').fill(displayName);
+                const {globalAttributes} = systemConsolePage;
+                const {graph} = globalAttributes;
+                await globalAttributes.openNewAttributeForm();
+                await globalAttributes.displayNameInput.fill(displayName);
 
-                await page.getByTestId('attributeTypeMenuButton').click();
-                await page.getByRole('menuitemradio', {name: 'Hierarchical'}).click();
+                await globalAttributes.typeMenuButton.click();
+                await globalAttributes.typeOption('Hierarchical').click();
 
                 // # Air and Maritime as sibling roots
-                await page.getByTestId('attributeOptionsGraphEmpty__nameInput').fill('Air');
-                await page.getByTestId('attributeOptionsGraphEmpty__addButton').click();
-                await page.getByTestId('attributeOptionsGraphAddTop__nameInput').fill('Maritime');
-                await page.getByTestId('attributeOptionsGraphAddTop__addButton').click();
+                await graph.emptyNameInput.fill('Air');
+                await graph.emptyAddButton.click();
+                await graph.addTopNameInput.fill('Maritime');
+                await graph.addTopAddButton.click();
 
                 // # Open Air's Parents pane and focus the search field
-                await openGraphRowParents(page, 'Air');
-                const valueMenu = page.getByRole('menu', {name: 'Edit Air'});
-                await expect(page.getByTestId('attributeGraphParentsPane__back')).toHaveText('Parents of Air');
+                await graph.openParents('Air');
+                const valueMenu = graph.valueMenu('Air');
+                await expect(graph.parentsPaneBack).toHaveText('Parents of Air');
                 await expect(valueMenu).toBeVisible();
 
                 // Measure the pane, not role=menu. Nested MUI Modal aria-hides the
@@ -214,22 +205,20 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
                 // The menu itself mounts with a grow transition, so read the height only
                 // once that has settled — otherwise this baseline lands mid-animation
                 // and every later reading looks like unrelated growth.
-                const pane = page.locator('.attribute-graph-parents-pane');
-                const heightBeforeSearch = await waitForStableRectHeight(pane);
-                await page.getByTestId('attributeGraphParentsPane__search').click();
+                const pane = graph.parentsPane;
+                const heightBeforeSearch = await graph.waitForStableHeight(pane);
+                await graph.parentsPaneSearch.click();
 
-                const suggestions = page.getByTestId('attributeGraphParentsPane__suggestions');
+                const suggestions = graph.parentsPaneSuggestions;
                 await expect(suggestions).toBeVisible();
-                await expect(page.getByTestId('attributeGraphParentsPane__candidate-Maritime')).toBeVisible();
+                await expect(graph.parentCandidate('Maritime')).toBeVisible();
 
                 // * Suggestions live in a portal below the field, not inside the pane
-                const suggestionsAreInsideMenu = await suggestions.evaluate((el) =>
-                    Boolean(el.closest('.attribute-graph-parents-pane')),
-                );
+                const suggestionsAreInsideMenu = await graph.suggestionsAreInsidePane();
                 expect(suggestionsAreInsideMenu).toBe(false);
 
                 const listBox = await suggestions.boundingBox();
-                const searchBox = await page.getByTestId('attributeGraphParentsPane__search').boundingBox();
+                const searchBox = await graph.parentsPaneSearch.boundingBox();
                 expect(listBox).toBeTruthy();
                 expect(searchBox).toBeTruthy();
                 expect(listBox!.height).toBeGreaterThan(0);
@@ -237,30 +226,23 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
                 // offsetWidth is the value we assign to the paper. boundingBox can
                 // disagree by 8–18px once the list is portaled onto document.body.
-                const widthDelta = await page.evaluate(() => {
-                    const field = document.querySelector('.attribute-graph-parents-pane__search-field');
-                    const paper = document.querySelector('.attribute-graph-parents-pane__suggestions-paper');
-                    if (!(field instanceof HTMLElement) || !(paper instanceof HTMLElement)) {
-                        return Number.POSITIVE_INFINITY;
-                    }
-                    return Math.abs(paper.offsetWidth - field.offsetWidth);
-                });
+                const widthDelta = await graph.suggestionsWidthDelta();
                 expect(widthDelta).toBeLessThan(1);
 
                 // Nested MUI popover aria-hides the parent menu, so getByRole without
                 // includeHidden (and boundingBox visibility checks) cannot resolve it.
-                const mountedValueMenu = page.getByRole('menu', {name: 'Edit Air', includeHidden: true});
+                const mountedValueMenu = graph.valueMenu('Air', {includeHidden: true});
 
                 // * Pane does not grow by a suggestion row (~36px). Focus and the
                 // nested modal can still shift getBoundingClientRect by ~6–16px. Read the
                 // height only once the focus/modal transition has stopped moving it —
                 // sampling mid-transition is what made this assertion flaky.
-                const heightAfterSearch = await waitForStableRectHeight(pane);
+                const heightAfterSearch = await graph.waitForStableHeight(pane);
                 expect(Math.abs(heightAfterSearch - heightBeforeSearch)).toBeLessThan(24);
                 await expect(mountedValueMenu).toBeAttached();
 
-                await page.getByTestId('attributeGraphParentsPane__candidate-Maritime').click();
-                await expect(graphRow(page, 'Air', 'Maritime')).toBeVisible();
+                await graph.parentCandidate('Maritime').click();
+                await expect(graph.row('Air', 'Maritime')).toBeVisible();
             } finally {
                 await deleteGlobalAttributeFieldIfExists(adminClient, expectedName);
             }
@@ -280,46 +262,42 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-                await page.getByTestId('newAttributeButton').click();
-                await page.getByTestId('attributeDisplayNameInput').fill(displayName);
+                const {page, globalAttributes} = systemConsolePage;
+                const {graph} = globalAttributes;
+                await globalAttributes.openNewAttributeForm();
+                await globalAttributes.displayNameInput.fill(displayName);
 
-                await page.getByTestId('attributeTypeMenuButton').click();
-                await page.getByRole('menuitemradio', {name: 'Hierarchical'}).click();
+                await globalAttributes.typeMenuButton.click();
+                await globalAttributes.typeOption('Hierarchical').click();
 
                 // # Maritime (root), Air (root) with child Fighter
-                await page.getByTestId('attributeOptionsGraphEmpty__nameInput').fill('Maritime');
-                await page.getByTestId('attributeOptionsGraphEmpty__addButton').click();
-                await page.getByTestId('attributeOptionsGraphAddTop__nameInput').fill('Air');
-                await page.getByTestId('attributeOptionsGraphAddTop__addButton').click();
-                await openGraphRowAddChild(page, 'Air');
-                await page.getByTestId('attributeOptionsGraphRow__childNameInput').fill('Fighter');
-                await page.getByTestId('attributeOptionsGraphRow__childAddButton').click();
+                await graph.emptyNameInput.fill('Maritime');
+                await graph.emptyAddButton.click();
+                await graph.addTopNameInput.fill('Air');
+                await graph.addTopAddButton.click();
+                await graph.openAddChild('Air');
+                await graph.childNameInput.fill('Fighter');
+                await graph.childAddButton.click();
 
                 // # Open Air's Parents pane and grant Maritime as a parent (newly reaches Fighter)
-                await openGraphRowParents(page, 'Air');
-                await expect(page.getByTestId('attributeGraphParentsPane__back')).toHaveText('Parents of Air');
-                await page.getByTestId('attributeGraphParentsPane__search').click();
-                await page.getByTestId('attributeGraphParentsPane__candidate-Maritime').click();
+                await graph.openParents('Air');
+                await expect(graph.parentsPaneBack).toHaveText('Parents of Air');
+                await graph.parentsPaneSearch.click();
+                await graph.parentCandidate('Maritime').click();
 
-                await expect(page.getByTestId('attributeGraphGrantConfirmModal')).toBeVisible();
-                await expect(page.getByRole('heading', {name: 'Add Maritime as a parent?'})).toBeVisible();
-                await expect(
-                    page.getByText(
-                        'Air and all of its child values will also sit under Maritime. Are you sure you want to add this parent?',
-                    ),
-                ).toBeVisible();
-                await expect(page.getByRole('menu', {name: 'Edit Air'})).toHaveCount(0);
-                await expect(page.locator('#backdropForMenuComponent')).toHaveCount(0);
+                await expect(graph.grantConfirmModal).toBeVisible();
+                await expect(graph.grantConfirmHeading('Maritime')).toBeVisible();
+                await expect(graph.grantConfirmMessage('Air', 'Maritime')).toBeVisible();
+                await expect(graph.valueMenu('Air')).toHaveCount(0);
+                await expect(graph.menuBackdrop).toHaveCount(0);
 
-                await page.getByTestId('attributeGraphGrantConfirmModal').getByRole('button', {name: /^add$/i}).click();
+                await graph.grantConfirmAddButton.click();
 
                 // * Air now sits under Maritime as well as at the root of Fighter
-                await expect(graphRow(page, 'Air', 'Maritime')).toBeVisible();
-                await expect(graphRow(page, 'Fighter', 'Air')).toBeVisible();
+                await expect(graph.row('Air', 'Maritime')).toBeVisible();
+                await expect(graph.row('Fighter', 'Air')).toBeVisible();
 
-                await page.getByTestId('saveSetting').click();
+                await globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 const field = await getGlobalAttributeFieldByName(adminClient, expectedName);
@@ -349,42 +327,38 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
 
             try {
                 const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-                const {page} = systemConsolePage;
-                await page.goto(GLOBAL_ATTRIBUTES_ADMIN_PATH);
-                await page.getByTestId('newAttributeButton').click();
-                await page.getByTestId('attributeDisplayNameInput').fill(displayName);
+                const {page, globalAttributes} = systemConsolePage;
+                const {graph} = globalAttributes;
+                await globalAttributes.openNewAttributeForm();
+                await globalAttributes.displayNameInput.fill(displayName);
 
-                await page.getByTestId('attributeTypeMenuButton').click();
-                await page.getByRole('menuitemradio', {name: 'Hierarchical'}).click();
+                await globalAttributes.typeMenuButton.click();
+                await globalAttributes.typeOption('Hierarchical').click();
 
-                await page.getByTestId('attributeOptionsGraphEmpty__nameInput').fill('Air');
-                await page.getByTestId('attributeOptionsGraphEmpty__addButton').click();
-                await openGraphRowAddChild(page, 'Air');
-                await page.getByTestId('attributeOptionsGraphRow__childNameInput').fill('Fighter');
-                await page.getByTestId('attributeOptionsGraphRow__childAddButton').click();
+                await graph.emptyNameInput.fill('Air');
+                await graph.emptyAddButton.click();
+                await graph.openAddChild('Air');
+                await graph.childNameInput.fill('Fighter');
+                await graph.childAddButton.click();
 
                 // # Delete Air — blocked because Fighter would be orphaned
-                await openGraphRowDelete(page, 'Air');
-                await expect(page.getByRole('heading', {name: "Can't delete Air"})).toBeVisible();
-                await expect(
-                    page.getByText(/Child values need a parent\. Air is the only parent of 1 child value/),
-                ).toBeVisible();
-                await page.getByRole('button', {name: 'Go to Fighter'}).click();
+                await graph.openDelete('Air');
+                await expect(graph.cannotDeleteHeading('Air')).toBeVisible();
+                await expect(graph.cannotDeleteMessage('Air')).toBeVisible();
+                await graph.cannotDeleteGoToButton('Fighter').click();
 
                 // * Air and Fighter are both still on the canvas, and Go to flashes Fighter
-                await expect(graphRow(page, 'Air')).toBeVisible();
-                await expect(graphRow(page, 'Fighter', 'Air')).toBeVisible();
-                await expect(graphRow(page, 'Fighter', 'Air')).toHaveClass(
-                    /attribute-options-graph-values__row--highlight/,
-                );
+                await expect(graph.row('Air')).toBeVisible();
+                await expect(graph.row('Fighter', 'Air')).toBeVisible();
+                await expect(graph.row('Fighter', 'Air')).toHaveClass(/attribute-options-graph-values__row--highlight/);
 
                 // # Delete the leaf — no confirm; the row is removed immediately
-                await openGraphRowDelete(page, 'Fighter', 'Air');
+                await graph.openDelete('Fighter', 'Air');
 
-                await expect(graphRow(page, 'Fighter', 'Air')).toHaveCount(0);
-                await expect(graphRow(page, 'Air')).toBeVisible();
+                await expect(graph.row('Fighter', 'Air')).toHaveCount(0);
+                await expect(graph.row('Air')).toBeVisible();
 
-                await page.getByTestId('saveSetting').click();
+                await globalAttributes.saveButton.click();
                 await expect(page).toHaveURL(new RegExp(`${GLOBAL_ATTRIBUTES_ADMIN_PATH}$`));
 
                 const field = await getGlobalAttributeFieldByName(adminClient, expectedName);
@@ -397,49 +371,3 @@ test.describe('System Console - Global Attributes form', {tag: '@system_console'
         });
     });
 });
-
-function graphRow(page: Page, optionName: string, parentName = '') {
-    return page.locator(
-        `[data-testid="attributeOptionsGraphRow"][data-option-name="${optionName}"][data-parent-name="${parentName}"]`,
-    );
-}
-
-async function openGraphRowAddChild(page: Page, optionName: string, parentName = '') {
-    const row = graphRow(page, optionName, parentName);
-    await row.hover();
-    await row.getByTestId('attributeOptionsGraphRow__addChild').click();
-}
-
-async function openGraphRowParents(page: Page, optionName: string, parentName = '') {
-    const row = graphRow(page, optionName, parentName);
-    await row.hover();
-    await row.getByTestId('attributeOptionsGraphRow__parents').click();
-}
-
-async function openGraphRowDelete(page: Page, optionName: string, parentName = '') {
-    const row = graphRow(page, optionName, parentName);
-    await row.hover();
-    await row.getByTestId('attributeOptionsGraphRow__delete').click();
-}
-
-// Polls getBoundingClientRect().height until two consecutive reads agree, so callers
-// don't sample a value mid CSS-transition (e.g. a focus ring or nested modal mount).
-// expect.poll runs the first probe immediately, so that reading is only a baseline;
-// compare only after a later probe that has waited for the poll interval.
-async function waitForStableRectHeight(locator: Locator): Promise<number> {
-    let lastHeight: number | undefined;
-
-    await expect
-        .poll(
-            async () => {
-                const height = await locator.evaluate((el) => el.getBoundingClientRect().height);
-                const isStable = lastHeight !== undefined && height === lastHeight;
-                lastHeight = height;
-                return isStable;
-            },
-            {timeout: 2000, intervals: [50, 100, 150, 300]},
-        )
-        .toBe(true);
-
-    return lastHeight!;
-}

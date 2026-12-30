@@ -23,8 +23,8 @@ test(
 
         // # Visit the team statistics page and select the team
         const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await systemConsolePage.page.goto('/admin_console/reporting/team_statistics');
         const stats = systemConsolePage.teamStatistics;
+        await stats.goto();
         await stats.toBeVisible();
         await stats.selectTeamById(team.id);
 
@@ -55,8 +55,8 @@ test(
         await expect(stats.newlyCreatedUsers.title).toContainText('Newly Created Users');
 
         // * Verify the tables are not empty
-        await expect(stats.recentActiveUsers.table.locator('tbody tr').first()).toBeVisible();
-        await expect(stats.newlyCreatedUsers.table.locator('tbody tr').first()).toBeVisible();
+        await expect(stats.recentActiveUsers.firstRow).toBeVisible();
+        await expect(stats.newlyCreatedUsers.firstRow).toBeVisible();
     },
 );
 
@@ -82,9 +82,8 @@ test(
         await systemConsolePage.teamStatistics.toBeVisible();
 
         // * Verify the team options are in alphabetical order
-        const filter = systemConsolePage.teamStatistics.teamFilterDropdown;
-        await expect(filter).toBeEnabled();
-        const options = await filter.locator('option').allTextContents();
+        await expect(systemConsolePage.teamStatistics.teamFilterDropdown).toBeEnabled();
+        const options = await systemConsolePage.teamStatistics.getTeamOptions();
         const sorted = [...options].sort((a, b) => a.localeCompare(b, undefined, {sensitivity: 'base'}));
         expect(options.length).toBeGreaterThan(1);
         expect(options).toEqual(sorted);

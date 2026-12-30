@@ -41,9 +41,9 @@ test('MM-T639 incoming Webhook creates DM', {tag: ['@channels', '@incoming_webho
 
         // * The last post shows the webhook name, the BOT tag and the text
         const lastPost = await channelsPage.getLastPost();
-        await expect(lastPost.container.getByText('webhook', {exact: true})).toBeVisible();
-        await expect(lastPost.container.getByText('BOT', {exact: true})).toBeVisible();
-        await expect(lastPost.container.getByText(incomingWebhookText)).toBeVisible();
+        await expect(lastPost.markdown.text('webhook', true)).toBeVisible();
+        await expect(lastPost.markdown.botTag).toBeVisible();
+        await expect(lastPost.textWithin(incomingWebhookText)).toBeVisible();
     } finally {
         await restoreOverrides();
     }

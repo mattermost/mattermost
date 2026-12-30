@@ -6,11 +6,7 @@ import {expect, test} from '@mattermost/playwright-lib';
 import {
     doInitialExport,
     downloadAndUnzipExportFile,
-    enableComplianceExport,
-    expectExportedMessagesCount,
-    exportJobRows,
-    goToComplianceAndExport,
-    gotoCompliancePage,
+    exportUntilMessagesCount,
     postImage,
     setupComplianceExport,
 } from './compliance_helpers';
@@ -31,15 +27,15 @@ test.describe('Compliance Export - UI', () => {
     test('MM-T3435 - Download Compliance Export Files - CSV Format', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
-        await doInitialExport(page, adminClient, townSquare.id);
+        const {adminClient, townSquare, systemConsolePage, complianceExport} = setup;
+        await doInitialExport(complianceExport, adminClient, townSquare.id);
 
         // # Post an attachment and export
         await postImage(adminClient, townSquare.id);
-        const firstRow = await goToComplianceAndExport(page);
+        const firstRow = await complianceExport.gotoAndExport();
 
         // * The export can be downloaded as a zip file
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
         exported.cleanup();
     });
 
@@ -49,22 +45,22 @@ test.describe('Compliance Export - UI', () => {
     test('MM-T3438 - Download Compliance Export Files when 0 messages exported', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
-        await doInitialExport(page, adminClient, townSquare.id);
+        const {adminClient, townSquare, systemConsolePage, complianceExport} = setup;
+        await doInitialExport(complianceExport, adminClient, townSquare.id);
 
         // # Post an attachment and export
         await postImage(adminClient, townSquare.id);
-        const firstRow = await goToComplianceAndExport(page);
+        const firstRow = await complianceExport.gotoAndExport();
 
         // * The export can be downloaded as a zip file
-        const exported = await downloadAndUnzipExportFile(page, firstRow);
+        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
         exported.cleanup();
 
         // # Export again without new posts
-        const secondRow = await goToComplianceAndExport(page);
+        const secondRow = await complianceExport.gotoAndExport();
 
         // * The download link does not exist this time
-        await expect(secondRow.getByText('Download')).toHaveCount(0);
+        await expect(complianceExport.jobTable.downloadText(secondRow)).toHaveCount(0);
     });
 
     /**
@@ -73,15 +69,16 @@ test.describe('Compliance Export - UI', () => {
     test('MM-T1168 - Compliance Export - Run Now, entry appears in job table', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
-        await doInitialExport(page, adminClient, townSquare.id);
+        const {adminClient, townSquare, complianceExport} = setup;
+        await doInitialExport(complianceExport, adminClient, townSquare.id);
 
         // # Post an attachment and export
         await postImage(adminClient, townSquare.id);
-        const firstRow = await goToComplianceAndExport(page);
+        await complianceExport.goto();
+        const firstRow = await complianceExport.runExportUntilFileAvailable();
 
         // * The table header is correct
-        const headers = page.locator('.job-table__table thead tr').first().locator('th');
+        const headers = complianceExport.jobTable.headerCells;
         await expect(headers.nth(0)).toHaveText('Status');
         await expect(headers.nth(1)).toHaveText('Finish Time');
         await expect(headers.nth(2)).toHaveText('Run Time');
@@ -89,7 +86,7 @@ test.describe('Compliance Export - UI', () => {
         await expect(headers.nth(4)).toHaveText('Details');
 
         // * The newest row describes the finished job
-        const cells = firstRow.locator('td');
+        const cells = complianceExport.jobTable.cells(firstRow);
         await expect(cells.nth(0)).toHaveText('Success');
         await expect(cells.nth(2)).toContainText('seconds');
         await expect(cells.nth(3)).toHaveText('Download');
@@ -102,8 +99,8 @@ test.describe('Compliance Export - UI', () => {
     test('MM-T1169 - Compliance Export - CSV and Global Relay', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
-        await doInitialExport(page, adminClient, townSquare.id);
+        const {adminClient, townSquare, complianceExport} = setup;
+        await doInitialExport(complianceExport, adminClient, townSquare.id);
 
         // # Post an attachment and nine text messages
         await postImage(adminClient, townSquare.id);
@@ -112,10 +109,8 @@ test.describe('Compliance Export - UI', () => {
         }
 
         // # Export
-        const firstRow = await goToComplianceAndExport(page);
-
         // * 10 messages are exported
-        await expectExportedMessagesCount(firstRow, 10);
+        await exportUntilMessagesCount(complianceExport, 10);
     });
 
     /**
@@ -124,15 +119,15 @@ test.describe('Compliance Export - UI', () => {
     test('MM-T1165 - Compliance Export - Fields disabled when disabled', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
-        await doInitialExport(page, adminClient, townSquare.id);
+        const {adminClient, townSquare, complianceExport} = setup;
+        await doInitialExport(complianceExport, adminClient, townSquare.id);
 
         // # Go to the compliance page and disable the export
-        await gotoCompliancePage(page);
-        await page.getByTestId('enableComplianceExportfalse').click();
+        await complianceExport.goto();
+        await complianceExport.enableFalse.click();
 
         // * The run export button is disabled
-        await expect(page.getByRole('button', {name: /run compliance export job now/i})).toBeDisabled();
+        await expect(complianceExport.runJobButton).toBeDisabled();
     });
 
     /**
@@ -141,21 +136,18 @@ test.describe('Compliance Export - UI', () => {
     test('MM-T1167 - Compliance Export job can be canceled', {tag: tags}, async ({pw}) => {
         const setup = await setupComplianceExport(pw);
         restoreConfig = setup.restoreConfig;
-        const {adminClient, townSquare, page} = setup;
-        await doInitialExport(page, adminClient, townSquare.id);
+        const {adminClient, townSquare, complianceExport} = setup;
+        await doInitialExport(complianceExport, adminClient, townSquare.id);
 
         // # Go to the compliance page, enable the export and start a job
-        await gotoCompliancePage(page);
-        await enableComplianceExport(page);
-        await page.getByRole('button', {name: /run compliance export job now/i}).click();
+        await complianceExport.goto();
+        await complianceExport.enable();
+        await complianceExport.runJobButton.click();
 
         // # Cancel the job
-        await page
-            .getByTitle(/cancel/i)
-            .first()
-            .click();
+        await complianceExport.cancelJob();
 
         // * The newest row shows the canceled status
-        await expect(exportJobRows(page).first().locator('td').first()).toHaveText('Canceled');
+        await expect(complianceExport.jobTable.statusCell(complianceExport.jobTable.firstRow)).toHaveText('Canceled');
     });
 });

@@ -32,27 +32,28 @@ test(
         const license = await adminClient.getClientLicenseOld();
         test.skip(license.Elasticsearch !== 'true', 'Skipping test - license has no Elasticsearch feature');
 
-        const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await page.goto('/admin_console/environment/elasticsearch');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {elasticsearch} = systemConsolePage;
+        await elasticsearch.goto();
 
         // * Verify the Elasticsearch fields are disabled
         for (const testId of DISABLED_FIELDS) {
-            await expect(page.getByTestId(testId)).toBeDisabled();
+            await expect(elasticsearch.field(testId)).toBeDisabled();
         }
 
         // # Enable Elasticsearch indexing
-        await page.getByTestId('enableIndexingtrue').check();
+        await elasticsearch.enableIndexingTrue.check();
 
         // * Verify the connection fields are now enabled
         for (const testId of FIELDS_ENABLED_BY_INDEXING) {
-            await expect(page.getByTestId(testId)).toBeEnabled();
+            await expect(elasticsearch.field(testId)).toBeEnabled();
         }
 
         // # Navigate away with unsaved changes
         await systemConsolePage.sidebar.about.editionAndLicense.click();
 
         // * Verify the discard confirmation is shown and dismisses on Yes, Discard
-        const discardButton = page.getByRole('button', {name: 'Yes, Discard'});
+        const discardButton = elasticsearch.discardChangesButton;
         await expect(discardButton).toBeVisible();
         await discardButton.click();
         await expect(discardButton).not.toBeVisible();

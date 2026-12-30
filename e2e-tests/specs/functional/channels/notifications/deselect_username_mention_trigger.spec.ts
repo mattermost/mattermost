@@ -21,11 +21,7 @@ test(
         await notificationsSettings.keywordsTriggerNotificationsEditButton.click();
 
         // * The non case-sensitive username trigger is not checked
-        await expect(
-            settingsModal.container.getByRole('checkbox', {
-                name: `Your non case-sensitive username "${user.username}"`,
-            }),
-        ).not.toBeChecked();
+        await expect(notificationsSettings.usernameTriggerCheckbox(user.username)).not.toBeChecked();
 
         // # Save then close the modal
         await notificationsSettings.save();

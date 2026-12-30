@@ -23,7 +23,7 @@ test.describe('Profile Settings > Profile Picture file types', {tag: '@account_s
             await channelsPage.goto();
             await channelsPage.toBeVisible();
 
-            const avatar = channelsPage.userAccountMenuButton.locator('img');
+            const avatar = channelsPage.globalHeader.accountAvatar;
             const defaultSrc = await avatar.getAttribute('src');
 
             // # Open Profile > Profile Picture > Edit
@@ -39,7 +39,7 @@ test.describe('Profile Settings > Profile Picture file types', {tag: '@account_s
             await profileModal.pictureSaveButton.click();
 
             // * The section returns with an updated description
-            await expect(profileModal.container.locator('#pictureDesc')).toContainText('Image last updated');
+            await expect(profileModal.sectionDescription('picture')).toContainText('Image last updated');
             await expect(profileModal.getSectionEditButton('picture')).toBeVisible();
             await profileModal.closeModal();
 

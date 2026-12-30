@@ -5,20 +5,15 @@ import type {Client4} from '@mattermost/client';
 import type {Channel} from '@mattermost/types/channels';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
-import type {Page} from '@playwright/test';
 
-import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {PermissionsSchemes, PlaywrightExtended} from '@mattermost/playwright-lib';
 import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 
 import {
     checkChannelMentionsPermission,
     checkCreatePostPermission,
-    expectPermission,
-    setPermission,
     setUserTeamAndChannelMemberships,
 } from './scheme_helpers';
-
-const SYSTEM_SCHEME_URL = '/admin_console/user_management/permissions/system_scheme';
 
 type Check = (
     pw: PlaywrightExtended,
@@ -28,18 +23,16 @@ type Check = (
     enabled: boolean,
 ) => Promise<void>;
 
-async function saveScheme(page: Page) {
-    const saveButton = page.getByTestId('saveSetting');
-    await saveButton.click();
-    await expect(saveButton).toHaveText('Save');
-    await expect(saveButton).toBeDisabled();
+async function saveScheme(permissionsSchemes: PermissionsSchemes) {
+    await permissionsSchemes.saveScheme();
+    await expect(permissionsSchemes.saveSchemeButton).toHaveText('Save');
+    await expect(permissionsSchemes.saveSchemeButton).toBeDisabled();
 }
 
-async function resetPermissionsToDefault(page: Page) {
-    await page.goto(SYSTEM_SCHEME_URL);
-    await page.getByTestId('resetPermissionsToDefault').click();
-    await page.locator('#confirmModalButton').click();
-    await saveScheme(page);
+async function resetPermissionsToDefault(permissionsSchemes: PermissionsSchemes) {
+    await permissionsSchemes.gotoSystemScheme();
+    await permissionsSchemes.resetToDefaults();
+    await saveScheme(permissionsSchemes);
 }
 
 async function checkChannelPermission(
@@ -64,47 +57,48 @@ async function checkChannelPermission(
     await check(pw, user, team, channel, true);
 
     // # Go to the system scheme page as sysadmin
-    const {page} = await pw.testBrowser.login(adminUser);
-    await page.goto(SYSTEM_SCHEME_URL);
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const {permissionsSchemes} = systemConsolePage;
+    await permissionsSchemes.gotoSystemScheme();
 
     // * The permission is enabled at each scope by default
     for (const testId of [guestsTestId, usersTestId, channelTestId, teamTestId]) {
-        await expectPermission(page, testId, true);
+        await permissionsSchemes.checkboxes.expectPermission(testId, true);
     }
 
     // # Remove the permission from guests and save
-    await setPermission(page, guestsTestId, false);
-    await saveScheme(page);
+    await permissionsSchemes.checkboxes.setPermission(guestsTestId, false);
+    await saveScheme(permissionsSchemes);
 
     // * The permission is removed from guests
-    await expectPermission(page, guestsTestId, false);
+    await permissionsSchemes.checkboxes.expectPermission(guestsTestId, false);
 
     // # Remove the permission from all users and save
-    await setPermission(page, usersTestId, false);
-    await saveScheme(page);
+    await permissionsSchemes.checkboxes.setPermission(usersTestId, false);
+    await saveScheme(permissionsSchemes);
 
     // * The permission is removed only from all members
-    await expectPermission(page, usersTestId, false);
-    await expectPermission(page, channelTestId, true);
-    await expectPermission(page, teamTestId, true);
+    await permissionsSchemes.checkboxes.expectPermission(usersTestId, false);
+    await permissionsSchemes.checkboxes.expectPermission(channelTestId, true);
+    await permissionsSchemes.checkboxes.expectPermission(teamTestId, true);
 
     // # Remove the permission from channel admins and save
-    await setPermission(page, channelTestId, false);
-    await saveScheme(page);
+    await permissionsSchemes.checkboxes.setPermission(channelTestId, false);
+    await saveScheme(permissionsSchemes);
 
     // * The permission remains only for team admins
-    await expectPermission(page, teamTestId, true);
-    await expectPermission(page, channelTestId, false);
-    await expectPermission(page, usersTestId, false);
+    await permissionsSchemes.checkboxes.expectPermission(teamTestId, true);
+    await permissionsSchemes.checkboxes.expectPermission(channelTestId, false);
+    await permissionsSchemes.checkboxes.expectPermission(usersTestId, false);
 
     // # Enable the permission for channel admins and save
-    await setPermission(page, channelTestId, true);
-    await saveScheme(page);
+    await permissionsSchemes.checkboxes.setPermission(channelTestId, true);
+    await saveScheme(permissionsSchemes);
 
     // * The permission is removed only from regular users
-    await expectPermission(page, teamTestId, true);
-    await expectPermission(page, channelTestId, true);
-    await expectPermission(page, usersTestId, false);
+    await permissionsSchemes.checkboxes.expectPermission(teamTestId, true);
+    await permissionsSchemes.checkboxes.expectPermission(channelTestId, true);
+    await permissionsSchemes.checkboxes.expectPermission(usersTestId, false);
 
     // # Set up the user as a regular channel member
     await setUserTeamAndChannelMemberships(adminClient, user, team, channel);
@@ -119,9 +113,9 @@ async function checkChannelPermission(
     await check(pw, user, team, channel, true);
 
     // # Remove the permission from channel admins and save
-    await page.goto(SYSTEM_SCHEME_URL);
-    await setPermission(page, channelTestId, false);
-    await saveScheme(page);
+    await permissionsSchemes.gotoSystemScheme();
+    await permissionsSchemes.checkboxes.setPermission(channelTestId, false);
+    await saveScheme(permissionsSchemes);
 
     // * The user no longer has the permission as channel admin
     await check(pw, user, team, channel, false);
@@ -133,15 +127,15 @@ async function checkChannelPermission(
     await check(pw, user, team, channel, true);
 
     // # Remove the permission from team admins and save
-    await page.goto(SYSTEM_SCHEME_URL);
-    await setPermission(page, teamTestId, false);
-    await saveScheme(page);
+    await permissionsSchemes.gotoSystemScheme();
+    await permissionsSchemes.checkboxes.setPermission(teamTestId, false);
+    await saveScheme(permissionsSchemes);
 
     // * The user no longer has the permission as team admin
     await check(pw, user, team, channel, false);
 
     // # Reset the permissions back to defaults
-    await resetPermissionsToDefault(page);
+    await resetPermissionsToDefault(permissionsSchemes);
 }
 
 test.describe('System Scheme channel permissions', () => {

@@ -35,10 +35,11 @@ test(
         await lastPost.postMenu.addReactionButton.click();
 
         // * The emoji search input is labelled
-        await expect(page.locator('#emojiPickerSearch')).toHaveAttribute('aria-label', 'Search for an emoji');
+        const accessibility = channelsPage.accessibility;
+        await expect(accessibility.emojiSearchInput).toHaveAttribute('aria-label', 'Search for an emoji');
 
-        const categoryButtons = page.locator('#emojiPickerCategories .emoji-picker__category');
-        const previewName = page.locator('.emoji-picker__preview-name');
+        const categoryButtons = accessibility.emojiCategoryButtons;
+        const previewName = accessibility.emojiPreviewName;
         let previousEmoji = 'grinning';
 
         // # Move focus off the first emoji category and back onto it with the keyboard
@@ -59,9 +60,7 @@ test(
             await category.press('Enter');
 
             // * The corresponding section is displayed
-            await expect(
-                page.locator('.emoji-picker__category-header').filter({hasText: categories[index]}),
-            ).toBeVisible();
+            await expect(accessibility.emojiCategoryHeader(categories[index])).toBeVisible();
 
             // * Arrow keys move through emojis, changing the preview each time
             for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowLeft', 'ArrowLeft']) {
@@ -76,7 +75,7 @@ test(
         }
 
         // # Close the emoji picker by clicking outside of it
-        await page.locator('body').click({position: {x: 1, y: 1}});
-        await expect(page.locator('#emojiPickerSearch')).toHaveCount(0);
+        await accessibility.clickOutside();
+        await expect(accessibility.emojiSearchInput).toHaveCount(0);
     },
 );

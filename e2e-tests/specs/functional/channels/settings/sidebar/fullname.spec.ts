@@ -21,7 +21,7 @@ test('MM-T183 Filtering by first name with Korean characters', {tag: '@account_s
     await profileModal.openSection('name');
     await profileModal.firstNameInput.fill(newFirstName);
     await profileModal.saveButton.click();
-    await expect(profileModal.container.locator('#nameDesc')).toContainText(newFirstName);
+    await expect(profileModal.sectionDescription('name')).toContainText(newFirstName);
 
     // # Log in as the other user and type a substring of the first name in the post textbox
     const other = await pw.testBrowser.login(otherUser);
@@ -44,5 +44,5 @@ test('MM-T183 Filtering by first name with Korean characters', {tag: '@account_s
     await postCreate.input.press('Enter');
 
     // * The mention is posted in the channel
-    await expect(other.page.locator(`[data-mention="${user.username}"]`).last()).toBeVisible();
+    await expect(other.channelsPage.centerView.markdown.mention(user.username).last()).toBeVisible();
 });

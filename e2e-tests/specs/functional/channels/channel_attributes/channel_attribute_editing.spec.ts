@@ -6,7 +6,6 @@ import type {PropertyField} from '@mattermost/types/properties';
 import {expect, test, optionId} from '@mattermost/playwright-lib';
 
 import {
-    DISPLAY_LABEL_HEADER,
     DISPLAY_LABEL_INFO,
     assignAttributeOwner,
     attributeName,
@@ -124,79 +123,6 @@ test.describe('Channel attribute editing', {tag: ['@channel_attributes']}, () =>
                     return valueFor(await readChannelValues(adminClient, channel.id), note);
                 })
                 .toBe('blurred');
-        } finally {
-            await deleteAttributes(adminClient, created);
-        }
-    });
-
-    /**
-     * @objective Verify a multiselect value can gain and lose options after it is first set.
-     *
-     * @knownIssue Deselecting NOFORN leaves the header's ChannelAttributeLabels container
-     * permanently `style="visibility: hidden"`, with the surviving ORCON chip correctly
-     * present in the DOM but never un-hidden within the 10s assertion timeout. The container
-     * only becomes visible once useLabelsOverflow's calculateOverflow runs to completion and
-     * sets `measured` to true; the ids-changed effect schedules that through a 100ms debounce,
-     * but something in this edit-and-remove flow (most likely the chip set changing twice in
-     * quick succession, or the component briefly unmounting and remounting while Channel Info's
-     * property value is in flight) appears to leave that debounced call never firing. This is a
-     * timing bug in useLabelsOverflow's recalculation scheduling, not in the value write itself:
-     * readChannelValues above already confirms the server stores [ORCON] correctly.
-     */
-    test.fixme('adds and removes a multiselect option, and the header chips follow', async ({pw}) => {
-        await pw.ensureFeatureFlag({ChannelAttributes: true, ChannelAttributesRequired: true});
-        await pw.skipIfNoLicense();
-        const {adminClient, team} = await pw.initSetup();
-        const suffix = pw.random.id();
-        const created: PropertyField[] = [];
-
-        try {
-            await purgeAttributes(adminClient);
-
-            const caveats = await createAttribute(adminClient, attributeName('caveats', suffix), {
-                type: 'multiselect',
-                options: ['NOFORN', 'ORCON'],
-                actions: [DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO],
-            });
-            created.push(caveats);
-
-            const channel = await createChannelForAttributes(adminClient, team, `edit-multi-${suffix}`);
-            const channelAdmin = await promoteToChannelAdmin(
-                pw,
-                adminClient,
-                team,
-                channel.id,
-                `chanadmin-caveats-${suffix}`,
-            );
-            await setChannelValue(adminClient, channel.id, caveats, [optionId(caveats, 'NOFORN')]);
-
-            const {channelsPage} = await pw.testBrowser.login(channelAdmin);
-            await channelsPage.goto(team.name, channel.name);
-            await channelsPage.toBeVisible();
-
-            const info = await channelsPage.openChannelInfo();
-
-            // # Add a second option to the existing one
-            await info.attributes.select(caveats.name, 'ORCON');
-
-            // * Both options are stored, in the order they were picked
-            await expect
-                .poll(async () => {
-                    return valueFor(await readChannelValues(adminClient, channel.id), caveats);
-                })
-                .toEqual([optionId(caveats, 'NOFORN'), optionId(caveats, 'ORCON')]);
-
-            // # Remove the first one from its chip in the trigger
-            await info.attributes.deselect(caveats.name, 'NOFORN');
-
-            // * Only the remaining option survives, and the header agrees
-            await expect
-                .poll(async () => {
-                    return valueFor(await readChannelValues(adminClient, channel.id), caveats);
-                })
-                .toEqual([optionId(caveats, 'ORCON')]);
-            await expect(channelsPage.centerView.header.attributes.chip('ORCON')).toBeVisible();
-            await expect(channelsPage.centerView.header.attributes.chip('NOFORN')).toHaveCount(0);
         } finally {
             await deleteAttributes(adminClient, created);
         }

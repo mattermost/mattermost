@@ -3,7 +3,7 @@
 
 import {expect, setupFileServer, test, testConfig, withPatchedConfig} from '@mattermost/playwright-lib';
 
-import {enableExpandedLinkPreviews, expectNaturalOrScaledDown, getFilePreviewModal, proxiedImageSrc} from './helpers';
+import {enableExpandedLinkPreviews, expectNaturalOrScaledDown, proxiedImageSrc} from './helpers';
 
 let fileServerUrl: string;
 setupFileServer().then((serverUrl) => {
@@ -40,18 +40,18 @@ test('MM-T329 Image link preview', {tag: '@file_attachments'}, async ({pw}) => {
             const post = await channelsPage.getLastPost();
 
             // # Open the file preview
-            const embeddedImage = post.container.locator('.post__embed-container img').first();
+            const embeddedImage = post.embeddedLinkImage;
             await expect(embeddedImage).toHaveAttribute('src', expectedSrc);
             await embeddedImage.click();
 
             // * Verify the preview modal opens with the correct image
-            const modal = getFilePreviewModal(page);
+            const modal = channelsPage.filePreviewModal;
             await modal.toBeVisible();
-            const previewImage = modal.container.getByTestId('imagePreview');
+            const previewImage = modal.imagePreview;
             await expect(previewImage).toHaveAttribute('src', expectedSrc);
 
             // * Verify the image is rendered with its original proportions, at its natural 340x25 size or scaled down to fit
-            const box = await modal.content.locator('img').first().boundingBox();
+            const box = await modal.firstImage.boundingBox();
             expectNaturalOrScaledDown(box, {width: 340, height: 25});
 
             // * Verify the "Get Public Link" icon does not exist
@@ -61,7 +61,7 @@ test('MM-T329 Image link preview', {tag: '@file_attachments'}, async ({pw}) => {
             await modal.close();
 
             // * Verify the link in the post is the one that was posted and that it can be reached
-            const markdownLink = post.container.locator('.markdown__link');
+            const markdownLink = post.markdownLink;
             await expect(markdownLink).toHaveAttribute('href', link);
             const reachableUrl = testConfig.useTestContainers
                 ? link.replace(new URL(link).hostname, 'localhost')

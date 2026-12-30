@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveSettingButton, saveChangesPanelError} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> User Management -> Delegated Granular Administration -> [Role] Edit
  * This page is shown when editing a specific role (e.g., System Manager, User Manager, etc.)
@@ -35,9 +37,9 @@ export default class SystemRoles {
         this.privilegesPanel = new PrivilegesPanel(container.locator('#SystemRolePermissions'));
         this.assignedPeoplePanel = new AssignedPeoplePanel(container.locator('#SystemRoleUsers'));
 
-        this.saveButton = container.getByTestId('saveSetting');
+        this.saveButton = saveSettingButton(container);
         this.cancelButton = container.getByRole('link', {name: 'Cancel'});
-        this.errorMessage = container.getByTestId('saveChangesPanel-errorMessage');
+        this.errorMessage = saveChangesPanelError(container);
     }
 
     async toBeVisible() {

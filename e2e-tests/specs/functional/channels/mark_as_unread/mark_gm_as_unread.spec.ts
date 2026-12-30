@@ -33,7 +33,7 @@ test('MM-T249 Mark GM post as unread', {tag: '@mark_as_unread'}, async ({pw}) =>
     // # Go to the group message channel and reload
     await channelsPage.sidebarLeft.goToItem(gmChannel.name);
     await expect(page).toHaveURL(new RegExp(`/messages/${gmChannel.name}`));
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // # Mark the second to last post as unread

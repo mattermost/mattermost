@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import type {Locator, Page} from '@playwright/test';
+import type {Page} from '@playwright/test';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {assetPath, escapeRegExp, expect} from '@mattermost/playwright-lib';
@@ -14,43 +14,6 @@ import type {ChannelsPage, PlaywrightClient4} from '@mattermost/playwright-lib';
  * A file from the asset folder to attach, optionally uploaded under a different name.
  */
 export type AttachableFile = string | {file: string; name: string; mimeType?: string};
-
-/**
- * The file preview modal that opens when clicking on a file thumbnail.
- */
-export function getFilePreviewModal(page: Page) {
-    const container = page.locator('.file-preview-modal.modal');
-
-    return {
-        container,
-        header: container.locator('.file-preview-modal-header'),
-        content: container.locator('.file-preview-modal__content'),
-        fileName: container.locator('.file-preview-modal__file-name'),
-        downloadLink: container.locator('.file-preview-modal-main-actions__download'),
-        publicLinkButton: container.locator('[aria-label="Get a public link"], [aria-label="Public link copied"]'),
-        previousButton: container.locator('.file_preview_modal_main_nav__prev'),
-        nextButton: container.locator('.file_preview_modal_main_nav__next'),
-        closeButton: container.getByRole('button', {name: 'Close'}),
-        async toBeVisible() {
-            await expect(container).toBeVisible();
-        },
-        async close() {
-            await container.getByRole('button', {name: 'Close'}).click();
-            await expect(container).not.toBeVisible();
-        },
-    };
-}
-
-/**
- * Locates the thumbnail of a posted file by its file name. Gallery tiles keep the original casing of the file name
- * in `data-file-name`, while the legacy thumbnail has a lowercased aria-label.
- */
-export function getFileThumbnail(scope: Locator, fileName: string): Locator {
-    return scope
-        .locator(`[data-testid="media-gallery-tile"][data-file-name="${fileName}" i]`)
-        .or(scope.getByLabel(`file thumbnail ${fileName.toLowerCase()}`))
-        .first();
-}
 
 /**
  * Attaches the given files to the center post textbox without posting, and waits for the upload to complete.
@@ -79,12 +42,12 @@ export async function attachFiles(channelsPage: ChannelsPage, files: AttachableF
             response.status() >= 200 &&
             response.status() < 300,
     );
-    await postCreate.container.locator('input[type="file"]').setInputFiles(payload);
+    await postCreate.fileInput.setInputFiles(payload);
     await uploads;
 
     // * Verify every file is previewed and no upload is still in progress
     await postCreate.waitUntilFilePreviewContains(names);
-    await expect(postCreate.container.locator('.post-image__uploadingTxt')).toHaveCount(0);
+    await expect(postCreate.uploadingText).toHaveCount(0);
 }
 
 /**
@@ -148,18 +111,20 @@ export function expectCloseTo(actual: number | undefined, expected: number, dist
 
 /**
  * Verifies a rendered image keeps its proportions and shows at its natural size, or scaled down to fit a narrower
- * viewport, but never scaled up. The exact size depends on the viewport of the machine, so no pixel value is asserted.
+ * viewport or modal, but never scaled up. The exact size depends on the viewport of the machine, so no pixel value is
+ * asserted: only that it was not enlarged, not collapsed, and not distorted (the height may differ by sub-pixel
+ * rounding, which a small image makes large as a ratio).
  */
 export function expectNaturalOrScaledDown(
     box: {width: number; height: number} | null | undefined,
     natural: {width: number; height: number},
-    minScale = 0.9,
+    minScale = 0.5,
 ) {
     expect(box).toBeTruthy();
     const scale = (box?.width ?? 0) / natural.width;
     expect(scale).toBeGreaterThanOrEqual(minScale);
     expect(scale).toBeLessThanOrEqual(1.01);
-    expectCloseTo((box?.height ?? 0) / natural.height, scale, 0.02);
+    expect(Math.abs((box?.height ?? 0) - natural.height * scale)).toBeLessThanOrEqual(2);
 }
 
 /**
@@ -193,10 +158,10 @@ export async function postFileAndOpenPreview(channelsPage: ChannelsPage, {file, 
 
     // # Open the file preview
     const post = await channelsPage.getLastPost();
-    await getFileThumbnail(post.container, name).click();
+    await post.fileThumbnail(name).click();
 
     // * Verify the preview modal opens
-    const modal = getFilePreviewModal(channelsPage.page);
+    const modal = channelsPage.filePreviewModal;
     await modal.toBeVisible();
 
     return modal;
@@ -206,7 +171,7 @@ export async function postFileAndOpenPreview(channelsPage: ChannelsPage, {file, 
  * Verifies the download button of the open preview modal has the file name and can be downloaded, then closes the modal.
  */
 export async function expectPreviewDownloadAndClose(channelsPage: ChannelsPage, name: string) {
-    const modal = getFilePreviewModal(channelsPage.page);
+    const modal = channelsPage.filePreviewModal;
 
     // * Verify the download button exists, with the right file name
     await expect(modal.downloadLink).toHaveAttribute('download', name);

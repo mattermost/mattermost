@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
 async function setupTwoTeams(pw: PlaywrightExtended) {
@@ -40,7 +38,7 @@ test(
 
         // * No unreads or mentions: the title has no prefix and the favicon is the default one
         await expect(page).toHaveTitle(`Town Square - ${team1.display_name} ${siteName}`);
-        await expectDefaultFavicon(page);
+        await channelsPage.expectDefaultFavicon();
 
         // # Another user posts an at-mention of user 1 in a channel of team B
         const offTopic = await adminClient.getChannelByName(team2.id, 'off-topic');
@@ -50,10 +48,10 @@ test(
         await expect(page).toHaveTitle(`(1) Town Square - ${team1.display_name} ${siteName}`);
 
         // * The team B button in the team sidebar shows a mention badge with the number 1
-        await channelsPage.toHaveTeamMentionCount(team2.display_name, 1);
+        await channelsPage.teamSidebar.toHaveTeamMentionCount(team2.display_name, 1);
 
         // * The favicon turns to the mentions variant
-        await expectMentionsFavicon(page);
+        await channelsPage.expectMentionsFavicon();
     },
 );
 
@@ -85,37 +83,6 @@ test(
         await expect(page).toHaveTitle(`(2) Town Square - ${team1.display_name} ${siteName}`);
 
         // * The team B button shows a mention badge with the number 2
-        await channelsPage.toHaveTeamMentionCount(team2.display_name, 2);
+        await channelsPage.teamSidebar.toHaveTeamMentionCount(team2.display_name, 2);
     },
 );
-
-/**
- * Asserts the page favicon (first `link[rel=icon]`) is the default one. The server serves it by name from the
- * static images and optimizes it, so it is matched by name instead of by bytes.
- */
-async function expectDefaultFavicon(page: Page) {
-    await expect(page.locator('link[rel=icon]').first()).toHaveAttribute('href', /\/favicon-default-16x16\.png$/);
-}
-
-/**
- * Asserts the page favicon (first `link[rel=icon]`) is the mentions one. The webapp bundles it under a hashed file
- * name, and the server optimizes it, so it is compared with the copy the server serves by name.
- */
-async function expectMentionsFavicon(page: Page) {
-    const reference = await page.request.get(
-        new URL('/static/images/favicon/favicon-mentions-16x16.png', page.url()).toString(),
-    );
-    expect(reference.ok()).toBe(true);
-    const expected = await reference.body();
-
-    await expect
-        .poll(async () => {
-            const href = await page.locator('link[rel=icon]').first().getAttribute('href');
-            if (!href) {
-                return false;
-            }
-            const response = await page.request.get(new URL(href, page.url()).toString());
-            return response.ok() && expected.equals(await response.body());
-        })
-        .toBe(true);
-}

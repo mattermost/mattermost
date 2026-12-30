@@ -10,20 +10,21 @@ import {createTeamUsers, expectEphemeralMessage, gotoChannelAs} from './helpers'
  */
 test('MM-T573 / autocomplete list can scroll', {tag: '@integrations'}, async ({pw}) => {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await gotoChannelAs(pw, user, team.name, 'town-square');
-    const input = channelsPage.centerView.postCreate.input;
+    const {channelsPage} = await gotoChannelAs(pw, user, team.name, 'town-square');
+    const {postCreate} = channelsPage.centerView;
+    const input = postCreate.input;
 
     // # Type "/" in the post textbox
     await input.fill('/');
 
     // * The suggestion list is visible
-    const list = page.locator('#suggestionList');
+    const list = postCreate.suggestionList;
     await expect(list).toBeVisible();
-    const away = list.getByText('/away', {exact: false}).first();
-    const shrug = list.getByText('/shrug [message]');
+    const away = postCreate.firstSuggestionText('/away');
+    const shrug = postCreate.suggestionText('/shrug [message]');
 
     // # Scroll to the bottom of the list
-    await list.evaluate((el) => {
+    await list.evaluate((el: Element) => {
         el.scrollTop = el.scrollHeight;
     });
 
@@ -32,7 +33,7 @@ test('MM-T573 / autocomplete list can scroll', {tag: '@integrations'}, async ({p
     await expect(away).not.toBeInViewport();
 
     // # Scroll to the top of the list
-    await list.evaluate((el) => {
+    await list.evaluate((el: Element) => {
         el.scrollTop = 0;
     });
 
@@ -55,7 +56,7 @@ test('MM-T678 /code', {tag: '@integrations'}, async ({pw}) => {
     // * Markdown is not rendered and the post is from the current user
     const lastPost = await channelsPage.getLastPost();
     await expect(lastPost.container).toContainText(user.username);
-    await expect(lastPost.container.locator('code')).toContainText(message);
+    await expect(lastPost.markdown.code).toContainText(message);
 
     // # Use /code with no text
     await channelsPage.centerView.postMessage('/code ');
@@ -76,10 +77,10 @@ test('MM-T679 /echo', {tag: '@integrations'}, async ({pw}) => {
     await channelsPage.centerView.postMessage(`/echo ${message} 3`);
 
     // * The message is not shown right away
-    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toHaveCount(0);
+    await expect(channelsPage.centerView.messageText(message)).toHaveCount(0);
 
     // * The message is posted after the delay by the current user
-    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible({timeout: 15000});
+    await expect(channelsPage.centerView.messageText(message)).toBeVisible({timeout: 15000});
     const lastPost = await channelsPage.getLastPost();
     await expect(lastPost.container).toContainText(user.username);
     await expect(lastPost.container).toContainText(message);
@@ -130,7 +131,7 @@ test('MM-T682 /leave', {tag: '@integrations'}, async ({pw}) => {
     await channelsPage.centerView.postMessage('/leave ');
 
     // * Off-Topic is no longer in the sidebar
-    await expect(channelsPage.sidebarLeft.container.locator('#sidebarItem_off-topic')).toHaveCount(0);
+    await expect(channelsPage.sidebarLeft.itemBySlug('off-topic')).toHaveCount(0);
 
     // * The user is redirected to Town Square
     await expect(page).toHaveURL(new RegExp(`/${team.name}/channels/town-square`));
@@ -175,11 +176,11 @@ test('MM-T574 /shrug test', {tag: '@integrations'}, async ({pw}) => {
  */
 test('MM-T5100 /marketplace test', {tag: '@integrations'}, async ({pw}) => {
     const {adminUser, team} = await pw.initSetup();
-    const {channelsPage, page} = await gotoChannelAs(pw, adminUser!, team.name, 'town-square');
+    const {channelsPage} = await gotoChannelAs(pw, adminUser!, team.name, 'town-square');
 
     // # Post "/marketplace" as system admin
     await channelsPage.centerView.postMessage('/marketplace ');
 
     // * The App Marketplace is shown
-    await expect(page.getByRole('heading', {name: 'App Marketplace'})).toBeVisible();
+    await expect(channelsPage.marketplaceModal.container).toBeVisible();
 });

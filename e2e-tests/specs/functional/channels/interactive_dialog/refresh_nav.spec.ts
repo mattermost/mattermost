@@ -1,11 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test, testConfig} from '@mattermost/playwright-lib';
 
-import {appsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {waitForDialogSubmitApi} from './dialog_network';
 
 async function setup(pw: Parameters<typeof setupDialogCommand>[0], request: Parameters<typeof setupDialogCommand>[1]) {
     const {user, team, command} = await setupDialogCommand(pw, request, {
@@ -23,13 +22,6 @@ async function setup(pw: Parameters<typeof setupDialogCommand>[0], request: Para
     return {channelsPage, page, command};
 }
 
-// Field refreshes, saves and cancel notifications all go through the dialog submit API.
-function waitForSubmit(page: Page) {
-    return page.waitForResponse(
-        (r) => r.url().includes('/api/v4/actions/dialogs/submit') && r.request().method() === 'POST',
-    );
-}
-
 /**
  * @objective Verify the board dialog opens with an intro table and a mission radio group.
  */
@@ -37,30 +29,29 @@ test(
     'MM-T2570A - Board dialog opens with mission select and intro table',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {channelsPage, page, command} = await setup(pw, request);
+        const {channelsPage, command} = await setup(pw, request);
 
         // # Open the dialog
         await postSlashCommand(channelsPage, `/${command.trigger} `);
-        const modal = appsModal(page);
-        await expect(modal).toBeVisible();
+        const modal = channelsPage.appsModal;
+        await expect(modal.container).toBeVisible();
 
         // * Title is the board title
-        await expect(modal.locator('#appsModalLabel')).toContainText('Mission Board');
+        await expect(modal.title).toContainText('Mission Board');
 
         // * Intro table lists both missions
-        const body = modal.locator('.modal-body');
-        await expect(body.getByText('M-1').first()).toBeVisible();
-        await expect(body.getByText('M-2').first()).toBeVisible();
-        await expect(body.getByRole('cell', {name: 'Operation Falcon'})).toBeVisible();
-        await expect(body.getByRole('cell', {name: 'Operation Raven'})).toBeVisible();
+        await expect(modal.bodyText('M-1').first()).toBeVisible();
+        await expect(modal.bodyText('M-2').first()).toBeVisible();
+        await expect(modal.cell('Operation Falcon')).toBeVisible();
+        await expect(modal.cell('Operation Raven')).toBeVisible();
 
         // * Mission radio buttons are present
-        await expect(body.getByText('Mission', {exact: true})).toBeVisible();
-        await expect(body.locator('input[type="radio"]')).toHaveCount(2);
-        await expect(modal.locator('#appsModalSubmit')).toContainText('Close');
+        await expect(modal.bodyText('Mission', {exact: true})).toBeVisible();
+        await expect(modal.form.radioInputs).toHaveCount(2);
+        await expect(modal.submitButton).toContainText('Close');
 
         // * Only one modal is open
-        await expect(page.locator('[id="appsModal"]')).toHaveCount(1);
+        await expect(modal.anyDialog).toHaveCount(1);
     },
 );
 
@@ -74,26 +65,26 @@ test(
         const {channelsPage, page, command} = await setup(pw, request);
 
         await postSlashCommand(channelsPage, `/${command.trigger} `);
-        const modal = appsModal(page);
-        await expect(modal.locator('#appsModalLabel')).toContainText('Mission Board');
+        const modal = channelsPage.appsModal;
+        await expect(modal.title).toContainText('Mission Board');
 
         // # Click the radio button for the first mission and wait for the field refresh
-        const refresh = waitForSubmit(page);
-        await modal.locator('label', {hasText: 'M-1'}).click();
+        const refresh = waitForDialogSubmitApi(page);
+        await modal.labelWithText('M-1').click();
         expect((await refresh).status()).toBe(200);
 
         // * Dialog title morphed to the mission detail title
-        await expect(modal.locator('#appsModalLabel')).toContainText('M-1');
-        await expect(modal.locator('#appsModalLabel')).toContainText('Operation Falcon');
+        await expect(modal.title).toContainText('M-1');
+        await expect(modal.title).toContainText('Operation Falcon');
 
         // * Task checkboxes are now visible
-        await expect(modal.getByText('Secure perimeter')).toBeVisible();
-        await expect(modal.getByText('Establish comms')).toBeVisible();
-        await expect(modal.getByText('Deploy assets')).toBeVisible();
+        await expect(modal.text('Secure perimeter')).toBeVisible();
+        await expect(modal.text('Establish comms')).toBeVisible();
+        await expect(modal.text('Deploy assets')).toBeVisible();
 
         // * Submit label changed and no modal was stacked
-        await expect(modal.locator('#appsModalSubmit')).toContainText('Save & Return to Board');
-        await expect(page.locator('[id="appsModal"]')).toHaveCount(1);
+        await expect(modal.submitButton).toContainText('Save & Return to Board');
+        await expect(modal.anyDialog).toHaveCount(1);
     },
 );
 
@@ -107,29 +98,29 @@ test(
         const {channelsPage, page, command} = await setup(pw, request);
 
         await postSlashCommand(channelsPage, `/${command.trigger} `);
-        const modal = appsModal(page);
-        await expect(modal).toBeVisible();
+        const modal = channelsPage.appsModal;
+        await expect(modal.container).toBeVisible();
 
         // # Select M-2 (all tasks start incomplete)
-        const refresh = waitForSubmit(page);
-        await modal.locator('label', {hasText: 'M-2'}).click();
+        const refresh = waitForDialogSubmitApi(page);
+        await modal.labelWithText('M-2').click();
         expect((await refresh).status()).toBe(200);
-        await expect(modal.locator('#appsModalLabel')).toContainText('M-2');
+        await expect(modal.title).toContainText('M-2');
 
         // # Check one of the tasks
-        await modal.getByRole('checkbox', {name: 'Brief team'}).check({force: true});
+        await modal.checkboxByName('Brief team').check({force: true});
 
         // # Submit the detail form
-        const save = waitForSubmit(page);
-        await modal.locator('#appsModalSubmit').click();
+        const save = waitForDialogSubmitApi(page);
+        await modal.submit();
         expect((await save).status()).toBe(200);
 
         // * Dialog morphed back to the board in the same modal
-        await expect(modal.locator('#appsModalLabel')).toContainText('Mission Board');
+        await expect(modal.title).toContainText('Mission Board');
 
         // * M-2 row in the intro table now shows 1/2 tasks
-        await expect(modal.locator('.modal-body')).toContainText('1/2');
-        await expect(page.locator('[id="appsModal"]')).toHaveCount(1);
+        await expect(modal.body).toContainText('1/2');
+        await expect(modal.anyDialog).toHaveCount(1);
     },
 );
 
@@ -143,35 +134,35 @@ test(
         const {channelsPage, page, command} = await setup(pw, request);
 
         await postSlashCommand(channelsPage, `/${command.trigger} `);
-        const modal = appsModal(page);
-        await expect(modal).toBeVisible();
+        const modal = channelsPage.appsModal;
+        await expect(modal.container).toBeVisible();
 
         // # Select M-1
-        const refresh = waitForSubmit(page);
-        await modal.locator('label', {hasText: 'M-1'}).click();
+        const refresh = waitForDialogSubmitApi(page);
+        await modal.labelWithText('M-1').click();
         expect((await refresh).status()).toBe(200);
 
         // * M-1 tasks visible; M-2 tasks not visible
-        await expect(modal.getByText('Secure perimeter')).toBeVisible();
-        await expect(page.getByText('Brief team')).toHaveCount(0);
+        await expect(modal.text('Secure perimeter')).toBeVisible();
+        await expect(modal.anyText('Brief team')).toHaveCount(0);
 
         // # Cancel (the cancel notification also goes through the submit API)
-        const cancel = waitForSubmit(page);
-        await modal.locator('#appsModalCancel').click();
+        const cancel = waitForDialogSubmitApi(page);
+        await modal.cancel();
         expect((await cancel).status()).toBe(200);
-        await expect(modal).not.toBeVisible();
+        await expect(modal.container).not.toBeVisible();
 
         // # Reopen and select M-2
         await postSlashCommand(channelsPage, `/${command.trigger} `);
-        await expect(modal).toBeVisible();
-        const refresh2 = waitForSubmit(page);
-        await modal.locator('label', {hasText: 'M-2'}).click();
+        await expect(modal.container).toBeVisible();
+        const refresh2 = waitForDialogSubmitApi(page);
+        await modal.labelWithText('M-2').click();
         expect((await refresh2).status()).toBe(200);
 
         // * M-2 tasks visible; M-1 tasks not visible
-        await expect(modal.getByText('Brief team')).toBeVisible();
-        await expect(modal.getByText('Check equipment')).toBeVisible();
-        await expect(page.getByText('Secure perimeter')).toHaveCount(0);
+        await expect(modal.text('Brief team')).toBeVisible();
+        await expect(modal.text('Check equipment')).toBeVisible();
+        await expect(modal.anyText('Secure perimeter')).toHaveCount(0);
     },
 );
 
@@ -185,13 +176,13 @@ test(
         const {channelsPage, page, command} = await setup(pw, request);
 
         await postSlashCommand(channelsPage, `/${command.trigger} `);
-        const modal = appsModal(page);
-        await expect(modal.locator('#appsModalLabel')).toContainText('Mission Board');
+        const modal = channelsPage.appsModal;
+        await expect(modal.title).toContainText('Mission Board');
 
         // # Click Close without selecting a mission
-        const submit = waitForSubmit(page);
-        await expect(modal.locator('#appsModalSubmit')).toContainText('Close');
-        await modal.locator('#appsModalSubmit').click();
+        const submit = waitForDialogSubmitApi(page);
+        await expect(modal.submitButton).toContainText('Close');
+        await modal.submit();
 
         // * The board is submitted without a mission and the dialog closes
         const response = await submit;
@@ -199,6 +190,6 @@ test(
         expect(body.callback_id).toBe('refresh_nav_board');
         expect(body.submission.mission_id).toBeFalsy();
         expect(response.status()).toBe(200);
-        await expect(modal).not.toBeVisible();
+        await expect(modal.container).not.toBeVisible();
     },
 );

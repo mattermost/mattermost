@@ -1,12 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {APIRequestContext, Locator} from '@playwright/test';
+import type {APIRequestContext} from '@playwright/test';
 
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {appsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
 import {waitForDialogSubmit} from './dialog_network';
 
 const PDF_NAME = 'preview-demo.pdf';
@@ -33,15 +33,11 @@ async function openPreviewDialog(
     }
     opts.beforeOpen?.(page);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
-    await expect(modal.locator('#appsModalLabel')).toContainText('Preview Demo');
-    return {page, modal, group: (label: string) => modal.locator('.form-group').filter({hasText: label})};
+    const modal = channelsPage.appsModal;
+    await expect(modal.container).toBeVisible();
+    await expect(modal.title).toContainText('Preview Demo');
+    return {channelsPage, page, modal, group: (label: string) => modal.field(label)};
 }
-
-// An undrawn <canvas> keeps the HTML default size of 300x150; PDFPreview sets it to the page's size when it draws.
-const isDrawn = (canvas: Locator) =>
-    canvas.evaluate((el: HTMLCanvasElement) => !(el.width === 300 && el.height === 150));
 
 /**
  * @objective Verify a PDF renders as a scrollable viewer of every page, sized to its first page
@@ -55,19 +51,19 @@ test(
         const inline = group('Inline PDF');
 
         // * The viewer is a labelled, keyboard-focusable button
-        const viewer = inline.getByRole('button', {name: `Open ${PDF_NAME}`});
+        const viewer = inline.previewViewer(PDF_NAME);
         await expect(viewer).toHaveAttribute('tabindex', '0');
         await expect(viewer).toHaveClass(/apps-form-preview__viewer/);
 
         // * Every page has a canvas, and the first page has been drawn
-        const canvases = viewer.locator('canvas');
+        const canvases = inline.previewCanvases;
         await expect(canvases).toHaveCount(6);
-        await expect.poll(() => isDrawn(canvases.first())).toBe(true);
+        await expect.poll(() => inline.isCanvasDrawn(canvases.first())).toBe(true);
 
         // * The viewer is one page tall, so the later pages are scrolled to
         await expect
             .poll(() =>
-                viewer.evaluate((el) => {
+                viewer.evaluate((el: Element) => {
                     const first = el.querySelector('canvas')!;
                     return {
                         diff: Math.abs(el.clientHeight - first.getBoundingClientRect().height),
@@ -76,13 +72,13 @@ test(
                 }),
             )
             .toMatchObject({scrolls: true, diff: expect.any(Number)});
-        const diff = await viewer.evaluate((el) =>
+        const diff = await viewer.evaluate((el: Element) =>
             Math.abs(el.clientHeight - el.querySelector('canvas')!.getBoundingClientRect().height),
         );
         expect(diff).toBeLessThanOrEqual(2);
 
         // * The help text is shown below the viewer
-        const help = inline.locator('.help-text').filter({hasText: 'Scrollable viewer of every page'});
+        const help = inline.helpTextWith('Scrollable viewer of every page');
         await help.scrollIntoViewIfNeeded();
         await expect(help).toBeVisible();
     },
@@ -93,23 +89,24 @@ test(
  */
 test('draws a later PDF page once it scrolls into the viewer', {tag: '@interactive_dialog'}, async ({pw, request}) => {
     const {group} = await openPreviewDialog(pw, request);
-    const viewer = group('Inline PDF').getByRole('button', {name: `Open ${PDF_NAME}`});
-    const canvases = viewer.locator('canvas');
+    const inline = group('Inline PDF');
+    const viewer = inline.previewViewer(PDF_NAME);
+    const canvases = inline.previewCanvases;
 
     // * The first three pages are drawn on load; the fourth waits until it is scrolled to
     await expect(canvases).toHaveCount(6);
-    await expect.poll(() => isDrawn(canvases.nth(2))).toBe(true);
-    expect(await isDrawn(canvases.nth(3))).toBe(false);
+    await expect.poll(() => inline.isCanvasDrawn(canvases.nth(2))).toBe(true);
+    expect(await inline.isCanvasDrawn(canvases.nth(3))).toBe(false);
 
     // # Scroll the viewer so the top 40px of page 4 show at its bottom edge
-    await viewer.evaluate((el) => {
+    await viewer.evaluate((el: Element) => {
         const pageCanvas = el.querySelectorAll('canvas')[3];
         const pageTop = pageCanvas.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
         el.scrollTop = pageTop - el.clientHeight + 40;
     });
 
     // * Page 4 is drawn
-    await expect.poll(() => isDrawn(canvases.nth(3))).toBe(true);
+    await expect.poll(() => inline.isCanvasDrawn(canvases.nth(3))).toBe(true);
 });
 
 /**
@@ -121,13 +118,14 @@ test(
     async ({pw, request}) => {
         // # Open the preview dialog
         const {group} = await openPreviewDialog(pw, request);
-        const viewer = group('First page').getByRole('button', {name: `Open ${PDF_NAME}`});
+        const firstPage = group('First page');
+        const viewer = firstPage.previewViewer(PDF_NAME);
 
         await expect(viewer).toHaveClass(/apps-form-preview__viewer--first-page/);
         await expect(viewer).toHaveCSS('max-height', '200px');
 
         // * Only one page is drawn, and the viewer does not scroll
-        await expect(viewer.locator('canvas')).toHaveCount(1);
+        await expect(firstPage.previewCanvases).toHaveCount(1);
         await expect(viewer).toHaveCSS('overflow-y', 'hidden');
         await expect.poll(async () => (await viewer.boundingBox())!.height).toBeLessThanOrEqual(200);
     },
@@ -142,11 +140,10 @@ test('renders a file card for the file subtype', {tag: '@interactive_dialog'}, a
     const card = group('File card');
 
     // * A standard file attachment card is shown instead of the PDF itself
-    const column = card.locator('.post-image__column');
-    await column.scrollIntoViewIfNeeded();
-    await expect(column).toBeVisible();
-    await expect(column).toContainText(PDF_NAME);
-    await expect(card.locator('canvas')).toHaveCount(0);
+    await card.previewFileCard.scrollIntoViewIfNeeded();
+    await expect(card.previewFileCard).toBeVisible();
+    await expect(card.previewFileCard).toContainText(PDF_NAME);
+    await expect(card.previewCanvases).toHaveCount(0);
 });
 
 /**
@@ -160,7 +157,7 @@ test(
         const {group} = await openPreviewDialog(pw, request);
 
         // * The image has the media class and loaded
-        const img = group('Image').getByRole('img', {name: IMAGE_NAME});
+        const img = group('Image').previewImage(IMAGE_NAME);
         await expect(img).toHaveClass(/apps-form-preview__media--image/);
         await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
 
@@ -193,13 +190,13 @@ test(
         });
 
         // * The disabled preview is named by its message, not an empty "Open" label
-        const unavailable = group('Invalid file ID').getByRole('button', {name: 'Preview unavailable'});
+        const unavailable = group('Invalid file ID').previewUnavailableButton();
         await unavailable.scrollIntoViewIfNeeded();
         await expect(unavailable).toBeVisible();
         await expect(unavailable).toBeDisabled();
 
         // * The other previews load, and no request was made from the invalid ID
-        const image = group('Image').locator('img');
+        const image = group('Image').previewImages;
         await image.scrollIntoViewIfNeeded();
         await expect(image).toBeVisible();
         expect(pathRequests).toHaveLength(0);
@@ -213,28 +210,26 @@ test(
     'opens the full file in the file preview modal by click or keyboard',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page, group} = await openPreviewDialog(pw, request);
+        const {channelsPage, modal, group} = await openPreviewDialog(pw, request);
+        const previewModal = channelsPage.filePreviewModal;
 
         // # Click the inline PDF viewer
-        await group('Inline PDF')
-            .getByRole('button', {name: `Open ${PDF_NAME}`})
-            .click();
+        await group('Inline PDF').previewViewer(PDF_NAME).click();
 
         // * The file preview modal opens on the PDF
-        const previewModal = page.locator('.file-preview-modal.modal');
-        await expect(previewModal).toBeVisible();
-        await expect(page.locator('.file-preview-modal__file-name')).toContainText(PDF_NAME);
+        await expect(previewModal.container).toBeVisible();
+        await expect(previewModal.fileName).toContainText(PDF_NAME);
 
         // # Close the modal, then open the image with Enter
-        await page.keyboard.press('Escape');
-        await expect(previewModal).toHaveCount(0);
-        const imageButton = group('Image').getByRole('button', {name: `Open ${IMAGE_NAME}`});
+        await modal.pressKey('Escape');
+        await expect(previewModal.container).toHaveCount(0);
+        const imageButton = group('Image').previewViewer(IMAGE_NAME);
         await imageButton.scrollIntoViewIfNeeded();
         await imageButton.focus();
-        await page.keyboard.press('Enter');
+        await modal.pressKey('Enter');
 
         // * The file preview modal opens on the image
-        await expect(page.locator('.file-preview-modal__file-name')).toContainText(IMAGE_NAME);
+        await expect(previewModal.fileName).toContainText(IMAGE_NAME);
     },
 );
 
@@ -246,7 +241,7 @@ test('leaves previews out of the submission', {tag: '@interactive_dialog'}, asyn
 
     // # Submit the dialog
     const submitted = waitForDialogSubmit(page);
-    await modal.locator('#appsModalSubmit').click();
+    await modal.submit();
 
     // * No preview element is submitted, and the dialog closes
     const body = (await submitted).request().postDataJSON();
@@ -254,5 +249,5 @@ test('leaves previews out of the submission', {tag: '@interactive_dialog'}, asyn
     for (const key of ['pdf_inline', 'pdf_first_page', 'pdf_file', 'image', 'invalid']) {
         expect(Object.keys(body.submission || {})).not.toContain(key);
     }
-    await expect(modal).toHaveCount(0);
+    await expect(modal.container).toHaveCount(0);
 });

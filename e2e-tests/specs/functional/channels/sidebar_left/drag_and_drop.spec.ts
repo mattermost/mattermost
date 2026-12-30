@@ -4,8 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {categoryChannelLinks, keyboardDragDown} from './sidebar_helpers';
-
 /**
  * Creates a team with a "Channel" channel the user belongs to and logs the user in on Town Square.
  */
@@ -32,7 +30,7 @@ test(
     {tag: '@channel_sidebar'},
     async ({pw}) => {
         const {channel, channelsPage} = await setup(pw);
-        const links = categoryChannelLinks(channelsPage, 'CHANNELS');
+        const links = channelsPage.sidebarLeft.categoryChannelLinks('CHANNELS');
 
         // * Verify the order is correct to begin with
         await expect(links).toHaveCount(3);
@@ -41,7 +39,7 @@ test(
         await expect(links.nth(2)).toContainText('Town Square');
 
         // # Perform the drag using the keyboard
-        await keyboardDragDown(channelsPage, channelsPage.sidebarLeft.item('off-topic'));
+        await channelsPage.sidebarLeft.keyboardDragDown(channelsPage.sidebarLeft.item('off-topic'));
 
         // * Verify the elements have been re-ordered
         await expect(links.nth(0)).toContainText(channel.display_name);
@@ -55,16 +53,14 @@ test(
  */
 test('should move category to correct place', {tag: '@channel_sidebar'}, async ({pw}) => {
     const {channelsPage} = await setup(pw);
-    const dragHandles = channelsPage.sidebarLeft.container.locator(
-        '.SidebarChannelGroupHeader_groupButton > .SidebarChannelGroupHeader_text',
-    );
+    const dragHandles = channelsPage.sidebarLeft.categoryHeaderDragHandles;
 
     // * Verify the order is correct to begin with
     await expect(dragHandles.nth(0)).toContainText('CHANNELS');
     await expect(dragHandles.nth(1)).toContainText('DIRECT MESSAGES');
 
     // # Perform the drag using the keyboard
-    await keyboardDragDown(channelsPage, dragHandles.nth(0));
+    await channelsPage.sidebarLeft.keyboardDragDown(dragHandles.nth(0));
 
     // * Verify the elements have been re-ordered
     await expect(dragHandles.nth(0)).toContainText('DIRECT MESSAGES');
@@ -84,7 +80,7 @@ test(
 
         // # Perform the drag using the keyboard
         await offTopic.click();
-        await keyboardDragDown(channelsPage, offTopic);
+        await channelsPage.sidebarLeft.keyboardDragDown(offTopic);
 
         // * Verify the focused element is the channel
         await expect(offTopic).toBeFocused();

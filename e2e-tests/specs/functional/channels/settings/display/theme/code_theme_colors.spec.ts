@@ -17,31 +17,31 @@ const codeThemes: CodeTheme[] = [
 
 async function verifyCodeTheme(pw: PlaywrightExtended, theme: CodeTheme) {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('```\ncode\n```');
 
     const verifyStyle = async () => {
         const lastPost = await channelsPage.getLastPost();
-        const code = lastPost.container.locator('code').first();
+        const code = lastPost.markdown.code.first();
         await expect(code).toHaveCSS('background-color', theme.backgroundColor);
         await expect(code).toHaveCSS('color', theme.color);
     };
 
     // # Open the custom theme chooser
     const {modal, display} = await chooseCustomTheme(channelsPage);
-    await expect(display.container.getByRole('radio', {name: /custom theme/i})).toBeChecked();
+    await expect(display.customThemeRadio).toBeChecked();
 
     // # Open Center Channel Styles and select the code theme
-    await display.container.locator('#centerChannelStylesAccordion').click();
-    await display.container.locator('#codeThemeSelect').selectOption(theme.name);
+    await display.centerChannelStylesAccordion.click();
+    await display.codeThemeSelect.selectOption(theme.name);
 
     // * The code block changes immediately
     await verifyStyle();
 
     // # Save and close the Settings modal
-    await display.container.getByRole('button', {name: 'Save', exact: true}).click();
+    await display.saveButton.click();
     await expect(display.themeEditButton).toBeVisible();
     await modal.close();
 
@@ -49,7 +49,7 @@ async function verifyCodeTheme(pw: PlaywrightExtended, theme: CodeTheme) {
     await verifyStyle();
 
     // # Reload the page
-    await page.reload();
+    await channelsPage.reload();
     await channelsPage.toBeVisible();
 
     // * The style is still intact

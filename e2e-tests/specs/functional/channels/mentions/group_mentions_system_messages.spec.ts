@@ -38,7 +38,7 @@ test(
         await expect(post.container).toContainText(
             `@${board.user.username} did not get notified by this mention because they are not in the channel. Would you like to add them to the channel? They will have access to all message history.`,
         );
-        await expect(post.container.locator('a.PostBody_addChannelMemberLink')).toBeVisible();
+        await expect(post.addChannelMemberLink).toBeVisible();
     },
 );
 
@@ -83,7 +83,7 @@ test(
         // * A system message says there are no members of the group on this team and the mention is not highlighted
         const post = await channelsPage.getLastPost();
         await expect(post.container).toContainText(`@${groupName} has no members on this team`);
-        await expect(post.container.locator('.mention--highlight')).toHaveCount(0);
+        await expect(post.markdown.highlightedMentions).toHaveCount(0);
     },
 );
 
@@ -126,7 +126,7 @@ test(
         await expect(post.container).toContainText(
             `@${board.user.username} did not get notified by this mention because they are not in the channel.`,
         );
-        await expect(post.container.locator('a.PostBody_addChannelMemberLink')).toHaveCount(0);
+        await expect(post.addChannelMemberLink).toHaveCount(0);
     },
 );
 
@@ -151,6 +151,7 @@ test(
         const channel = await adminClient.createChannel(
             pw.random.channel({teamId: team.id, name: 'group-mention', displayName: 'Group Mentions', unique: true}),
         );
+        await pw.ensurePhase2MigrationCompleted();
         await adminClient.patchChannelModerations(channel.id, [{name: 'manage_members', roles: {members: false}}]);
 
         // # Add the regular user to the channel and visit it
@@ -167,6 +168,6 @@ test(
         await expect(post.container).toContainText(
             `@${board.user.username} did not get notified by this mention because they are not in the channel.`,
         );
-        await expect(post.container.locator('a.PostBody_addChannelMemberLink')).toHaveCount(0);
+        await expect(post.addChannelMemberLink).toHaveCount(0);
     },
 );

@@ -5,7 +5,7 @@ import type {Page, APIRequestContext} from '@playwright/test';
 import type {Command} from '@mattermost/types/integrations';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {expect, testConfig} from '@mattermost/playwright-lib';
+import {testConfig} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 /** URL the Mattermost server uses to reach the webhook sidecar. */
@@ -47,20 +47,6 @@ export async function loginAndOpenTeam(pw: PlaywrightExtended, user: UserProfile
 export async function postSlashCommand(channelsPage: {centerView: {postCreate: any}}, text: string) {
     await channelsPage.centerView.postCreate.input.fill(text);
     await channelsPage.centerView.postCreate.sendMessage();
-}
-
-/** The interactive dialog (Apps Form) modal. */
-export function appsModal(page: Page) {
-    return page.locator('#appsModal');
-}
-
-/**
- * Closes the dialog through its header close button and waits for it to go away.
- */
-export async function closeAppsModal(page: Page) {
-    const modal = appsModal(page);
-    await modal.getByRole('button', {name: 'Close'}).first().click();
-    await expect(modal).not.toBeVisible();
 }
 
 /**

@@ -10,7 +10,7 @@ async function searchAndVerify(channelsPage: ChannelsPage, buildQuery: (message:
     const panel = channelsPage.searchResultsPanel;
 
     // # Search for the query
-    await channelsPage.page.reload();
+    await channelsPage.reload();
     await channelsPage.searchFor(query);
 
     // * Exactly the posted message is returned
@@ -18,11 +18,11 @@ async function searchAndVerify(channelsPage: ChannelsPage, buildQuery: (message:
     await expect(panel.getResultItems().first()).toContainText(message);
 
     // # Search for the negated query
-    await channelsPage.page.reload();
+    await channelsPage.reload();
     await channelsPage.searchFor(`-${query}`);
 
     // * No results are returned
-    await expect(panel.container.getByText(`No results for “-${query}”`, {exact: true})).toBeVisible();
+    await expect(panel.noResultsFor(`-${query}`)).toBeVisible();
 }
 
 async function setup(pw: PlaywrightExtended) {
@@ -37,7 +37,7 @@ async function setup(pw: PlaywrightExtended) {
     // # Create a post from today
     const message = `negative${pw.random.id()}`;
     await channelsPage.postMessage(message);
-    await expect(channelsPage.centerView.container.getByText(message, {exact: true})).toBeVisible();
+    await expect(channelsPage.centerView.messageText(message)).toBeVisible();
 
     return {channelsPage, channel, user, message};
 }

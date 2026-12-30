@@ -8,30 +8,29 @@ import {expect, test} from '@mattermost/playwright-lib';
  */
 test('MM-T569 Integrations Page', {tag: '@integrations'}, async ({pw}) => {
     const {adminUser, team} = await pw.initSetup();
-    const {page} = await pw.testBrowser.login(adminUser);
+    const {page, integrationsPage} = await pw.testBrowser.login(adminUser);
 
     // # Visit the integrations page and shrink the viewport
-    await page.goto(`/${team.name}/integrations`);
+    await integrationsPage.goto(team.name);
     await page.setViewportSize({width: 500, height: 500});
 
-    const sidebar = page.locator('.backstage-sidebar');
     const sections = [
-        {id: 'incomingWebhooks', path: 'incoming_webhooks'},
-        {id: 'outgoingWebhooks', path: 'outgoing_webhooks'},
-        {id: 'slashCommands', path: 'commands'},
-        {id: 'botAccounts', path: 'bots'},
-    ];
+        {section: 'incomingWebhooks', path: 'incoming_webhooks'},
+        {section: 'outgoingWebhooks', path: 'outgoing_webhooks'},
+        {section: 'slashCommands', path: 'commands'},
+        {section: 'botAccounts', path: 'bots'},
+    ] as const;
 
     // * The sidebar integrations link is visible and works
-    const home = sidebar.getByRole('link', {name: 'Integrations'});
+    const home = integrationsPage.sidebar.homeLink;
     await expect(home).toBeVisible();
     await expect(home).toHaveAttribute('href', `/${team.name}/integrations`);
     await home.click();
     await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations$`));
 
     // * Each sidebar section link is visible and works
-    for (const {id, path} of sections) {
-        const link = page.locator(`#${id}`).getByRole('link');
+    for (const {section, path} of sections) {
+        const link = integrationsPage.sidebar.sectionLink(section);
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', `/${team.name}/integrations/${path}`);
         await link.click();
@@ -56,10 +55,10 @@ test('MM-T569 Integrations Page', {tag: '@integrations'}, async ({pw}) => {
     ];
     for (const {name, path} of cards) {
         // # Return to integrations home
-        await page.goto(`/${team.name}/integrations`);
+        await integrationsPage.goto(team.name);
 
         // # Click the card
-        const card = page.getByRole('link', {name});
+        const card = integrationsPage.home.optionCard(name);
         await expect(card).toBeVisible();
         await card.click();
 

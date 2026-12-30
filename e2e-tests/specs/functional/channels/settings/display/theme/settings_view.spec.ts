@@ -19,20 +19,20 @@ test('MM-T3855 Theme Display should render in min setting view', {tag: '@account
 
     // * Each section is shown in its min view with title and Edit button
     const sections = [
-        {title: '#themeTitle', edit: '#themeEdit', text: 'Theme'},
-        {title: '#clockTitle', edit: '#clockEdit', text: 'Clock Display'},
-        {title: '#name_formatTitle', edit: '#name_formatEdit', text: 'Teammate Name Display'},
-        {title: '#collapseTitle', edit: '#collapseEdit', text: /Default appearance of image previews/i},
-        {title: '#message_displayTitle', edit: '#message_displayEdit', text: 'Message Display'},
-        {title: '#languagesTitle', edit: '#languagesEdit', text: 'Language'},
+        {id: 'theme', text: 'Theme'},
+        {id: 'clock', text: 'Clock Display'},
+        {id: 'name_format', text: 'Teammate Name Display'},
+        {id: 'collapse', text: /Default appearance of image previews/i},
+        {id: 'message_display', text: 'Message Display'},
+        {id: 'languages', text: 'Language'},
     ];
     for (const section of sections) {
-        const title = display.container.locator(section.title);
+        const title = display.sectionTitle(section.id);
         await title.scrollIntoViewIfNeeded();
         await expect(title).toBeVisible();
         await expect(title).toContainText(section.text);
-        await expect(display.container.locator(section.edit)).toBeVisible();
-        await expect(display.container.locator(section.edit)).toContainText('Edit');
+        await expect(display.sectionEditButton(section.id)).toBeVisible();
+        await expect(display.sectionEditButton(section.id)).toContainText('Edit');
     }
 
     // # Close the Settings modal

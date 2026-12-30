@@ -4,21 +4,21 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {expectPreviewDownloadAndClose, getFilePreviewModal, postFileAndOpenPreview} from './helpers';
+import {expectPreviewDownloadAndClose, postFileAndOpenPreview} from './helpers';
 import type {FileToPreview} from './helpers';
 
 async function testAudioFile(pw: PlaywrightExtended, file: FileToPreview, shouldPreview: boolean) {
     const {team, user} = await pw.initSetup();
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     await postFileAndOpenPreview(channelsPage, file);
 
     // * Verify the video element exists for the formats the browser can play (audio is also played by it)
-    const modal = getFilePreviewModal(page);
+    const modal = channelsPage.filePreviewModal;
     if (shouldPreview) {
-        await expect(modal.container.locator('video')).toBeAttached();
+        await expect(modal.video).toBeAttached();
     }
 
     // * Verify the file name is shown in the preview modal

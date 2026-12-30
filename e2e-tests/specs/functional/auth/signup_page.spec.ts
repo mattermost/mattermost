@@ -52,13 +52,13 @@ test.describe('Signup Email page', () => {
         const {restore} = await openSignupPage(pw);
 
         try {
-            const page = pw.signupPage.page;
+            const {signupPage} = pw;
 
             // * The Back button and its icon are shown
-            await expect(page.getByTestId('back_button')).toBeVisible();
-            await expect(page.getByTestId('back_button')).toHaveText('Back');
-            await expect(page.locator('#back_button_icon')).toBeVisible();
-            await expect(page.locator('#back_button_icon')).toHaveAttribute('title', 'Back Icon');
+            await expect(signupPage.backButton).toBeVisible();
+            await expect(signupPage.backButton).toHaveText('Back');
+            await expect(signupPage.backButtonIcon).toBeVisible();
+            await expect(signupPage.backButtonIcon).toHaveAttribute('title', 'Back Icon');
         } finally {
             await restore();
         }
@@ -73,17 +73,14 @@ test.describe('Signup Email page', () => {
 
         try {
             const signup = pw.signupPage;
-            const page = signup.page;
 
             // * The headings and the log in link are shown
-            await expect(page.locator('.header-logo-link')).toBeVisible();
-            await expect(page.locator('.signup-body-card-title')).toContainText(
-                config.TeamSettings.CustomDescriptionText,
-            );
-            await expect(page.locator('.signup-body-message-title')).toContainText('Let’s get started');
-            await expect(page.locator('.alternate-link__message')).toContainText('Already have an account?');
-            await expect(page.locator('.alternate-link__link')).toContainText('Log in');
-            await expect(page.locator('.alternate-link__link')).toHaveAttribute('href', '/login');
+            await expect(signup.logoLink).toBeVisible();
+            await expect(signup.bodyCardTitle).toContainText(config.TeamSettings.CustomDescriptionText);
+            await expect(signup.bodyMessageTitle).toContainText('Let’s get started');
+            await expect(signup.alternateLinkMessage).toContainText('Already have an account?');
+            await expect(signup.alternateLink).toContainText('Log in');
+            await expect(signup.alternateLink).toHaveAttribute('href', '/login');
 
             // * The email field is visible and focused
             await expect(signup.emailInput).toBeVisible();
@@ -92,19 +89,17 @@ test.describe('Signup Email page', () => {
             // * The username field and its hint are shown
             await expect(signup.usernameInput).toBeVisible();
             await expect(signup.usernameInput).toHaveAttribute('placeholder', 'Choose a Username');
-            await expect(
-                page.getByText('You can use lowercase letters, numbers, periods, dashes, and underscores.'),
-            ).toBeVisible();
+            await expect(signup.usernameHint).toBeVisible();
 
             // * The password field and its hint are shown
             await expect(signup.passwordInput).toBeVisible();
             await expect(signup.passwordInput).toHaveAttribute('placeholder', 'Choose a Password');
-            await expect(page.getByText(/Your password must be \d+-72 characters long\./)).toBeVisible();
+            await expect(signup.passwordHint).toBeVisible();
 
             // * The terms and privacy checkbox is unchecked
             await expect(signup.termsAndPrivacyCheckBox).toBeVisible();
             await expect(signup.termsAndPrivacyCheckBox).not.toBeChecked();
-            await expect(page.getByText(/I agree to the/i)).toBeVisible();
+            await expect(signup.termsAgreementText).toBeVisible();
 
             // * The submit button is disabled without accepting the terms
             await signup.createAccountButton.scrollIntoViewIfNeeded();
@@ -113,9 +108,8 @@ test.describe('Signup Email page', () => {
             await expect(signup.createAccountButton).toBeDisabled();
 
             // * The terms and privacy links point at the configured links
-            const label = page.locator('label[for="signup-body-card-form-check-terms-and-privacy"]');
-            const termsLink = label.getByText('Acceptable Use Policy');
-            const privacyLink = label.getByText('Privacy Policy');
+            const termsLink = signup.termsAndPrivacyAcceptableUsePolicyLink;
+            const privacyLink = signup.termsAndPrivacyPrivacyPolicyLink;
             await expect(termsLink).toBeVisible();
             await expect(termsLink).toHaveAttribute(
                 'href',

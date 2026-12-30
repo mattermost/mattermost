@@ -51,6 +51,27 @@ export default class SearchResultsPanel {
     }
 
     /**
+     * The empty-results message shown for the given query.
+     */
+    noResultsFor(query: string) {
+        return this.container.getByText(`No results for “${query}”`, {exact: true});
+    }
+
+    /**
+     * The hover post menu of the result item that contains the given text.
+     */
+    getResultPostMenu(text: string) {
+        return this.getResultByText(text).getByTestId(/^post-menu/);
+    }
+
+    /**
+     * The "add reaction" button in the hover post menu of the result item that contains the given text.
+     */
+    getResultAddReactionButton(text: string) {
+        return this.getResultPostMenu(text).getByRole('button', {name: 'add reaction'});
+    }
+
+    /**
      * All highlighted search terms currently rendered in the panel.
      */
     getHighlightedTerms() {

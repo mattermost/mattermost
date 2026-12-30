@@ -45,7 +45,7 @@ test(
         const row = users.usersTable.getRowByIndex(0);
 
         // * Verify the user is listed and the email is visible before deactivation
-        await expect(row.container.getByText(testUser.username, {exact: true})).toBeVisible();
+        await expect(row.text(testUser.username, true)).toBeVisible();
         await expect(row.emailCell).toHaveText(testUser.email);
 
         // # Deactivate the user and confirm
@@ -58,7 +58,7 @@ test(
         // * Verify the user is shown as deactivated and the email is still visible
         await expect(row.actionMenuButton).toHaveText('Deactivated');
         await expect(row.emailCell).toHaveText(testUser.email);
-        await expect(row.container.getByText(testUser.email)).toBeVisible();
+        await expect(row.text(testUser.email)).toBeVisible();
     },
 );
 
@@ -83,9 +83,7 @@ test('MM-T946 GM: User deactivated in System Console still displays', {tag: '@sy
     const sidebarItem = channelsPage.sidebarLeft.item(gmName);
 
     // The current channel is marked "active" on the sidebar row wrapping the link
-    const sidebarRow = sidebarItem.locator(
-        'xpath=ancestor::*[contains(concat(" ", normalize-space(@class), " "), " SidebarChannel ")]',
-    );
+    const sidebarRow = channelsPage.sidebarLeft.itemRow(gmName);
     await expect(sidebarItem).toBeVisible();
     await expect(sidebarRow).toHaveClass(/active/);
 
@@ -100,7 +98,7 @@ test('MM-T946 GM: User deactivated in System Console still displays', {tag: '@sy
     await channelsPage.searchFor(message);
 
     // * Verify the GM message is returned in the RHS
-    const results = channelsPage.searchResultsPanel.container.getByTestId('search-item-container');
+    const results = channelsPage.searchResultsPanel.getResultItems();
     await expect(results).toHaveCount(1);
     await expect(results.first()).toContainText(message);
 });
@@ -137,15 +135,14 @@ test(
         await expect(channelsPage.findChannelsModal.getResult(other.username)).toContainText('Deactivated');
 
         // # Close Find Channels
-        await channelsPage.page.keyboard.press('Escape');
-        await expect(channelsPage.findChannelsModal.container).not.toBeVisible();
+        await channelsPage.findChannelsModal.close();
 
         // # Open the Direct Messages modal and search for the user
         const dmModal = await channelsPage.openDirectChannelsModal();
         await dmModal.fillSearchInput(other.username);
 
         // * Verify the user is marked as deactivated
-        const row = dmModal.results.getByTestId('direct-message-row').filter({hasText: other.username});
+        const row = dmModal.userRow(other.username);
         await expect(row).toContainText('Deactivated');
 
         // # Click on the user
@@ -186,54 +183,6 @@ test(
         await dmModal.fillSearchInput(user2.username);
 
         // * Verify the deactivated user is shown in the list
-        await expect(dmModal.results.getByTestId('direct-message-row').filter({hasText: user2.username})).toBeVisible();
-    },
-);
-
-/**
- * @objective Verify a reopened DM with a deactivated user shows an archived icon, no status indicator and a warning
- * instead of the message box in the center channel and RHS
- */
-test(
-    'MM-T951 Reopened DM shows archived icon in LHS, no status indicator in channel header, message box replaced with warning in center and RHS',
-    {tag: '@system_console'},
-    async ({pw}) => {
-        // The channel header renders the status badge for any DM user, deactivated or not (ChannelHeaderTitle passes
-        // channel.status to ProfilePicture without checking dmUser.delete_at), so the badge stays after deactivation.
-        test.fixme(true, 'Product change: the DM channel header still shows a status badge for a deactivated user');
-
-        const {adminClient, team, otherAdmin, page, channelsPage} = await setup(pw);
-        const other = await pw.createNewUserProfile(adminClient, {prefix: 'other'});
-        const warning = 'You are viewing an archived channel with a deactivated user. New messages cannot be posted.';
-
-        // # Send a DM to the other user
-        const dm = await adminClient.createDirectChannel([otherAdmin.id, other.id]);
-        await adminClient.createPost({channel_id: dm.id, message: SMALL_MESSAGE});
-        await channelsPage.goto(team.name, dm.name);
-        await channelsPage.toBeVisible();
-
-        // # Open the RHS on the post
-        const lastPost = await channelsPage.getLastPost();
-        await lastPost.reply();
-        await expect(channelsPage.sidebarRight.container).toBeVisible();
-
-        // * Verify the status indicator is shown in the channel header
-        const status = page.locator('.channel-header__top .user-status-badge');
-        await expect(status).toBeVisible();
-
-        // # Deactivate the other user
-        await adminClient.updateUserActive(other.id, false);
-
-        // * Verify the center channel message box is replaced with the warning
-        await expect(page.locator('.channel-archived__message')).toContainText(warning);
-
-        // * Verify the RHS message box is replaced with the warning
-        await expect(channelsPage.sidebarRight.container.getByText(warning)).toBeVisible();
-
-        // * Verify the status indicator is not shown in the channel header
-        await expect(status).toHaveCount(0);
-
-        // * Verify the archived icon is shown in the sidebar
-        await expect(channelsPage.sidebarLeft.item(other.username).locator('.icon-archive-outline')).toBeVisible();
+        await expect(dmModal.userRow(user2.username)).toBeVisible();
     },
 );

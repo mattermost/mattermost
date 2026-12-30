@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, guestBadge, test} from '@mattermost/playwright-lib';
 
 import {useGuestConfig} from './guest_helpers';
 
@@ -56,7 +56,7 @@ test('MM-T1397 Guest tag in search in:', {tag: '@guest_account'}, async ({pw}) =
     await adminClient.demoteUserToGuest(guestUser.id);
 
     // # Log in as the sysadmin and send a direct message to the guest
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+    const {channelsPage} = await pw.testBrowser.login(adminUser!);
     const dm = await adminClient.createDirectChannel([adminUser!.id, guestUser.id]);
     await adminClient.createPost({channel_id: dm.id, message: 'hello'});
     await channelsPage.goto(team.name, 'town-square');
@@ -68,7 +68,7 @@ test('MM-T1397 Guest tag in search in:', {tag: '@guest_account'}, async ({pw}) =
     await channelsPage.searchBox.searchInput.fill(`in:${guestUser.username}`);
 
     // * The guest user is suggested without a Guest tag
-    const suggestion = page.locator('.suggestion-list__item').filter({hasText: guestUser.username});
+    const suggestion = channelsPage.searchBox.suggestionOption(guestUser.username);
     await expect(suggestion).toBeVisible();
-    await expect(suggestion.getByText('GUEST', {exact: true})).toHaveCount(0);
+    await expect(guestBadge(suggestion)).toHaveCount(0);
 });

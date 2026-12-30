@@ -24,7 +24,6 @@ async function signupWithEmail(pw: PlaywrightExtended, email: string, username: 
  */
 test('MM-T403 Email address already exists', {tag: ['@authentication', '@onboarding']}, async ({pw}) => {
     const {adminClient} = await pw.initSetup();
-    const page = pw.loginPage.page;
 
     // # Disable other auth options and make sure there is a team the new user can join
     const {restore} = await adminClient.patchConfig({
@@ -42,17 +41,17 @@ test('MM-T403 Email address already exists', {tag: ['@authentication', '@onboard
         await signupWithEmail(pw, email, `unique.${uniqueId}`, pw.newTestPassword());
 
         // * The Logout button, the teams the user can join and the create team link are shown
-        await expect(page.getByText('Logout')).toBeVisible();
-        await expect(page.locator('#teamsYouCanJoinContent')).toBeVisible();
-        await expect(page.locator('#createNewTeamLink')).toHaveAttribute('href', '/create_team');
-        await expect(page.locator('#createNewTeamLink')).toBeVisible();
+        await expect(pw.selectTeamPage.logoutLink).toBeVisible();
+        await expect(pw.selectTeamPage.content).toBeVisible();
+        await expect(pw.selectTeamPage.createNewTeamLink).toHaveAttribute('href', '/create_team');
+        await expect(pw.selectTeamPage.createNewTeamLink).toBeVisible();
 
         // # Log out and sign up another user with the same email but a different username and password
-        await page.getByText('Logout').click();
+        await pw.selectTeamPage.logoutLink.click();
         await signupWithEmail(pw, email, 'unique-2', pw.newTestPassword());
 
         // * An error is shown below the Create account button
-        await expect(page.getByText('An account with that email already exists.')).toBeVisible();
+        await expect(pw.signupPage.emailAlreadyExistsError).toBeVisible();
     } finally {
         await restore();
     }

@@ -12,6 +12,8 @@ export default class AccessSettings {
     readonly publicTeamButton;
     readonly privateTeamButton;
     readonly regenerateButton;
+    readonly inviteCodeLabel;
+    readonly inviteCodeHelpText;
 
     constructor(container: Locator) {
         this.container = container;
@@ -21,6 +23,10 @@ export default class AccessSettings {
         this.publicTeamButton = container.locator('#public-private-selector-button-O');
         this.privateTeamButton = container.locator('#public-private-selector-button-P');
         this.regenerateButton = container.locator('button[data-testid="regenerateButton"]');
+        this.inviteCodeLabel = container.getByText('Invite Code', {exact: true});
+        this.inviteCodeHelpText = container.getByText(
+            'The Invite Code is part of the unique team invitation link which is sent to members you’re inviting to this team. Regenerating the code creates a new invitation link and invalidates the previous link.',
+        );
     }
 
     async toBeVisible() {

@@ -41,20 +41,3 @@ export default class BaseModal {
         await this.container.getByRole('button', {name}).click();
     }
 }
-
-/**
- * Confirm modal with specific confirm button ID (#confirmModalButton)
- */
-export class ConfirmModal extends BaseModal {
-    readonly confirmButton: Locator;
-
-    constructor(container: Locator) {
-        super(container);
-        this.confirmButton = container.locator('#confirmModalButton');
-    }
-
-    async confirm() {
-        await this.confirmButton.click();
-        await expect(this.container).not.toBeVisible();
-    }
-}

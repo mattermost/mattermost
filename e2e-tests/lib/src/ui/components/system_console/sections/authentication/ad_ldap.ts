@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveSettingButton, saveErrorMessage} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Authentication -> AD/LDAP
  */
@@ -18,6 +20,8 @@ export default class AdLdap {
     readonly errorMessage: Locator;
     readonly usernameAttributeRequiredError: Locator;
     readonly loginIdAttributeRequiredError: Locator;
+    readonly additionalFiltersButton: Locator;
+    readonly guestFilterInput: Locator;
 
     constructor(container: Locator) {
         this.container = container;
@@ -26,14 +30,21 @@ export default class AdLdap {
         this.loginIdAttribute = container.getByTestId('LdapSettings.LoginIdAttributeinput');
         this.testConnectionButton = container.getByRole('button', {name: 'Test Connection'});
         this.testConnectionSuccess = container.getByText('Test Connection Successful');
-        this.saveButton = container.getByRole('button', {name: 'Save'});
-        this.errorMessage = container.getByTestId('errorMessage');
+        this.saveButton = saveSettingButton(container);
+        this.errorMessage = saveErrorMessage(container);
         this.usernameAttributeRequiredError = container.getByText('AD/LDAP field "Username Attribute" is required.');
         this.loginIdAttributeRequiredError = container.getByText('AD/LDAP field "Login ID Attribute" is required.');
+        this.additionalFiltersButton = container.getByTestId('LdapSettings.AdditionalFiltersbutton');
+        this.guestFilterInput = container.getByTestId('LdapSettings.GuestFilterinput');
     }
 
     async toBeVisible() {
         await expect(this.testConnectionButton).toBeVisible();
+    }
+
+    /** Expands the additional filters, which include the guest filter. */
+    async openAdditionalFilters() {
+        await this.additionalFiltersButton.click();
     }
 
     async save() {

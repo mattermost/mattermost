@@ -34,20 +34,20 @@ test('MM-T1813 Display name for bots stays current', {tag: '@bot_accounts'}, asy
         botClient.setToken(token!);
 
         // # Go to the channel and post a message as the bot through the API
-        const {channelsPage, page} = await pw.testBrowser.login(user);
+        const {channelsPage} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
         await botClient.createPost({channel_id: offTopic.id, message: firstMessage, props});
         const firstPost = await channelsPage.centerView.getPostByText(firstMessage);
 
         // # Open the bot profile popover
-        await firstPost.container.locator('button.user-popover').click();
+        await firstPost.markdown.userPopoverButton.click();
 
         // * Verify the bot display name
-        await expect(page.locator('div.user-profile-popover')).toBeVisible();
-        await expect(page.getByTestId(`popover-fullname-${bot.username}`)).toHaveText(bot.display_name!);
-        await page.keyboard.press('Escape');
-        await expect(page.locator('div.user-profile-popover')).not.toBeVisible();
+        await expect(channelsPage.userProfilePopover.container).toBeVisible();
+        await expect(channelsPage.userProfilePopover.fullName(bot.username)).toHaveText(bot.display_name!);
+        await channelsPage.pressEscape();
+        await expect(channelsPage.userProfilePopover.container).not.toBeVisible();
 
         // # Change the display name and post another message as the bot
         const newDisplayName = `NEW ${bot.display_name}`;
@@ -59,11 +59,11 @@ test('MM-T1813 Display name for bots stays current', {tag: '@bot_accounts'}, asy
         const secondPost = await channelsPage.centerView.getPostByText(secondMessage);
 
         // # Open the bot profile popover again
-        await secondPost.container.locator('button.user-popover').click();
+        await secondPost.markdown.userPopoverButton.click();
 
         // * Verify the changed display name
-        await expect(page.locator('div.user-profile-popover')).toBeVisible();
-        await expect(page.getByTestId(`popover-fullname-${bot.username}`)).toHaveText(newDisplayName);
+        await expect(channelsPage.userProfilePopover.container).toBeVisible();
+        await expect(channelsPage.userProfilePopover.fullName(bot.username)).toHaveText(newDisplayName);
     } finally {
         await adminClient.patchConfig({ServiceSettings: {EnableUserAccessTokens: originalSetting}});
     }

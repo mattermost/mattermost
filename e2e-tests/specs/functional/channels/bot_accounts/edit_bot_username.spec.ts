@@ -1,20 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
+import type {IntegrationsPage} from '@mattermost/playwright-lib';
 
 import {BOT_TOKEN_REGEX} from './bot_helpers2';
-import {searchBotList} from './bot_list_helpers';
 
 const NAMING_WARNING_STANDARD =
     'Usernames have to begin with a lowercase letter and be 3-22 characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.';
 const NAMING_WARNING_ENDING_PERIOD = 'Bot usernames cannot have a period as the last character';
 
-async function goToCreateBot(page: Page, teamName: string) {
-    await page.goto(`/${teamName}/integrations/bots`);
-    const addBot = page.locator('#addBotAccount');
+async function goToCreateBot(integrationsPage: IntegrationsPage, teamName: string) {
+    await integrationsPage.gotoSection(teamName, 'botAccounts');
+    const addBot = integrationsPage.list.addButton('botAccounts');
     await expect(addBot).toBeVisible();
     await addBot.click();
 }
@@ -29,37 +27,38 @@ test('MM-T2923 Edit bot username.', {tag: '@bot_accounts'}, async ({pw}) => {
     const config = await adminClient.getConfig();
     expect(config.ServiceSettings.EnableBotAccountCreation).toBe(true);
 
-    const {page} = await pw.testBrowser.login(adminUser);
-    await goToCreateBot(page, team.name);
+    const {integrationsPage} = await pw.testBrowser.login(adminUser);
+    const {bots} = integrationsPage;
+    await goToCreateBot(integrationsPage, team.name);
 
     // # Fill and submit the form
     const initialBotName = `bot-${pw.random.id()}`.toLowerCase();
-    await page.locator('#username').fill(initialBotName);
-    await page.locator('#displayName').fill('Test Bot');
-    await page.locator('#saveBot').click();
-    await page.locator('#doneButton').click();
+    await bots.username.fill(initialBotName);
+    await bots.displayName.fill('Test Bot');
+    await bots.saveBot.click();
+    await integrationsPage.confirmation.done();
 
     // * Verify the bot entry exists in the bot list
-    await searchBotList(page, initialBotName);
-    const botEntry = page.locator('.backstage-list__item', {hasText: initialBotName});
-    await expect(botEntry).toBeVisible();
+    await integrationsPage.list.search(initialBotName);
+    const botEntry = bots.rowWithText(initialBotName);
+    await expect(botEntry.container).toBeVisible();
 
     // # Click the edit link for the bot
-    await botEntry.getByRole('link', {name: 'Edit'}).click();
+    await botEntry.editLink.click();
 
     // * Verify the form shows the bot's current values
-    await expect(page.locator('#username')).toHaveValue(initialBotName);
-    await expect(page.locator('#displayName')).toHaveValue('Test Bot');
-    await expect(page.locator('#description')).toHaveValue('');
+    await expect(bots.username).toHaveValue(initialBotName);
+    await expect(bots.displayName).toHaveValue('Test Bot');
+    await expect(bots.description).toHaveValue('');
 
     // # Enter a new username and update
     const newBotName = `bot-${pw.random.id()}`.toLowerCase();
-    await page.locator('#username').fill(newBotName);
-    await page.locator('#saveBot').click();
+    await bots.username.fill(newBotName);
+    await bots.saveBot.click();
 
     // * Verify the renamed bot entry is in the list
-    await searchBotList(page, newBotName);
-    await expect(page.locator('.backstage-list__item', {hasText: newBotName})).toBeVisible();
+    await integrationsPage.list.search(newBotName);
+    await expect(bots.rowWithText(newBotName).container).toBeVisible();
 });
 
 /**
@@ -67,13 +66,12 @@ test('MM-T2923 Edit bot username.', {tag: '@bot_accounts'}, async ({pw}) => {
  */
 test('MM-T1838 Bot naming convention is enforced', {tag: '@bot_accounts'}, async ({pw}) => {
     const {adminUser, team} = await pw.initSetup();
-    const {page} = await pw.testBrowser.login(adminUser);
-    await goToCreateBot(page, team.name);
+    const {page, integrationsPage} = await pw.testBrowser.login(adminUser);
+    await goToCreateBot(integrationsPage, team.name);
 
-    const warning = page.locator('.backstage-form__footer .has-error');
+    const warning = integrationsPage.bots.formError;
     const tryUsername = async (name: string, warningMessage?: string) => {
-        await page.locator('#username').fill(name);
-        await page.locator('#saveBot').click();
+        await integrationsPage.bots.fillAndSave(name);
 
         if (warningMessage) {
             // * Verify expected warning
@@ -84,7 +82,7 @@ test('MM-T1838 Bot naming convention is enforced', {tag: '@bot_accounts'}, async
         // * Verify confirmation page and token
         await expect(page).toHaveURL(new RegExp(`/${team.name}/integrations/confirm`));
         expect(page.url()).not.toMatch(/[?&]token=/);
-        const confirmation = page.locator('div.backstage-form');
+        const confirmation = integrationsPage.confirmation.container;
         await expect(confirmation).toContainText('Setup Successful');
         await expect(confirmation).toContainText(name);
         await expect(confirmation).toContainText(BOT_TOKEN_REGEX);

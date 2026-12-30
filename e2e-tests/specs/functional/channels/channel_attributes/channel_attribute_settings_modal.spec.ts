@@ -75,7 +75,7 @@ test.describe('Channel attribute editing in Channel Settings', {tag: ['@channel_
             await infoSettings.save();
 
             // * The panel leaves the unsaved state and the value is now stored
-            await expect(infoSettings.saveChangesPanel).not.toBeVisible();
+            await expect(infoSettings.saveChanges.container).not.toBeVisible();
             await expect
                 .poll(async () => {
                     return valueFor(await readChannelValues(adminClient, channel.id), note);
@@ -132,7 +132,7 @@ test.describe('Channel attribute editing in Channel Settings', {tag: ['@channel_
 
             // * The row reverts to the stored value, and the panel clears
             await expect(infoSettings.attributes.editButton(note.name)).toHaveText('original');
-            await expect(infoSettings.saveChangesPanel).not.toBeVisible();
+            await expect(infoSettings.saveChanges.container).not.toBeVisible();
 
             // * The discarded edit never reached the server
             expect(valueFor(await readChannelValues(adminClient, channel.id), note)).toBe('original');

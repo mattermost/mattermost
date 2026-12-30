@@ -109,7 +109,7 @@ test('MM-T1710 archived channels are not listed on the "in:" autocomplete', {tag
     const channel = await adminClient.createPublicChannel(team.id, `Archived In ${pw.random.id()}`);
     await adminClient.addToChannel(user.id, channel.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
 
@@ -122,10 +122,10 @@ test('MM-T1710 archived channels are not listed on the "in:" autocomplete', {tag
     await channelsPage.searchBox.searchInput.fill('in:off-topic');
 
     // * Verify the control channel is suggested, which means the suggestion list has loaded
-    await expect(page.getByRole('option').filter({hasText: '~off-topic'})).toBeVisible();
+    await expect(channelsPage.searchBox.suggestionOption('~off-topic')).toBeVisible();
 
     await channelsPage.searchBox.searchInput.fill(`in:${channel.name}`);
 
     // * Verify the archived channel is not listed
-    await expect(page.getByRole('option').filter({hasText: `~${channel.name}`})).toHaveCount(0);
+    await expect(channelsPage.searchBox.suggestionOption(`~${channel.name}`)).toHaveCount(0);
 });

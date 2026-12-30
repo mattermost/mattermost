@@ -12,7 +12,7 @@ import {
     outgoingWebhookCallbackUrl,
     disableCollapsedThreads,
 } from '@mattermost/playwright-lib';
-import type {ChannelsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
+import type {ChannelsPage, IntegrationsPage, PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const triggerWord = 'text';
 const messageWithTriggerWord = 'text with some more text';
@@ -68,62 +68,68 @@ type WebhookForm = {
     iconUrl?: string;
 };
 
-async function createWebhookViaUI(page: Page, teamName: string, form: WebhookForm) {
+async function createWebhookViaUI(integrationsPage: IntegrationsPage, teamName: string, form: WebhookForm) {
+    const {page, list, form: backstageForm, confirmation} = integrationsPage;
+
     // # Go to the add outgoing webhook page
-    await page.goto(`/${teamName}/integrations/outgoing_webhooks`);
-    await page.getByRole('link', {name: 'Add Outgoing Webhook'}).click();
+    await integrationsPage.gotoSection(teamName, 'outgoingWebhooks');
+    await list.add('outgoingWebhooks');
     await expect(page).toHaveURL(new RegExp(`${teamName}/integrations/outgoing_webhooks/add`));
 
     // # Enter the webhook details and save
-    const backstageForm = page.locator('.backstage-form');
-    await backstageForm.locator('#displayName').fill('Webhook Title');
-    await backstageForm.locator('#description').fill('Webhook Description');
+    await backstageForm.displayName.fill('Webhook Title');
+    await backstageForm.description.fill('Webhook Description');
     if (form.clearUsername) {
         // The username is pre-filled from the title; clear it to keep the default username
-        await backstageForm.locator('#username').fill('');
+        await backstageForm.username.fill('');
     }
     if (form.triggerWord) {
-        await backstageForm.locator('#triggerWords').fill(form.triggerWord);
+        await backstageForm.triggerWords.fill(form.triggerWord);
     }
     if (form.channelName) {
-        await backstageForm.locator('#channelSelect').selectOption({label: form.channelName});
+        await backstageForm.channelSelect.selectOption({label: form.channelName});
     }
-    await backstageForm.locator('#callbackUrls').fill(form.callbackUrl ?? '');
-    await backstageForm.getByRole('button', {name: 'Save'}).click();
+    await backstageForm.callbackUrls.fill(form.callbackUrl ?? '');
+    await backstageForm.saveWebhook.click();
 
     // * The webhook is created
-    await page.getByText('Done', {exact: true}).click();
+    await confirmation.done();
     await expect(page).toHaveURL(new RegExp(`${teamName}/integrations/outgoing_webhooks`));
 }
 
-async function editWebhookViaUI(page: Page, teamName: string, form: WebhookForm & {withConfirmation?: boolean}) {
+async function editWebhookViaUI(
+    integrationsPage: IntegrationsPage,
+    teamName: string,
+    form: WebhookForm & {withConfirmation?: boolean},
+) {
+    const {page, list, form: backstageForm} = integrationsPage;
+
     // # Open the webhook for editing
-    await page.goto(`/${teamName}/integrations/outgoing_webhooks`);
-    await page.getByRole('link', {name: 'Edit'}).click();
+    await integrationsPage.gotoSection(teamName, 'outgoingWebhooks');
+    await list.editLink.click();
     await expect(page).toHaveURL(new RegExp(`${teamName}/integrations/outgoing_webhooks/edit`));
 
     // # Change the details and save
-    const backstageForm = page.locator('.backstage-form');
     if (form.username) {
-        await backstageForm.locator('#username').fill(form.username);
+        await backstageForm.username.fill(form.username);
     }
     if (form.iconUrl) {
-        await backstageForm.locator('#iconURL').fill(form.iconUrl);
+        await backstageForm.webhookIconUrl.fill(form.iconUrl);
     }
     if (form.noChannel) {
-        await backstageForm.locator('#channelSelect').selectOption({index: 0});
+        await backstageForm.channelSelect.selectOption({index: 0});
     }
     if (form.callbackUrl) {
         // The confirmation only appears when the callback URLs changed, so mark the URL as edited in that case
         const separator = form.callbackUrl.includes('?') ? '&' : '?';
-        await backstageForm
-            .locator('#callbackUrls')
-            .fill(form.withConfirmation ? `${form.callbackUrl}${separator}edited=1` : form.callbackUrl);
+        await backstageForm.callbackUrls.fill(
+            form.withConfirmation ? `${form.callbackUrl}${separator}edited=1` : form.callbackUrl,
+        );
     }
-    await backstageForm.locator('#saveWebhook').click();
+    await backstageForm.saveWebhook.click();
 
     if (form.withConfirmation) {
-        await page.locator('#confirmModalButton').click();
+        await backstageForm.confirmModal.confirmButton.click();
     }
 
     // * Saving redirects back to the list
@@ -163,9 +169,9 @@ async function verifyProfileNameAndIcon(
     const lastPost = await channelsPage.getLastPost();
 
     // * The username is shown
-    await expect(lastPost.container.getByRole('button', {name: username, exact: true})).toBeVisible();
+    await expect(lastPost.markdown.authorButton(username)).toBeVisible();
 
-    const icon = lastPost.profileIcon.locator('img').first();
+    const icon = lastPost.markdown.authorProfileImage;
 
     // * The overridden profile icon uses the configured URL
     if (overriddenIconUrl) {
@@ -225,7 +231,7 @@ test.describe('Outgoing webhook', () => {
             await setOverrides(adminClient, true, true);
 
             // # Create an outgoing webhook for the channel with no trigger word and the default username
-            await createWebhookViaUI(adminSession.page, team.name, {
+            await createWebhookViaUI(adminSession.integrationsPage, team.name, {
                 callbackUrl: outgoingWebhookCallbackUrl(),
                 channelName: channel.display_name,
                 clearUsername: true,
@@ -261,7 +267,7 @@ test.describe('Outgoing webhook', () => {
             const {adminClient, adminUser, team, user, channel, adminSession} = await setup(pw);
 
             // # Create an outgoing webhook for the channel with a trigger word
-            await createWebhookViaUI(adminSession.page, team.name, {
+            await createWebhookViaUI(adminSession.integrationsPage, team.name, {
                 callbackUrl: outgoingWebhookCallbackUrl(),
                 triggerWord,
                 channelName: channel.display_name,
@@ -271,7 +277,10 @@ test.describe('Outgoing webhook', () => {
             await setOverrides(adminClient, false, true);
 
             // # Edit the webhook to set an icon URL and apply to any channel
-            await editWebhookViaUI(adminSession.page, team.name, {iconUrl: overrideIconUrl, noChannel: true});
+            await editWebhookViaUI(adminSession.integrationsPage, team.name, {
+                iconUrl: overrideIconUrl,
+                noChannel: true,
+            });
 
             // # Post the trigger word in the test channel
             const first = await postMessageInChannel(pw, user, team.name, channel.name, messageWithTriggerWord);
@@ -300,7 +309,7 @@ test.describe('Outgoing webhook', () => {
         const {adminClient, team, user, adminSession} = await setup(pw);
 
         // # Create an outgoing webhook with a trigger word
-        await createWebhookViaUI(adminSession.page, team.name, {
+        await createWebhookViaUI(adminSession.integrationsPage, team.name, {
             callbackUrl: outgoingWebhookCallbackUrl(),
             triggerWord,
         });
@@ -309,7 +318,10 @@ test.describe('Outgoing webhook', () => {
         await setOverrides(adminClient, true, true);
 
         // # Edit the webhook to set a username and icon URL
-        await editWebhookViaUI(adminSession.page, team.name, {username: overriddenUsername, iconUrl: overrideIconUrl});
+        await editWebhookViaUI(adminSession.integrationsPage, team.name, {
+            username: overriddenUsername,
+            iconUrl: overrideIconUrl,
+        });
 
         // # Post the trigger word in off-topic
         const {channelsPage, page} = await postMessageInChannel(
@@ -342,13 +354,13 @@ test.describe('Outgoing webhook', () => {
             const {adminClient, team, user, otherUser, channel, adminSession} = await setup(pw);
 
             // # Create an outgoing webhook whose callback overrides the username and icon
-            await createWebhookViaUI(adminSession.page, team.name, {callbackUrl, triggerWord});
+            await createWebhookViaUI(adminSession.integrationsPage, team.name, {callbackUrl, triggerWord});
 
             // # Enable username and icon overrides
             await setOverrides(adminClient, true, true);
 
             // # Edit the webhook, confirming the save
-            await editWebhookViaUI(adminSession.page, team.name, {callbackUrl, withConfirmation: true});
+            await editWebhookViaUI(adminSession.integrationsPage, team.name, {callbackUrl, withConfirmation: true});
 
             // # Post the trigger word in off-topic
             const first = await postMessageInChannel(pw, user, team.name, 'off-topic', messageWithTriggerWord);
@@ -379,10 +391,10 @@ test.describe('Outgoing webhook', () => {
         await disableCollapsedThreads(adminClient);
 
         // # Create an outgoing webhook responding with a comment
-        await createWebhookViaUI(adminSession.page, team.name, {callbackUrl, triggerWord});
+        await createWebhookViaUI(adminSession.integrationsPage, team.name, {callbackUrl, triggerWord});
 
         // # Edit the webhook, confirming the save
-        await editWebhookViaUI(adminSession.page, team.name, {callbackUrl, withConfirmation: true});
+        await editWebhookViaUI(adminSession.integrationsPage, team.name, {callbackUrl, withConfirmation: true});
 
         // # Post the trigger word in off-topic
         const {channelsPage} = await postMessageInChannel(pw, user, team.name, 'off-topic', messageWithTriggerWord);
@@ -400,7 +412,7 @@ test.describe('Outgoing webhook', () => {
         await disableCollapsedThreads(adminClient);
 
         // # Create an outgoing webhook with a trigger word
-        await createWebhookViaUI(adminSession.page, team.name, {
+        await createWebhookViaUI(adminSession.integrationsPage, team.name, {
             callbackUrl: outgoingWebhookCallbackUrl(),
             triggerWord,
         });
@@ -431,7 +443,7 @@ test.describe('Outgoing webhook', () => {
             const {adminClient, adminUser, team, user, adminSession} = await setup(pw);
 
             // # Create an outgoing webhook with a trigger word
-            await createWebhookViaUI(adminSession.page, team.name, {
+            await createWebhookViaUI(adminSession.integrationsPage, team.name, {
                 callbackUrl: outgoingWebhookCallbackUrl(),
                 triggerWord,
             });

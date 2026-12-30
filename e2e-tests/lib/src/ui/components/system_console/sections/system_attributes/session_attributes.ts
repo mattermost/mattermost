@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveSettingButton} from '@/ui/components/system_console/base_components';
+
 const SESSION_ATTRIBUTES_URL = '/admin_console/system_attributes/session_attributes';
 
 // PATCH route the page hits when committing staged edits (one request per changed field).
@@ -27,7 +29,7 @@ export default class SessionAttributes {
         this.container = container.getByTestId('sessionAttributes');
         this.page = container.page();
 
-        this.saveButton = this.page.getByTestId('saveSetting');
+        this.saveButton = saveSettingButton(this.page);
         this.cancelButton = this.page.locator('#cancelButtonSettings');
     }
 

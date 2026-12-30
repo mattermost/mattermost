@@ -3,12 +3,7 @@
 
 import {expect, test, restoreConfigSectionsAfterEach} from '@mattermost/playwright-lib';
 
-import {
-    hrefTo,
-    openCustomizationAsAdmin,
-    resetSupportSettingsToDefault,
-    saveConsoleSettings,
-} from './customization_helpers';
+import {hrefTo, openCustomizationAsAdmin, resetSupportSettingsToDefault} from './customization_helpers';
 
 const tosLink = 'https://github.com/mattermost/platform/blob/master/README.md';
 const privacyLink = 'https://github.com/mattermost/platform/blob/master/README.md';
@@ -31,34 +26,34 @@ test.beforeEach(async ({pw}) => {
  */
 test('MM-T1031 - Customization Change all links', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
     const {page, channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+    const customization = systemConsolePage.customization;
 
     // # Edit the TOS, Privacy, About, Help and Report a problem fields
-    await page.getByTestId('SupportSettings.TermsOfServiceLinkinput').fill(tosLink);
-    await page.getByTestId('SupportSettings.PrivacyPolicyLinkinput').fill(privacyLink);
-    await page.getByTestId('SupportSettings.AboutLinkinput').fill(aboutLink);
-    await page.getByTestId('SupportSettings.HelpLinkinput').fill(helpLink);
-    await page.getByTestId('SupportSettings.ReportAProblemTypedropdown').selectOption({label: 'Custom link'});
-    await page.getByTestId('SupportSettings.ReportAProblemLinkinput').fill(problemLink);
+    await customization.termsOfServiceLinkInput.fill(tosLink);
+    await customization.privacyPolicyLinkInput.fill(privacyLink);
+    await customization.aboutLinkInput.fill(aboutLink);
+    await customization.helpLinkInput.fill(helpLink);
+    await customization.selectReportAProblemType('Custom link');
+    await customization.reportAProblemLinkInput.fill(problemLink);
 
     // # Save and go back to the team view, then open the Help menu
-    await saveConsoleSettings(page);
+    await systemConsolePage.saveSettings();
     await channelsPage.goto();
     await channelsPage.toBeVisible();
     await channelsPage.globalHeader.openHelpMenu();
-    const helpMenu = channelsPage.globalHeader.helpMenu;
 
     // * Verify the links changed
-    await expect(helpMenu.getByRole('menuitem', {name: 'Report a problem'}).locator('a')).toHaveAttribute(
+    await expect(channelsPage.globalHeader.helpMenuItemLink('Report a problem')).toHaveAttribute(
         'href',
         hrefTo(problemLink),
     );
-    await expect(helpMenu.getByRole('menuitem', {name: 'Ask the community'}).locator('a')).toHaveAttribute(
+    await expect(channelsPage.globalHeader.helpMenuItemLink('Ask the community')).toHaveAttribute(
         'href',
         hrefTo(askCommunityLink),
     );
 
     // # Log out
-    await page.keyboard.press('Escape');
+    await channelsPage.globalHeader.closeHelpMenu();
     await channelsPage.logout();
 
     // * Verify the user was redirected to the login page
@@ -71,21 +66,21 @@ test('MM-T1031 - Customization Change all links', {tag: ['@system_console', '@en
         {name: 'Terms', href: tosLink},
         {name: 'Help', href: helpLink},
     ];
-    const footer = page.getByTestId('hfroute-footer');
+    const footer = systemConsolePage.loginPage.footer;
 
     // * Verify the links are correct on the login page
     for (const {name, href} of guides) {
-        await expect(footer.getByRole('link', {name, exact: true})).toHaveAttribute('href', hrefTo(href));
+        await expect(footer.link(name)).toHaveAttribute('href', hrefTo(href));
     }
 
     // # Visit the signup page
-    await page.getByRole('link', {name: "Don't have an account?"}).click();
+    await systemConsolePage.loginPage.createAccountLink.click();
     await expect(page).toHaveURL(/\/signup_user_complete/);
 
     // * Verify the links are correct on the signup page
-    await expect(footer).toBeVisible();
+    await expect(footer.container).toBeVisible();
     for (const {name, href} of guides) {
-        await expect(footer.getByRole('link', {name, exact: true})).toHaveAttribute('href', hrefTo(href));
+        await expect(footer.link(name)).toHaveAttribute('href', hrefTo(href));
     }
 });
 
@@ -97,20 +92,22 @@ test(
     {tag: ['@system_console', '@enterprise']},
     async ({pw}) => {
         const {page, systemConsolePage} = await openCustomizationAsAdmin(pw);
+        const customization = systemConsolePage.customization;
 
         // # Empty the Terms of Service field and save
-        await page.getByTestId('SupportSettings.TermsOfServiceLinkinput').fill('any');
-        await page.getByTestId('SupportSettings.TermsOfServiceLinkinput').clear();
-        await saveConsoleSettings(page);
+        await customization.termsOfServiceLinkInput.fill('any');
+        await customization.termsOfServiceLinkInput.clear();
+        await systemConsolePage.saveSettings();
 
         // # Log out
         await systemConsolePage.logOut();
 
         // * Verify the user was redirected to the login page and the Terms link is the default
         await expect(page).toHaveURL(/\/login/);
-        await expect(
-            page.getByTestId('hfroute-footer').getByRole('link', {name: 'Terms', exact: true}),
-        ).toHaveAttribute('href', hrefTo(defaultTermsOfService));
+        await expect(systemConsolePage.loginPage.footer.link('Terms')).toHaveAttribute(
+            'href',
+            hrefTo(defaultTermsOfService),
+        );
     },
 );
 
@@ -121,24 +118,24 @@ test(
     'MM-T1036 - Customization: Blank Help and Report a Problem hides options from help menu',
     {tag: ['@system_console', '@enterprise']},
     async ({pw}) => {
-        const {page, channelsPage} = await openCustomizationAsAdmin(pw);
+        const {channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+        const customization = systemConsolePage.customization;
 
         // # Blank the Help link and hide the Report a problem link
-        await page.getByTestId('SupportSettings.HelpLinkinput').fill('any');
-        await page.getByTestId('SupportSettings.HelpLinkinput').clear();
-        await page.getByTestId('SupportSettings.ReportAProblemTypedropdown').selectOption({label: 'Hide link'});
+        await customization.helpLinkInput.fill('any');
+        await customization.helpLinkInput.clear();
+        await customization.selectReportAProblemType('Hide link');
 
         // # Save and go back to the team view, then open the Help menu
-        await saveConsoleSettings(page);
+        await systemConsolePage.saveSettings();
         await channelsPage.goto();
         await channelsPage.toBeVisible();
         await channelsPage.globalHeader.openHelpMenu();
-        const helpMenu = channelsPage.globalHeader.helpMenu;
-        await expect(helpMenu).toBeVisible();
+        await expect(channelsPage.globalHeader.helpMenu).toBeVisible();
 
         // * Verify the Report a problem and Training resources options are gone
-        await expect(helpMenu.getByRole('menuitem', {name: 'Report a problem'})).toHaveCount(0);
-        await expect(helpMenu.getByRole('menuitem', {name: 'Training resources'})).toHaveCount(0);
+        await expect(channelsPage.globalHeader.helpMenuItem('Report a problem')).toHaveCount(0);
+        await expect(channelsPage.globalHeader.helpMenuItem('Training resources')).toHaveCount(0);
     },
 );
 
@@ -149,12 +146,13 @@ test(
     'MM-T1038 - Customization App download link - Change to different',
     {tag: ['@system_console', '@enterprise']},
     async ({pw}) => {
-        const {page, channelsPage} = await openCustomizationAsAdmin(pw);
+        const {page, channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+        const customization = systemConsolePage.customization;
 
         // # Change the app download link and save
         const link = 'https://github.com/mattermost/desktop/releases';
-        await page.getByTestId('NativeAppSettings.AppDownloadLinkinput').fill(link);
-        await saveConsoleSettings(page);
+        await customization.appDownloadLinkInput.fill(link);
+        await systemConsolePage.saveSettings();
 
         // # Go back to the team view and stub window.open
         await channelsPage.goto();
@@ -169,7 +167,7 @@ test(
 
         // # Open the product menu and click Download Apps
         await channelsPage.globalHeader.openSwitchProductMenu();
-        await page.getByRole('menuitem', {name: 'Download Apps'}).click();
+        await channelsPage.switchProductMenu.openDownload();
 
         // * Verify the link is opened in a new tab
         await expect
@@ -182,13 +180,14 @@ test(
  * @objective Verify the Ask the community link setting defaults to on and is shown in the Help menu
  */
 test('MM-T3289_1 - Help (Ask community link setting)', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
-    const {page, channelsPage} = await openCustomizationAsAdmin(pw);
+    const {channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+    const customization = systemConsolePage.customization;
 
     // * Verify Enable Ask Community Link is true by default
-    await expect(page.getByTestId('SupportSettings.EnableAskCommunityLinktrue')).toBeChecked();
+    await expect(customization.enableAskCommunityLinkTrue).toBeChecked();
 
     // * Verify the help text
-    await expect(page.getByTestId('SupportSettings.EnableAskCommunityLinkhelp-text')).toContainText(
+    await expect(customization.enableAskCommunityLinkHelpText).toContainText(
         'When true, "Ask the community" link appears on the Mattermost user interface and Help Menu, which allows users to join the Mattermost Community to ask questions and help others troubleshoot issues. When false, the link is hidden from users.',
     );
 
@@ -200,20 +199,19 @@ test('MM-T3289_1 - Help (Ask community link setting)', {tag: ['@system_console',
     const helpButton = channelsPage.globalHeader.helpButton;
     await helpButton.hover();
     await expect(helpButton).toHaveAttribute('aria-describedby', /.+/);
-    await page.mouse.move(600, 400);
+    await channelsPage.globalHeader.moveMouseAwayFromHelpButton();
     await expect(helpButton).not.toHaveAttribute('aria-describedby');
 
     // # Open the Help menu
     await channelsPage.globalHeader.openHelpMenu();
-    const helpMenu = channelsPage.globalHeader.helpMenu;
 
     // * Verify the options are shown
-    await expect(helpMenu.getByRole('menuitem', {name: 'Ask the community'})).toBeVisible();
-    await expect(helpMenu.getByRole('menuitem', {name: 'Report a problem'})).toBeVisible();
-    await expect(helpMenu.getByRole('menuitem', {name: 'Keyboard shortcuts'})).toBeVisible();
+    await expect(channelsPage.globalHeader.helpMenuItem('Ask the community')).toBeVisible();
+    await expect(channelsPage.globalHeader.helpMenuItem('Report a problem')).toBeVisible();
+    await expect(channelsPage.globalHeader.helpMenuItem('Keyboard shortcuts')).toBeVisible();
 
     // * Verify the default link of Ask the community
-    await expect(helpMenu.getByRole('menuitem', {name: 'Ask the community'}).locator('a')).toHaveAttribute(
+    await expect(channelsPage.globalHeader.helpMenuItemLink('Ask the community')).toHaveAttribute(
         'href',
         hrefTo(askCommunityLink),
     );
@@ -223,31 +221,31 @@ test('MM-T3289_1 - Help (Ask community link setting)', {tag: ['@system_console',
  * @objective Verify disabling the Ask the community link hides it, and changed help and report links apply
  */
 test('MM-T3289_2 - Help (Ask community link setting)', {tag: ['@system_console', '@enterprise']}, async ({pw}) => {
-    const {page, channelsPage} = await openCustomizationAsAdmin(pw);
+    const {channelsPage, systemConsolePage} = await openCustomizationAsAdmin(pw);
+    const customization = systemConsolePage.customization;
 
     // # Disable the Ask community link and edit the Help and Report a problem links
-    await page.getByTestId('SupportSettings.EnableAskCommunityLinkfalse').click();
-    await page.getByTestId('SupportSettings.HelpLinkinput').fill(helpLink);
-    await page.getByTestId('SupportSettings.ReportAProblemTypedropdown').selectOption({label: 'Custom link'});
-    await page.getByTestId('SupportSettings.ReportAProblemLinkinput').fill(problemLink);
+    await customization.enableAskCommunityLinkFalse.click();
+    await customization.helpLinkInput.fill(helpLink);
+    await customization.selectReportAProblemType('Custom link');
+    await customization.reportAProblemLinkInput.fill(problemLink);
 
     // # Save and go back to the team view, then open the Help menu
-    await saveConsoleSettings(page);
+    await systemConsolePage.saveSettings();
     await channelsPage.goto();
     await channelsPage.toBeVisible();
     await channelsPage.globalHeader.openHelpMenu();
-    const helpMenu = channelsPage.globalHeader.helpMenu;
 
     // * Verify Ask the community is gone and Report a problem has the new link
-    await expect(helpMenu.getByRole('menuitem', {name: 'Ask the community'})).toHaveCount(0);
-    await expect(helpMenu.getByRole('menuitem', {name: 'Report a problem'}).locator('a')).toHaveAttribute(
+    await expect(channelsPage.globalHeader.helpMenuItem('Ask the community')).toHaveCount(0);
+    await expect(channelsPage.globalHeader.helpMenuItemLink('Report a problem')).toHaveAttribute(
         'href',
         hrefTo(problemLink),
     );
-    await expect(helpMenu.getByRole('menuitem', {name: 'Keyboard shortcuts'})).toBeVisible();
+    await expect(channelsPage.globalHeader.helpMenuItem('Keyboard shortcuts')).toBeVisible();
 
     // # Click Keyboard shortcuts
-    await helpMenu.getByRole('menuitem', {name: 'Keyboard shortcuts'}).click();
+    await channelsPage.globalHeader.helpMenuItem('Keyboard shortcuts').click();
 
     // * Verify the Keyboard shortcuts modal opens
     await expect(channelsPage.keyboardShortcutsModal).toBeVisible();

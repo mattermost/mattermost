@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {LoginPage, expect, extractEmailLink, getRecentEmail, test} from '@mattermost/playwright-lib';
+import {LoginPage, VerifyEmailPage, expect, extractEmailLink, getRecentEmail, test} from '@mattermost/playwright-lib';
 
 import {loginStatus, openUsersPage} from './helpers';
 
@@ -27,7 +27,7 @@ async function resetUserEmail(systemConsolePage: SystemConsolePage, oldEmail: st
 
     if (errorMsg) {
         await modal.updateButton.click();
-        await expect(modal.container.getByText(errorMsg)).toBeVisible();
+        await expect(modal.text(errorMsg)).toBeVisible();
         await modal.close();
     } else {
         await modal.update();
@@ -54,7 +54,7 @@ test(
         );
 
         // # Reload the Users list
-        await systemConsolePage.page.reload();
+        await systemConsolePage.reload();
         await users.toBeVisible();
         await expect(users.nextPageButton).toBeEnabled();
         const firstPageInfo = (await users.getPaginationInfo()).trim();
@@ -174,10 +174,10 @@ test(
         // # Verify the new email address through the link in the verification email
         const mail = await getRecentEmail(newEmail, {receivedAfter: started});
         expect(mail.subject).toContain('Email Verification');
-        await userPage.goto(extractEmailLink(mail, '/do_verify_email'));
+        await new VerifyEmailPage(userPage).gotoVerificationLink(extractEmailLink(mail, '/do_verify_email'));
 
         // * Verify the email is verified and the login page is prefilled with the new address
-        await expect(userPage.getByText('Email Verified')).toBeVisible();
+        await expect(userLoginPage.emailVerifiedMessage).toBeVisible();
         await expect(userLoginPage.loginInput).toHaveValue(newEmail);
 
         // * Verify logging in with the new email address works
@@ -243,7 +243,7 @@ test(
         await adminClient.revokeAllSessionsForUser(user.id);
 
         // # Visit the default page
-        await page.goto('/');
+        await channelsPage.goto();
 
         // * Verify the user is automatically logged out and redirected to the login page
         await expect(page).toHaveURL(/\/login/);
@@ -258,10 +258,10 @@ test(
     {tag: ['@system_console', '@email_verification_required']},
     async ({pw}) => {
         const {adminUser} = await pw.initSetup();
-        const {page} = await pw.testBrowser.login(adminUser);
+        const {page, systemConsolePage} = await pw.testBrowser.login(adminUser);
 
         // # Visit an invalid user URL
-        await page.goto('/admin_console/user_management/user/invalid');
+        await systemConsolePage.openUserUrl('invalid');
 
         // * Verify the user is redirected to the default page
         await expect(page).toHaveURL(/\/admin_console\/about\/license/);

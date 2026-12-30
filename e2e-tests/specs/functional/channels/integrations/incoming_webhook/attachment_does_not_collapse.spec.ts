@@ -44,7 +44,7 @@ test(
 
         // * The "Show more" button is visible and expands the attachment
         const webhookPost = await channelsPage.centerView.getPostByText('testing attachment does not collapse');
-        const showMoreButton = webhookPost.container.locator('#showMoreButton');
+        const {showMoreButton} = webhookPost.attachment;
         await expect(showMoreButton).toHaveText('Show more');
         await showMoreButton.click();
 
@@ -52,6 +52,6 @@ test(
         await channelsPage.postMessage('/collapse ');
 
         // * The webhook post has not collapsed and now offers "Show less"
-        await expect(webhookPost.container.locator('#showMoreButton')).toHaveText('Show less');
+        await expect(webhookPost.attachment.showMoreButton).toHaveText('Show less');
     },
 );

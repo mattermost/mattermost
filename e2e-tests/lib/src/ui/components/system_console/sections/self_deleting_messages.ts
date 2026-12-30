@@ -4,6 +4,8 @@
 import type {Locator, Page} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveSettingButton} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Site Configuration -> Posts -> Self-Deleting Messages
  */
@@ -27,7 +29,7 @@ export default class SelfDeletingMessages {
         this.maxTimeToLiveDropdown = this.container.getByTestId(
             'ServiceSettings.BurnOnReadMaximumTimeToLiveSecondsdropdown',
         );
-        this.saveButton = this.container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(this.container);
     }
 
     async toBeVisible() {

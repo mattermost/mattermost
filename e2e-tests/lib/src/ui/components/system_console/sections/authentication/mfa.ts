@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import {saveAndWaitForSettled, saveSettingButton} from '@/ui/components/system_console/base_components';
+
 /**
  * System Console -> Authentication -> MFA
  */
@@ -24,7 +26,7 @@ export default class MfaSettings {
         this.enableFalse = container.getByTestId('ServiceSettings.EnableMultifactorAuthenticationfalse');
         this.enforceTrue = container.getByTestId('ServiceSettings.EnforceMultifactorAuthenticationtrue');
         this.enforceFalse = container.getByTestId('ServiceSettings.EnforceMultifactorAuthenticationfalse');
-        this.saveButton = container.getByRole('button', {name: 'Save'});
+        this.saveButton = saveSettingButton(container);
     }
 
     async toBeVisible() {
@@ -32,8 +34,6 @@ export default class MfaSettings {
     }
 
     async save() {
-        await expect(this.saveButton).toBeEnabled();
-        await this.saveButton.click();
-        await expect(this.saveButton).toBeDisabled();
+        await saveAndWaitForSettled(this.saveButton);
     }
 }

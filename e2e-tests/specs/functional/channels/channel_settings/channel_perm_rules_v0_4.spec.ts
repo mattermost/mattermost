@@ -196,7 +196,7 @@ test.describe('Channel Settings Modal - Permissions Policy tab (v0.4)', () => {
             const savePanel = channelSettings.container.locator('.SaveChangesPanel');
             await expect(savePanel).toContainText('You have unsaved changes', {timeout: 2000});
             await expect(savePanel).toHaveClass(/error/);
-            await expect(channelSettings.saveButton).toBeDisabled();
+            await expect(channelSettings.saveChanges.saveButton).toBeDisabled();
 
             // * The Permissions Policy section is still the selected one and the draft is intact
             await expect(permissionsTab).toHaveAttribute('aria-selected', 'true');

@@ -42,11 +42,10 @@ test('MM-T1720 Cannot add reactions to existing reactions', {tag: '@channels'}, 
     await expect(archivedPost.addReactionButton).not.toBeVisible();
 
     // # Click on the existing reaction
-    const reaction = channelsPage.page.locator(`#postReaction-${postId}-slightly_frowning_face`).first();
-    await reaction.click({force: true});
+    await archivedPost.reaction(postId, 'slightly_frowning_face').click({force: true});
 
     // * Verify the reaction count did not increment
-    await expect(reaction.locator('.Reaction__number--display')).toHaveText('1');
+    await expect(archivedPost.reactionCount(postId, 'slightly_frowning_face')).toHaveText('1');
 
     // # Open the RHS thread of the post
     await archivedPost.reply();
@@ -58,9 +57,8 @@ test('MM-T1720 Cannot add reactions to existing reactions', {tag: '@channels'}, 
     await expect(rhsPost.addReactionButton).not.toBeVisible();
 
     // # Click on the existing reaction in the RHS
-    const rhsReaction = rhsPost.container.locator(`#postReaction-${postId}-slightly_frowning_face`);
-    await rhsReaction.click({force: true});
+    await rhsPost.reaction(postId, 'slightly_frowning_face').click({force: true});
 
     // * Verify the reaction count did not increment
-    await expect(rhsReaction.locator('.Reaction__number--display')).toHaveText('1');
+    await expect(rhsPost.reactionCount(postId, 'slightly_frowning_face')).toHaveText('1');
 });

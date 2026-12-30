@@ -28,15 +28,15 @@ test('MM-T1836 Bot accounts display', {tag: '@bot_accounts'}, async ({pw}) => {
 
     // # Login as a regular user and open a DM with the bot
     const {channelsPage, page} = await pw.testBrowser.login(user);
-    await page.goto(`/${team.name}/messages/@${bot.username}`);
+    await channelsPage.goto(team.name, `@${bot.username}`);
     await channelsPage.toBeVisible();
 
     // * Verify the DM label is the bot username
-    const activeLink = page.locator('.SidebarChannel.active .SidebarLink');
-    await expect(activeLink.locator('.SidebarChannelLinkLabel')).toHaveText(bot.username);
+    const {sidebarLeft} = channelsPage;
+    await expect(sidebarLeft.linkLabel(sidebarLeft.activeLink)).toHaveText(bot.username);
 
     // * Verify the bot icon is the default bot avatar
-    const avatarSrc = await activeLink.locator('.Avatar').getAttribute('src');
+    const avatarSrc = await sidebarLeft.activeAvatar.getAttribute('src');
     expect(avatarSrc).toBeTruthy();
     const avatarResponse = await page.request.get(avatarSrc!);
     expect(avatarResponse.ok()).toBe(true);
@@ -44,13 +44,11 @@ test('MM-T1836 Bot accounts display', {tag: '@bot_accounts'}, async ({pw}) => {
 
     // # Post in the bot DM so it counts as recently active, then open a DM with a regular user
     await channelsPage.postMessage('Bump bot chat recency');
-    await page.goto(`/${team.name}/messages/@${otherUser.username}`);
+    await channelsPage.goto(team.name, `@${otherUser.username}`);
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('Hello, regular user');
 
     // * Verify the bot and the regular user are siblings in the Direct Messages category
-    await expect(page.locator('.SidebarChannel.active .SidebarChannelLinkLabel')).toHaveText(otherUser.username);
-    await expect(
-        page.locator('.SidebarChannel:not(.active) .SidebarChannelLinkLabel', {hasText: bot.username}),
-    ).toBeVisible();
+    await expect(sidebarLeft.activeLabel).toHaveText(otherUser.username);
+    await expect(sidebarLeft.inactiveLabel(bot.username)).toBeVisible();
 });

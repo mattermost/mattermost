@@ -33,7 +33,7 @@ test(
         // * Verify the stored text is shown as-is and the form does not report unsaved changes
         await expect(infoSettings.purposeInput).toHaveValue(paddedPurpose);
         await expect(infoSettings.headerInput).toHaveValue(paddedHeader);
-        await expect(infoSettings.saveChangesPanel).not.toBeVisible();
+        await expect(infoSettings.saveChanges.container).not.toBeVisible();
 
         // * Verify no channel name validation error is shown for the populated name field
         await expect(infoSettings.nameInput).toHaveValue(channel.display_name);
@@ -81,7 +81,7 @@ test(
         await channelSettings.save();
 
         // * Verify the save completes and the panel leaves the unsaved state
-        await expect(channelSettings.saveButton).not.toBeVisible();
+        await expect(channelSettings.saveChanges.saveButton).not.toBeVisible();
 
         // # Close and reopen Channel Settings
         await channelSettings.close();
@@ -92,6 +92,6 @@ test(
         // * reopened form is clean
         await expect(reopenedInfo.purposeInput).toHaveValue('A brand new purpose');
         await expect(reopenedInfo.headerInput).toHaveValue(paddedHeader);
-        await expect(reopenedInfo.saveChangesPanel).not.toBeVisible();
+        await expect(reopenedInfo.saveChanges.container).not.toBeVisible();
     },
 );

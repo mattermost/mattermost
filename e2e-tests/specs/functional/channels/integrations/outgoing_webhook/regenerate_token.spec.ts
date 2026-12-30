@@ -15,11 +15,11 @@ test('MM-T612 Regenerate token', {tag: '@integrations'}, async ({pw, request}) =
     const channel = await adminClient.getChannelByName(team.id, 'town-square');
     await createOutgoingWebhook(adminClient, team.id, {display_name: 'New Outgoing Webhook'});
 
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+    const {channelsPage, integrationsPage} = await pw.testBrowser.login(adminUser!);
 
     // # Grab the generated token from the outgoing webhooks page
-    await page.goto(`/${team.name}/integrations/outgoing_webhooks`);
-    const tokenLocator = page.locator('.item-details__token');
+    await integrationsPage.gotoSection(team.name, 'outgoingWebhooks');
+    const tokenLocator = integrationsPage.list.itemToken;
     await expect(tokenLocator).toBeVisible();
     const generatedToken = ((await tokenLocator.innerText()).split(' ').pop() ?? '').trim();
     expect(generatedToken).not.toBe('');
@@ -33,8 +33,8 @@ test('MM-T612 Regenerate token', {tag: '@integrations'}, async ({pw, request}) =
     await channelsPage.centerView.waitUntilLastPostContains(generatedToken);
 
     // # Regenerate the token
-    await page.goto(`/${team.name}/integrations/outgoing_webhooks`);
-    await page.getByText('Regenerate Token').click();
+    await integrationsPage.gotoSection(team.name, 'outgoingWebhooks');
+    await integrationsPage.list.regenerateTokenLink.click();
 
     // * The old token is replaced by a new one
     await expect(tokenLocator).not.toContainText(generatedToken);

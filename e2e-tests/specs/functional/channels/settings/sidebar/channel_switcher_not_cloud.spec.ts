@@ -24,7 +24,7 @@ test('MM-T266 Using CTRL/CMD+K to show Channel Switcher', {tag: '@account_settin
         target = channel;
     }
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
+    const {channelsPage} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, 'off-topic');
     await channelsPage.toBeVisible();
 
@@ -32,9 +32,7 @@ test('MM-T266 Using CTRL/CMD+K to show Channel Switcher', {tag: '@account_settin
     await channelsPage.centerView.postCreate.input.press('ControlOrMeta+k');
 
     // * The hint is visible
-    await expect(
-        page.getByText('Type to find a channel. Use UP/DOWN to browse, ENTER to select, ESC to dismiss.'),
-    ).toBeVisible();
+    await expect(channelsPage.findChannelsModal.hint).toBeVisible();
 
     // # Type the channel display name
     const modal = channelsPage.findChannelsModal;

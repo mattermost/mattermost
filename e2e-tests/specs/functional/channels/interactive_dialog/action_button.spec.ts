@@ -1,11 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Page} from '@playwright/test';
-
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {appsModal, loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {waitForDialogExecute} from './dialog_network';
 
 async function setup(pw: Parameters<typeof setupDialogCommand>[0], request: Parameters<typeof setupDialogCommand>[1]) {
     const {user, team, command} = await setupDialogCommand(pw, request, {
@@ -16,16 +15,10 @@ async function setup(pw: Parameters<typeof setupDialogCommand>[0], request: Para
     });
     const {channelsPage, page} = await loginAndOpenTeam(pw, user, team.name);
     await postSlashCommand(channelsPage, `/${command.trigger} `);
-    const modal = appsModal(page);
-    await expect(modal).toBeVisible();
-    await expect(modal.locator('#appsModalLabel')).toContainText('Parent Dialog with Action Button');
-    return {page, modal};
-}
-
-function waitForExecute(page: Page) {
-    return page.waitForResponse(
-        (r) => r.url().includes('/api/v4/actions/dialogs/execute') && r.request().method() === 'POST',
-    );
+    const dialog = channelsPage.appsModal;
+    await expect(dialog.container).toBeVisible();
+    await expect(dialog.title).toContainText('Parent Dialog with Action Button');
+    return {page, dialog};
 }
 
 /**
@@ -36,17 +29,16 @@ test(
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
         // # Open the parent dialog with action buttons
-        const {modal} = await setup(pw, request);
+        const {dialog} = await setup(pw, request);
 
         // * Verify the text field and both action buttons render
-        const body = modal.locator('.modal-body');
-        await expect(body.getByText('Your Name')).toBeVisible();
-        await expect(body.getByRole('button', {name: 'Open Details'})).toBeVisible();
-        await expect(body.getByRole('button', {name: 'Open Summary'})).toBeVisible();
+        await expect(dialog.bodyText('Your Name')).toBeVisible();
+        await expect(dialog.bodyButton('Open Details')).toBeVisible();
+        await expect(dialog.bodyButton('Open Summary')).toBeVisible();
 
         // * Verify the standard submit and cancel buttons are present
-        await expect(modal.locator('#appsModalSubmit')).toBeVisible();
-        await expect(modal.locator('#appsModalCancel')).toBeVisible();
+        await expect(dialog.submitButton).toBeVisible();
+        await expect(dialog.cancelButton).toBeVisible();
     },
 );
 
@@ -57,23 +49,21 @@ test(
     'MM-T2560B - Open Details button stacks a child dialog that reflects the Details source',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page, modal} = await setup(pw, request);
+        const {page, dialog} = await setup(pw, request);
 
         // # Click the "Open Details" action button
-        const execute = waitForExecute(page);
-        await modal.getByRole('button', {name: 'Open Details'}).click();
+        const execute = waitForDialogExecute(page);
+        await dialog.button('Open Details').click();
         expect((await execute).status()).toBe(200);
 
         // * The child dialog reflects where it was pressed
-        await expect(page.locator('[id="appsModalLabel"]').filter({hasText: 'Details Dialog'})).toBeVisible();
-        await expect(page.getByText('This child dialog was opened from the "Details" action button.')).toBeVisible();
+        await expect(dialog.titleWithText('Details Dialog')).toBeVisible();
+        await expect(dialog.anyText('This child dialog was opened from the "Details" action button.')).toBeVisible();
 
         // * The child stacks on top while the parent stays open
-        await expect(page.locator('.apps-form-modal')).toHaveCount(2);
-        await expect(page.locator('.apps-form-modal .modal-title').filter({hasText: 'Summary Dialog'})).toHaveCount(0);
-        await expect(
-            page.locator('.apps-form-modal .modal-title').filter({hasText: 'Parent Dialog with Action Button'}),
-        ).toHaveCount(1);
+        await expect(dialog.modals).toHaveCount(2);
+        await expect(dialog.modalTitle('Summary Dialog')).toHaveCount(0);
+        await expect(dialog.modalTitle('Parent Dialog with Action Button')).toHaveCount(1);
     },
 );
 
@@ -84,23 +74,21 @@ test(
     'MM-T2560C - Open Summary button stacks a child dialog that reflects the Summary source',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page, modal} = await setup(pw, request);
+        const {page, dialog} = await setup(pw, request);
 
         // # Click the "Open Summary" action button
-        const execute = waitForExecute(page);
-        await modal.getByRole('button', {name: 'Open Summary'}).click();
+        const execute = waitForDialogExecute(page);
+        await dialog.button('Open Summary').click();
         expect((await execute).status()).toBe(200);
 
         // * The child dialog reflects the Summary source
-        await expect(page.locator('[id="appsModalLabel"]').filter({hasText: 'Summary Dialog'})).toBeVisible();
-        await expect(page.getByText('This child dialog was opened from the "Summary" action button.')).toBeVisible();
+        await expect(dialog.titleWithText('Summary Dialog')).toBeVisible();
+        await expect(dialog.anyText('This child dialog was opened from the "Summary" action button.')).toBeVisible();
 
         // * The child stacks on top while the parent stays open
-        await expect(page.locator('.apps-form-modal')).toHaveCount(2);
-        await expect(page.locator('.apps-form-modal .modal-title').filter({hasText: 'Details Dialog'})).toHaveCount(0);
-        await expect(
-            page.locator('.apps-form-modal .modal-title').filter({hasText: 'Parent Dialog with Action Button'}),
-        ).toHaveCount(1);
+        await expect(dialog.modals).toHaveCount(2);
+        await expect(dialog.modalTitle('Details Dialog')).toHaveCount(0);
+        await expect(dialog.modalTitle('Parent Dialog with Action Button')).toHaveCount(1);
     },
 );
 
@@ -111,23 +99,22 @@ test(
     'MM-T2560D - Submitting the child dialog returns to the parent dialog',
     {tag: '@interactive_dialog'},
     async ({pw, request}) => {
-        const {page, modal} = await setup(pw, request);
+        const {page, dialog} = await setup(pw, request);
 
         // # Click an action button
-        const execute = waitForExecute(page);
-        await modal.getByRole('button', {name: 'Open Details'}).click();
+        const execute = waitForDialogExecute(page);
+        await dialog.button('Open Details').click();
         expect((await execute).status()).toBe(200);
 
         // * Both dialogs are stacked
-        const childTitle = page.locator('[id="appsModalLabel"]').filter({hasText: 'Details Dialog'});
-        await expect(childTitle).toBeVisible();
-        await expect(page.locator('.apps-form-modal')).toHaveCount(2);
+        await expect(dialog.titleWithText('Details Dialog')).toBeVisible();
+        await expect(dialog.modals).toHaveCount(2);
 
         // # Submit the child dialog
-        await page.locator('.apps-form-modal').filter({has: childTitle}).locator('#appsModalSubmit').click();
+        await dialog.submitButtonOfModalTitled('Details Dialog').click();
 
         // * The child dialog is dismissed and only the parent remains
-        await expect(page.locator('.apps-form-modal')).toHaveCount(1);
-        await expect(page.locator('#appsModalLabel')).toContainText('Parent Dialog with Action Button');
+        await expect(dialog.modals).toHaveCount(1);
+        await expect(dialog.title).toContainText('Parent Dialog with Action Button');
     },
 );

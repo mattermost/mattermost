@@ -41,7 +41,7 @@ test(
         await modal.muteChannelCheckbox.check();
 
         // * Verify the channel is muted alert is visible
-        await expect(container.getByText('This channel is muted')).toBeVisible();
+        await expect(modal.mutedAlert).toBeVisible();
 
         // # Save the changes
         await modal.save();
@@ -50,19 +50,19 @@ test(
         // # Unmute the channel and set the desktop notification settings
         ({modal, container} = await openPreferences(channelsPage));
         await modal.muteChannelCheckbox.uncheck();
-        await expect(container.getByText('Desktop Notifications')).toBeVisible();
+        await expect(modal.desktopNotificationsHeading).toBeVisible();
 
-        await container.getByTestId('desktopNotification-all').check();
-        await expect(container.getByTestId('desktopNotification-all')).toBeChecked();
+        await modal.desktopAllRadio.check();
+        await expect(modal.desktopAllRadio).toBeChecked();
 
-        await container.getByTestId('desktopNotification-mention').check();
-        await expect(container.getByTestId('desktopReplyThreads')).toBeChecked();
-        await container.getByTestId('desktopReplyThreads').uncheck();
-        await expect(container.getByTestId('desktopReplyThreads')).not.toBeChecked();
-        await expect(container.getByTestId('desktopNotification-mention')).toBeChecked();
+        await modal.desktopMentionsOnlyRadio.check();
+        await expect(modal.desktopReplyThreadsCheckbox).toBeChecked();
+        await modal.desktopReplyThreadsCheckbox.uncheck();
+        await expect(modal.desktopReplyThreadsCheckbox).not.toBeChecked();
+        await expect(modal.desktopMentionsOnlyRadio).toBeChecked();
 
-        await container.getByTestId('desktopNotification-none').check();
-        await expect(container.getByTestId('desktopNotification-none')).toBeChecked();
+        await modal.desktopNoneRadio.check();
+        await expect(modal.desktopNoneRadio).toBeChecked();
 
         // # Save the changes
         await modal.save();
@@ -70,8 +70,8 @@ test(
 
         // # Reopen the preferences and select "all"
         ({modal, container} = await openPreferences(channelsPage));
-        await expect(container.getByTestId('desktopNotification-none')).toBeChecked();
-        await container.getByTestId('desktopNotification-all').check();
+        await expect(modal.desktopNoneRadio).toBeChecked();
+        await modal.desktopAllRadio.check();
         await modal.save();
         await expect(container).not.toBeVisible();
 
@@ -131,36 +131,34 @@ test(
         await channelsPage.toBeVisible();
 
         // # Open the channel's notification preferences
-        const {container} = await openPreferences(channelsPage);
+        const {modal, container} = await openPreferences(channelsPage);
 
         // * Verify the mobile and desktop settings are the same
-        const sameSettings = container.getByTestId('sameMobileSettingsDesktop');
+        const sameSettings = modal.sameMobileSettingsCheckbox;
         await sameSettings.scrollIntoViewIfNeeded();
         await expect(sameSettings).toBeChecked();
 
         // * Verify the "Notify me about" section of the mobile settings is not visible
-        await expect(container.getByTestId('mobile-notify-me-radio-section')).toHaveCount(0);
+        await expect(modal.mobileNotifyMeSection).toHaveCount(0);
 
         // # Uncheck "same as desktop" so that mobile and desktop settings are different
         await sameSettings.uncheck();
 
         // * Verify the "Notify me about" section of the mobile settings is visible
-        const notifyMeSection = container.getByTestId('mobile-notify-me-radio-section');
+        const notifyMeSection = modal.mobileNotifyMeSection;
         await expect(notifyMeSection).toBeVisible();
-        await expect(
-            notifyMeSection.getByTestId('mm-modal-generic-section-item__title').getByText('Notify me about…'),
-        ).toBeVisible();
+        await expect(modal.mobileNotifyMeTitle).toBeVisible();
 
         // # Select the mentions option
-        await notifyMeSection.getByTestId('MobileNotification-mention').check();
+        await modal.mobileMentionsRadio.check();
 
         // * Verify the thread reply notifications section of the mobile settings is visible
-        const repliesSection = container.getByTestId('mobile-reply-threads-checkbox-section');
+        const repliesSection = modal.mobileRepliesSection;
         await expect(repliesSection).toBeVisible();
-        await expect(repliesSection.getByText('Notify me about replies to threads I’m following')).toBeVisible();
+        await expect(modal.mobileRepliesText).toBeVisible();
 
         // # Close the modal
-        await channelsPage.page.keyboard.press('Escape');
+        await modal.closeWithEscape();
         await expect(container).not.toBeVisible();
     },
 );
@@ -186,17 +184,17 @@ test(
         const {modal, container} = await openPreferences(channelsPage);
 
         // # Select "Mentions, direct messages, and keywords only"
-        await container.getByTestId('desktopNotification-mention').check();
+        await modal.desktopMentionsOnlyRadio.check();
 
         // # Unselect "Notify me about replies to threads I’m following"
-        await container.getByTestId('desktopReplyThreads').uncheck();
+        await modal.desktopReplyThreadsCheckbox.uncheck();
 
         // # Make sure the notification sound checkbox is checked
-        await container.getByTestId('desktopNotificationSoundsCheckbox').check();
+        await modal.desktopSoundCheckbox.check();
 
         // # Select a notification sound from the dropdown
-        await container.locator('#desktopNotificationSoundsSelect').click();
-        await page.getByText('Crackle', {exact: true}).click();
+        await modal.desktopSoundSelect.click();
+        await modal.soundOption('Crackle').click();
 
         // # Save the changes
         await modal.save();
@@ -269,7 +267,7 @@ test(
         });
 
         // * Verify there is a notification
-        const threadsMentions = channelsPage.sidebarLeft.item('threads').locator('#unreadMentions');
+        const threadsMentions = channelsPage.sidebarLeft.unreadMentionsBadge('threads');
         await expect(threadsMentions).toHaveText('1');
 
         // # Delete the replies
@@ -314,7 +312,7 @@ test(
         });
 
         // * Verify there is a notification
-        const threadsMentions = channelsPage.sidebarLeft.item('threads').locator('#unreadMentions');
+        const threadsMentions = channelsPage.sidebarLeft.unreadMentionsBadge('threads');
         await expect(threadsMentions).toBeVisible();
 
         // # Delete the replies

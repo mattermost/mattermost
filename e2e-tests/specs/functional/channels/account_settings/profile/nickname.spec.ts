@@ -16,11 +16,8 @@ async function openTeamMembersAndSearch(
     channelsPage: Awaited<ReturnType<typeof setup>>['channelsPage'],
     firstName: string,
 ) {
-    await channelsPage.sidebarLeft.teamMenuButton.click();
-    await channelsPage.teamMenu.container.getByRole('menuitem', {name: 'View members'}).click();
-    const modal = channelsPage.page.locator('#teamMembersModal');
-    await expect(modal).toBeVisible();
-    await modal.locator('#searchUsersInput').fill(firstName);
+    const modal = await channelsPage.openTeamMembersModal();
+    await modal.searchInput.fill(firstName);
     return modal;
 }
 
@@ -33,8 +30,8 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
 
         // # Clear the nickname and save
         const profileModal = await channelsPage.openProfileModal();
-        await profileModal.profileSettingsTab.container.getByRole('heading', {name: 'Nickname'}).click();
-        await profileModal.container.getByRole('textbox', {name: 'Nickname'}).clear();
+        await profileModal.sectionHeading('Nickname').click();
+        await profileModal.sectionTextbox('Nickname').clear();
         await profileModal.saveButton.click();
         await profileModal.closeModal();
 
@@ -42,9 +39,7 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
         const modal = await openTeamMembersAndSearch(channelsPage, user.first_name);
 
         // * No nickname is shown
-        await expect(modal.getByTestId('userListItemDetails').locator('.more-modal__name')).toHaveText(
-            `@${user.username} - ${user.first_name} ${user.last_name}`,
-        );
+        await expect(modal.userNames).toHaveText(`@${user.username} - ${user.first_name} ${user.last_name}`);
     });
 
     /**
@@ -56,8 +51,8 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
 
         // # Set the nickname and save
         const profileModal = await channelsPage.openProfileModal();
-        await profileModal.profileSettingsTab.container.getByRole('heading', {name: 'Nickname'}).click();
-        await profileModal.container.getByRole('textbox', {name: 'Nickname'}).fill(newNickname);
+        await profileModal.sectionHeading('Nickname').click();
+        await profileModal.sectionTextbox('Nickname').fill(newNickname);
         await profileModal.saveButton.click();
         await profileModal.closeModal();
 
@@ -65,7 +60,7 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
         const modal = await openTeamMembersAndSearch(channelsPage, user.first_name);
 
         // * The nickname is shown
-        await expect(modal.getByTestId('userListItemDetails').locator('.more-modal__name')).toHaveText(
+        await expect(modal.userNames).toHaveText(
             `@${user.username} - ${user.first_name} ${user.last_name} (${newNickname})`,
         );
     });
@@ -102,10 +97,10 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
         await addModal.search(other.username);
 
         // * The username has the @ symbol and the dark colour
-        const name = addModal.container.locator('.more-modal__name').first();
+        const name = addModal.userNames.first();
         await expect(name).toContainText('@');
         await expect(name).toHaveCSS('color', 'rgb(63, 67, 80)');
-        await channelsPage.page.keyboard.press('Escape');
+        await channelsPage.pressEscape();
 
         // # Open the Direct Messages modal from the sidebar
         await channelsPage.sidebarLeft.openDirectMessageButton.click();
@@ -114,7 +109,7 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
         await dmModal.fillSearchInput('@');
 
         // * The username has the @ symbol and the dark colour
-        const dmName = dmModal.container.locator('.more-modal__name').first();
+        const dmName = dmModal.userNames.first();
         await expect(dmName).toContainText('@');
         await expect(dmName).toHaveCSS('color', 'rgb(63, 67, 80)');
     });
@@ -127,8 +122,8 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
 
         // # Start editing the nickname, type a value and cancel
         const profileModal = await channelsPage.openProfileModal();
-        const heading = profileModal.profileSettingsTab.container.getByRole('heading', {name: 'Nickname'});
-        const input = profileModal.container.getByRole('textbox', {name: 'Nickname'});
+        const heading = profileModal.sectionHeading('Nickname');
+        const input = profileModal.sectionTextbox('Nickname');
         await heading.click();
         await input.fill('nickname_edit');
         await profileModal.closeSection();
@@ -148,13 +143,13 @@ test.describe('Profile Settings > Nickname', {tag: '@account_setting'}, () => {
 
         // # Clear the nickname and save
         const profileModal = await channelsPage.openProfileModal();
-        await profileModal.profileSettingsTab.container.getByRole('heading', {name: 'Nickname'}).click();
-        const input = profileModal.container.getByRole('textbox', {name: 'Nickname'});
+        await profileModal.sectionHeading('Nickname').click();
+        const input = profileModal.sectionTextbox('Nickname');
         await input.clear();
         await expect(input).toHaveValue('');
         await profileModal.saveButton.click();
 
         // * The help text is shown
-        await expect(profileModal.container.locator('#nicknameDesc')).toContainText("Click 'Edit' to add a nickname");
+        await expect(profileModal.sectionDescription('nickname')).toContainText("Click 'Edit' to add a nickname");
     });
 });

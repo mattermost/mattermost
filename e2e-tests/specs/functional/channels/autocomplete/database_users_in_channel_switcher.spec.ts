@@ -11,12 +11,12 @@ import {setupSearchData, randomLetters} from './helpers';
 test('MM-T4071_1 Full username returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}ironman`);
 
@@ -32,12 +32,12 @@ test('MM-T4071_1 Full username returns single user', {tag: '@autocomplete'}, asy
 test('MM-T4071_2 Unique partial username returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}doc`);
 
@@ -53,12 +53,12 @@ test('MM-T4071_2 Unique partial username returns single user', {tag: '@autocompl
 test('MM-T4071_3 Partial username returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}i`);
 
@@ -74,12 +74,12 @@ test('MM-T4071_3 Partial username returns all users that match', {tag: '@autocom
 test('MM-T4072_1 Full first name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}tony`);
 
@@ -95,12 +95,12 @@ test('MM-T4072_1 Full first name returns single user', {tag: '@autocomplete'}, a
 test('MM-T4072_2 Unique partial first name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}wa`);
 
@@ -116,12 +116,12 @@ test('MM-T4072_2 Unique partial first name returns single user', {tag: '@autocom
 test('MM-T4072_3 Partial first name returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}ste`);
 
@@ -140,12 +140,12 @@ test('MM-T4072_3 Partial first name returns all users that match', {tag: '@autoc
 test('MM-T4073_1 Full last name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}stark`);
 
@@ -161,12 +161,12 @@ test('MM-T4073_1 Full last name returns single user', {tag: '@autocomplete'}, as
 test('MM-T4073_2 Unique partial last name returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}ban`);
 
@@ -182,12 +182,12 @@ test('MM-T4073_2 Unique partial last name returns single user', {tag: '@autocomp
 test('MM-T4073_3 Partial last name returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}ba`);
 
@@ -206,12 +206,12 @@ test('MM-T4073_3 Partial last name returns all users that match', {tag: '@autoco
 test('MM-T4074_1 Full nickname returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}ronin`);
 
@@ -227,12 +227,12 @@ test('MM-T4074_1 Full nickname returns single user', {tag: '@autocomplete'}, asy
 test('MM-T4074_2 Unique partial nickname returns single user', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}gam`);
 
@@ -248,12 +248,12 @@ test('MM-T4074_2 Unique partial nickname returns single user', {tag: '@autocompl
 test('MM-T4074_3 Partial nickname returns all users that match', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}pro`);
 
@@ -272,12 +272,12 @@ test('MM-T4074_3 Partial nickname returns all users that match', {tag: '@autocom
 test('MM-T4075_1 Username with dot', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}dot.dot`);
 
@@ -293,12 +293,12 @@ test('MM-T4075_1 Username with dot', {tag: '@autocomplete'}, async ({pw}) => {
 test('MM-T4075_2 Username dash', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}dash-dash`);
 
@@ -314,12 +314,12 @@ test('MM-T4075_2 Username dash', {tag: '@autocomplete'}, async ({pw}) => {
 test('MM-T4075_3 Username with underscore', {tag: '@autocomplete'}, async ({pw}) => {
     const prefix = randomLetters(3);
     const {adminUser, team, users} = await setupSearchData(pw, prefix);
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser);
+    const {channelsPage} = await pw.testBrowser.login(adminUser);
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
     // # Open the quick channel switcher and start an at mention
-    await page.keyboard.press('ControlOrMeta+k');
+    await channelsPage.openQuickSwitcher();
     await channelsPage.findChannelsModal.toBeVisible();
     await channelsPage.findChannelsModal.input.fill(`@${prefix}under_score`);
 

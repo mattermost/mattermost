@@ -59,36 +59,36 @@ test.describe('Keyboard usability across different regions in the app', () => {
 
         // # Search for a term
         await channelsPage.searchFor('hello');
-        const results = channelsPage.searchResultsPanel.container;
-        const items = results.locator('.files-or-messages-panel').locator('.search-item__container');
+        const accessibility = channelsPage.accessibility;
+        const items = accessibility.searchResultItems;
         await expect(items).not.toHaveCount(0);
 
         // # Move the focus to the messages and files tabs
-        await results.locator('button.sidebar--right__expand').focus();
+        await accessibility.searchResultsExpandButton.focus();
         await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Tab');
         for (let presses = 0; presses < 6; presses++) {
-            if (await page.locator('#messagesTab').evaluate((el) => el === document.activeElement)) {
+            if (await accessibility.messagesTab.evaluate((el: Element) => el === document.activeElement)) {
                 break;
             }
             await page.keyboard.press('Tab');
         }
-        await expect(page.locator('#messagesTab')).toBeFocused();
+        await expect(accessibility.messagesTab).toBeFocused();
 
         // * The tabs can be switched with the left and right arrow keys
         await page.keyboard.press('ArrowRight');
-        await expect(page.locator('#filesTab')).toHaveClass(/a11y--active/);
-        await expect(page.locator('#filesTab')).toHaveClass(/a11y--focused/);
+        await expect(accessibility.filesTab).toHaveClass(/a11y--active/);
+        await expect(accessibility.filesTab).toHaveClass(/a11y--focused/);
 
         await page.keyboard.press('ArrowLeft');
-        await expect(page.locator('#messagesTab')).toHaveClass(/a11y--active/);
-        await expect(page.locator('#messagesTab')).toHaveClass(/a11y--focused/);
+        await expect(accessibility.messagesTab).toHaveClass(/a11y--active/);
+        await expect(accessibility.messagesTab).toHaveClass(/a11y--focused/);
 
         // # Move the focus to the team selector
         await page.keyboard.press('Tab');
 
         // * The team selector menu button is focused
-        const teamSelector = page.locator('#searchTeamsSelectorMenuButton');
+        const teamSelector = channelsPage.searchResultsPanel.teamSelector.menuButton;
         await expect(teamSelector).toHaveClass(/a11y--active/);
         await expect(teamSelector).toHaveClass(/a11y--focused/);
 
@@ -99,7 +99,7 @@ test.describe('Keyboard usability across different regions in the app', () => {
 
         // * The results are highlighted sequentially with the down arrow
         for (let index = 0; index < count; index++) {
-            const post = items.nth(index).locator('.post');
+            const post = accessibility.searchResultPost(index);
             await expect(post).toHaveClass(/a11y--active/);
             await expect(post).toHaveClass(/a11y--focused/);
             await pressArrow(page, 'ArrowDown');
@@ -107,7 +107,7 @@ test.describe('Keyboard usability across different regions in the app', () => {
 
         // * The results are highlighted sequentially with the up arrow
         for (let index = count; index > 0; index--) {
-            const post = items.nth(index).locator('.post');
+            const post = accessibility.searchResultPost(index);
             await expect(post).toHaveClass(/a11y--active/);
             await expect(post).toHaveClass(/a11y--focused/);
             await pressArrow(page, 'ArrowUp');
@@ -141,15 +141,16 @@ test.describe('Keyboard usability across different regions in the app', () => {
         }
 
         // * The highlight order is reversed in the RHS
-        const content = page.locator('#rhsContainer .post-right__content');
+        const accessibility = channelsPage.accessibility;
+        const content = accessibility.rhsPostRegion;
         await expect(content).toHaveAttribute('data-a11y-order-reversed', 'true');
         await expect(content).toHaveAttribute('data-a11y-focus-child', 'true');
 
         // # Move the focus to the last post
         const total = count * 2 + 1;
-        const posts = page.locator('#rhsContainer .post-right-comments-container .post');
+        const posts = accessibility.rhsComments;
         await expect(posts).toHaveCount(total);
-        await rhs.container.locator('#reply_textbox').focus();
+        await rhs.postCreate.input.focus();
         await page.keyboard.press('Shift+Tab');
         await pressArrow(page, 'ArrowUp');
         await pressArrow(page, 'ArrowDown');
@@ -179,7 +180,7 @@ test.describe('Keyboard usability across different regions in the app', () => {
         'MM-T1499 Verify Screen reader should not switch to virtual cursor mode',
         {tag: ['@accessibility', '@screen_reader']},
         async ({pw}) => {
-            const {channelsPage, page} = await setup(pw);
+            const {channelsPage} = await setup(pw);
             await channelsPage.postMessage('hello');
 
             // # Open the RHS
@@ -189,10 +190,15 @@ test.describe('Keyboard usability across different regions in the app', () => {
             await channelsPage.sidebarRight.toBeVisible();
 
             // * Regions use role=application
-            for (const region of ['#sidebar-left', '#rhsContainer .post-right__content', '#advancedTextEditorCell']) {
-                await expect(page.locator(region).first()).toHaveAttribute('role', 'application');
+            const accessibility = channelsPage.accessibility;
+            for (const region of [
+                channelsPage.sidebarLeft.leftSidebarRegion,
+                accessibility.rhsPostRegion,
+                accessibility.centerEditorCell,
+            ]) {
+                await expect(region.first()).toHaveAttribute('role', 'application');
             }
-            await expect(page.locator('.search__form')).toHaveAttribute('role', 'search');
+            await expect(accessibility.searchForm).toHaveAttribute('role', 'search');
         },
     );
 });
