@@ -81,6 +81,9 @@ type Props = {
     team: Team;
     setAreThereUnsavedChanges: (unsaved: boolean) => void;
     showTabSwitchError?: boolean;
+
+    // A stored rule to open in the editor; the list shows if it no longer exists.
+    initialRuleName?: string;
 };
 
 type View = {mode: 'list'} | {mode: 'edit'; ruleName?: string};
@@ -125,7 +128,7 @@ function pickTeamChannelId(state: GlobalState, teamId: string): string | undefin
 // Team permission rules are named v0.4 rules on the team's own policy row. The
 // membership rule on the same row belongs to the Team Membership tab and never
 // shows here; every save keeps it, its metadata and the row's imports as stored.
-export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChanges, showTabSwitchError}: Props) {
+export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChanges, showTabSwitchError, initialRuleName}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const actions = useChannelAccessControlActions(undefined, team.id);
@@ -138,7 +141,7 @@ export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChang
     const [loadFailed, setLoadFailed] = useState(false);
     const [term, setTerm] = useState('');
     const [page, setPage] = useState(0);
-    const [view, setView] = useState<View>({mode: 'list'});
+    const [view, setView] = useState<View>(initialRuleName === undefined ? {mode: 'list'} : {mode: 'edit', ruleName: initialRuleName});
     const [dirty, setDirty] = useState(false);
     const [pendingDelete, setPendingDelete] = useState<string | undefined>(undefined);
     const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
@@ -329,8 +332,10 @@ export default function TeamPermissionPoliciesTab({team, setAreThereUnsavedChang
         </div>
     );
 
-    if (view.mode === 'edit') {
-        const stored = view.ruleName === undefined ? undefined : permissionRules.find((r) => r.name === view.ruleName);
+    const stored = view.mode === 'edit' && view.ruleName !== undefined ? permissionRules.find((r) => r.name === view.ruleName) : undefined;
+
+    // A named rule that isn't loaded yet, or no longer exists, shows the list.
+    if (view.mode === 'edit' && (view.ruleName === undefined || stored)) {
         const ruleName = stored ? view.ruleName : undefined;
         return (
             <div

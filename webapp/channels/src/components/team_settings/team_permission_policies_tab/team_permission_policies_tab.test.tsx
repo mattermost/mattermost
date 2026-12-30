@@ -130,7 +130,7 @@ function stateWith(overrides: Record<string, unknown> = {}) {
 
 const setAreThereUnsavedChanges = jest.fn();
 
-function renderTab(props: {showTabSwitchError?: boolean} = {}, state = stateWith()) {
+function renderTab(props: {showTabSwitchError?: boolean; initialRuleName?: string} = {}, state = stateWith()) {
     return renderWithContext(
         <TeamPermissionPoliciesTab
             team={team}
@@ -389,6 +389,26 @@ describe('components/team_settings/TeamPermissionPoliciesTab', () => {
     });
 
     describe('editor', () => {
+        test('opens the policy it is given, once the team policy loads', async () => {
+            mockStoredPolicy(teamPolicy([membershipRule, permissionRule('Channel posting'), permissionRule('Admin posting', 'team_admin')]));
+
+            renderTab({initialRuleName: 'Admin posting'});
+
+            expect(await screen.findByDisplayValue('Admin posting')).toBeInTheDocument();
+            expect(screen.getByTestId('table-editor')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Add policy'})).not.toBeInTheDocument();
+        });
+
+        test('shows the list when the policy it is given no longer exists', async () => {
+            mockStoredPolicy(teamPolicy([permissionRule('Channel posting')]));
+
+            renderTab({initialRuleName: 'Gone'});
+
+            expect(await screen.findByText('Channel posting')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Add policy'})).toBeInTheDocument();
+            expect(screen.queryByTestId('table-editor')).not.toBeInTheDocument();
+        });
+
         test('passes the team to both expression editors, so a team admin can check expressions', async () => {
             mockStoredPolicy(teamPolicy([permissionRule('Channel posting'), permissionRule('Admin posting', 'team_admin', ['channel_write_access'], 'true')]));
 
