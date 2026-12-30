@@ -168,6 +168,50 @@ describe('PostBodyAdditionalContent', () => {
         });
     });
 
+    describe('with MM blocks enabled', () => {
+        const attachmentProps = {
+            ...baseProps,
+            mmBlocksEnabled: true,
+            post: {
+                ...baseProps.post,
+                message: 'alert',
+                metadata: {
+                    embeds: [{
+                        type: 'message_attachment',
+                    }],
+                } as PostMetadata,
+                props: {
+                    attachments: [{
+                        text: 'disk usage on zebrahost is 95%',
+                        fields: [{title: 'Host', value: 'zebrahost', short: true}],
+                    }],
+                },
+            },
+        };
+
+        test('should highlight search terms in attachment text and fields', () => {
+            const {container} = renderWithContext(
+                <PostBodyAdditionalContent
+                    {...attachmentProps}
+                    options={{searchTerm: 'zebrahost'}}
+                />,
+            );
+
+            expect(screen.queryByTestId('message-attachment-list')).not.toBeInTheDocument();
+            const textHighlight = container.querySelector('.mm-blocks-text .search-highlight');
+            expect(textHighlight).toHaveTextContent('zebrahost');
+            const fieldHighlight = container.querySelector('.mm-blocks-field__value .search-highlight');
+            expect(fieldHighlight).toHaveTextContent('zebrahost');
+        });
+
+        test('should not highlight attachment text without a search term', () => {
+            const {container} = renderWithContext(<PostBodyAdditionalContent {...attachmentProps}/>);
+
+            expect(screen.getByText('disk usage on zebrahost is 95%')).toBeInTheDocument();
+            expect(container.querySelector('.search-highlight')).not.toBeInTheDocument();
+        });
+    });
+
     describe('with an opengraph preview', () => {
         const ogUrl = 'https://example.com/image.png';
 
