@@ -6,6 +6,7 @@ package plugin
 import (
 	"fmt"
 	"hash/fnv"
+	"iter"
 	"os"
 	"path/filepath"
 	"slices"
@@ -179,9 +180,9 @@ func (env *Environment) ClearTransitionallyPrepackagedPlugins() {
 // The returned list should not be modified.
 func (env *Environment) Active() []*model.BundleInfo {
 	activePlugins := []*model.BundleInfo{}
-	env.registeredPlugins.Range(func(key, value any) bool {
+	env.registeredPlugins.Range(func(_, value any) bool {
 		plugin := value.(registeredPlugin)
-		if env.IsActive(plugin.BundleInfo.Manifest.Id) {
+		if plugin.isActive() {
 			activePlugins = append(activePlugins, plugin.BundleInfo)
 		}
 
@@ -194,6 +195,19 @@ func (env *Environment) Active() []*model.BundleInfo {
 // IsActive returns true if the plugin with the given id is active.
 func (env *Environment) IsActive(id string) bool {
 	return env.GetPluginState(id) == model.PluginStateRunning
+}
+
+// isActive reports whether this snapshot of a registered plugin is active. Code that already holds
+// the entry, as a registeredPlugins.Range callback does, uses this instead of env.IsActive, which
+// would look the plugin up again.
+func (rp registeredPlugin) isActive() bool {
+	return rp.State == model.PluginStateRunning
+}
+
+// canRunHook reports whether hooks for hookID can be dispatched to this snapshot of a registered
+// plugin: it is active, OnActivate has returned (its supervisor is set), and it implements the hook.
+func (rp registeredPlugin) canRunHook(hookID int) bool {
+	return rp.supervisor != nil && rp.isActive() && rp.supervisor.Implements(hookID)
 }
 
 // IsStarting returns true while the server component of the plugin with the
@@ -269,14 +283,15 @@ func (env *Environment) setPluginImplemented(id string, implemented [TotalHooksI
 // PluginImplements reports whether the active plugin with the given id implements hookID.
 // Unlike HooksForPlugin, it answers while the plugin's OnActivate is still running.
 func (env *Environment) PluginImplements(id string, hookID int) bool {
-	if hookID < 0 || hookID >= TotalHooksID || !env.IsActive(id) {
+	if hookID < 0 || hookID >= TotalHooksID {
 		return false
 	}
 	rp, ok := env.registeredPlugins.Load(id)
 	if !ok {
 		return false
 	}
-	return rp.(registeredPlugin).implemented[hookID]
+	p := rp.(registeredPlugin)
+	return p.isActive() && p.implemented[hookID]
 }
 
 // PublicFilesPath returns a path and true if the plugin with the given id is active.
@@ -685,7 +700,7 @@ func (env *Environment) UnpackWebappBundle(id string) (*model.Manifest, error) {
 func (env *Environment) HooksForPlugin(id string) (Hooks, error) {
 	if p, ok := env.registeredPlugins.Load(id); ok {
 		rp := p.(registeredPlugin)
-		if rp.supervisor != nil && env.IsActive(id) {
+		if rp.supervisor != nil && rp.isActive() {
 			return rp.supervisor.Hooks(), nil
 		}
 	}
@@ -698,7 +713,7 @@ func (env *Environment) HooksForPlugin(id string) (Hooks, error) {
 func (env *Environment) HooksForPluginWithRPCErr(id string) (HooksWithRPCErr, error) {
 	if p, ok := env.registeredPlugins.Load(id); ok {
 		rp := p.(registeredPlugin)
-		if rp.supervisor != nil && env.IsActive(id) {
+		if rp.supervisor != nil && rp.isActive() {
 			return rp.supervisor.HooksWithRPCErr(), nil
 		}
 	}
@@ -709,17 +724,41 @@ func (env *Environment) HooksForPluginWithRPCErr(id string) (HooksWithRPCErr, er
 // HasPluginImplementing reports whether any active plugin implements hookId. Use this to avoid
 // expensive setup when no plugin will actually be called by RunMultiPluginHook.
 func (env *Environment) HasPluginImplementing(hookId int) bool {
-	found := false
-	env.registeredPlugins.Range(func(_, value any) bool {
-		rp := value.(registeredPlugin)
-		if rp.supervisor == nil || !rp.supervisor.Implements(hookId) || !env.IsActive(rp.BundleInfo.Manifest.Id) {
-			return true
-		}
-		found = true
-		return false // stop on first match
-	})
+	for range env.hookRunners(hookId) {
+		return true
+	}
 
-	return found
+	return false
+}
+
+// hookRunners yields every registered plugin that hooks for hookID can be dispatched to, in
+// unspecified order. It reads each plugin's state from the entry it visits rather than looking the
+// plugin up again.
+func (env *Environment) hookRunners(hookID int) iter.Seq[registeredPlugin] {
+	return func(yield func(registeredPlugin) bool) {
+		env.registeredPlugins.Range(func(_, value any) bool {
+			rp := value.(registeredPlugin)
+			if !rp.canRunHook(hookID) {
+				return true
+			}
+
+			return yield(rp)
+		})
+	}
+}
+
+// observeHookIteration records how long one plugin took to run a multi-plugin hook.
+func (env *Environment) observeHookIteration(pluginID string, start time.Time) {
+	if env.metrics != nil {
+		env.metrics.ObservePluginMultiHookIterationDuration(pluginID, time.Since(start).Seconds())
+	}
+}
+
+// observeMultiHook records how long a whole multi-plugin hook dispatch took.
+func (env *Environment) observeMultiHook(start time.Time) {
+	if env.metrics != nil {
+		env.metrics.ObservePluginMultiHookDuration(time.Since(start).Seconds())
+	}
 }
 
 // RunMultiPluginHook invokes hookRunnerFunc for each active plugin that implements the given hookId.
@@ -729,28 +768,17 @@ func (env *Environment) HasPluginImplementing(hookId int) bool {
 func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, manifest *model.Manifest) bool, hookId int) {
 	startTime := time.Now()
 
-	env.registeredPlugins.Range(func(key, value any) bool {
-		rp := value.(registeredPlugin)
-
-		if rp.supervisor == nil || !rp.supervisor.Implements(hookId) || !env.IsActive(rp.BundleInfo.Manifest.Id) {
-			return true
-		}
-
+	for rp := range env.hookRunners(hookId) {
 		hookStartTime := time.Now()
-		result := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
+		cont := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
+		env.observeHookIteration(rp.BundleInfo.Manifest.Id, hookStartTime)
 
-		if env.metrics != nil {
-			elapsedTime := time.Since(hookStartTime).Seconds()
-			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
+		if !cont {
+			break
 		}
-
-		return result
-	})
-
-	if env.metrics != nil {
-		elapsedTime := time.Since(startTime).Seconds()
-		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
+
+	env.observeMultiHook(startTime)
 }
 
 // RunMultiPluginHookExcluding is like RunMultiPluginHook but skips plugins whose IDs appear in
@@ -763,32 +791,22 @@ func (env *Environment) RunMultiPluginHookExcluding(
 ) {
 	startTime := time.Now()
 
-	env.registeredPlugins.Range(func(key, value any) bool {
-		rp := value.(registeredPlugin)
+	for rp := range env.hookRunners(hookId) {
 		id := rp.BundleInfo.Manifest.Id
 		if slices.Contains(excludePluginIDs, id) {
-			return true
-		}
-
-		if rp.supervisor == nil || !rp.supervisor.Implements(hookId) || !env.IsActive(id) {
-			return true
+			continue
 		}
 
 		hookStartTime := time.Now()
 		cont := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
+		env.observeHookIteration(id, hookStartTime)
 
-		if env.metrics != nil {
-			elapsedTime := time.Since(hookStartTime).Seconds()
-			env.metrics.ObservePluginMultiHookIterationDuration(id, elapsedTime)
+		if !cont {
+			break
 		}
-
-		return cont
-	})
-
-	if env.metrics != nil {
-		elapsedTime := time.Since(startTime).Seconds()
-		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
+
+	env.observeMultiHook(startTime)
 }
 
 // RunMultiPluginHookWithRPCErr is like RunMultiPluginHook but surfaces RPC transport errors. The
@@ -798,32 +816,21 @@ func (env *Environment) RunMultiPluginHookWithRPCErr(hookRunnerFunc func(hooks H
 	startTime := time.Now()
 	var retErr error
 
-	env.registeredPlugins.Range(func(key, value any) bool {
-		rp := value.(registeredPlugin)
-
-		if rp.supervisor == nil || !rp.supervisor.Implements(hookId) || !env.IsActive(rp.BundleInfo.Manifest.Id) {
-			return true
-		}
-
+	for rp := range env.hookRunners(hookId) {
 		hookStartTime := time.Now()
 		cont, err := hookRunnerFunc(rp.supervisor.HooksWithRPCErr(), rp.BundleInfo.Manifest)
-
-		if env.metrics != nil {
-			elapsedTime := time.Since(hookStartTime).Seconds()
-			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
-		}
+		env.observeHookIteration(rp.BundleInfo.Manifest.Id, hookStartTime)
 
 		if err != nil {
 			retErr = err
-			return false
+			break
 		}
-		return cont
-	})
-
-	if env.metrics != nil {
-		elapsedTime := time.Since(startTime).Seconds()
-		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
+		if !cont {
+			break
+		}
 	}
+
+	env.observeMultiHook(startTime)
 	return retErr
 }
 
