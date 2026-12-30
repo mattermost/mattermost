@@ -18,6 +18,7 @@ type Props = {
     setAreThereUnsavedChanges: (unsaved: boolean) => void;
     setShowTabSwitchError: (error: boolean) => void;
     team?: Team;
+    initialPermissionPolicy?: string;
 };
 
 const TeamSettings = ({
@@ -27,6 +28,7 @@ const TeamSettings = ({
     showTabSwitchError,
     setAreThereUnsavedChanges,
     setShowTabSwitchError,
+    initialPermissionPolicy,
 }: Props) => {
     if (!team) {
         return null;
@@ -84,6 +86,7 @@ const TeamSettings = ({
                 team={team}
                 setAreThereUnsavedChanges={setAreThereUnsavedChanges}
                 showTabSwitchError={showTabSwitchError}
+                initialRuleName={initialPermissionPolicy}
             />
         );
         break;

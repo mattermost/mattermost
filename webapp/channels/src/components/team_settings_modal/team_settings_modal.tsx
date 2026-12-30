@@ -32,10 +32,18 @@ type Props = {
     isOpen: boolean;
     onExited: () => void;
     focusOriginElement?: string;
+    initialTab?: string;
+
+    // A permission policy to open in the editor on the Permission Policies tab.
+    initialPermissionPolicy?: string;
+
+    // Opened while switching to this team: the modal shows once it is the current team.
+    forTeamId?: string;
 };
 
-const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
-    const [activeTab, setActiveTab] = useState('info');
+const TeamSettingsModal = ({isOpen, onExited, focusOriginElement, initialTab, initialPermissionPolicy, forTeamId}: Props) => {
+    const [activeTab, setActiveTab] = useState(initialTab || 'info');
+    const [initialPolicy, setInitialPolicy] = useState(initialPermissionPolicy);
     const [show, setShow] = useState(isOpen);
     const [areThereUnsavedChanges, setAreThereUnsavedChanges] = useState(false);
     const [showTabSwitchError, setShowTabSwitchError] = useState(false);
@@ -72,6 +80,7 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
             return;
         }
         setActiveTab(tab);
+        setInitialPolicy(undefined);
 
         if (modalBodyRef.current) {
             modalBodyRef.current.scrollTop = 0;
@@ -156,6 +165,9 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
         },
     ];
 
+    // Resolved on each render: the gates of a requested tab can load after the modal opens.
+    const shownTab = tabs.some((tab) => tab.name === activeTab && (tab.display ?? true)) ? activeTab : 'info';
+
     const modalTitle = formatMessage({id: 'team_settings_modal.title', defaultMessage: 'Team Settings'});
 
     return (
@@ -163,7 +175,7 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
             id='teamSettingsModal'
             ariaLabel={modalTitle}
             className='TeamSettingsModal settings-modal'
-            show={show}
+            show={show && (!forTeamId || forTeamId === teamId)}
             onHide={handleHide}
             preventClose={areThereUnsavedChanges && !hasBeenWarned}
             onExited={handleExited}
@@ -182,18 +194,19 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
                         <React.Suspense fallback={null}>
                             <SettingsSidebar
                                 tabs={tabs}
-                                activeTab={activeTab}
+                                activeTab={shownTab}
                                 updateTab={updateTab}
                             />
                         </React.Suspense>
                     </div>
                     <div className='settings-content minimize-settings'>
                         <TeamSettings
-                            activeTab={activeTab}
+                            activeTab={shownTab}
                             areThereUnsavedChanges={areThereUnsavedChanges}
                             setAreThereUnsavedChanges={setAreThereUnsavedChanges}
                             showTabSwitchError={showTabSwitchError}
                             setShowTabSwitchError={setShowTabSwitchError}
+                            initialPermissionPolicy={initialPolicy}
                         />
                     </div>
                 </div>

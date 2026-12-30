@@ -9,6 +9,19 @@ import TeamSettingsModal from 'components/team_settings_modal/team_settings_moda
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
+// Passes through to the real tabs, recording the props the modal hands them.
+jest.mock('components/team_settings', () => {
+    const reactLib = require('react');
+    const actual = jest.requireActual('components/team_settings');
+    return {
+        __esModule: true,
+        default: jest.fn((props) => reactLib.createElement(actual.default, props)),
+    };
+});
+
+const MockedTeamSettings = jest.requireMock('components/team_settings').default as jest.Mock;
+const lastTeamSettingsProps = () => MockedTeamSettings.mock.calls[MockedTeamSettings.mock.calls.length - 1][0];
+
 // Mock Redux actions
 jest.mock('mattermost-redux/actions/teams', () => ({
     patchTeam: jest.fn(() => async () => ({data: {}, error: null})),
@@ -274,6 +287,73 @@ describe('components/team_settings_modal', () => {
 
             expect(screen.getByRole('tab', {name: 'info'})).toBeInTheDocument();
             expect(screen.queryByRole('tab', {name: 'permission policies'})).not.toBeInTheDocument();
+        });
+
+        test('opens on the tab named by initialTab', () => {
+            renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    initialTab='permission_policies'
+                />,
+                stateWith(gatesOn),
+            );
+
+            expect(screen.getByRole('tab', {name: 'permission policies'})).toHaveAttribute('aria-selected', 'true');
+            expect(screen.getByRole('tab', {name: 'info'})).toHaveAttribute('aria-selected', 'false');
+        });
+
+        test.each([
+            ['an unknown tab', 'no_such_tab', gatesOn],
+            ['a hidden tab', 'permission_policies', {...gatesOn, config: {...gatesOn.config, FeatureFlagTeamPermissionPolicies: 'false'}}],
+        ])('falls back to Info when initialTab names %s', (_, initialTab, gates) => {
+            renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    initialTab={initialTab}
+                />,
+                stateWith(gates),
+            );
+
+            expect(screen.getByRole('tab', {name: 'info'})).toHaveAttribute('aria-selected', 'true');
+        });
+
+        test('hands the policy named by initialPermissionPolicy to the tab, until another tab is chosen', async () => {
+            renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    initialTab='permission_policies'
+                    initialPermissionPolicy='Admin posting'
+                />,
+                stateWith(gatesOn),
+            );
+
+            expect(lastTeamSettingsProps()).toEqual(expect.objectContaining({activeTab: 'permission_policies', initialPermissionPolicy: 'Admin posting'}));
+
+            await userEvent.click(screen.getByRole('tab', {name: 'info'}));
+            await userEvent.click(screen.getByRole('tab', {name: 'permission policies'}));
+
+            expect(lastTeamSettingsProps()).toEqual(expect.objectContaining({activeTab: 'permission_policies', initialPermissionPolicy: undefined}));
+        });
+
+        test('stays hidden until the team named by forTeamId is the current team', () => {
+            const {unmount} = renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    forTeamId='other-team-id'
+                />,
+                stateWith(gatesOn),
+            );
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            unmount();
+
+            renderWithContext(
+                <TeamSettingsModal
+                    {...baseProps}
+                    forTeamId='team-id'
+                />,
+                stateWith(gatesOn),
+            );
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
         });
 
         test('shows the tab to a system admin without the team permission', () => {

@@ -51,12 +51,12 @@ const ACTION_LABELS: Record<string, string> = {
     create_burn_on_read_post: 'Create Burn on Read Message',
 };
 
-function getActionsLabel(item: PermissionPolicyListItem): string {
+export function getActionsLabel(item: Pick<PermissionPolicyListItem, 'actions'>): string {
     const unique = [...new Set(item.actions)];
     return unique.map((a) => ACTION_LABELS[a] || a).join(', ') || 'None';
 }
 
-function getRoleLabel(item: PermissionPolicyListItem, roles: RoleDefinition[], formatMessage: IntlShape['formatMessage']): string {
+export function getRoleLabel(item: Pick<PermissionPolicyListItem, 'role'>, roles: RoleDefinition[], formatMessage: IntlShape['formatMessage']): string {
     if (!item.role) {
         return 'None';
     }
