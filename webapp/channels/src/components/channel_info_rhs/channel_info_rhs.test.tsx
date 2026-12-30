@@ -51,6 +51,7 @@ describe('channel_info_rhs', () => {
     beforeEach(() => {
         props = {...OriginalProps};
         mockAboutArea.mockClear();
+        props.actions.openModal.mockClear();
     });
 
     describe('about area', () => {
@@ -160,6 +161,48 @@ describe('channel_info_rhs', () => {
                 }),
             }),
         );
+    });
+
+    describe('editing purpose and header', () => {
+        function getAboutAreaActions() {
+            return mockAboutArea.mock.calls[mockAboutArea.mock.calls.length - 1][0].actions;
+        }
+
+        test.each([
+            ['editChannelPurpose', 'purpose'],
+            ['editChannelHeader', 'header'],
+        ])('%s opens Channel Settings on the Info tab with the %s focused', (action, field) => {
+            props.channel = {id: 'channel_id', display_name: 'my channel title', type: 'P'} as Channel;
+            renderWithContext(<ChannelInfoRHS {...props}/>);
+
+            getAboutAreaActions()[action]();
+
+            expect(props.actions.openModal).toHaveBeenCalledTimes(1);
+            expect(props.actions.openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.CHANNEL_SETTINGS,
+                    dialogProps: expect.objectContaining({
+                        channelId: 'channel_id',
+                        initialTab: 'info',
+                        initialFocusField: field,
+                    }),
+                }),
+            );
+        });
+
+        test.each(['D', 'G'])('editChannelHeader keeps the header modal for channel type %s', (type) => {
+            props.channel = {id: 'channel_id', display_name: 'conversation', type} as Channel;
+            renderWithContext(<ChannelInfoRHS {...props}/>);
+
+            getAboutAreaActions().editChannelHeader();
+
+            expect(props.actions.openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+                    dialogProps: {channel: props.channel},
+                }),
+            );
+        });
     });
 
     test('says the board is archived for an archived board', async () => {

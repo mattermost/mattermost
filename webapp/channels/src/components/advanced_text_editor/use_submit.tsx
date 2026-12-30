@@ -27,8 +27,8 @@ import {onSubmit} from 'actions/views/create_comment';
 import {openModal} from 'actions/views/modals';
 import {editPost} from 'actions/views/posts';
 
+import ChannelSettingsModal from 'components/channel_settings_modal/channel_settings_modal';
 import EditChannelHeaderModal from 'components/edit_channel_header_modal';
-import EditChannelPurposeModal from 'components/edit_channel_purpose_modal';
 import NotifyConfirmModal from 'components/notify_confirm_modal';
 import PostDeletedModal from 'components/post_deleted_modal';
 import ResetStatusModal from 'components/reset_status_modal';
@@ -416,13 +416,16 @@ const useSubmit = (
             }
 
             if (!isDirectOrGroup && submittingDraft.message.trimEnd() === '/purpose') {
-                const editChannelPurposeModalData = {
-                    modalId: ModalIdentifiers.EDIT_CHANNEL_PURPOSE,
-                    dialogType: EditChannelPurposeModal,
-                    dialogProps: {channel},
-                };
-
-                dispatch(openModal(editChannelPurposeModalData));
+                dispatch(openModal({
+                    modalId: ModalIdentifiers.CHANNEL_SETTINGS,
+                    dialogType: ChannelSettingsModal,
+                    dialogProps: {
+                        channelId,
+                        isOpen: true,
+                        initialTab: 'info',
+                        initialFocusField: 'purpose',
+                    },
+                }));
 
                 handleDraftChange({
                     ...submittingDraft,

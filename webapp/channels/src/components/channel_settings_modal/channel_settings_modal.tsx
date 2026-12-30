@@ -31,6 +31,7 @@ import type {KindMessages} from 'utils/channel_kind';
 import {lazyWithRetry} from 'utils/chunk_load';
 import Constants from 'utils/constants';
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
+import {placeCaretAtEnd} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 
@@ -40,6 +41,7 @@ import ChannelSettingsConfigurationTab from './channel_settings_configuration_ta
 import ChannelSettingsInfoTab from './channel_settings_info_tab';
 import ChannelSettingsPermissionsPolicyTab from './channel_settings_permissions_policy_tab';
 import ChannelSettingsPluginTab from './channel_settings_plugin_tab';
+import {infoTabTextboxIds, type InfoTabTextbox} from './info_tab_textbox_ids';
 
 import './channel_settings_modal.scss';
 
@@ -58,6 +60,11 @@ type ChannelSettingsModalProps = {
      * channel falls back to the first one, as a selection that becomes unavailable does.
      */
     initialTab?: string;
+
+    /**
+     * A textbox on the Info tab to focus once the modal has opened on that tab.
+     */
+    initialFocusField?: InfoTabTextbox;
 };
 
 type ChannelSettingsModalBodyProps = Omit<ChannelSettingsModalProps, 'channelId'> & {
@@ -133,7 +140,7 @@ function ChannelSettingsModal(props: ChannelSettingsModalProps) {
     );
 }
 
-function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement, initialTab}: ChannelSettingsModalBodyProps) {
+function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement, initialTab, initialFocusField}: ChannelSettingsModalBodyProps) {
     const {formatMessage} = useIntl();
     const channelId = channel.id;
     const channelKind = useChannelKind(channel);
@@ -400,6 +407,18 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
         setShow(false);
     };
 
+    // Waits for the open transition to end, as the modal moves focus to its dialog when shown.
+    const handleEntered = () => {
+        if (!initialFocusField) {
+            return;
+        }
+
+        const textbox = document.getElementById(infoTabTextboxIds[initialFocusField]);
+        if (textbox instanceof HTMLTextAreaElement) {
+            placeCaretAtEnd(textbox);
+        }
+    };
+
     // Called after the fade-out completes
     const handleExited = () => {
         // Clear anything if needed
@@ -540,6 +559,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
             show={show}
             onHide={handleHide}
             preventClose={areThereUnsavedChanges && !hasBeenWarned}
+            onEntered={handleEntered}
             onExited={handleExited}
             compassDesign={true}
             modalHeaderText={modalTitle}
