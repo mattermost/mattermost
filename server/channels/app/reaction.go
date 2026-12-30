@@ -112,7 +112,63 @@ func (a *App) SaveReactionForPost(rctx request.CTX, reaction *model.Reaction) (*
 
 	a.sendReactionEvent(rctx, model.WebsocketEventReactionAdded, reaction, post)
 
+	a.Srv().Go(func() {
+		a.followThreadOnReaction(rctx, reaction.UserId, post, channel)
+	})
+
 	return reaction, nil
+}
+
+// followThreadOnReaction makes a user who reacted to a post follow that post's thread, when the
+// user turned the option on and has collapsed reply threads on. A user who already has a
+// membership in the thread keeps it as it is, so a thread the user unfollowed stays unfollowed.
+func (a *App) followThreadOnReaction(rctx request.CTX, userID string, post *model.Post, channel *model.Channel) {
+	user, appErr := a.GetUser(rctx, userID)
+	if appErr != nil {
+		rctx.Logger().Warn("Failed to get the user to follow the thread on reaction", mlog.String("user_id", userID), mlog.Err(appErr))
+		return
+	}
+	if user.NotifyProps[model.AutoFollowThreadsOnReactionProp] != "true" {
+		return
+	}
+
+	if !a.IsCRTEnabledForUser(rctx, userID) {
+		return
+	}
+
+	threadID := post.RootId
+	if threadID == "" {
+		threadID = post.Id
+	}
+
+	// Most reactions are in threads the user already has a membership in: this read from the
+	// replica skips the write for them.
+	if _, err := a.Srv().Store().Thread().GetMembershipForUser(userID, threadID); err == nil {
+		return
+	} else if _, ok := errors.AsType[*store.ErrNotFound](err); !ok {
+		rctx.Logger().Warn("Failed to get thread membership to follow the thread on reaction", mlog.String("thread_id", threadID), mlog.Err(err))
+		return
+	}
+
+	// The replica can lag behind an unfollow, so CreateOnly checks again on the master, in the
+	// same transaction as the insert, and leaves a membership that exists there unchanged.
+	membership, err := a.Srv().Store().Thread().MaintainMembership(userID, threadID, store.ThreadMembershipOpts{
+		Following:             true,
+		UpdateFollowing:       true,
+		UpdateViewedTimestamp: true,
+		CreateOnly:            true,
+	})
+	if err != nil {
+		rctx.Logger().Warn("Failed to follow the thread on reaction", mlog.String("thread_id", threadID), mlog.Err(err))
+		return
+	}
+	if !membership.Following {
+		return
+	}
+
+	if err := a.publishThreadFollowChanged(userID, channel.TeamId, threadID, true); err != nil {
+		rctx.Logger().Warn("Failed to publish the thread follow on reaction", mlog.String("thread_id", threadID), mlog.Err(err))
+	}
 }
 
 func (a *App) GetReactionsForPost(postID string) ([]*model.Reaction, *model.AppError) {

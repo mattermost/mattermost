@@ -9,7 +9,7 @@ import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeam, getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
 import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/threads';
-import {getCurrentUserId, getCurrentUserMentionKeys} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUserId, getCurrentUserThreadFollowMentionKeys} from 'mattermost-redux/selectors/entities/users';
 
 import {
     setRhsExpanded,
@@ -46,7 +46,7 @@ function makeMapStateToProps() {
             isFollowingThread = thread.is_following;
 
             if (isFollowingThread === null && thread.reply_count === 0) {
-                const currentUserMentionKeys = getCurrentUserMentionKeys(state);
+                const currentUserMentionKeys = getCurrentUserThreadFollowMentionKeys(state);
                 const rootMessageMentionKeys = allAtMentions(root.message);
 
                 isFollowingThread = matchUserMentionTriggersWithMessageMentions(currentUserMentionKeys, rootMessageMentionKeys);

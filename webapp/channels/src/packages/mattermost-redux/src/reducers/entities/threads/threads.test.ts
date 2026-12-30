@@ -194,6 +194,45 @@ describe('threads', () => {
         });
     });
 
+    test('FOLLOW_CHANGED_THREAD should not add a message with no replies to the total', () => {
+        const counts = {
+            a: {
+                total: 3,
+                total_unread_threads: 0,
+                total_unread_mentions: 2,
+            },
+        };
+        const state = deepFreeze({
+            threadsInTeam: {},
+            unreadThreadsInTeam: {},
+            threads: {},
+            counts,
+            countsIncludingDirect: counts,
+        });
+
+        const followed = threadsReducer(state, {
+            type: ThreadTypes.FOLLOW_CHANGED_THREAD,
+            data: {
+                id: 'message',
+                team_id: 'a',
+                following: true,
+                reply_count: 0,
+            },
+        });
+        expect(followed.countsIncludingDirect.a.total).toBe(3);
+
+        const unfollowed = threadsReducer(state, {
+            type: ThreadTypes.FOLLOW_CHANGED_THREAD,
+            data: {
+                id: 'thread',
+                team_id: 'a',
+                following: false,
+                reply_count: 0,
+            },
+        });
+        expect(unfollowed.countsIncludingDirect.a.total).toBe(2);
+    });
+
     test('READ_CHANGED_THREAD should update the count for thread per channel', () => {
         const state = deepFreeze({
             threadsInTeam: {
