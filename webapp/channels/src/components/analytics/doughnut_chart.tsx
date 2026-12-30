@@ -7,6 +7,8 @@ import deepEqual from 'fast-deep-equal';
 import React, {useEffect, useRef} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {getChartThemeColors} from './chart_theme';
+
 type Props = {
     title: React.ReactNode;
     width: number;
@@ -35,10 +37,14 @@ const DoughnutChart: React.FC<Props> = ({title, width, height, data}) => {
                 chartRef.current.update();
             }
         } else {
+            const colors = getChartThemeColors();
             chartRef.current = new Chart(ctx, {
                 type: 'doughnut',
                 data: JSON.parse(JSON.stringify(data)),
-                options: {},
+                options: {
+                    plugins: {legend: {labels: {color: colors.text}}},
+                    elements: {arc: {borderColor: colors.background}},
+                },
             });
         }
     }, [data]);

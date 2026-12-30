@@ -1,10 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
+import type {PropertyBoundsRule, PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 
 import {
-    canMoveToOption,
+    allowedOptions,
     formatPropertyFieldLabel,
     getOptionRank,
     getPropertyFieldChangePolicy,
@@ -19,6 +19,7 @@ import {
     isPropertyFieldSyncedForAuthService,
     isPropertyValueSet,
     isPSAv1PropertyField,
+    optionListWithheld,
     sortOptionsByRank,
 } from './property_utils';
 
@@ -365,55 +366,6 @@ describe('sortOptionsByRank', () => {
     });
 });
 
-describe('canMoveToOption', () => {
-    test('allows the first write under every policy', () => {
-        for (const policy of ['any', 'never', 'raise_only', 'lower_only']) {
-            expect(canMoveToOption(makeRankField(policy), null, 'low')).toBe(true);
-        }
-    });
-
-    test('any permits every move, never permits none', () => {
-        expect(canMoveToOption(makeRankField('any'), 'mid', 'low')).toBe(true);
-        expect(canMoveToOption(makeRankField('never'), 'mid', 'high')).toBe(false);
-    });
-
-    test('raise_only permits only a higher rank, equal included as a refusal', () => {
-        const field = makeRankField('raise_only');
-        expect(canMoveToOption(field, 'mid', 'high')).toBe(true);
-        expect(canMoveToOption(field, 'mid', 'mid')).toBe(false);
-        expect(canMoveToOption(field, 'mid', 'low')).toBe(false);
-    });
-
-    test('lower_only is the mirror', () => {
-        const field = makeRankField('lower_only');
-        expect(canMoveToOption(field, 'mid', 'low')).toBe(true);
-        expect(canMoveToOption(field, 'mid', 'mid')).toBe(false);
-        expect(canMoveToOption(field, 'mid', 'high')).toBe(false);
-    });
-
-    test('fails closed when the stored option is gone', () => {
-        expect(canMoveToOption(makeRankField('raise_only'), 'deleted-option', 'high')).toBe(false);
-    });
-
-    test('fails closed when either option has no stored rank', () => {
-        const field = makeField({
-            type: 'rank',
-            attrs: {
-                change_policy: 'raise_only',
-                options: [
-                    {id: 'low', name: 'LOW', rank: 1},
-                    {id: 'odd', name: 'ODD'},
-                    {id: 'high', name: 'HIGH', rank: 3},
-                ],
-            },
-        });
-
-        expect(canMoveToOption(field, 'low', 'odd')).toBe(false);
-        expect(canMoveToOption(field, 'odd', 'high')).toBe(false);
-        expect(canMoveToOption(field, 'low', 'high')).toBe(true);
-    });
-});
-
 describe('channel field fillability', () => {
     const channelField = (overrides: Partial<PropertyField> = {}) => makeField({object_type: 'channel', ...overrides});
 
@@ -479,6 +431,230 @@ describe('channel field fillability', () => {
             expect(isChannelFieldFillableByCreators(withRestrictions({read: 'everyone', write: 'admin'}))).toBe(true);
             const masked = withRestrictions({read: 'everyone', write: 'admin'}, 'everyone', {mask_by_field_id: 'x'});
             expect(isChannelFieldFillableByCreators(masked)).toBe(false);
+        });
+    });
+});
+
+describe('allowedOptions', () => {
+    const RANKS = [
+        {id: 'low', name: 'LOW', rank: 1},
+        {id: 'mid', name: 'MID', rank: 2},
+        {id: 'high', name: 'HIGH', rank: 3},
+    ];
+    const ALL = ['low', 'mid', 'high'];
+    const below = (reference: string): PropertyBoundsRule => ({operator: 'at_or_below', reference});
+    const above = (reference: string): PropertyBoundsRule => ({operator: 'at_or_above', reference});
+
+    const channelField = (overrides: Partial<PropertyField> = {}) => makeField({
+        id: 'channel-field',
+        type: 'rank',
+        object_type: 'channel',
+        linked_field_id: 'template',
+        attrs: {options: RANKS},
+        ...overrides,
+    });
+    const systemField = (overrides: Partial<PropertyField> = {}) => makeField({id: 'system-field', type: 'rank', object_type: 'system', linked_field_id: 'template', attrs: {options: RANKS}, ...overrides});
+    const postField = (overrides: Partial<PropertyField> = {}) => makeField({id: 'post-field', type: 'rank', object_type: 'post', linked_field_id: 'template', attrs: {options: RANKS}, ...overrides});
+
+    const parentsWith = (fields: PropertyField[], values: Record<string, unknown>) => ({fields, valueOf: (field: PropertyField) => values[field.id]});
+
+    const allowed = (field: PropertyField, context: Partial<Parameters<typeof allowedOptions>[2]> = {}) => {
+        const result = allowedOptions(field, RANKS, {enforced: true, ...context});
+        return {...result, ids: ALL.filter((id) => result.optionIds.has(id))};
+    };
+
+    describe('parent reference', () => {
+        test('caps a channel at the server value', () => {
+            const field = channelField({bounds: [below('parent')]});
+            expect(allowed(field, {parents: parentsWith([systemField()], {'system-field': 'mid'})}).ids).toEqual(['low', 'mid']);
+        });
+
+        test('at_or_above keeps the server value and everything over it', () => {
+            const field = channelField({bounds: [above('parent')]});
+            expect(allowed(field, {parents: parentsWith([systemField()], {'system-field': 'mid'})}).ids).toEqual(['mid', 'high']);
+        });
+
+        test('a server with no value, or one the reader can\'t see, sets no limit', () => {
+            const field = channelField({bounds: [below('parent')]});
+            expect(allowed(field, {parents: parentsWith([systemField()], {})}).ids).toEqual(ALL);
+            expect(allowed(field).ids).toEqual(ALL);
+        });
+
+        test('a server value outside the reader\'s options sets no limit', () => {
+            const field = channelField({bounds: [below('parent')]});
+            expect(allowed(field, {parents: parentsWith([systemField()], {'system-field': 'masked-top'})}).ids).toEqual(ALL);
+        });
+
+        test('no limit without exactly one live parent field', () => {
+            const field = channelField({bounds: [below('parent')]});
+            const values = {'system-field': 'low', other: 'low'};
+            expect(allowed(field, {parents: parentsWith([systemField({delete_at: 1})], values)}).ids).toEqual(ALL);
+            expect(allowed(field, {parents: parentsWith([systemField(), systemField({id: 'other'})], values)}).ids).toEqual(ALL);
+            expect(allowed(field, {parents: parentsWith([systemField({linked_field_id: 'another'})], values)}).ids).toEqual(ALL);
+        });
+
+        test('a post in a channel with no value falls back to the server only through a capped channel field', () => {
+            const field = postField({bounds: [below('parent')]});
+            const capped = parentsWith([channelField({bounds: [below('parent')]}), systemField()], {'system-field': 'low'});
+            const uncapped = parentsWith([channelField(), systemField()], {'system-field': 'low'});
+            expect(allowed(field, {parents: capped}).ids).toEqual(['low']);
+            expect(allowed(field, {parents: uncapped}).ids).toEqual(ALL);
+        });
+
+        test('a post with a channel value is held to the channel, not the server', () => {
+            const field = postField({bounds: [below('parent')]});
+            const parents = parentsWith([channelField({bounds: [below('parent')]}), systemField()], {'channel-field': 'mid', 'system-field': 'low'});
+            expect(allowed(field, {parents}).ids).toEqual(['low', 'mid']);
+        });
+
+        test('never makes a clear unavailable', () => {
+            const field = channelField({bounds: [below('parent')]});
+            expect(allowed(field, {stored: 'mid', parents: parentsWith([systemField()], {'system-field': 'low'})}).clearable).toBe(true);
+        });
+    });
+
+    describe('self reference', () => {
+        test('raise-only keeps the stored value and everything above it, and can\'t be cleared', () => {
+            const result = allowed(channelField({bounds: [above('self')]}), {stored: 'mid'});
+            expect(result.ids).toEqual(['mid', 'high']);
+            expect(result.clearable).toBe(false);
+            expect(result.change).toBe('raise_only');
+        });
+
+        test('lower-only is the mirror', () => {
+            const result = allowed(channelField({bounds: [below('self')]}), {stored: 'mid'});
+            expect(result.ids).toEqual(['low', 'mid']);
+            expect(result.change).toBe('lower_only');
+        });
+
+        test('sets no limit on a first write', () => {
+            const result = allowed(channelField({bounds: [above('self')]}));
+            expect(result.ids).toEqual(ALL);
+            expect(result.locked).toBe(false);
+        });
+
+        test('is locked at the top under raise-only', () => {
+            expect(allowed(channelField({bounds: [above('self')]}), {stored: 'high'}).locked).toBe(true);
+        });
+
+        test('fails closed when the stored value can\'t be ranked', () => {
+            const result = allowed(channelField({bounds: [above('self')]}), {stored: 'gone'});
+            expect(result.ids).toEqual([]);
+            expect(result.locked).toBe(true);
+        });
+
+        test('combines with a parent rule', () => {
+            const field = channelField({bounds: [below('parent'), above('self')]});
+            const result = allowed(field, {stored: 'low', parents: parentsWith([systemField()], {'system-field': 'mid'})});
+            expect(result.ids).toEqual(['low', 'mid']);
+        });
+    });
+
+    describe('mutability', () => {
+        test('write_once allows any first value, then only the stored one', () => {
+            const field = channelField({mutability: 'write_once'});
+            expect(allowed(field).ids).toEqual(ALL);
+            const set = allowed(field, {stored: 'mid'});
+            expect(set.ids).toEqual(['mid']);
+            expect(set.clearable).toBe(false);
+            expect(set.locked).toBe(true);
+            expect(set.change).toBe('write_once');
+        });
+
+        test('set_on_create allows a value only on a create write with nothing stored', () => {
+            const field = channelField({mutability: 'set_on_create'});
+            expect(allowed(field, {writeKind: 'create'}).ids).toEqual(ALL);
+            expect(allowed(field, {writeKind: 'create', stored: 'mid'}).ids).toEqual(['mid']);
+            const standard = allowed(field);
+            expect(standard.ids).toEqual([]);
+            expect(standard.locked).toBe(true);
+        });
+
+        test('a restore fills only a missing required set_on_create value', () => {
+            expect(allowed(channelField({mutability: 'set_on_create', attrs: {options: RANKS, required: true}}), {writeKind: 'fill_missing'}).ids).toEqual(ALL);
+            expect(allowed(channelField({mutability: 'set_on_create'}), {writeKind: 'fill_missing'}).ids).toEqual([]);
+            expect(allowed(channelField({mutability: 'set_on_create', attrs: {options: RANKS, required: true}}), {writeKind: 'fill_missing', stored: 'low'}).ids).toEqual(['low']);
+        });
+
+        test('locks a text field the same way', () => {
+            const text = makeField({type: 'text', object_type: 'channel', mutability: 'write_once'});
+            expect(allowedOptions(text, [], {enforced: true, stored: 'x'}).locked).toBe(true);
+            expect(allowedOptions(text, [], {enforced: true}).locked).toBe(false);
+            expect(allowedOptions(makeField({type: 'text', mutability: 'set_on_create'}), [], {enforced: true}).locked).toBe(true);
+        });
+
+        test('a graph field locks only through its mutability, even with its options withheld', () => {
+            const graph = (overrides: Partial<PropertyField> = {}) => makeField({type: 'graph', object_type: 'channel', attrs: {options_omitted: true}, ...overrides});
+            expect(allowedOptions(graph(), [], {enforced: true}).locked).toBe(false);
+            expect(allowedOptions(graph({mutability: 'set_on_create'}), [], {enforced: true}).locked).toBe(true);
+            expect(optionListWithheld(graph())).toBe(false);
+        });
+
+        test.each(['select', 'multiselect', 'rank'] as const)('a %s field whose option list was withheld is locked, set or not, licensed or not', (type) => {
+            const withheld = channelField({type, attrs: {options_omitted: true}});
+            expect(optionListWithheld(withheld)).toBe(true);
+            expect(allowedOptions(withheld, [], {enforced: true}).locked).toBe(true);
+            expect(allowedOptions(withheld, [], {enforced: true, stored: 'mid'}).locked).toBe(true);
+            expect(allowedOptions(withheld, [], {enforced: false}).locked).toBe(true);
+            expect(optionListWithheld(channelField({type}))).toBe(false);
+        });
+
+        // A field broadcast arrives marked options_omitted with the cached options carried onto it.
+        test('a field marked options_omitted with options in hand is not withheld', () => {
+            const broadcast = makeField({type: 'select', object_type: 'channel', attrs: {options_omitted: true, options: [{id: 'a', name: 'A'}]}});
+            expect(optionListWithheld(broadcast)).toBe(false);
+            expect(allowedOptions(broadcast, [{id: 'a'}], {enforced: true}).locked).toBe(false);
+            expect(allowedOptions(broadcast, [{id: 'a'}], {enforced: false}).locked).toBe(false);
+        });
+
+        test('an unknown mutability is treated as mutable', () => {
+            const result = allowed(channelField({mutability: 'frozen' as PropertyField['mutability']}), {stored: 'mid'});
+            expect(result.ids).toEqual(ALL);
+            expect(result.clearable).toBe(true);
+        });
+    });
+
+    test('a rule with an unknown operator or reference narrows nothing', () => {
+        expect(allowed(channelField({bounds: [{operator: 'within', reference: 'parent'}]}), {stored: 'mid'}).ids).toEqual(ALL);
+        expect(allowed(channelField({bounds: [{operator: 'at_or_below', reference: 'writer'}]}), {stored: 'mid'}).ids).toEqual(ALL);
+    });
+
+    test('filters nothing without Enterprise Advanced', () => {
+        const field = channelField({bounds: [below('parent'), above('self')], mutability: 'write_once'});
+        const result = allowedOptions(field, RANKS, {enforced: false, stored: 'mid', parents: parentsWith([systemField()], {'system-field': 'low'})});
+        expect(ALL.filter((id) => result.optionIds.has(id))).toEqual(ALL);
+        expect(result.clearable).toBe(true);
+        expect(result.locked).toBe(false);
+        expect(result.change).toBe('any');
+    });
+
+    describe('without v3 data', () => {
+        test('keeps the change_policy behaviour', () => {
+            const never = allowedOptions(makeRankField('never'), RANKS, {enforced: true, stored: 'mid'});
+            expect(never.locked).toBe(true);
+            expect(never.change).toBe('write_once');
+
+            const raise = allowedOptions(makeRankField('raise_only'), RANKS, {enforced: true, stored: 'mid'});
+            expect(ALL.filter((id) => raise.optionIds.has(id))).toEqual(['mid', 'high']);
+            expect(raise.clearable).toBe(false);
+        });
+
+        test('filters nothing without Enterprise Advanced', () => {
+            const result = allowedOptions(makeRankField('never'), RANKS, {enforced: false, stored: 'mid'});
+            expect(ALL.filter((id) => result.optionIds.has(id))).toEqual(ALL);
+            expect(result.clearable).toBe(true);
+            expect(result.locked).toBe(false);
+        });
+
+        test('reads a stale editable=false as locked', () => {
+            const field = makeField({type: 'rank', attrs: {options: RANKS, editable: false}});
+            expect(allowedOptions(field, RANKS, {enforced: true, stored: 'low'}).locked).toBe(true);
+        });
+
+        test('allows everything under any', () => {
+            const result = allowedOptions(makeRankField('any'), RANKS, {enforced: true, stored: 'mid'});
+            expect(result.optionIds.size).toBe(3);
+            expect(result.clearable).toBe(true);
         });
     });
 });

@@ -313,6 +313,13 @@ const DateTimeInputContainer: React.FC<Props> = ({
         handleChange(result);
     }, [handleChange, minDateTime, maxDateTime]);
 
+    // Modals hosting this input confirm on Enter, which would submit instead of opening or picking a time
+    const stopEnterPropagation = useCallback((event: React.KeyboardEvent) => {
+        if (isKeyPressed(event, Constants.KeyCodes.ENTER)) {
+            event.stopPropagation();
+        }
+    }, []);
+
     const handleKeyDown = useCallback((event: KeyboardEvent) => {
         // Handle escape key for date picker when time menu is not open
         if (isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
@@ -530,6 +537,7 @@ const DateTimeInputContainer: React.FC<Props> = ({
             <div
                 className='dateTime__time'
                 ref={timeContainerRef}
+                onKeyDown={manualTimeEntry ? undefined : stopEnterPropagation}
             >
                 {manualTimeEntry ? (
                     <TimeInputManual
@@ -547,10 +555,6 @@ const DateTimeInputContainer: React.FC<Props> = ({
                         menuButton={{
                             id: 'time_button',
                             dataTestId: 'time_button',
-                            'aria-label': formatMessage({
-                                id: 'datetime.time',
-                                defaultMessage: 'Time',
-                            }),
                             class: isTimeMenuOpen ? 'date-time-input date-time-input--open' : 'date-time-input',
                             children: (
                                 <>
@@ -558,14 +562,19 @@ const DateTimeInputContainer: React.FC<Props> = ({
                                         id: 'datetime.time',
                                         defaultMessage: 'Time',
                                     })}</span>
-                                    <span className='date-time-input__icon'>{clockIcon}</span>
+                                    <span
+                                        className='date-time-input__icon'
+                                        aria-hidden='true'
+                                    >
+                                        {clockIcon}
+                                    </span>
                                     <span className='date-time-input__value'>
                                         {displayTime ? (
                                             <time dateTime={displayTime.toISOString()}>
                                                 {displayTime.format(isMilitaryTime ? 'HH:mm' : 'LT')}
                                             </time>
                                         ) : (
-                                            <span>{'--:--'}</span>
+                                            <span aria-hidden='true'>{'--:--'}</span>
                                         )}
                                     </span>
                                 </>
@@ -579,17 +588,24 @@ const DateTimeInputContainer: React.FC<Props> = ({
                             className: 'time-menu-scrollable',
                         }}
                     >
-                        {timeOptions.map((option, index) => (
-                            <Menu.Item
-                                key={index}
-                                id={`time_option_${index}`}
-                                data-testid={`time_option_${index}`}
-                                labels={
-                                    <span>{option.format(isMilitaryTime ? 'HH:mm' : 'LT')}</span>
-                                }
-                                onClick={() => handleTimeChange(option)}
-                            />
-                        ))}
+                        {timeOptions.map((option, index) => {
+                            const isSelected = Boolean(displayTime?.isSame(option, 'minute'));
+                            return (
+                                <Menu.Item
+                                    key={index}
+                                    id={`time_option_${index}`}
+                                    data-testid={`time_option_${index}`}
+                                    role='menuitemradio'
+                                    aria-checked={isSelected}
+                                    selected={isSelected}
+                                    forceCloseOnSelect={true}
+                                    labels={
+                                        <span>{option.format(isMilitaryTime ? 'HH:mm' : 'LT')}</span>
+                                    }
+                                    onClick={() => handleTimeChange(option)}
+                                />
+                            );
+                        })}
                     </Menu.Container>
                 )}
             </div>

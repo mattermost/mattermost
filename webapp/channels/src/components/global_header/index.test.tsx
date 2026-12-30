@@ -1,7 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {screen} from '@testing-library/react';
+import {act, screen} from '@testing-library/react';
+import {createMemoryHistory} from 'history';
 import React from 'react';
 
 import {renderWithContext} from 'tests/react_testing_utils';
@@ -101,6 +102,26 @@ describe('components/global/GlobalHeader', () => {
 
     test('should render as a banner landmark when user is logged in and not in mobile view', () => {
         renderWithContext(<GlobalHeader/>, loggedInState);
+
+        expect(screen.getByRole('banner')).toBeInTheDocument();
+    });
+
+    test.each([
+        '/team/integrations',
+        '/team/integrations/bots',
+        '/team/emoji',
+    ])('should not render on the backstage page %s', (path) => {
+        renderWithContext(<GlobalHeader/>, loggedInState, {history: createMemoryHistory({initialEntries: [path]})});
+
+        expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    });
+
+    test('should render again after leaving a backstage page', () => {
+        const history = createMemoryHistory({initialEntries: ['/team/integrations/bots']});
+        renderWithContext(<GlobalHeader/>, loggedInState, {history});
+        expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+
+        act(() => history.push('/team/channels/town-square'));
 
         expect(screen.getByRole('banner')).toBeInTheDocument();
     });

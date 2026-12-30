@@ -51,6 +51,13 @@ const (
 	MetricsCloudInstallationGroupLabel = "installationGroupId"
 )
 
+// pluginEventBuckets span 1ms to 60s: deliveries run from a fast RPC round trip up to the 30s
+// delivery timeout, plus time spent queued.
+var pluginEventBuckets = []float64{.001, .005, .01, .025, .05, .1, .25, .5, 1, 2.5, 5, 10, 30, 60}
+
+// pluginEventFanoutBuckets count the subscribers an event matched; most events reach a few.
+var pluginEventFanoutBuckets = []float64{0, 1, 2, 4, 8, 16, 32}
+
 type MetricsInterfaceImpl struct {
 	Platform *platform.PlatformService
 
@@ -179,6 +186,21 @@ type MetricsInterfaceImpl struct {
 	SearchIndexJobDBRetries     *prometheus.CounterVec
 	SearchIndexJobDuration      *prometheus.HistogramVec
 	ActiveUsers                 prometheus.Gauge
+
+	PluginEventEmitCounter     *prometheus.CounterVec
+	PluginEventDeliveryCounter *prometheus.CounterVec
+	PluginEventDropCounter     *prometheus.CounterVec
+	PluginEventTimeoutCounter  *prometheus.CounterVec
+	PluginEventRefusalCounter  *prometheus.CounterVec
+
+	PluginEventActionCallCounter           *prometheus.CounterVec
+	PluginEventActionCallDurationHistogram *prometheus.HistogramVec
+	PluginEventFanoutHistogram             *prometheus.HistogramVec
+	PluginEventQueueWaitHistogram          *prometheus.HistogramVec
+	PluginEventDeliveryLatencyHistogram    *prometheus.HistogramVec
+	PluginEventQueueDepthGauge             *prometheus.GaugeVec
+	PluginEventStuckCallsGauge             *prometheus.GaugeVec
+	PluginEventStuckActionCallsGauge       *prometheus.GaugeVec
 
 	PluginHookTimeHistogram            *prometheus.HistogramVec
 	PluginMultiHookTimeHistogram       *prometheus.HistogramVec
@@ -1017,6 +1039,162 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 	m.Registry.MustRegister(m.SearchIndexJobDuration)
 
 	// Plugin Subsystem
+
+	m.PluginEventEmitCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_emits_total",
+			Help:        "The total number of plugin events emitted, by publisher and event.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "event"},
+	)
+	m.Registry.MustRegister(m.PluginEventEmitCounter)
+
+	m.PluginEventDeliveryCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_deliveries_total",
+			Help:        "The total number of plugin event deliveries attempted, by subscriber and event.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "event"},
+	)
+	m.Registry.MustRegister(m.PluginEventDeliveryCounter)
+
+	m.PluginEventDropCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_drops_total",
+			Help:        "The total number of plugin event deliveries dropped, by subscriber, event and reason.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "event", "reason"},
+	)
+	m.Registry.MustRegister(m.PluginEventDropCounter)
+
+	m.PluginEventTimeoutCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_timeouts_total",
+			Help:        "The total number of plugin event deliveries that timed out, by subscriber and event.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "event"},
+	)
+	m.Registry.MustRegister(m.PluginEventTimeoutCounter)
+
+	m.PluginEventRefusalCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_refusals_total",
+			Help:        "The total number of plugin event bus calls refused by an admission check, such as a loop limit or a missing cause, by calling plugin and check.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "limit"},
+	)
+	m.Registry.MustRegister(m.PluginEventRefusalCounter)
+
+	m.PluginEventActionCallCounter = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_action_calls_total",
+			Help:        "The total number of plugin event bus action calls, by caller, target, action and result.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id", "target_plugin_id", "action", "result"},
+	)
+	m.Registry.MustRegister(m.PluginEventActionCallCounter)
+
+	m.PluginEventActionCallDurationHistogram = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemPlugin,
+			Name:      "event_action_call_duration_seconds",
+			Help:      "Time plugin event bus action calls that reached the target took, up to their timeout, by target and action, in seconds.",
+			Buckets:   pluginEventBuckets,
+		}),
+		[]string{"target_plugin_id", "action"},
+	)
+	m.Registry.MustRegister(m.PluginEventActionCallDurationHistogram)
+
+	m.PluginEventFanoutHistogram = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemPlugin,
+			Name:      "event_fanout",
+			Help:      "The number of subscribers each emitted plugin event matched, by publisher and event.",
+			Buckets:   pluginEventFanoutBuckets,
+		}),
+		[]string{"plugin_id", "event"},
+	)
+	m.Registry.MustRegister(m.PluginEventFanoutHistogram)
+
+	m.PluginEventQueueWaitHistogram = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemPlugin,
+			Name:      "event_queue_wait_seconds",
+			Help:      "Time plugin event deliveries spend in the subscriber's queue before OnEvent is called, in seconds.",
+			Buckets:   pluginEventBuckets,
+		}),
+		[]string{"plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventQueueWaitHistogram)
+
+	m.PluginEventDeliveryLatencyHistogram = prometheus.NewHistogramVec(
+		withLabels(prometheus.HistogramOpts{
+			Namespace: MetricsNamespace,
+			Subsystem: MetricsSubsystemPlugin,
+			Name:      "event_delivery_latency_seconds",
+			Help:      "Time from a plugin event being emitted until the subscriber's OnEvent returns or times out, in seconds.",
+			Buckets:   pluginEventBuckets,
+		}),
+		[]string{"plugin_id", "event"},
+	)
+	m.Registry.MustRegister(m.PluginEventDeliveryLatencyHistogram)
+
+	m.PluginEventQueueDepthGauge = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_queue_depth",
+			Help:        "The number of plugin event deliveries waiting in each subscriber's queue.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventQueueDepthGauge)
+
+	m.PluginEventStuckCallsGauge = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_stuck_calls",
+			Help:        "The number of each subscriber's OnEvent calls past their timeout that have not returned.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventStuckCallsGauge)
+
+	m.PluginEventStuckActionCallsGauge = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemPlugin,
+			Name:        "event_stuck_action_calls",
+			Help:        "The number of each target plugin's action calls past their timeout that have not returned.",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"target_plugin_id"},
+	)
+	m.Registry.MustRegister(m.PluginEventStuckActionCallsGauge)
 
 	m.PluginHookTimeHistogram = prometheus.NewHistogramVec(
 		withLabels(prometheus.HistogramOpts{
@@ -2026,18 +2204,15 @@ func (mi *MetricsInterfaceImpl) ObserveClusterRequestDuration(elapsed float64) {
 }
 
 func (mi *MetricsInterfaceImpl) ObserveStoreMethodDuration(method string, success string, elapsed float64) {
-	mi.StoreTimesHistograms.With(prometheus.Labels{"method": method, "success": success}).Observe(elapsed)
+	mi.StoreTimesHistograms.WithLabelValues(method, success).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObserveAPIEndpointDuration(handler, method, statusCode, originClient, pageLoadContext string, elapsed float64) {
-	mi.APITimesHistograms.With(prometheus.Labels{"handler": handler, "method": method, "status_code": statusCode, "origin_client": originClient, "page_load_context": pageLoadContext}).Observe(elapsed)
+	mi.APITimesHistograms.WithLabelValues(handler, method, statusCode, originClient, pageLoadContext).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObserveRedisEndpointDuration(cacheName, operation string, elapsed float64) {
-	mi.RedisTimesHistograms.With(prometheus.Labels{
-		"cache_name": cacheName,
-		"operation":  operation,
-	}).Observe(elapsed)
+	mi.RedisTimesHistograms.WithLabelValues(cacheName, operation).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) IncrementClusterEventType(eventType model.ClusterEvent) {
@@ -2057,23 +2232,23 @@ func (mi *MetricsInterfaceImpl) IncrementLoginFail() {
 }
 
 func (mi *MetricsInterfaceImpl) IncrementEtagMissCounter(route string) {
-	mi.EtagMissCounters.With(prometheus.Labels{"route": route}).Inc()
+	mi.EtagMissCounters.WithLabelValues(route).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementEtagHitCounter(route string) {
-	mi.EtagHitCounters.With(prometheus.Labels{"route": route}).Inc()
+	mi.EtagHitCounters.WithLabelValues(route).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheMissCounter(cacheName string) {
-	mi.MemCacheMissCounters.With(prometheus.Labels{"name": cacheName}).Inc()
+	mi.MemCacheMissCounters.WithLabelValues(cacheName).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheHitCounter(cacheName string) {
-	mi.MemCacheHitCounters.With(prometheus.Labels{"name": cacheName}).Inc()
+	mi.MemCacheHitCounters.WithLabelValues(cacheName).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheInvalidationCounter(cacheName string) {
-	mi.MemCacheInvalidationCounters.With(prometheus.Labels{"name": cacheName}).Inc()
+	mi.MemCacheInvalidationCounters.WithLabelValues(cacheName).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementMemCacheMissCounterSession() {
@@ -2089,15 +2264,15 @@ func (mi *MetricsInterfaceImpl) IncrementMemCacheInvalidationCounterSession() {
 }
 
 func (mi *MetricsInterfaceImpl) AddMemCacheMissCounter(cacheName string, amount float64) {
-	mi.MemCacheMissCounters.With(prometheus.Labels{"name": cacheName}).Add(amount)
+	mi.MemCacheMissCounters.WithLabelValues(cacheName).Add(amount)
 }
 
 func (mi *MetricsInterfaceImpl) AddMemCacheHitCounter(cacheName string, amount float64) {
-	mi.MemCacheHitCounters.With(prometheus.Labels{"name": cacheName}).Add(amount)
+	mi.MemCacheHitCounters.WithLabelValues(cacheName).Add(amount)
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebsocketEvent(eventType model.WebsocketEventType) {
-	mi.WebsocketEventCounters.With(prometheus.Labels{"type": string(eventType)}).Inc()
+	mi.WebsocketEventCounters.WithLabelValues(string(eventType)).Inc()
 }
 
 func normalizeDisconnectErrCode(disconnectErrCode string) string {
@@ -2129,11 +2304,11 @@ func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectFailure(reason string
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebSocketBroadcastBufferSize(hub string, amount float64) {
-	mi.WebSocketBroadcastBufferGauge.With(prometheus.Labels{"hub": hub}).Add(math.Abs(amount))
+	mi.WebSocketBroadcastBufferGauge.WithLabelValues(hub).Add(math.Abs(amount))
 }
 
 func (mi *MetricsInterfaceImpl) DecrementWebSocketBroadcastBufferSize(hub string, amount float64) {
-	mi.WebSocketBroadcastBufferGauge.With(prometheus.Labels{"hub": hub}).Add(-math.Abs(amount))
+	mi.WebSocketBroadcastBufferGauge.WithLabelValues(hub).Add(-math.Abs(amount))
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebSocketBroadcastUsersRegistered(hub string, amount float64) {
@@ -2216,12 +2391,70 @@ func (mi *MetricsInterfaceImpl) ObserveSearchIndexJobDuration(outcome string, el
 	mi.SearchIndexJobDuration.With(prometheus.Labels{"outcome": outcome}).Observe(elapsed)
 }
 
+func (mi *MetricsInterfaceImpl) IncrementPluginEventEmit(publisher, event string) {
+	mi.PluginEventEmitCounter.With(prometheus.Labels{"plugin_id": publisher, "event": event}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventDelivery(subscriber, event string) {
+	mi.PluginEventDeliveryCounter.With(prometheus.Labels{"plugin_id": subscriber, "event": event}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventDrop(subscriber, event, reason string) {
+	mi.PluginEventDropCounter.With(prometheus.Labels{"plugin_id": subscriber, "event": event, "reason": reason}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventTimeout(subscriber, event string) {
+	mi.PluginEventTimeoutCounter.With(prometheus.Labels{"plugin_id": subscriber, "event": event}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventRefusal(pluginID, limit string) {
+	mi.PluginEventRefusalCounter.With(prometheus.Labels{"plugin_id": pluginID, "limit": limit}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementPluginEventActionCall(caller, target, action, result string) {
+	mi.PluginEventActionCallCounter.With(prometheus.Labels{"plugin_id": caller, "target_plugin_id": target, "action": action, "result": result}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) ObservePluginEventActionCallDuration(target, action string, elapsed float64) {
+	mi.PluginEventActionCallDurationHistogram.With(prometheus.Labels{"target_plugin_id": target, "action": action}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) ObservePluginEventFanout(publisher, event string, subscribers float64) {
+	mi.PluginEventFanoutHistogram.With(prometheus.Labels{"plugin_id": publisher, "event": event}).Observe(subscribers)
+}
+
+func (mi *MetricsInterfaceImpl) ObservePluginEventQueueWait(subscriber string, elapsed float64) {
+	mi.PluginEventQueueWaitHistogram.With(prometheus.Labels{"plugin_id": subscriber}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) ObservePluginEventDeliveryLatency(subscriber, event string, elapsed float64) {
+	mi.PluginEventDeliveryLatencyHistogram.With(prometheus.Labels{"plugin_id": subscriber, "event": event}).Observe(elapsed)
+}
+
+func (mi *MetricsInterfaceImpl) SetPluginEventQueueDepth(subscriber string, depth float64) {
+	mi.PluginEventQueueDepthGauge.With(prometheus.Labels{"plugin_id": subscriber}).Set(depth)
+}
+
+func (mi *MetricsInterfaceImpl) SetPluginEventStuckCalls(subscriber string, calls float64) {
+	mi.PluginEventStuckCallsGauge.With(prometheus.Labels{"plugin_id": subscriber}).Set(calls)
+}
+
+func (mi *MetricsInterfaceImpl) SetPluginEventStuckActionCalls(target string, calls float64) {
+	mi.PluginEventStuckActionCallsGauge.With(prometheus.Labels{"target_plugin_id": target}).Set(calls)
+}
+
+func (mi *MetricsInterfaceImpl) ResetPluginEventSubscriber(subscriber string) {
+	labels := prometheus.Labels{"plugin_id": subscriber}
+	mi.PluginEventQueueDepthGauge.Delete(labels)
+	mi.PluginEventStuckCallsGauge.Delete(labels)
+}
+
 func (mi *MetricsInterfaceImpl) ObservePluginHookDuration(pluginID, hookName string, success bool, elapsed float64) {
-	mi.PluginHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "hook_name": hookName, "success": strconv.FormatBool(success)}).Observe(elapsed)
+	mi.PluginHookTimeHistogram.WithLabelValues(pluginID, hookName, strconv.FormatBool(success)).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginMultiHookIterationDuration(pluginID string, elapsed float64) {
-	mi.PluginMultiHookTimeHistogram.With(prometheus.Labels{"plugin_id": pluginID}).Observe(elapsed)
+	mi.PluginMultiHookTimeHistogram.WithLabelValues(pluginID).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginMultiHookDuration(elapsed float64) {
@@ -2229,7 +2462,7 @@ func (mi *MetricsInterfaceImpl) ObservePluginMultiHookDuration(elapsed float64) 
 }
 
 func (mi *MetricsInterfaceImpl) ObservePluginAPIDuration(pluginID, apiName string, success bool, elapsed float64) {
-	mi.PluginAPITimeHistogram.With(prometheus.Labels{"plugin_id": pluginID, "api_name": apiName, "success": strconv.FormatBool(success)}).Observe(elapsed)
+	mi.PluginAPITimeHistogram.WithLabelValues(pluginID, apiName, strconv.FormatBool(success)).Observe(elapsed)
 }
 
 func (mi *MetricsInterfaceImpl) GetLoggerMetricsCollector() mlog.MetricsCollector {
@@ -2344,27 +2577,27 @@ func normalizeNotificationPlatform(platform string) string {
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationCounter(notificationType model.NotificationType, platform string) {
-	mi.NotificationTotalCounters.With(prometheus.Labels{"type": string(notificationType), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationTotalCounters.WithLabelValues(string(notificationType), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationAckCounter(notificationType model.NotificationType, platform string) {
-	mi.NotificationAckCounters.With(prometheus.Labels{"type": string(notificationType), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationAckCounters.WithLabelValues(string(notificationType), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationSuccessCounter(notificationType model.NotificationType, platform string) {
-	mi.NotificationSuccessCounters.With(prometheus.Labels{"type": string(notificationType), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationSuccessCounters.WithLabelValues(string(notificationType), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationErrorCounter(notificationType model.NotificationType, errorReason model.NotificationReason, platform string) {
-	mi.NotificationErrorCounters.With(prometheus.Labels{"type": string(notificationType), "reason": string(errorReason), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationErrorCounters.WithLabelValues(string(notificationType), string(errorReason), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationNotSentCounter(notificationType model.NotificationType, notSentReason model.NotificationReason, platform string) {
-	mi.NotificationNotSentCounters.With(prometheus.Labels{"type": string(notificationType), "reason": string(notSentReason), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationNotSentCounters.WithLabelValues(string(notificationType), string(notSentReason), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementNotificationUnsupportedCounter(notificationType model.NotificationType, notSentReason model.NotificationReason, platform string) {
-	mi.NotificationUnsupportedCounters.With(prometheus.Labels{"type": string(notificationType), "reason": string(notSentReason), "platform": normalizeNotificationPlatform(platform)}).Inc()
+	mi.NotificationUnsupportedCounters.WithLabelValues(string(notificationType), string(notSentReason), normalizeNotificationPlatform(platform)).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementHTTPWebSockets(originClient string) {

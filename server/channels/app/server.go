@@ -50,6 +50,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/delete_orphan_drafts_migration"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/expirynotify"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/export_delete"
+	"github.com/mattermost/mattermost/server/v8/channels/jobs/export_passkey_coverage"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/export_process"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/export_users_to_csv"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/extract_content"
@@ -103,11 +104,15 @@ type Server struct {
 	// from RootRouter only if the SiteURL contains a /subpath.
 	Router *mux.Router
 
-	Server      *http.Server
-	ListenAddr  *net.TCPAddr
-	RateLimiter *RateLimiter
+	Server          *http.Server
+	ListenAddr      *net.TCPAddr
+	ProbeListenAddr *net.TCPAddr
+	RateLimiter     *RateLimiter
 
-	localModeServer *http.Server
+	localModeServer      *http.Server
+	probeListenAddr      string
+	probeServer          *http.Server
+	probeDidFinishListen chan struct{}
 
 	didFinishListen chan struct{}
 
@@ -177,6 +182,14 @@ type Server struct {
 
 	// latestVersionURLOverride overrides releases.LatestURL.
 	latestVersionURLOverride string
+
+	started     atomic.Bool
+	draining    atomic.Bool
+	dbReadiness *dbReadinessChecker
+
+	shutdownDrainMu       sync.Mutex
+	shutdownDrainCancel   context.CancelFunc
+	shutdownDrainCanceled bool
 }
 
 // LatestVersionURL is where the server looks up the latest release.
@@ -256,6 +269,21 @@ func NewServer(options ...Option) (*Server, error) {
 	subpath, err := utils.GetSubpathFromConfig(s.platform.Config())
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to parse SiteURL subpath")
+	}
+	s.dbReadiness = newDBReadinessChecker(
+		s.pingMasterDB,
+		dbReadinessCheckInterval,
+		dbReadinessCheckTimeout,
+		dbReadinessFailureThreshold,
+		s.Log(),
+	)
+	// Capture ProbeListenAddress once at startup so ReloadConfig cannot
+	// desync main-listener route registration from the dedicated probe server.
+	s.probeListenAddr = s.probeListenAddress()
+	if s.probeListenAddr == "" {
+		s.registerProbeRoutes()
+	} else {
+		s.registerDisabledProbeRoutes()
 	}
 	s.Router = s.RootRouter.PathPrefix(subpath).Subrouter()
 
@@ -913,9 +941,45 @@ func (s *Server) startInterClusterServices(license *model.License) error {
 
 const TimeToWaitForConnectionsToCloseOnServerShutdown = time.Second
 
+// CancelShutdownDrain cancels any in-progress shutdown delay or WebSocket drain,
+// allowing Shutdown() to proceed immediately to stopping HTTP and exiting.
+func (s *Server) CancelShutdownDrain() {
+	s.shutdownDrainMu.Lock()
+	s.shutdownDrainCanceled = true
+	cancel := s.shutdownDrainCancel
+	s.shutdownDrainMu.Unlock()
+
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (s *Server) getShutdownDrainContext() (context.Context, context.CancelFunc) {
+	ctx, cancel := context.WithCancel(context.Background())
+
+	s.shutdownDrainMu.Lock()
+	alreadyCanceled := s.shutdownDrainCanceled
+	s.shutdownDrainCancel = cancel
+	s.shutdownDrainMu.Unlock()
+
+	if alreadyCanceled {
+		cancel()
+	}
+	return ctx, cancel
+}
+
+func (s *Server) shutdownTimeout() time.Duration {
+	if s.platform != nil && s.platform.Config() != nil {
+		if secs := model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownTimeoutSeconds); secs > 0 {
+			return time.Duration(secs) * time.Second
+		}
+	}
+	return TimeToWaitForConnectionsToCloseOnServerShutdown
+}
+
 func (s *Server) StopHTTPServer() {
 	if s.Server != nil {
-		ctx, cancel := context.WithTimeout(context.Background(), TimeToWaitForConnectionsToCloseOnServerShutdown)
+		ctx, cancel := context.WithTimeout(context.Background(), s.shutdownTimeout())
 		defer cancel()
 		didShutdown := false
 		for s.didFinishListen != nil && !didShutdown {
@@ -937,6 +1001,32 @@ func (s *Server) StopHTTPServer() {
 
 func (s *Server) Shutdown() {
 	s.Log().Info("Stopping Server...")
+	s.SetDraining(true)
+
+	if s.Server != nil {
+		s.Server.SetKeepAlivesEnabled(false)
+	}
+
+	drainCtx, drainCancel := s.getShutdownDrainContext()
+	defer drainCancel()
+
+	if s.platform != nil && s.platform.Config() != nil {
+		shutdownDelay := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.ShutdownDelaySeconds)) * time.Second
+		if shutdownDelay > 0 {
+			s.Log().Info("Waiting for shutdown delay before draining connections", mlog.Duration("delay", shutdownDelay))
+			timer := time.NewTimer(shutdownDelay)
+			select {
+			case <-drainCtx.Done():
+			case <-timer.C:
+			}
+			timer.Stop()
+		}
+
+		wsDrain := time.Duration(model.SafeDereference(s.platform.Config().ServiceSettings.WebSocketDrainSeconds)) * time.Second
+		if wsDrain > 0 && drainCtx.Err() == nil {
+			s.platform.HubDrain(drainCtx, wsDrain)
+		}
+	}
 
 	defer sentry.Flush(2 * time.Second)
 
@@ -965,7 +1055,11 @@ func (s *Server) Shutdown() {
 	s.serviceMux.RUnlock()
 
 	s.StopHTTPServer()
+	s.stopProbeServer()
 	s.stopLocalModeServer()
+	if s.dbReadiness != nil {
+		s.dbReadiness.Stop()
+	}
 	// Push notification hub needs to be shutdown after HTTP server
 	// to prevent stray requests from generating a push notification after it's shut down.
 	s.StopPushNotificationsHubWorkers()
@@ -1176,6 +1270,15 @@ func (s *Server) letsEncryptHostPolicy(ctx context.Context, host string) error {
 }
 
 func (s *Server) Start() error {
+	// Bind the dedicated probe listener before slow startup steps (plugins,
+	// cluster join, file storage checks) so /startupz serves 503 "starting"
+	// while the server initializes.
+	if s.probeListenAddr != "" {
+		if err := s.startProbeServer(s.probeListenAddr); err != nil {
+			return errors.Wrap(err, "failed to start probe server")
+		}
+	}
+
 	// Start inter-cluster services first so shared channels APIs are
 	// available when plugins activate during channels startup.
 	if err := s.startInterClusterServices(s.License()); err != nil {
@@ -1307,7 +1410,11 @@ func (s *Server) Start() error {
 		}
 
 		s.RateLimiter = rateLimiter
-		handler = rateLimiter.RateLimitHandler(handler)
+		if s.probeListenAddr == "" {
+			handler = bypassRateLimitForProbes(rateLimiter.RateLimitHandler(handler), handler)
+		} else {
+			handler = rateLimiter.RateLimitHandler(handler)
+		}
 	}
 
 	// Creating a logger for logging errors from http.Server at error level
@@ -1474,6 +1581,11 @@ func (s *Server) Start() error {
 			mlog.Fatal(err.Error())
 		}
 	}
+
+	if s.dbReadiness != nil {
+		s.dbReadiness.Start()
+	}
+	s.started.Store(true)
 
 	return nil
 }
@@ -2033,6 +2145,12 @@ func (s *Server) initJobs() {
 	s.Jobs.RegisterJobType(
 		model.JobTypeExportUsersToCSV,
 		export_users_to_csv.MakeWorker(s.Jobs, s.Store(), New(ServerConnector(s.Channels()))),
+		nil,
+	)
+
+	s.Jobs.RegisterJobType(
+		model.JobTypeExportPasskeyCoverage,
+		export_passkey_coverage.MakeWorker(s.Jobs, s.Store(), New(ServerConnector(s.Channels()))),
 		nil,
 	)
 

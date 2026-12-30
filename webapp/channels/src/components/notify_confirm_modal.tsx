@@ -142,7 +142,7 @@ const messages = defineMessages({
     },
     atAllTimezones: {
         id: 'notifyAll.questionTimezone',
-        defaultMessage: 'By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers} people</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?',
+        defaultMessage: 'By using <b>@all</b> or <b>@channel</b> you are about to send notifications to <b>{totalMembers, number} {totalMembers, plural, one {person} other {people}}</b> in <b>{timezones, number} {timezones, plural, one {timezone} other {timezones}}</b>. Are you sure you want to do this?',
     },
     atHere: {
         id: 'notify_here.question',

@@ -16,6 +16,27 @@ Platform and OS scope reflects reported and tested environments and may not repr
 
 ## Release v11.11 - [Feature Release](https://docs.mattermost.com/product-overview/release-policy.html#release-types) \{#release-v11-11-feature-release}
 
+- **11.11.6, released 2026-12-17**
+  - Mattermost v11.11.6 contains Medium to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Playbooks plugin version [v2.11.6](https://github.com/mattermost/mattermost-plugin-playbooks/releases/tag/v2.11.6).
+  - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
+  - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled in stored configuration (``SamlSettings.Enable``), where mismatched logins are accepted and logged as warnings. Upgrades that enable SAML only through the ``MM_SAMLSETTINGS_ENABLE`` environment variable default to ``true``. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
+  - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
+  - Updated channel update handling.
+  - Updated group syncable handling for teams and channels that sync group members.
+  - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
+  - Updated input handling for plugin post updates and plugin API flow dialogs.
+  - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
+  - Updated request URL length handling.
+  - Updated OAuth data handling in session management.
+  - Updated ``Content-Type`` request header length handling.
+  - Limited interactive dialogs opened through the REST API to 200 elements.
+  - Improved validation of configuration updates.
+  - Improved handling of plugin state values in the server configuration.
+  - Fixed an issue where attribute-based access policies listed users twice or removed qualifying members when those users had property values in another group.
+  - Mattermost v11.11.6 contains no database or functional changes.
 - **11.11.5, released 2026-11-27**
   - Mattermost v11.11.5 contains Medium severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Pre-packaged Microsoft Calendar plugin version [v1.7.2](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v1.7.2).
@@ -927,6 +948,36 @@ See [this blog post](https://mattermost.com/blog/mattermost-v11-8-0-is-now-avail
 
 </Attention>
 
+- **11.7.17, released 2026-12-17**
+  - Mattermost v11.7.17 contains Low to High severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
+  - Pre-packaged Playbooks plugin version [v2.9.8](https://github.com/mattermost/mattermost-plugin-playbooks/releases/tag/v2.9.8).
+  - Pre-packaged Jira plugin version [v4.7.5](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v4.7.5).
+  - Pre-packaged Calls plugin version [v1.11.7](https://github.com/mattermost/mattermost-plugin-calls/releases/tag/v1.11.7).
+  - Pre-packaged Boards plugin version [v9.2.9](https://github.com/mattermost/mattermost-plugin-boards/releases/tag/v9.2.9).
+  - Added the ``SamlResponseXMLLimits`` feature flag, enabled by default, which controls additional validation of SAML login responses. Set ``MM_FEATUREFLAGS_SAMLRESPONSEXMLLIMITS=false`` to disable it.
+  - Added the ``WebSocketFrameLimits`` feature flag, enabled by default, which limits the nesting depth and number of values in WebSocket requests, with tighter limits before a connection authenticates. Connections that exceed the limits are closed, and msgpack extension values in WebSocket requests are rejected. Set ``MM_FEATUREFLAGS_WEBSOCKETFRAMELIMITS=false`` to disable it.
+  - Added the ``SamlSettings.VerifyAudience`` configuration setting. When enabled, SAML logins are accepted only when the Audience of the SAML assertion matches the Service Provider Identifier, Site URL, or Service Provider Login URL. It defaults to ``true`` for new installations and upgrades without SAML enabled, and to ``false`` for upgrades with SAML enabled in stored configuration (``SamlSettings.Enable``), where mismatched logins are accepted and logged as warnings. Upgrades that enable SAML only through the ``MM_SAMLSETTINGS_ENABLE`` environment variable default to ``true``. See the [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html) for more details.
+  - Removed archive content extraction from file content search, and removed the ``FileSettings.ArchiveRecursion`` configuration setting. Newly uploaded archive files remain searchable by file name, but their contents are no longer indexed.
+  - Updated channel update handling.
+  - Updated group syncable handling for teams and channels that sync group members.
+  - Updated mmctl user and channel argument handling and username comparison when creating or updating users.
+  - Updated input handling for plugin post updates and plugin API flow dialogs.
+  - Updated how the request locale is resolved from the ``Accept-Language`` header.
+  - Updated AD/LDAP synchronization to ignore the Admin Filter and Guest Filter while their features are disabled.
+  - Updated request URL length handling.
+  - Updated OAuth data handling in session management.
+  - Updated ``Content-Type`` request header length handling.
+  - Updated burn-on-read reveal event metadata.
+  - Limited interactive dialogs opened through the REST API to 200 elements.
+  - Improved validation of configuration updates.
+  - Improved the performance of Elasticsearch and OpenSearch bulk indexing jobs that rebuild indexes from scratch: delete operations are no longer sent to indexes that were empty when the job started.
+  - Improved the performance of the channels step of the Elasticsearch and OpenSearch bulk indexing job by batching team and channel member lookups.
+  - Added metrics and more detailed logs to the Elasticsearch and OpenSearch bulk indexing job.
+  - Fixed an issue where guest users synced through shared channels appeared as regular members on connected instances.
+  - Fixed an issue where database queries, notably from plugins, failed persistently with "pq: there is already a query being processed on this connection" after a database proxy or pooler dropped a connection.
+  - Fixed an issue where clear and badge push notifications were sent to the push notification server when push notifications were disabled, and where an empty push notification server URL logged an error for every push.
+  - Fixed an issue where the Elasticsearch and OpenSearch bulk indexing job was marked as failed when a bulk response was lost or timed out although the documents were indexed. Added a minimum of 120 seconds for the bulk request timeout.
+  - Mattermost v11.7.17 contains no database or functional changes.
 - **11.7.16, released 2026-12-01**
   - Mattermost v11.7.16 contains Low to Medium severity level security fixes. [Upgrading](https://docs.mattermost.com/upgrade/upgrading-mattermost-server.html) to this release is recommended. Details will be posted on our [security updates page](https://mattermost.com/security-updates/) 30 days after release as per the [Mattermost Responsible Disclosure Policy](https://mattermost.com/security-vulnerability-report/).
   - Pre-packaged Microsoft Calendar plugin version [v1.6.4](https://github.com/mattermost/mattermost-plugin-mscalendar/releases/tag/v1.6.4).

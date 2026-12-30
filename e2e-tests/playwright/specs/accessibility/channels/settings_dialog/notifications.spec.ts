@@ -370,8 +370,15 @@ test(
         // # Click Edit on Keywords that get highlighted (without notifications) section
         await notificationsSettings.keywordsGetHighlightedEditButton.click();
 
-        // * Verify aria snapshot of Keywords that get highlighted (without notifications) section when expanded
+        // * Verify the keywords input is named by its visible label
         await notificationsSettings.expandedSection.waitFor();
+        await expect(
+            notificationsSettings.expandedSection.getByRole('combobox', {
+                name: 'Enter non case-sensitive keywords, press Tab or use commas to separate them:',
+            }),
+        ).toBeVisible();
+
+        // * Verify aria snapshot of Keywords that get highlighted (without notifications) section when expanded
         await expect(notificationsSettings.expandedSection).toMatchAriaSnapshot({
             name: 'keywords_that_get_highlighted_section.yml',
         });

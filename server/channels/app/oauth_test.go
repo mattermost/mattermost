@@ -245,6 +245,44 @@ func TestGetOAuthAccessTokenForImplicitFlow(t *testing.T) {
 	})
 }
 
+func TestAllowOAuthAppAccessToUserPasskeySession(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableOAuthServiceProvider = true })
+
+	oapp, appErr := th.App.CreateOAuthApp(&model.OAuthApp{
+		Name:         "fakeoauthapp" + model.NewRandomString(10),
+		CreatorId:    th.BasicUser2.Id,
+		Homepage:     "https://nowhere.com",
+		Description:  "test",
+		CallbackUrls: []string{"https://nowhere.com"},
+		IsTrusted:    true,
+	})
+	require.Nil(t, appErr)
+
+	request := func(responseType string) *model.AuthorizeRequest {
+		return &model.AuthorizeRequest{
+			ResponseType: responseType,
+			ClientId:     oapp.Id,
+			RedirectURI:  oapp.CallbackUrls[0],
+			Scope:        "user",
+			State:        "123",
+		}
+	}
+	passkeyCtx := th.Context.WithSession(&model.Session{
+		UserId: th.BasicUser.Id,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+
+	redirect, appErr := th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(model.AuthCodeResponseType))
+	require.Nil(t, appErr)
+	assert.Contains(t, redirect, "code=")
+
+	redirect, appErr = th.App.AllowOAuthAppAccessToUser(passkeyCtx, th.BasicUser.Id, request(model.ImplicitResponseType))
+	require.Nil(t, appErr)
+	assert.Contains(t, redirect, "access_token=")
+}
+
 func TestOAuthRevokeAccessToken(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -1894,7 +1932,7 @@ func TestOAuthRefreshTokenGrant_AfterSessionsEnded(t *testing.T) {
 		user := th.CreateUser(t)
 		tokenResp := setupTokensWithCleanedUpSession(t, user)
 
-		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+		require.NoError(t, th.App.RevokeAllSessions(th.Context, user.Id))
 		assertNoAccessData(t, user.Id)
 
 		refreshResp, appErr := refresh(tokenResp.RefreshToken)
@@ -2002,7 +2040,7 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		cleanedTokens := getTokens(t, cleanedApp, user)
 		cleanUpSession(t, user, cleanedTokens.AccessToken)
 
-		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+		require.NoError(t, th.App.RevokeAllSessions(th.Context, user.Id))
 
 		assert.Empty(t, accessDataForUser(t, user.Id, liveApp, cleanedApp))
 		_, appErr := th.App.GetSession(liveTokens.AccessToken)
@@ -2016,7 +2054,7 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		_, appErr := th.App.CreateSession(th.Context, &model.Session{UserId: user.Id})
 		require.Nil(t, appErr)
 
-		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+		require.NoError(t, th.App.RevokeAllSessions(th.Context, user.Id))
 
 		sessions, appErr := th.App.GetSessions(th.Context, user.Id)
 		require.Nil(t, appErr)
@@ -2110,7 +2148,7 @@ func TestOAuthGrantsAfterSessionsEnded_EdgeCases(t *testing.T) {
 		tokens := getTokens(t, oapp, user)
 		refreshed := refreshAfterSessionsListed(t, oapp, user, tokens.RefreshToken)
 
-		require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+		require.NoError(t, th.App.RevokeAllSessions(th.Context, user.Id))
 		require.NotEmpty(t, refreshed.AccessToken, "the refresh must have run during the revoke")
 
 		_, appErr := th.App.GetSession(refreshed.AccessToken)
@@ -2246,7 +2284,7 @@ func TestOAuthAuthorizationCodeAfterSessionsEnded(t *testing.T) {
 		{
 			name: "revoke all sessions",
 			endAllAccess: func(t *testing.T, user *model.User) {
-				require.Nil(t, th.App.RevokeAllSessions(th.Context, user.Id))
+				require.NoError(t, th.App.RevokeAllSessions(th.Context, user.Id))
 			},
 		},
 		{

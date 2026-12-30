@@ -203,6 +203,32 @@ export function getChannel(state: GlobalState, id: string): Channel | undefined 
     return getAllChannels(state)[id];
 }
 
+function isSameChannelIgnoringLastPostAt(a: Channel, b: Channel): boolean {
+    const keys = Object.keys(a) as Array<keyof Channel>;
+    if (keys.length !== Object.keys(b).length) {
+        return false;
+    }
+
+    return keys.every((key) => key === 'last_post_at' || key === 'last_root_post_at' || a[key] === b[key]);
+}
+
+// makeGetChannelIgnoringLastPostAt returns a selector like getChannel, except that it keeps returning the same object
+// while only last_post_at and last_root_post_at change. Those change with every new post in the channel, so the
+// returned channel can have stale values for them, but components that don't use them won't re-render on every post.
+export function makeGetChannelIgnoringLastPostAt(): (state: GlobalState, id: string) => Channel | undefined {
+    let lastChannel: Channel | undefined;
+
+    return (state: GlobalState, id: string) => {
+        const channel = getChannel(state, id);
+        if (channel && lastChannel && channel !== lastChannel && isSameChannelIgnoringLastPostAt(channel, lastChannel)) {
+            return lastChannel;
+        }
+
+        lastChannel = channel;
+        return channel;
+    };
+}
+
 // getDirectChannel returns a direct channel channel as it exists in the store filling in any additional details such as the
 // display_name or teammate_id.
 export function getDirectChannel(state: GlobalState, id: string): Channel | undefined {

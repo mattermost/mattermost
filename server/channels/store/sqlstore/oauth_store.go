@@ -122,7 +122,7 @@ func (as SqlOAuthStore) GetApp(id string) (*model.OAuthApp, error) {
 func (as SqlOAuthStore) GetAppByUser(userId string, offset, limit int) ([]*model.OAuthApp, error) {
 	apps := []*model.OAuthApp{}
 
-	query := as.oAuthAppsSelectQuery.Where(sq.Eq{"o.CreatorId": userId}).Limit(uint64(limit)).Offset(uint64(offset))
+	query := as.oAuthAppsSelectQuery.Where(sq.Eq{"o.CreatorId": userId}).OrderBy("o.Id").Limit(uint64(limit)).Offset(uint64(offset))
 
 	if err := as.GetReplica().SelectBuilder(&apps, query); err != nil {
 		return nil, errors.Wrapf(err, "failed to find OAuthApps with userId=%s", userId)
@@ -134,7 +134,7 @@ func (as SqlOAuthStore) GetAppByUser(userId string, offset, limit int) ([]*model
 func (as SqlOAuthStore) GetApps(offset, limit int) ([]*model.OAuthApp, error) {
 	apps := []*model.OAuthApp{}
 
-	query := as.oAuthAppsSelectQuery.Limit(uint64(limit)).Offset(uint64(offset))
+	query := as.oAuthAppsSelectQuery.OrderBy("o.Id").Limit(uint64(limit)).Offset(uint64(offset))
 
 	if err := as.GetReplica().SelectBuilder(&apps, query); err != nil {
 		return nil, errors.Wrap(err, "failed to find OAuthApps")

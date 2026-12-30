@@ -558,6 +558,25 @@ describe('makeSortChannelsByName', () => {
         expect(sortChannelsByName(baseState, channels)).toEqual([channel2, channel4, channel1, channel3]);
     });
 
+    test('should re-sort using the new locale when the user changes locale', () => {
+        const sortChannelsByName = Selectors.makeSortChannelsByName();
+
+        const zebra = ch({id: 'zebra', display_name: 'Zebra'});
+        const apple = ch({id: 'apple', display_name: 'Äpple'});
+        const channel10 = ch({id: 'channel10', display_name: 'channel 10'});
+        const channel2 = ch({id: 'channel2', display_name: 'channel 2'});
+        const channels = [zebra, apple, channel10, channel2];
+
+        const withLocale = (locale: string) => mergeObjects(baseState, {
+            entities: {users: {profiles: {currentUser: {locale}}}},
+        });
+
+        // Swedish sorts "Ä" after "Z", while English sorts it with "A"
+        expect(sortChannelsByName(withLocale('en'), channels)).toEqual([apple, channel2, channel10, zebra]);
+        expect(sortChannelsByName(withLocale('sv'), channels)).toEqual([channel2, channel10, zebra, apple]);
+        expect(sortChannelsByName(withLocale('en'), channels)).toEqual([apple, channel2, channel10, zebra]);
+    });
+
     test('should sort muted channels last', () => {
         const sortChannelsByName = Selectors.makeSortChannelsByName();
 
@@ -687,6 +706,24 @@ describe('makeSortChannelsByNameWithDMs', () => {
             gmChannel1, // Current User, Other User
             channel1, // Zebra
         ]);
+    });
+
+    test('should order GM member names numerically when sorting GM channels', () => {
+        const sortChannelsByNameWithDMs = Selectors.makeSortChannelsByNameWithDMs();
+
+        const member10 = {id: 'member10', username: 'member10', first_name: 'Member', last_name: '10', locale: 'en'};
+        const member2 = {id: 'member2', username: 'member2', first_name: 'Member', last_name: '2', locale: 'en'};
+        const member9 = {id: 'member9', username: 'member9', first_name: 'Member', last_name: '9', locale: 'en'};
+
+        // Sorted by its members, this GM is "Member 2, Member 10"; sorted as plain strings it would be "Member 10, Member 2"
+        const gmChannel = ch({id: 'gmChannel', type: General.GM_CHANNEL, display_name: `${currentUser.username}, ${member10.username}, ${member2.username}`, name: 'gmChannel'});
+        const member9Channel = ch({id: 'member9Channel', type: General.OPEN_CHANNEL, display_name: 'Member 9'});
+
+        const state = mergeObjects(baseState, {
+            entities: {users: {profiles: {member10, member2, member9}}},
+        });
+
+        expect(sortChannelsByNameWithDMs(state, [member9Channel, gmChannel])).toEqual([gmChannel, member9Channel]);
     });
 
     test('should sort muted channels last', () => {
@@ -1927,5 +1964,34 @@ describe('makeGetSidebarCategoryNamesForTeam', () => {
         } as unknown as GlobalState;
 
         expect(getSidebarCategoryNamesForTeam(state, 'team1')).toEqual(['Item 2', 'Item 10']);
+    });
+
+    test('should re-sort using the new locale when the user changes locale', () => {
+        const getSidebarCategoryNamesForTeam = Selectors.makeGetSidebarCategoryNamesForTeam();
+
+        const zebra = {...customA, id: 'zebra', display_name: 'Zebra'};
+        const apple = {...customA, id: 'apple', display_name: 'Äpple'};
+
+        const withLocale = (locale: string) => ({
+            entities: {
+                general: {
+                    config: {},
+                },
+                channelCategories: {
+                    byId: {zebra, apple},
+                    orderByTeam: {team1: ['zebra', 'apple']},
+                    managedCategoryMappings: {},
+                },
+                users: {
+                    currentUserId: 'user1',
+                    profiles: {
+                        user1: {id: 'user1', locale},
+                    },
+                },
+            },
+        } as unknown as GlobalState);
+
+        expect(getSidebarCategoryNamesForTeam(withLocale('en'), 'team1')).toEqual(['Äpple', 'Zebra']);
+        expect(getSidebarCategoryNamesForTeam(withLocale('sv'), 'team1')).toEqual(['Zebra', 'Äpple']);
     });
 });

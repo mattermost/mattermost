@@ -162,6 +162,23 @@ Access the following configuration settings in the System Console by going to **
 </tbody>
 </table>
 
+### Sync with OS appearance for new accounts
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><blockquote><ul><li><strong>true</strong>: <strong>(Default)</strong> New accounts are created with <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>Sync with OS appearance</a> turned on, so they use the <a href="#default-light-theme">default light theme</a> and <a href="#default-dark-theme">default dark theme</a>.</li><li><strong>false</strong>: New accounts are created with sync turned off, so they use the <a href="#default-theme">default theme</a>.</li></ul><p>This applies only when an account is created. Existing accounts keep their setting, and users can change it in <strong>Settings &gt; Display &gt; Theme</strong>. Disabled when <a href="#enable-theme-selection">Enable theme selection</a> is false.</p></blockquote></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultFollowOSAppearance</code> &gt; <code>true</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTFOLLOWOSAPPEARANCE</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
 ### Default theme
 
 <PlanAvailability slug="pro-plus" />
@@ -173,8 +190,42 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><p>Set a default theme that applies to all new users on the system.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code>. Default is <code>default</code>, which resolves to the Denim theme.</p></td>
+<td><p>Shown as <strong>Default theme when not syncing</strong>. Theme for users who don't follow their OS appearance and haven't chosen a theme, and for the mobile apps. This includes accounts created before OS appearance sync was available and users who turned sync off. When <a href="#enable-theme-selection">Enable theme selection</a> is false, OS appearance sync is off for everyone, and users who haven't saved a theme get this one.</p><p>String input. One of <code>denim</code>, <code>sapphire</code>, <code>quartz</code>, <code>indigo</code>, or <code>onyx</code>. Default is <code>default</code>, which resolves to the Denim theme.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultTheme</code> &gt; <code>default</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTTHEME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Default light theme
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Set the light theme for users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> and haven't chosen a light theme. Set with <strong>Light</strong> under <strong>Default themes when syncing</strong>. Disabled when <a href="#enable-theme-selection">Enable theme selection</a> is false.</p><p>String input. Empty (<strong>Automatic</strong>, the default, shown with the theme it currently resolves to) or one of <code>denim</code>, <code>sapphire</code>, or <code>quartz</code>. <strong>Automatic</strong> uses the <a href="#default-theme">default theme</a> if it's a light theme, otherwise Denim. Any other value is invalid, and the configuration can't be saved or loaded with it. If the theme isn't in <a href="#allowed-themes">Allowed themes</a>, users get the first allowed light theme.</p></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultLightTheme</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTLIGHTTHEME</code></li></ul></td>
+</tr>
+</tbody>
+</table>
+
+### Default dark theme
+
+<PlanAvailability slug="pro-plus" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>Set the dark theme for users who <a href={useBaseUrl('/end-user-guide/preferences/customize-your-theme')}>sync their theme with their OS appearance</a> and haven't chosen a dark theme. Set with <strong>Dark</strong> under <strong>Default themes when syncing</strong>. Disabled when <a href="#enable-theme-selection">Enable theme selection</a> is false.</p><p>String input. Empty (<strong>Automatic</strong>, the default, shown with the theme it currently resolves to) or one of <code>indigo</code> or <code>onyx</code>. <strong>Automatic</strong> uses the <a href="#default-theme">default theme</a> if it's a dark theme, otherwise Onyx. Any other value is invalid, and the configuration can't be saved or loaded with it. If the theme isn't in <a href="#allowed-themes">Allowed themes</a>, users get the first allowed dark theme.</p></td>
+<td><ul><li>System Config path: <strong>Site Configuration &gt; Customization</strong></li><li><code>config.json</code> setting: <code>ThemeSettings</code> &gt; <code>DefaultDarkTheme</code> &gt; <code>""</code></li><li>Environment variable: <code>MM_THEMESETTINGS_DEFAULTDARKTHEME</code></li></ul></td>
 </tr>
 </tbody>
 </table>
@@ -553,7 +604,7 @@ Access the following configuration settings in the System Console by going to **
 </colgroup>
 <tbody>
 <tr>
-<td><p>The default language for system messages and logs.</p><p>Options: <code>"bg"</code>, <code>"cs"</code>, <code>"da"</code>, <code>"de"</code>, <code>"en"</code>, <code>"en-AU"</code>, <code>"es"</code>, <code>"fa"</code>, <code>"fi"</code>, <code>"fr"</code>, <code>"hr"</code>, <code>"hu"</code>, <code>"it"</code>, <code>"ja"</code>, <code>"ko"</code>, <code>"lt"</code>, <code>"nb-NO"</code>, <code>"nl"</code>, <code>"pl"</code>, <code>"pt"</code>, <code>"pt-BR"</code>, <code>"ro"</code>, <code>"ru"</code>, <code>"sv"</code>, <code>"tr"</code>, <code>"uk"</code>, <code>"vi"</code>, <code>"zh-CN"</code>, and <code>"zh-TW"</code>.</p><p>Default is <code>"en"</code>.</p></td>
+<td><p>The default language for system messages and logs.</p><p>Options: <code>"bg"</code>, <code>"cs"</code>, <code>"da"</code>, <code>"de"</code>, <code>"en"</code>, <code>"en-AU"</code>, <code>"es"</code>, <code>"fa"</code>, <code>"fi"</code>, <code>"fr"</code>, <code>"hr"</code>, <code>"hu"</code>, <code>"it"</code>, <code>"ja"</code>, <code>"ko"</code>, <code>"lt"</code>, <code>"nb-NO"</code>, <code>"nl"</code>, <code>"pl"</code>, <code>"pt-BR"</code>, <code>"pt-PT"</code>, <code>"ro"</code>, <code>"ru"</code>, <code>"sv"</code>, <code>"tr"</code>, <code>"uk"</code>, <code>"vi"</code>, <code>"zh-CN"</code>, and <code>"zh-TW"</code>.</p><p>Default is <code>"en"</code>.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Localization</strong></li><li><code>config.json</code> setting: <code>LocalizationSettings</code> &gt; <code>DefaultServerLocale</code></li><li>Environment variable: <code>MM_LOCALIZATIONSETTINGS_DEFAULTSERVERLOCALE</code></li></ul></td>
 </tr>
 </tbody>
@@ -574,7 +625,7 @@ Changing this configuration setting changes the default server language for user
 </colgroup>
 <tbody>
 <tr>
-<td><p>The default language for new users and pages where the user isn't logged in.</p><p>Options: <code>"bg"</code>, <code>"cs"</code>, <code>"da"</code>, <code>"de"</code>, <code>"en"</code>, <code>"en-AU"</code>, <code>"es"</code>, <code>"fa"</code>, <code>"fi"</code>, <code>"fr"</code>, <code>"hr"</code>, <code>"hu"</code>, <code>"it"</code>, <code>"ja"</code>, <code>"ko"</code>, <code>"lt"</code>, <code>"nb-NO"</code>, <code>"nl"</code>, <code>"pl"</code>, <code>"pt"</code>, <code>"pt-BR"</code>, <code>"ro"</code>, <code>"ru"</code>, <code>"sv"</code>, <code>"tr"</code>, <code>"uk"</code>, <code>"vi"</code>, <code>"zh-CN"</code>, and <code>"zh-TW"</code>.</p><p>Default is <code>"en"</code>.</p></td>
+<td><p>The default language for new users and pages where the user isn't logged in.</p><p>Options: <code>"bg"</code>, <code>"cs"</code>, <code>"da"</code>, <code>"de"</code>, <code>"en"</code>, <code>"en-AU"</code>, <code>"es"</code>, <code>"fa"</code>, <code>"fi"</code>, <code>"fr"</code>, <code>"hr"</code>, <code>"hu"</code>, <code>"it"</code>, <code>"ja"</code>, <code>"ko"</code>, <code>"lt"</code>, <code>"nb-NO"</code>, <code>"nl"</code>, <code>"pl"</code>, <code>"pt-BR"</code>, <code>"pt-PT"</code>, <code>"ro"</code>, <code>"ru"</code>, <code>"sv"</code>, <code>"tr"</code>, <code>"uk"</code>, <code>"vi"</code>, <code>"zh-CN"</code>, and <code>"zh-TW"</code>.</p><p>Default is <code>"en"</code>.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Localization</strong></li><li><code>config.json</code> setting: <code>LocalizationSettings</code> &gt; <code>DefaultClientLocale</code></li><li>Environment variable: <code>MM_LOCALIZATIONSETTINGS_DEFAULTCLIENTLOCALE</code></li></ul></td>
 </tr>
 </tbody>
@@ -595,7 +646,7 @@ Changing this configuration setting changes the default client language for user
 </colgroup>
 <tbody>
 <tr>
-<td><p>Sets the list of languages users see under <strong>Settings &gt; Display &gt; Language</strong>. If this field is left blank, users see all supported languages. Newly supported languages are added automatically. If this field is not blank, it must contain the <strong>Default client language</strong>, in addition to any other languages. For example, to limit the language choices to US English and Español (es), the string would be <code>"en,es"</code>.</p><p>Options: <code>"bg"</code>, <code>"cs"</code>, <code>"da"</code>, <code>"de"</code>, <code>"en"</code>, <code>"en-AU"</code>, <code>"es"</code>, <code>"fa"</code>, <code>"fi"</code>, <code>"fr"</code>, <code>"hr"</code>, <code>"hu"</code>, <code>"it"</code>, <code>"ja"</code>, <code>"ko"</code>, <code>"lt"</code>, <code>"nb-NO"</code>, <code>"nl"</code>, <code>"pl"</code>, <code>"pt"</code>, <code>"pt-BR"</code>, <code>"ro"</code>, <code>"ru"</code>, <code>"sv"</code>, <code>"tr"</code>, <code>"uk"</code>, <code>"vi"</code>, <code>"zh-CN"</code>, and <code>"zh-TW"</code>.</p><p>Default is <code>"en"</code>.</p></td>
+<td><p>Sets the list of languages users see under <strong>Settings &gt; Display &gt; Language</strong>. If this field is left blank, users see all supported languages. Newly supported languages are added automatically. If this field is not blank, it must contain the <strong>Default client language</strong>, in addition to any other languages. For example, to limit the language choices to US English and Español (es), the string would be <code>"en,es"</code>.</p><p>Options: <code>"bg"</code>, <code>"cs"</code>, <code>"da"</code>, <code>"de"</code>, <code>"en"</code>, <code>"en-AU"</code>, <code>"es"</code>, <code>"fa"</code>, <code>"fi"</code>, <code>"fr"</code>, <code>"hr"</code>, <code>"hu"</code>, <code>"it"</code>, <code>"ja"</code>, <code>"ko"</code>, <code>"lt"</code>, <code>"nb-NO"</code>, <code>"nl"</code>, <code>"pl"</code>, <code>"pt-BR"</code>, <code>"pt-PT"</code>, <code>"ro"</code>, <code>"ru"</code>, <code>"sv"</code>, <code>"tr"</code>, <code>"uk"</code>, <code>"vi"</code>, <code>"zh-CN"</code>, and <code>"zh-TW"</code>.</p><p>Default is <code>"en"</code>.</p></td>
 <td><ul><li>System Config path: <strong>Site Configuration &gt; Localization</strong></li><li><code>config.json</code> setting: <code>LocalizationSettings</code> &gt; <code>AvailableLocales</code></li><li>Environment variable: <code>MM_LOCALIZATIONSETTINGS_AVAILABLELOCALES</code></li></ul></td>
 </tr>
 </tbody>

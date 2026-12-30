@@ -885,7 +885,7 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 		Props:     model.StringMap{},
 	})
 	require.Nil(t, appErr)
-	require.Nil(t, th.App.RevokeSessionById(th.Context, revokedSession.Id))
+	require.NoError(t, th.App.RevokeSessionById(th.Context, revokedSession.Id))
 
 	dmChannel := th.CreateDmChannel(t, th.BasicUser2)
 	gmUser3 := th.CreateUser(t)
@@ -1351,6 +1351,27 @@ func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
 		assert.False(t, offAPI.HasPermissionToChannelAction(model.NewId(), thOff.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
 		assert.False(t, offAPI.HasPermissionToChannelAction(offSession.Id, thOff.BasicChannel.Id, "invalid-action"))
 	})
+}
+
+func TestPluginAPIHasPermissionToChannelActionAllowsPasskeySessionsAfterPasskeyLoginIsTurnedOff(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	api := th.SetupPluginAPI()
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = true })
+
+	session, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId: th.BasicUser.Id,
+		Roles:  th.BasicUser.Roles,
+		Props:  model.StringMap{model.SessionPropLoginMethod: model.SessionLoginMethodPasskey},
+	})
+	require.Nil(t, appErr)
+	allowed := func() bool {
+		return api.HasPermissionToChannelAction(session.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment)
+	}
+
+	assert.True(t, allowed())
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnablePasskeyLogin = false })
+	assert.True(t, allowed())
 }
 
 func TestPluginAPIGetFileInfos(t *testing.T) {

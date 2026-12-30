@@ -1,6 +1,6 @@
 ---
 name: translate-i18n
-description: Bring every locale's webapp and server catalogs up to date with en.json through the checked pipeline in i18n/scripts/, with translator subagents working in parallel. Use for the monthly translation run, attended or unattended, or when a release needs the catalogs caught up.
+description: Bring every locale's catalogs up to date with en.json through the checked pipeline in i18n/scripts/, with translator subagents working in parallel, for the monorepo's webapp and server or for another project the pipeline translates (the desktop and mobile apps, the Calls and Playbooks plugins). Use for the monthly translation run, attended or unattended, or when a release needs the catalogs caught up.
 ---
 
 # Translation runs
@@ -43,7 +43,9 @@ In another agent, set the most capable model on each subagent yourself.
 
 A run brings one branch's catalogs up to date: `master` unless you are asked
 for a release branch. Each branch has its own `i18n/baseline.json`, so runs
-for different branches are independent.
+for different branches are independent. A run for a release branch also takes
+master's translations; "Translating a release branch" below says what else
+changes.
 
 ```bash
 TARGET=master
@@ -90,9 +92,10 @@ description, and always writes it. If it is empty, write `{}` to
 > disambiguates it (noun or verb, title or body, admin or end user, whether a
 > quoted name is localized). Do not restate the English. Where a key carries a
 > `suggested` description, use it unless the string has moved somewhere it no
-> longer fits. Return `{"webapp": {"<key>": "<description>"}, "server":
-> {"<id>": "<description>"}}`. Change no file. Report any defect in the English
-> you notice (typo, wrong preposition, hardcoded value) separately.
+> longer fits. Return the descriptions under the surfaces your keys are listed
+> under, `{"<surface>": {"<key>": "<description>"}}`: `webapp` and `server`
+> here, `app` for the desktop app. Change no file. Report any defect in the
+> English you notice (typo, wrong preposition, hardcoded value) separately.
 
 Merge their answers into `$RUN/descriptions.json`, then:
 
@@ -213,8 +216,9 @@ per locale:
   English changed; a renamed key's; or another key's with the identical
   English. Some are false alarms, where the translation still fits, and the
   translator says so by returning it unchanged.
-- **repair**: existing translations that break a rule: a webapp plural
-  missing a form, or the wrong form of address. The translator fixes each one,
+- **repair**: existing translations that break a rule: a broken message, such
+  as a dropped variable, which only another project's catalogs still have, an
+  ICU plural missing a form, or the wrong form of address. The translator fixes each one,
   or returns it unchanged when it is right as it is; the report counts those as
   no action taken. The same ones come back each month until someone fixes
   them, which is expected.
@@ -329,7 +333,9 @@ and fails the run if it does anything else: any change to the English, to a key
 outside its worklist, to an existing glossary term, or to a file other than the
 catalogs, `en.json` descriptions, the glossary and the baseline. It also fails a
 baseline entry moved anywhere but the base, or moved with worklist keys still
-untranslated.
+untranslated. On a project's first run, it fails a branch that translates
+without adding `i18n/baseline.json`, or adds one with an entry anywhere but
+the base.
 
 Open the pull request against `$TARGET`, with `report.md` as its body, adding:
 
@@ -368,6 +374,12 @@ until it merges or conflicts. When the branch does need the target's changes,
 to resolve a conflict or because the review needs them, merge the target into
 it, then translate what the target added since the run planned.
 
+Never rebase a run, or cherry-pick its commits onto another branch: merge, as
+below. Either one gives the branch a new base, which the baseline does not
+name, and a conflict in `i18n/baseline.json` along the way is easily resolved
+by dropping it. On a project's first run that loses the baseline entirely, and
+the next plan then cannot tell which translations' English changed.
+
 A merge alone fails `check_changes.mjs`. The run moved every baseline to the
 commit it planned against, and the merge gives the branch a newer base. A
 second, smaller run on the merged branch moves them on. Each locale's baseline
@@ -400,6 +412,131 @@ target added since `$OLD`. Commit each step as usual, naming what it covers:
 the pull request's report and notes as they are, and post the new run's
 `report.md` and `notes.md` as new comments.
 
+## Translating a release branch
+
+A release branch ships master's translations wherever its English is the same
+as master's, so a translation fixed on master is fixed in the release too, and
+only what master has not translated yet costs a translator. Take every step
+above, with `TARGET=release-X.Y`, and these differences:
+
+- **Read this skill from the release branch**, not from master. CI checks the
+  run with the release branch's own scripts, so follow the recipe they were
+  written for. For another project's release branch, such as desktop's, the
+  scripts and the CI that checks them come from this repository's master:
+  follow this skill from master, run its `git` commands with `git -C "$P"`,
+  and add `--project "$P"` to every script below, as "Translating another
+  project" says. "Master" below means the project's default branch, `main`
+  in some: the `upstream` its `i18n/config.json` names.
+- **Fetch master too**, and plan with `--sync`, which syncs with the
+  config's `upstream`:
+
+  ```bash
+  git fetch origin
+  node i18n/scripts/plan_translations.mjs $RUN --upstream "origin/$TARGET" --sync
+  ```
+
+  Every key whose English is identical on master, and which master has
+  translated with nothing pending, takes master's translation: it leaves the
+  worklist and is counted as synced. Master's translation wins even over a
+  translation this branch made itself, so one translated here before master
+  had it is replaced once master has one. What is left in `remaining/` is
+  English only this branch has, or that master has not translated yet:
+  translate it as usual.
+- **Describe and glossary** run on what remains; with most strings synced,
+  they usually find little. A term this branch needs and master lacks is the
+  only one a release run adds.
+- **A plan with only synced translations is still a run.** Finalize and open
+  the pull request: the synced translations are the fixes and catch-up from
+  master. Only a plan with no worklist items and nothing synced is nothing to
+  do.
+- **Finalize** writes the synced translations to every locale's catalog, even
+  one dropped for this run, and records the master commit in
+  `i18n/sync.json`. Commit it with the catalogs and the baseline. The report's
+  Synced column counts them.
+- **Check** as in step 7. CI fetches the branch `i18n/sync.json` names and
+  checks that every synced key holds exactly master's translation at that
+  commit; run it locally the same way, with `origin/master` fetched.
+
+## Translating another project
+
+The desktop and mobile apps and the Calls and Playbooks plugins are translated
+from here too: the same scripts, the same agents, run from this repository's
+root, pointed at the project's checkout with `--project <path>`. The project's
+`i18n/config.json` says where its catalogs are, and `i18n/README.md`'s "Other
+projects" explains the rest. Take every step above, with these differences.
+
+```bash
+P=$(cd <the project's checkout> && pwd)   # e.g. ../desktop
+TARGET=<its default branch>               # main or master, as its config's upstream says
+(cd webapp && npm ci)                     # the ICU rules, here
+git -C "$P" fetch origin "$TARGET"
+git -C "$P" switch -c "translations/$TARGET/$(date -u +%F)" "origin/$TARGET"
+RUN=$(mktemp -d "${TMPDIR:-/tmp}/i18n-run.XXXXXX")
+node i18n/scripts/find_empty_descriptions.mjs --project "$P" $RUN
+```
+
+Every script takes `--project "$P"`, and `--upstream` defaults to the branch the
+project's config names. A script given `$RUN` after planning finds the project
+through the plan, so a translator's brief is the same as here: its
+`node i18n/scripts/validate_locale.mjs $RUN <file>` checks the project's run.
+Commit in `$P`, with `git -C "$P"`.
+
+Until the projects work alike, each needs its own setup first:
+
+| Project | Install before running | Notes |
+|---|---|---|
+| desktop (`mattermost/desktop`) | `npm ci` in `$P` | One surface, `app`, in `i18n/`. Its check, `npm run i18n-check`, needs the install. |
+| mobile (`mattermost/mattermost-mobile`) | `npm ci` in `$P` | One surface, `app`, in `assets/base/i18n/`. Its checks re-extract `en.json` and fail an empty translation. Only the React Native app; Oxide is not translated here yet. |
+| Calls (`mattermost/mattermost-plugin-calls`) | `npm ci` in `$P/webapp` and `$P/standalone`; Go | Surfaces `webapp`, `standalone` and `server`. Webapp ids are hashes: `locate` runs formatjs from `webapp/`. Its checks run `npm run i18n-check` in `webapp/` and `make i18n-verify`, which installs mmgotool into the project's `bin/`. |
+| Playbooks (`mattermost/mattermost-plugin-playbooks`) | `npm ci` in `$P/webapp` | Surfaces `webapp` and `server` (in `assets/i18n/`). Webapp ids are hashes: `locate` runs formatjs from `webapp/`. Its server cannot load cs, da, fi, hr, lt, nb-NO and pt until it moves to `server/public` v0.5.0; translate them anyway. |
+
+- **Describe.** Name `$P` in the describer's brief, as the repository whose code
+  uses the keys. Where descriptions were written for the project before, such
+  as by an earlier attempt, pass them to `find_empty_descriptions.mjs` with
+  `--suggest <file>`, shaped `{"<surface>": {"<key>": {"english", "description"}}}`:
+  a key whose English is unchanged carries one as `suggested`. On a surface
+  whose ids are hashes, a description goes in `en.json` only: adding one to an
+  existing message descriptor in source changes the id.
+- **Glossary.** The core glossary, `i18n/glossary/` here, applies to the
+  project, and the candidate pass drops its terms too. A term only the project
+  uses goes in `$P/i18n/glossary/`; the glossary agents search the project's
+  catalogs as well as this repository's. A run for a project never changes this
+  repository: a term that belongs in the core goes in the pull request, for a
+  pull request here.
+- **Finalize** runs the project's `checks` instead of this repository's.
+- **Every git command is the project's.** The commands in step 2, for a term
+  found wrong after finalizing, and in "Refreshing a run" act on this
+  repository as written. Run them in `$P` instead, with the catalog directories
+  of the project's `i18n/config.json` in place of this repository's:
+
+  ```bash
+  git -C "$P" reset HEAD~1
+  git -C "$P" restore <each surface's dir>
+  if git -C "$P" ls-files --error-unmatch i18n/baseline.json >/dev/null 2>&1; then
+      git -C "$P" restore i18n/baseline.json
+  else
+      rm -f "$P/i18n/baseline.json"   # the run wrote the project's first one
+  fi
+  ```
+
+  ```bash
+  git -C "$P" fetch origin "$TARGET"
+  git -C "$P" switch <the run's branch>
+  OLD=$(git -C "$P" merge-base HEAD "origin/$TARGET")
+  git -C "$P" merge --no-edit "origin/$TARGET"
+  ```
+- **The pull request** is the project's, against `$TARGET`, and its CI runs
+  `check_changes.mjs` and `check_glossary.mjs` through
+  `.github/workflows/i18n-project-check.yml` here. Run them first, with
+  `--project "$P"`.
+
+A project's first run is large: every string no locale has, and every existing
+translation that breaks a message, offered for repair. It also writes each ICU
+catalog in code-point order, which may reorder one written otherwise. Finalize
+writes the project's first `i18n/baseline.json`, which `git status` shows as a
+new file: commit it with the catalogs. Later runs only advance its entries;
+none creates the file again if this one is lost.
+
 ## Running unattended
 
 A run with no person in the loop follows everything above, and also:
@@ -416,5 +553,7 @@ A run with no person in the loop follows everything above, and also:
 - **Raise follow-ups on the pull request**, as step 7 says; the run files
   nothing elsewhere.
 - **Partial is fine.** Drop a locale that will not validate and ship the rest.
+- **On a release branch, always plan with `--sync`**, as
+  "Translating a release branch" says.
 - **Keep the commits apart**: descriptions, glossary terms, translations. Each
   is reviewed differently.

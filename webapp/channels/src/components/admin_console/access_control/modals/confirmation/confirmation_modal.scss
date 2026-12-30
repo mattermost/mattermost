@@ -2,23 +2,11 @@
     .modal-body {
         .enforce-toggle {
             margin-top: 20px;
-            
-            .enforce-checkbox-label {
-                display: flex;
-                align-items: center;
-                color: #3d3c40;
-                cursor: pointer;
-                
-                input[type="checkbox"] {
-                    margin-right: 8px;
-                    cursor: pointer;
-                }
-            }
         }
 
         .confirmation {
             margin-top: 20px;
-            color: #3d3c40;
+            color: var(--center-channel-color);
             font-weight: 600;
         }
     }
@@ -29,13 +17,13 @@
             border: none;
             border-radius: 4px;
             margin-right: 10px;
-            background: #f2f4f8;
-            color: #3d3c40;
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+            color: var(--center-channel-color);
             font-size: 14px;
             font-weight: 600;
 
             &:hover {
-                background: #e8eaed;
+                background: rgba(var(--center-channel-color-rgb), 0.12);
             }
         }
 
@@ -43,13 +31,13 @@
             padding: 10px 16px;
             border: none;
             border-radius: 4px;
-            background: #C74A4A;
+            background: var(--error-text);
             color: white;
             font-size: 14px;
             font-weight: 600;
 
             &:hover {
-                background: #b73535;
+                background: linear-gradient(0deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), var(--error-text);
             }
         }
         
@@ -57,13 +45,13 @@
             padding: 10px 16px;
             border: none;
             border-radius: 4px;
-            background: #166de0;
-            color: white;
+            background: var(--button-bg);
+            color: var(--button-color);
             font-size: 14px;
             font-weight: 600;
 
             &:hover {
-                background: #0f5fc0;
+                background: linear-gradient(0deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12)), var(--button-bg);
             }
         }
     }

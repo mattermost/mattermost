@@ -171,20 +171,20 @@ body:not(.app__body) {
     .channel-switcher,
     .channel-invite {
         .close {
-            color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+            color: rgba(var(--center-channel-color-rgb), 0.75);
 
             &:hover {
                 background-color:
                     rgba(
-                        var(--sys-center-channel-color-rgb),
+                        var(--center-channel-color-rgb),
                         0.08
                     );
-                color: rgba(var(--sys-center-channel-color-rgb), 0.75);
+                color: rgba(var(--center-channel-color-rgb), 0.75);
             }
 
             &:active {
-                background-color: rgba(var(--sys-button-bg-rgb), 0.08);
-                color: var(--sys-button-bg);
+                background-color: rgba(var(--button-bg-rgb), 0.08);
+                color: var(--button-bg);
             }
         }
     }

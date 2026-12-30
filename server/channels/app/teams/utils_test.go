@@ -11,6 +11,53 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 )
 
+func TestNormalizeDomains(t *testing.T) {
+	tests := []struct {
+		name    string
+		domains string
+		want    []string
+	}{
+		{name: "empty", domains: "", want: []string{}},
+		{name: "whitespace only", domains: "  \t ", want: []string{}},
+		{name: "single domain", domains: "mattermost.com", want: []string{"mattermost.com"}},
+		{
+			name:    "mixed separators, @ signs and case",
+			domains: " @Corp.Mattermost.com, mattermost.com  MATTERMOST.ORG,,@ ",
+			want:    []string{"corp.mattermost.com", "mattermost.com", "mattermost.org"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, NormalizeDomains(tt.domains))
+		})
+	}
+}
+
+func TestIsEmailAddressAllowed(t *testing.T) {
+	tests := []struct {
+		name           string
+		email          string
+		allowedDomains []string
+		want           bool
+	}{
+		{name: "no restrictions", email: "alice@any.example", allowedDomains: []string{"", " "}, want: true},
+		{name: "allowed domain", email: "alice@team.example", allowedDomains: []string{"@Team.example, other.example"}, want: true},
+		{name: "blocked domain", email: "alice@other.example", allowedDomains: []string{"team.example"}, want: false},
+		{name: "subdomain is not the domain", email: "alice@sub.team.example", allowedDomains: []string{"team.example"}, want: false},
+		{name: "suffix of another domain", email: "alice@evilteam.example", allowedDomains: []string{"team.example"}, want: false},
+		{name: "must match every restriction", email: "alice@global.example", allowedDomains: []string{"team.example", "global.example team.example"}, want: false},
+		{name: "matches every restriction", email: "alice@team.example", allowedDomains: []string{"team.example", "global.example team.example"}, want: true},
+		{name: "empty restriction is skipped", email: "alice@team.example", allowedDomains: []string{"", "team.example"}, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			require.Equal(t, tt.want, IsEmailAddressAllowed(tt.email, tt.allowedDomains))
+		})
+	}
+}
+
 func TestIsTeamEmailAllowed(t *testing.T) {
 	tests := []struct {
 		name             string

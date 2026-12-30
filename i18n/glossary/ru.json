@@ -99,9 +99,6 @@
     "target": "сообщение",
     "note": "Existing translations render both 'post' and 'message' as 'сообщение'; do not use 'пост'."
   },
-  "message": {
-    "target": "сообщение"
-  },
   "thread": {
     "target": "обсуждение",
     "note": "Majority rendering; existing strings occasionally use 'тема' or 'ветка' — avoid those, and avoid the anglicism 'тред'. The Threads view is 'Обсуждения'."
@@ -188,13 +185,6 @@
     "target": "гость",
     "note": "Adjectival uses: 'гостевой доступ', 'гостевая учётная запись'."
   },
-  "member": {
-    "target": "участник",
-    "note": "Plural 'участники'."
-  },
-  "user": {
-    "target": "пользователь"
-  },
   "system admin": {
     "target": "системный администратор",
     "note": "Majority rendering (45 occurrences vs 1 'администратор системы')."
@@ -217,14 +207,6 @@
     "target": "выйти",
     "note": "Existing 'Log Out' is 'Выйти'. Translate 'log out' identically."
   },
-  "join": {
-    "target": "присоединиться",
-    "note": "E.g. 'присоединиться к каналу/команде'."
-  },
-  "leave": {
-    "target": "покинуть",
-    "note": "E.g. 'покинуть канал/команду'."
-  },
   "archive": {
     "target": "архивировать",
     "note": "Adjective 'archived': 'архивированный' / 'заархивированный'."
@@ -246,10 +228,6 @@
   "favorite": {
     "target": "избранное",
     "note": "Sidebar category 'Избранное'; verb: 'добавить в избранное'; unfavorite: 'убрать из избранного'."
-  },
-  "search": {
-    "target": "поиск",
-    "note": "Verb: 'искать' / 'найти'."
   },
   "integration": {
     "target": "интеграция",
@@ -285,7 +263,7 @@
   },
   "permission": {
     "target": "разрешение",
-    "note": "Plural 'разрешения'. Permission scheme: 'схема разрешений'."
+    "note": "Plural 'разрешения'. Permission scheme: 'схема разрешений'. An operating system or browser permission (camera, microphone, screen sharing, notifications) takes the same word, as the desktop app permission dialogs do."
   },
   "scheme": {
     "target": "схема"
@@ -304,19 +282,9 @@
   "workspace": {
     "target": "рабочее пространство"
   },
-  "subscription": {
-    "target": "подписка"
-  },
   "deactivate": {
     "target": "деактивировать",
     "note": "Deactivated: 'деактивирован(а)'."
-  },
-  "invite": {
-    "target": "пригласить",
-    "note": "Noun: 'приглашение'."
-  },
-  "invitation": {
-    "target": "приглашение"
   },
   "sidebar": {
     "target": "боковая панель"
@@ -324,10 +292,6 @@
   "unread": {
     "target": "непрочитанное",
     "note": "Adjective agrees with noun: 'непрочитанные сообщения/каналы'. The Unreads view: 'Непрочитанные'."
-  },
-  "attachment": {
-    "target": "вложение",
-    "note": "Plural 'вложения'."
   },
   "public channel": {
     "target": "публичный канал",
@@ -390,10 +354,6 @@
     "target": "баннер канала",
     "note": "No existing translation; follows 'баннер' + genitive pattern used for announcement banner."
   },
-  "keyword": {
-    "target": "ключевое слово",
-    "note": "Plural 'ключевые слова'. Reserved for notification keywords; use 'триггерное слово' for webhook trigger words."
-  },
   "user group": {
     "target": "группа пользователей",
     "note": "Bare 'group' in group-mention context: 'группа'."
@@ -450,13 +410,6 @@
   "Off-Topic": {
     "target": "Флуд",
     "note": "Existing server translation of the default channel name; keep for consistency (alternative 'Оффтопик' is not used in the repos)."
-  },
-  "read-only": {
-    "target": "только для чтения",
-    "note": "E.g. 'канал доступен только для чтения'."
-  },
-  "server": {
-    "target": "сервер"
   },
   "health dashboard": {
     "target": "Состояние сайта",
@@ -558,5 +511,29 @@
   },
   "LaTeX": {
     "target": "LaTeX"
+  },
+  "scoped session": {
+    "target": "сеанс с ограниченной областью действия",
+    "note": "No catalog translates the strings that use the term yet (`app.session.create_scoped.*`, `app.session.revoke_scoped.app_error`). Built from the parts: \"сеанс\", the glossary's session target, as in `app.session.extend_session_expiry.app_error`, `app.session.get_lru_sessions.app_error` and `app.session.set_extra_session_prop.app_error`; and \"область действия\" for scope, as in `model.access_policy.is_valid.scope.app_error`, `model.access_policy.is_valid.scope_id.app_error`, `app.role.send_updated_role_event.unknown_scope` and `app.import.import_scheme.scope_change.error`. Departs from \"сессия\" in `api.context.session_expired.app_error` and `app.session.save.app_error`, which the glossary's session entry already overrules, and from the minority \"область охвата\" in `app.import.validate_scheme_import_data.null_scope.error`. Decline \"сеанс\" only: \"сеансы с ограниченной областью действия\"."
+  },
+  "session scope": {
+    "target": "область действия сеанса",
+    "note": "No catalog translates the strings that use the term yet (`model.session_scope.is_valid.*`). \"Область действия\" for scope as in `model.access_policy.is_valid.scope.app_error`, `app.role.send_updated_role_event.unknown_scope` and `app.import.import_scheme.scope_change.error`; \"сеанса\" as in `app.session.extend_session_expiry.app_error` and `app.session.set_extra_session_prop.app_error`, matching the glossary's session target. Departs from \"сессия\" in `api.context.session_expired.app_error` and `app.session.save.app_error`, as the session entry does. Pairs with «сеанс с ограниченной областью действия»."
+  },
+  "server classification level": {
+    "target": "уровень классификации сервера",
+    "note": "\"Уровень классификации\" as in `channel_settings.classification.level_label`, `channel_modal.classification.level_label`, `admin.classification_markings.levels.title` and `admin.classification_markings.global_banner.level.description`; \"сервера\" as in `about.serverVersion` and `admin.logs.title`. The five keys whose English now says \"server classification level\" (`admin.classification_markings.error.global_banner_level_missing`, `admin.classification_markings.error.global_banner_no_level`, `admin.classification_markings.global_banner.enable.description`, `admin.classification_markings.global_banner.level.title`, `admin.classification_markings.global_banner.section_description`) still say \"глобальный уровень классификации\" or \"глобальный баннер\": their translations predate the rename from \"Global classification level\". Keep their \"уровень классификации\", drop \"глобальный\". Decline \"уровень\" only."
+  },
+  "server level": {
+    "target": "уровень сервера",
+    "note": "No catalog translates the strings that use the term yet (`admin.global_attributes.applies_to.value_rules.hint.channel_limit`, `admin.global_attributes.applies_to.value_rules.limit_removed.title` and the other value_rules strings). The short form of «уровень классификации сервера»: \"уровень\" as in `channel_settings.classification.level_label`, \"сервера\" as in `about.serverVersion` and `admin.logs.title`. Decline \"уровень\" only: \"выше уровня сервера\"."
+  },
+  "exposure report": {
+    "target": "отчёт о раскрытии",
+    "note": "As in `data_spillage_report.exposure_report.button_text`, `data_spillage_report.row.exposure_report.label` and 5 more."
+  },
+  "Identity Provider": {
+    "target": "поставщик удостоверений",
+    "note": "As in `admin.saml.verifyAudienceDescription`, `api.admin.saml.failure_get_metadata_from_idp.app_error` and 8 more. Departs from 'поставщик учетных записей' in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpDescriptorUrlTitle` and 5 more: an identity provider vouches for identities, it does not supply accounts. Departs from 'провайдер идентификации' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 4 more. Departs from 'Удостоверяющий центр', a certificate authority, in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 1 more. Departs from the English left in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error` and 1 more. Departs from the other one-off renderings in `ent.saml.do_login.invalid_signature.app_error`, `ent.saml.do_login.invalid_time.app_error` and 2 more."
   }
 }

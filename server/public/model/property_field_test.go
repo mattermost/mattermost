@@ -2824,3 +2824,186 @@ func TestPropertyFieldChangeIsOptionsOnly(t *testing.T) {
 		assert.True(t, PropertyFieldChangeIsOptionsOnly(existing, updated))
 	})
 }
+
+func TestPropertyFieldOptionsChanged(t *testing.T) {
+	// attrsFromJSON simulates what arrives over the wire: JSON bytes
+	// deserialized into StringInterface, where options become
+	// []interface{} of map[string]interface{}.
+	attrsFromJSON := func(t *testing.T, jsonStr string) StringInterface {
+		t.Helper()
+		var attrs StringInterface
+		require.NoError(t, json.Unmarshal([]byte(jsonStr), &attrs))
+		return attrs
+	}
+
+	optID1 := NewId()
+	optID2 := NewId()
+	optID3 := NewId()
+
+	t.Run("both nil attrs means no change", func(t *testing.T) {
+		assert.False(t, PropertyFieldOptionsChanged(nil, nil))
+	})
+
+	t.Run("both empty attrs means no change", func(t *testing.T) {
+		assert.False(t, PropertyFieldOptionsChanged(StringInterface{}, StringInterface{}))
+	})
+
+	t.Run("nil vs empty attrs means no change", func(t *testing.T) {
+		assert.False(t, PropertyFieldOptionsChanged(nil, StringInterface{}))
+		assert.False(t, PropertyFieldOptionsChanged(StringInterface{}, nil))
+	})
+
+	t.Run("nil vs attrs with no options key means no change", func(t *testing.T) {
+		attrs := attrsFromJSON(t, `{"other_key": "value"}`)
+		assert.False(t, PropertyFieldOptionsChanged(nil, attrs))
+		assert.False(t, PropertyFieldOptionsChanged(attrs, nil))
+	})
+
+	t.Run("identical options means no change", func(t *testing.T) {
+		raw := `{"options": [{"id": "` + optID1 + `", "name": "A"}, {"id": "` + optID2 + `", "name": "B"}]}`
+		old := attrsFromJSON(t, raw)
+		updated := attrsFromJSON(t, raw)
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("different option count is a change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID2+`", "name": "B"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+		assert.True(t, PropertyFieldOptionsChanged(updated, old))
+	})
+
+	t.Run("option replaced with different ID (same count) is a change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID2+`", "name": "B"}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID3+`", "name": "C"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("option name renamed is a change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A-renamed"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("extra key added to option is a change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "color": "red"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("extra key removed from option is a change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "color": "red"}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("reordered options with same IDs means no change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}, {"id": "`+optID2+`", "name": "B"}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID2+`", "name": "B"}, {"id": "`+optID1+`", "name": "A"}]}`)
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("no options vs options present is a change", func(t *testing.T) {
+		old := StringInterface{}
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+		assert.True(t, PropertyFieldOptionsChanged(updated, old))
+	})
+
+	t.Run("options null in JSON vs absent means no change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": null}`)
+		updated := StringInterface{}
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+		assert.False(t, PropertyFieldOptionsChanged(updated, old))
+	})
+
+	t.Run("empty options array vs absent is no change", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": []}`)
+		updated := StringInterface{}
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("non-map items in options array are skipped", func(t *testing.T) {
+		// After JSON unmarshal, options are always maps. But if somehow
+		// a non-map sneaks in, PropertyFieldInlineOptions drops it — which changes
+		// the effective count.
+		old := StringInterface{
+			PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": optID1, "name": "A"},
+				"not a map",
+			},
+		}
+		updated := StringInterface{
+			PropertyFieldAttributeOptions: []any{
+				map[string]any{"id": optID1, "name": "A"},
+			},
+		}
+		// old becomes 1 valid option (non-map dropped), new has 1 — same
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("options value is not a slice means no change vs absent", func(t *testing.T) {
+		old := StringInterface{
+			PropertyFieldAttributeOptions: "not a slice",
+		}
+		assert.False(t, PropertyFieldOptionsChanged(old, nil))
+	})
+
+	t.Run("options value is not a slice vs real options is a change", func(t *testing.T) {
+		old := StringInterface{
+			PropertyFieldAttributeOptions: "not a slice",
+		}
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("other attrs keys are ignored", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}], "color": "red"}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A"}], "color": "blue"}`)
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("numeric value in option survives JSON round-trip", func(t *testing.T) {
+		// JSON numbers deserialize as float64 — verify DeepEqual handles this
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "sort_order": 1}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "sort_order": 1}]}`)
+		assert.False(t, PropertyFieldOptionsChanged(old, updated))
+
+		changed := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "sort_order": 2}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, changed))
+	})
+
+	t.Run("boolean value in option survives JSON round-trip", func(t *testing.T) {
+		old := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "disabled": false}]}`)
+		updated := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "disabled": true}]}`)
+		assert.True(t, PropertyFieldOptionsChanged(old, updated))
+	})
+
+	t.Run("a typed option slice compares as its canonical form", func(t *testing.T) {
+		// A plugin can pass a typed slice, and options are compared before the
+		// validation hook canonicalizes it. Read as empty, a changed typed list
+		// would match an empty view and be taken for an echo.
+		dbForm := attrsFromJSON(t, `{"options": [{"id": "`+optID1+`", "name": "A", "color": ""}]}`)
+		typed := func(name string) StringInterface {
+			return StringInterface{
+				PropertyFieldAttributeOptions: PropertyOptions[*CustomProfileAttributesSelectOption]{
+					{ID: optID1, Name: name},
+				},
+			}
+		}
+		assert.False(t, PropertyFieldOptionsChanged(dbForm, typed("A")))
+		assert.True(t, PropertyFieldOptionsChanged(dbForm, typed("B")))
+		assert.True(t, PropertyFieldOptionsChanged(attrsFromJSON(t, `{"options": []}`), typed("A")))
+	})
+}
+
+func TestPropertyFieldOptionsEqualInOrder(t *testing.T) {
+	a := map[string]any{"id": NewId(), "name": "A"}
+	b := map[string]any{"id": NewId(), "name": "B"}
+	opts := func(o ...any) StringInterface { return StringInterface{PropertyFieldAttributeOptions: o} }
+
+	assert.True(t, PropertyFieldOptionsEqualInOrder(opts(a, b), opts(a, b)))
+	assert.False(t, PropertyFieldOptionsEqualInOrder(opts(a, b), opts(b, a)), "a reorder is a difference")
+	assert.False(t, PropertyFieldOptionsEqualInOrder(opts(a, b), opts(a)))
+	assert.True(t, PropertyFieldOptionsEqualInOrder(nil, opts()), "an absent list equals an empty one")
+}

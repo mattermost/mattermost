@@ -4,6 +4,7 @@
 import React, {useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {GenericModal} from '@mattermost/components';
 
 import './confirmation_modal.scss';
@@ -99,17 +100,15 @@ export default function PolicyConfirmationModal({autoAdd, onExited, onConfirm, c
             </div>
 
             <div className='enforce-toggle'>
-                <label className='enforce-checkbox-label'>
-                    <input
-                        type='checkbox'
-                        checked={enforceImmediately}
-                        onChange={(e) => setEnforceImmediately(e.target.checked)}
-                    />
-                    <span>{formatMessage({
+                <Checkbox
+                    checked={enforceImmediately}
+                    onChange={(e) => setEnforceImmediately(e.target.checked)}
+                >
+                    {formatMessage({
                         id: 'admin.access_control.policy.enforce_immediately',
                         defaultMessage: 'Enforce policy immediately',
-                    })}</span>
-                </label>
+                    })}
+                </Checkbox>
             </div>
 
             <div className='confirmation'>

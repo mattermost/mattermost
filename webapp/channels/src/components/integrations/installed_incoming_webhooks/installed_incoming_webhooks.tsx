@@ -1,210 +1,192 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React from 'react';
-import {FormattedMessage} from 'react-intl';
+import React, {useCallback, useMemo} from 'react';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import IncomingWebhookSvg from '@mattermost/compass-ui/illustrations/incoming-webhook';
 import type {Channel} from '@mattermost/types/channels';
-import type {IncomingWebhook, IncomingWebhooksWithCount} from '@mattermost/types/integrations';
+import type {IncomingWebhook} from '@mattermost/types/integrations';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import BackstageList from 'components/backstage/components/backstage_list';
+import BackstageList, {BackstageListFooter} from 'components/backstage/components/backstage_list';
+import BackstageLoadErrorBanner from 'components/backstage/components/backstage_load_error_banner';
+import useBackstageListPaging from 'components/backstage/useBackstageListPaging';
 import ExternalLink from 'components/external_link';
 import InstalledIncomingWebhook, {matchesFilter} from 'components/integrations/installed_incoming_webhook';
 
 import {DeveloperLinks} from 'utils/constants';
-import * as Utils from 'utils/utils';
-
-const PAGE_SIZE = 200;
 
 type Props = {
     team: Team;
     user: UserProfile;
     incomingHooks: IncomingWebhook[];
-    incomingHooksTotalCount: number;
     channels: IDMappedObjects<Channel>;
     users: IDMappedObjects<UserProfile>;
     canManageOthersWebhooks: boolean;
     enableIncomingWebhooks: boolean;
     actions: {
         removeIncomingHook: (hookId: string) => Promise<ActionResult>;
-        loadIncomingHooksAndProfilesForTeam: (teamId: string, startPageNumber: number,
-            pageSize: number, includeTotalCount: boolean) => Promise<ActionResult<IncomingWebhook[] | IncomingWebhooksWithCount>>;
+        loadIncomingHooksAndProfilesForTeam: (teamId: string, page: number, perPage: number) => Promise<ActionResult<IncomingWebhook[]>>;
     };
 };
 
-type State = {
-    page: number;
-    loading: boolean;
-};
+export default function InstalledIncomingWebhooks({
+    team,
+    user,
+    incomingHooks,
+    channels,
+    users,
+    canManageOthersWebhooks,
+    enableIncomingWebhooks,
+    actions,
+}: Props) {
+    const {formatMessage} = useIntl();
+    const {loadIncomingHooksAndProfilesForTeam, removeIncomingHook} = actions;
 
-export default class InstalledIncomingWebhooks extends React.PureComponent<Props, State> {
-    constructor(props: Props) {
-        super(props);
+    const fetchPage = useCallback(
+        (page: number, perPage: number) => loadIncomingHooksAndProfilesForTeam(team.id, page, perPage),
+        [loadIncomingHooksAndProfilesForTeam, team.id],
+    );
 
-        this.state = {
-            page: 0,
-            loading: true,
+    const sortedWebhooks = useMemo(() => {
+        const unknownChannel = formatMessage({id: 'installed_incoming_webhooks.unknown_channel', defaultMessage: 'A Private Webhook'});
+        const displayName = (hook: IncomingWebhook) => {
+            if (hook.display_name) {
+                return hook.display_name;
+            }
+            const channel = channels[hook.channel_id];
+            return channel ? channel.display_name : unknownChannel;
         };
-    }
 
-    componentDidMount() {
-        this.loadPage(0);
-    }
+        // Work out each name once, rather than twice per comparison.
+        return incomingHooks.
+            map((hook) => ({hook, name: displayName(hook)})).
+            sort((a, b) => a.name.localeCompare(b.name)).
+            map(({hook}) => hook);
+    }, [incomingHooks, channels, formatMessage]);
 
-    deleteIncomingWebhook = (incomingWebhook: IncomingWebhook) => {
-        this.props.actions.removeIncomingHook(incomingWebhook.id);
-    };
+    const matches = useCallback(
+        (hook: IncomingWebhook, filter: string) => matchesFilter(hook, channels[hook.channel_id], filter),
+        [channels],
+    );
 
-    loadPage = async (pageToLoad: number) => {
-        if (this.props.enableIncomingWebhooks) {
-            this.setState({loading: true},
-                async () => {
-                    await this.props.actions.loadIncomingHooksAndProfilesForTeam(
-                        this.props.team.id,
-                        pageToLoad,
-                        PAGE_SIZE,
-                        true,
-                    );
-                    this.setState({page: pageToLoad, loading: false});
-                },
-            );
-        }
-    };
+    const {loading, loadError, onSearchChange, pageItems, footerProps} = useBackstageListPaging({
+        fetchPage,
+        items: sortedWebhooks,
+        matches,
+        enabled: enableIncomingWebhooks,
+    });
 
-    nextPage = () => {
-        this.loadPage(this.state.page + 1);
-    };
+    const handleDelete = useCallback((hook: IncomingWebhook) => {
+        removeIncomingHook(hook.id);
+    }, [removeIncomingHook]);
 
-    previousPage = () => {
-        this.loadPage(this.state.page - 1);
-    };
+    const rows = pageItems.map((hook) => (
+        <InstalledIncomingWebhook
+            key={hook.id}
+            incomingWebhook={hook}
+            onDelete={handleDelete}
+            creator={users[hook.user_id] || {}}
+            canChange={canManageOthersWebhooks || user.id === hook.user_id}
+            team={team}
+            channel={channels[hook.channel_id]}
+        />
+    ));
 
-    incomingWebhookCompare = (a: IncomingWebhook, b: IncomingWebhook) => {
-        let displayNameA = a.display_name;
-        if (!displayNameA) {
-            const channelA = this.props.channels[a.channel_id];
-            if (channelA) {
-                displayNameA = channelA.display_name;
-            } else {
-                displayNameA = Utils.localizeMessage({id: 'installed_incoming_webhooks.unknown_channel', defaultMessage: 'A Private Webhook'});
-            }
-        }
-
-        let displayNameB = b.display_name;
-        if (!displayNameB) {
-            const channelB = this.props.channels[b.channel_id];
-            if (channelB) {
-                displayNameB = channelB.display_name;
-            } else {
-                displayNameB = Utils.localizeMessage({id: 'installed_incoming_webhooks.unknown_channel', defaultMessage: 'A Private Webhook'});
-            }
-        }
-
-        return displayNameA.localeCompare(displayNameB);
-    };
-
-    incomingWebhooks = (filter: string) => [...this.props.incomingHooks].
-        sort(this.incomingWebhookCompare).
-        filter((incomingWebhook: IncomingWebhook) => matchesFilter(incomingWebhook, this.props.channels[incomingWebhook.channel_id], filter)).
-        map((incomingWebhook: IncomingWebhook) => {
-            const canChange = this.props.canManageOthersWebhooks || this.props.user.id === incomingWebhook.user_id;
-            const channel = this.props.channels[incomingWebhook.channel_id];
-            return (
-                <InstalledIncomingWebhook
-                    key={incomingWebhook.id}
-                    incomingWebhook={incomingWebhook}
-                    onDelete={this.deleteIncomingWebhook}
-                    creator={this.props.users[incomingWebhook.user_id] || {}}
-                    canChange={canChange}
-                    team={this.props.team}
-                    channel={channel}
+    return (
+        <BackstageList
+            header={
+                <FormattedMessage
+                    id='installed_incoming_webhooks.header'
+                    defaultMessage='Incoming Webhooks'
                 />
-            );
-        });
-
-    render() {
-        return (
-            <BackstageList
-                header={
-                    <FormattedMessage
-                        id='installed_incoming_webhooks.header'
-                        defaultMessage='Incoming Webhooks'
-                    />
-                }
-                addText={
-                    <FormattedMessage
-                        id='installed_incoming_webhooks.add'
-                        defaultMessage='Add Incoming Webhook'
-                    />
-                }
-                addLink={'/' + this.props.team.name + '/integrations/incoming_webhooks/add'}
-                addButtonId='addIncomingWebhook'
-                emptyIllustration={<IncomingWebhookSvg/>}
-                emptyText={
-                    <FormattedMessage
-                        id='installed_incoming_webhooks.empty'
-                        defaultMessage='No incoming webhooks found'
-                    />
-                }
-                emptyTextSearch={
-                    <FormattedMessage
-                        id='installed_incoming_webhooks.emptySearch'
-                        // eslint-disable-next-line formatjs/enforce-placeholders -- searchTerm provided by BackstageList
-                        defaultMessage='No incoming webhooks match <strong>{searchTerm}</strong>'
-                        values={{
-                            strong: (chunks) => <strong>{chunks}</strong>,
-                        }}
-                    />
-                }
-                helpText={
-                    <FormattedMessage
-                        id='installed_incoming_webhooks.help'
-                        defaultMessage='Use incoming webhooks to connect external tools to Mattermost. {buildYourOwn} or visit the {appDirectory} to find self-hosted, third-party apps and integrations.'
-                        values={{
-                            buildYourOwn: (
-                                <ExternalLink
-                                    location='installed_incoming_webhooks'
-                                    href={DeveloperLinks.SETUP_INCOMING_WEBHOOKS}
-                                >
-                                    <FormattedMessage
-                                        id='installed_incoming_webhooks.help.buildYourOwn'
-                                        defaultMessage='Build Your Own'
-                                    />
-                                </ExternalLink>
-                            ),
-                            appDirectory: (
-                                <ExternalLink
-                                    href='https://mattermost.com/marketplace'
-                                    location='installed_incoming_webhooks'
-                                >
-                                    <FormattedMessage
-                                        id='installed_incoming_webhooks.help.appDirectory'
-                                        defaultMessage='App Directory'
-                                    />
-                                </ExternalLink>
-                            ),
-                        }}
-                    />
-                }
-                searchPlaceholder={Utils.localizeMessage({id: 'installed_incoming_webhooks.search', defaultMessage: 'Search Incoming Webhooks'})}
-                loading={this.state.loading}
-                nextPage={this.nextPage}
-                previousPage={this.previousPage}
-                page={this.state.page}
-                pageSize={PAGE_SIZE}
-                total={this.props.incomingHooksTotalCount}
-            >
-                {(filter: string) => {
-                    const children = this.incomingWebhooks(filter);
-                    return [children, children.length > 0];
-                }}
-            </BackstageList>
-        );
-    }
+            }
+            addText={
+                <FormattedMessage
+                    id='installed_incoming_webhooks.add'
+                    defaultMessage='Add Incoming Webhook'
+                />
+            }
+            addLink={'/' + team.name + '/integrations/incoming_webhooks/add'}
+            addButtonId='addIncomingWebhook'
+            emptyIllustration={<IncomingWebhookSvg/>}
+            emptyText={
+                <FormattedMessage
+                    id='installed_incoming_webhooks.empty'
+                    defaultMessage='No incoming webhooks found'
+                />
+            }
+            emptyTextSearch={
+                <FormattedMessage
+                    id='installed_incoming_webhooks.emptySearch'
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- searchTerm provided by BackstageList
+                    defaultMessage='No incoming webhooks match <strong>{searchTerm}</strong>'
+                    values={{
+                        strong: (chunks) => <strong>{chunks}</strong>,
+                    }}
+                />
+            }
+            helpText={
+                <FormattedMessage
+                    id='installed_incoming_webhooks.help'
+                    defaultMessage='Use incoming webhooks to connect external tools to Mattermost. {buildYourOwn} or visit the {appDirectory} to find self-hosted, third-party apps and integrations.'
+                    values={{
+                        buildYourOwn: (
+                            <ExternalLink
+                                location='installed_incoming_webhooks'
+                                href={DeveloperLinks.SETUP_INCOMING_WEBHOOKS}
+                            >
+                                <FormattedMessage
+                                    id='installed_incoming_webhooks.help.buildYourOwn'
+                                    defaultMessage='Build Your Own'
+                                />
+                            </ExternalLink>
+                        ),
+                        appDirectory: (
+                            <ExternalLink
+                                href='https://mattermost.com/marketplace'
+                                location='installed_incoming_webhooks'
+                            >
+                                <FormattedMessage
+                                    id='installed_incoming_webhooks.help.appDirectory'
+                                    defaultMessage='App Directory'
+                                />
+                            </ExternalLink>
+                        ),
+                    }}
+                />
+            }
+            searchPlaceholder={formatMessage({id: 'installed_incoming_webhooks.search', defaultMessage: 'Search Incoming Webhooks'})}
+            loading={loading}
+            loadFailed={loadError === 'full'}
+            error={
+                <BackstageLoadErrorBanner
+                    loadError={loadError}
+                    partialMessage={
+                        <FormattedMessage
+                            id='installed_incoming_webhooks.load_error.partial'
+                            defaultMessage='Some incoming webhooks could not be loaded, so this list may be incomplete. Refresh the page to try again.'
+                            description='Warning banner on the Incoming Webhooks list page when some, but not all, webhooks failed to load.'
+                        />
+                    }
+                    fullMessage={
+                        <FormattedMessage
+                            id='installed_incoming_webhooks.load_error.full'
+                            defaultMessage='Incoming webhooks could not be loaded. Refresh the page to try again.'
+                            description='Error banner on the Incoming Webhooks list page when no webhooks could be loaded.'
+                        />
+                    }
+                />
+            }
+            footer={footerProps ? <BackstageListFooter {...footerProps}/> : null}
+            onSearchChange={onSearchChange}
+        >
+            {rows}
+        </BackstageList>
+    );
 }

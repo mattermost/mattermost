@@ -10,12 +10,15 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Permissions} from 'mattermost-redux/constants';
 
+import type {DynamicVirtualizedChildProps} from 'components/dynamic_virtualized_list';
+
 import {renderWithContext} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import VirtualizedThreadViewer from './virtualized_thread_viewer';
 
 const mockScrollToItem = jest.fn();
+let mockListChildren: unknown;
 
 jest.mock('components/dynamic_virtualized_list', () => {
     const ReactMock = require('react');
@@ -24,6 +27,7 @@ jest.mock('components/dynamic_virtualized_list', () => {
             ReactMock.useImperativeHandle(ref, () => ({
                 scrollToItem: mockScrollToItem,
             }));
+            mockListChildren = props.children;
             return <div data-testid='virtualized-list'/>;
         }),
     };
@@ -96,6 +100,54 @@ describe('components/threading/VirtualizedThreadViewer', () => {
 
     beforeEach(() => {
         mockScrollToItem.mockClear();
+    });
+
+    test('should give the list the same row renderer until a prop that rows use changes', () => {
+        const renderRow = (itemId: string) => (mockListChildren as (childProps: DynamicVirtualizedChildProps) => React.JSX.Element)({
+            itemId,
+            previousItemId: '',
+            nextItemId: '',
+            previousPostId: '',
+        }).props.children.props;
+
+        const {rerender} = renderWithContext(
+            <VirtualizedThreadViewer {...baseProps}/>,
+            baseState,
+        );
+        const initialRenderer = mockListChildren;
+        expect(renderRow(baseProps.lastPost.id).isLastPost).toBe(true);
+
+        rerender(
+            <VirtualizedThreadViewer
+                {...baseProps}
+                inputPlaceholder='Reply'
+            />,
+        );
+        expect(mockListChildren).toBe(initialRenderer);
+
+        const reply = TestHelper.getPostMock({id: 'reply', root_id: baseProps.selected.id});
+        rerender(
+            <VirtualizedThreadViewer
+                {...baseProps}
+                inputPlaceholder='Reply'
+                lastPost={reply}
+            />,
+        );
+        expect(mockListChildren).not.toBe(initialRenderer);
+        expect(renderRow(reply.id).isLastPost).toBe(true);
+        expect(renderRow(baseProps.lastPost.id).isLastPost).toBe(false);
+
+        const rendererBeforeDelete = mockListChildren;
+        rerender(
+            <VirtualizedThreadViewer
+                {...baseProps}
+                inputPlaceholder='Reply'
+                lastPost={reply}
+                selected={{...baseProps.selected, delete_at: 1000}}
+            />,
+        );
+        expect(mockListChildren).not.toBe(rendererBeforeDelete);
+        expect(renderRow(reply.id).isDeletedPost).toBe(true);
     });
 
     test('should scroll to the bottom when the current user makes a new post in the thread', () => {

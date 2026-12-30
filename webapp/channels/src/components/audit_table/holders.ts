@@ -80,6 +80,26 @@ const holders = defineMessages({
         id: 'audit_table.failedLogin',
         defaultMessage: 'FAILED login attempt',
     },
+    successfulPasskeyLogin: {
+        id: 'audit_table.successfulPasskeyLogin',
+        defaultMessage: 'Successfully logged in with a passkey',
+        description: 'Access history entry: the user logged in with a passkey.',
+    },
+    failedPasskeyLogin: {
+        id: 'audit_table.failedPasskeyLogin',
+        defaultMessage: 'Failed passkey login attempt',
+        description: 'Access history entry: a login with one of the user\'s passkeys was refused, for example because the account is deactivated.',
+    },
+    passkeyAdded: {
+        id: 'audit_table.passkeyAdded',
+        defaultMessage: 'Added a passkey',
+        description: 'Access history entry: a passkey was added to the user\'s account.',
+    },
+    passkeyRemoved: {
+        id: 'audit_table.passkeyRemoved',
+        defaultMessage: 'Removed a passkey',
+        description: 'Access history entry: a passkey was removed from the user\'s account, by the user or by a system admin.',
+    },
     updatePicture: {
         id: 'audit_table.updatePicture',
         defaultMessage: 'Updated your profile picture',

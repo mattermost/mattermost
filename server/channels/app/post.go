@@ -169,6 +169,9 @@ func (a *App) deduplicateCreatePost(rctx request.CTX, post *model.Post) (foundPo
 }
 
 func (a *App) CreatePost(rctx request.CTX, post *model.Post, channel *model.Channel, flags model.CreatePostFlags) (savedPost *model.Post, isMemberForPreviews bool, err *model.AppError) {
+	// Clean the message before mentions, hashtags and plugin hooks read it.
+	post.Message = model.SanitizeMessageText(post.Message)
+
 	if !a.Config().FeatureFlags.EnableSharedChannelsDMs && channel.IsShared() && (channel.Type == model.ChannelTypeDirect || channel.Type == model.ChannelTypeGroup) {
 		return nil, false, model.NewAppError("CreatePost", "app.post.create_post.shared_dm_or_gm.app_error", nil, "", http.StatusBadRequest)
 	}
@@ -1047,6 +1050,12 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	if restrictDM {
 		err := model.NewAppError("UpdatePost", "api.post.update_post.can_not_update_post_in_restricted_dm.error", nil, "", http.StatusBadRequest)
 		return nil, false, err
+	}
+
+	// A caller that sends back the stored message (a pin, or a plugin update) did not edit it,
+	// so a legacy message that still contains U+FFFC is kept as it is and not marked as edited.
+	if receivedUpdatedPost.Message != oldPost.Message {
+		receivedUpdatedPost.Message = model.SanitizeMessageText(receivedUpdatedPost.Message)
 	}
 
 	newPost := oldPost.Clone()

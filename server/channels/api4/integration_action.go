@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
 func (api *API) InitAction() {
@@ -164,6 +166,11 @@ func openDialog(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err = utils.CheckJSONValues(body); err != nil {
+		c.SetInvalidParamWithErr("dialog", err)
+		return
+	}
+
 	var shape openDialogShape
 	if err = json.Unmarshal(body, &shape); err != nil {
 		c.SetInvalidParamWithErr("dialog", err)
@@ -203,7 +210,10 @@ func openDialog(c *Context, w http.ResponseWriter, r *http.Request) {
 func submitDialog(c *Context, w http.ResponseWriter, r *http.Request) {
 	var submit model.SubmitDialogRequest
 
-	jsonErr := json.NewDecoder(r.Body).Decode(&submit)
+	body, jsonErr := utils.ReadJSONBody(r.Body)
+	if jsonErr == nil {
+		jsonErr = json.NewDecoder(bytes.NewReader(body)).Decode(&submit)
+	}
 	if jsonErr != nil {
 		c.SetInvalidParamWithErr("dialog", jsonErr)
 		return

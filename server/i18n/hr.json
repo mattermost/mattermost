@@ -576,10 +576,6 @@
     "translation": "Ovaj je kanal pretvoren u javni kanal i može mu se pridružiti bilo koji član tima."
   },
   {
-    "id": "api.channel.add_user_to_channel.type.app_error",
-    "translation": "Nije moguće dodati korisnika ovoj vrsti kanala."
-  },
-  {
     "id": "api.channel.add_user.to.channel.failed.deleted.app_error",
     "translation": "Dodavanje korisnika na kanal nije uspjelo jer je uklonjen iz tima."
   },
@@ -662,10 +658,6 @@
   {
     "id": "api.channel.gm_to_channel_conversion.not_allowed_for_user.request_error",
     "translation": "Korisniku nije dopušteno pretvaranje grupne poruke u privatni kanal"
-  },
-  {
-    "id": "api.acknowledgement.save.archived_channel.app_error",
-    "translation": "Ne možeš potvrditi u arhiviranom kanalu."
   },
   {
     "id": "api.command_invite.user_already_in_channel.app_error",
@@ -810,18 +802,6 @@
   {
     "id": "system.message.name",
     "translation": "Sustav"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_browser_version.safari",
-    "translation": "Version 16.2+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.mac",
-    "translation": "macOS 11+"
-  },
-  {
-    "id": "web.error.unsupported_browser.min_os_version.windows",
-    "translation": "Windows 10+"
   },
   {
     "id": "api.post.get_message_for_notification.files_sent",
@@ -1364,10 +1344,6 @@
     "translation": "Uklanjanje iz kanala je odbijeno sljedećim korisnicima zbog ograničenja grupe: {{ .UserIDs }}"
   },
   {
-    "id": "api.channel.remove_user_from_channel.app_error",
-    "translation": "Nije moguće ukloniti korisnika iz ove vrste kanala."
-  },
-  {
     "id": "api.channel.rename_channel.cant_rename_direct_messages.app_error",
     "translation": "Ne možeš preimenovati kanal izravne poruke."
   },
@@ -1524,10 +1500,6 @@
     "translation": "Naredba '{{.Trigger}}' nije uspjela objaviti odgovor. Obrati se svom administratoru sustava."
   },
   {
-    "id": "api.command.execute_command.deleted.error",
-    "translation": "Nije moguće pokrenuti naredbu u izbrisanom kanalu."
-  },
-  {
     "id": "api.command.execute_command.failed.app_error",
     "translation": "Naredba s riječju za pokretanje '{{.Trigger}}' nije uspjela."
   },
@@ -1600,10 +1572,6 @@
     "translation": "Upisani tekst premašuje ograničenje broja znakova. Zaglavlje kanala ograničeno je na {{.MaxLength}} znakova."
   },
   {
-    "id": "api.command_channel_purpose.channel.app_error",
-    "translation": "Greška pri dohvaćanju trenutačnog kanala."
-  },
-  {
     "id": "api.command_channel_purpose.desc",
     "translation": "Uredi svrhu kanala"
   },
@@ -1632,10 +1600,6 @@
     "translation": "Greška pri dohvaćanju trenutačnog kanala."
   },
   {
-    "id": "api.command_channel_rename.channel.app_error",
-    "translation": "Greška pri dohvaćanju trenutačnog kanala."
-  },
-  {
     "id": "api.command_channel_rename.permission.app_error",
     "translation": "Nemaš odgovarajuće dozvole za preimenovanje kanala."
   },
@@ -1646,10 +1610,6 @@
   {
     "id": "api.command_channel_rename.too_short.app_error",
     "translation": "Ime kanala mora imati {{.Length}} ili više znakova."
-  },
-  {
-    "id": "api.command_channel_rename.update_channel.app_error",
-    "translation": "Greška pri aktualiziranju trenutačnog kanala."
   },
   {
     "id": "api.command_code.desc",
@@ -1718,10 +1678,6 @@
   {
     "id": "api.command_expand_collapse.fail.app_error",
     "translation": "Dogodila se greška pri rasklapanju pregleda."
-  },
-  {
-    "id": "api.command_exportlink.desc",
-    "translation": "Generiraj poveznicu za preuzimanje izvoza."
   },
   {
     "id": "api.command_exportlink.driver.app_error",
@@ -1804,16 +1760,8 @@
     "translation": "Mattermost je platforma otvorenog koda za sigurnu komunikaciju, suradnju i organizaciju rada između alata i timova.\r\nMattermost sadrži dva ključna alata:\r\n\r\n**Channels** – ostani povezan/a sa svojim timom putem izravnih i grupnih poruka.\r\n**[Playbooks](/playbooks)** – izgradi i konfiguriraj ponovljive procese za postizanje određenih i predvidljivih rezultata.\r\n\r\n[Pogledaj dokumentaciju i vodiče]({{.HelpLink}})"
   },
   {
-    "id": "api.command_invite.channel.app_error",
-    "translation": "Greška pri dohvaćanju trenutačnog kanala."
-  },
-  {
     "id": "api.command_invite.channel.error",
     "translation": "Nije moguće pronaći kanal {{.Channel}}. Za prepoznavanje kanala koristi [oznaku kanala](https://docs.mattermost.com/messaging/managing-channels.html#naming-a-channel)."
-  },
-  {
-    "id": "api.command_invite.channel_constrained_user_denied",
-    "translation": "Ovim kanalom upravljaju grupe.  Ovaj korisnik nije dio grupe koja se sinkronizira s ovim kanalom."
   },
   {
     "id": "api.command_invite.directchannel.app_error",
@@ -2312,10 +2260,6 @@
     "translation": "Kanal će se dijeliti u načinu samo za čitanje"
   },
   {
-    "id": "api.command_share.share_read_only.hint",
-    "translation": "[readonly] - 'Y' ili 'N'.  Standardno 'N'"
-  },
-  {
     "id": "api.command_share.shared_channel_unavailable",
     "translation": "Ovaj se kanal više ne dijeli."
   },
@@ -2642,10 +2586,6 @@
   {
     "id": "api.delivery_tracking.error.license",
     "translation": "Tvoja licenca ne podržava bilježenje isporuke objava u dnevnik revizije."
-  },
-  {
-    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
-    "translation": "Nije moguće spremiti skicu u izbrisani kanal"
   },
   {
     "id": "api.draft.create_draft.can_not_draft_to_restricted_dm.error",
@@ -3040,10 +2980,6 @@
     "translation": "ulazno/izlazna greška"
   },
   {
-    "id": "api.job.retrieve.nopermissions",
-    "translation": "Vrsta zadatka koji pokušavaš dohvatiti nema definirane dozvole"
-  },
-  {
     "id": "api.job.status.invalid",
     "translation": "Postavljeno je neispravno stanje"
   },
@@ -3158,10 +3094,6 @@
   {
     "id": "api.license.request-trial.can-start-trial.not-allowed",
     "translation": "Primjena nove probne licence nije uspjela jer je tvoj radni prostor već iskoristio probnu licencu. Ako želiš produljiti probno razdoblje, [obrati se našem prodajnom timu](https://mattermost.com/contact-us/)."
-  },
-  {
-    "id": "api.license.request_trial_license.app_error",
-    "translation": "Nije moguće dobiti probnu licencu, pokušaj ponovno ili se obrati na support@mattermost.com."
   },
   {
     "id": "api.license.request_trial_license.embargoed",
@@ -3349,7 +3281,7 @@
   },
   {
     "id": "api.plugin.upload.file_too_large.app_error",
-    "translation": "Veličina prenesenog dodatka premašuje ograničenje. Ograničenje se može promijeniti u Konzoli sustava pod Pohrana datoteka > Najveća veličina datoteke"
+    "translation": "Preneseni dodatak je prevelik. Prijenos dodataka ograničen je na 1 GB ili na vrijednost postavke „Najveća veličina datoteke” ako je ona veća."
   },
   {
     "id": "api.plugin.upload.no_file.app_error",
@@ -3404,10 +3336,6 @@
     "translation": "Nije moguće objavljivati u ograničenom kanalu izravnih poruka."
   },
   {
-    "id": "api.post.create_post.can_not_post_to_deleted.error",
-    "translation": "Nije moguće objavljivati u izbrisanom kanalu."
-  },
-  {
     "id": "api.post.create_post.channel_root_id.app_error",
     "translation": "Neispravan ChannelId za parametar RootId."
   },
@@ -3442,10 +3370,6 @@
   {
     "id": "api.post.delete_post.can_not_delete_from_restricted_dm.error",
     "translation": "Nije moguće izbrisati objavu u ograničenom kanalu izravnih poruka."
-  },
-  {
-    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
-    "translation": "Nije moguće izbrisati objavu u izbrisanom kanalu."
   },
   {
     "id": "api.post.delete_post.not_enabled.app_error",
@@ -3520,20 +3444,8 @@
     "translation": "Kanal nije pronađen"
   },
   {
-    "id": "api.post.move_thread.disabled.app_error",
-    "translation": "Premještanje niti je isključeno"
-  },
-  {
-    "id": "api.post.move_thread.no_permission",
-    "translation": "Nemaš dozvolu za premještanje ove niti."
-  },
-  {
     "id": "api.post.patch_post.can_not_update_burn_on_read_post.error",
     "translation": "Objave koje se brišu nakon čitanja ne mogu se ažurirati."
-  },
-  {
-    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
-    "translation": "Nije moguće ažurirati objavu u izbrisanom kanalu."
   },
   {
     "id": "api.post.patch_post.can_not_update_post_in_restricted_dm.error",
@@ -3630,10 +3542,6 @@
   {
     "id": "api.post.update_post.burn_on_read.app_error",
     "translation": "Objave koje se brišu nakon čitanja ne mogu se uređivati."
-  },
-  {
-    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
-    "translation": "Nije moguće ažurirati objavu u izbrisanom kanalu."
   },
   {
     "id": "api.post.update_post.can_not_update_post_in_restricted_dm.error",
@@ -4000,20 +3908,12 @@
     "translation": "Tvoja licenca ne podržava stvaranje shema dozvola."
   },
   {
-    "id": "api.scheme.delete_scheme.license.error",
-    "translation": "Tvoja licenca ne podržava brisanje shema dozvola"
-  },
-  {
     "id": "api.scheme.get_channels_for_scheme.scope.error",
     "translation": "Nije moguće dohvatiti kanale za shemu jer navedena shema nije shema kanala."
   },
   {
     "id": "api.scheme.get_teams_for_scheme.scope.error",
     "translation": "Nije moguće dohvatiti timove za shemu jer navedena shema nije shema tima."
-  },
-  {
-    "id": "api.scheme.patch_scheme.license.error",
-    "translation": "Tvoja licenca ne podržava ažuriranje shema dozvola"
   },
   {
     "id": "api.server.cws.disabled",
@@ -4072,10 +3972,6 @@
     "translation": "Nije moguće utvrditi dijeli li se kanal s udaljenim serverom"
   },
   {
-    "id": "api.shared_channel.invite_remote_to_channel_error",
-    "translation": "Nije moguće pozvati udaljeni server u kanal"
-  },
-  {
     "id": "api.shared_channel.uninvite_remote_to_channel_error",
     "translation": "Nije moguće ukloniti udaljeni server iz kanala."
   },
@@ -4128,10 +4024,6 @@
     "translation": "Greška pri dodavanju članova tima."
   },
   {
-    "id": "api.team.add_members.user_denied",
-    "translation": "Ovim timom upravljaju grupe. Ovaj korisnik nije član grupe koja se sinkronizira s ovim timom."
-  },
-  {
     "id": "api.team.add_team_member.invalid_body.app_error",
     "translation": "Nije moguće raščlaniti tijelo zahtjeva."
   },
@@ -4176,20 +4068,12 @@
     "translation": "ID tima ne podudara se s ID-om tima označene objave."
   },
   {
-    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
-    "translation": "Neispravno ime upravljačkog programa u postavkama datoteka. Mora biti 'local' ili 'amazons3'."
-  },
-  {
     "id": "api.team.invalidate_all_email_invites.app_error",
     "translation": "Greška pri poništavanju e-mail pozivnica."
   },
   {
     "id": "api.team.invite_guests.channel_in_invalid_team.app_error",
     "translation": "Kanali iz pozivnice moraju pripadati timu iz pozivnice."
-  },
-  {
-    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
-    "translation": "Nije moguće pozvati goste u ovaj kanal jer ima ograničenja pristupa temeljena na korisničkim atributima."
   },
   {
     "id": "api.team.invite_guests_to_channels.disabled.error",
@@ -4322,10 +4206,6 @@
   {
     "id": "api.team.update_restricted_domains.mismatch.app_error",
     "translation": "Ograničavanje tima na {{ .Domain }} nije dopušteno konfiguracijom sustava. Obrati se administratoru sustava."
-  },
-  {
-    "id": "api.team.update_team_member_roles.guest.app_error",
-    "translation": "Neispravno ažuriranje člana tima: gost ne može postati član tima ni administrator tima, najprije ga promakni u korisnika."
   },
   {
     "id": "api.team.update_team_member_roles.guest_and_admin.app_error",
@@ -4944,10 +4824,6 @@
     "translation": "Nije moguće stvoriti korisnika. Server premašuje najveći licencirani broj korisnika. Obrati se administratoru s kodom: ERROR_LICENSED_USERS_LIMIT_EXCEEDED."
   },
   {
-    "id": "api.user.create_user.no_open_server",
-    "translation": "Ovaj server ne dopušta otvorenu registraciju. Obrati se administratoru da ti pošalje pozivnicu."
-  },
-  {
     "id": "api.user.create_user.signup_email_disabled.app_error",
     "translation": "Registracija korisnika e-mailom je isključena."
   },
@@ -4986,10 +4862,6 @@
   {
     "id": "api.user.delete_user.not_enabled.for_admin.app_error",
     "translation": "Značajka trajnog brisanja korisnika nije uključena. Za korištenje ove naredbe postavka ServiceSettings.EnableAPIUserDeletion mora biti postavljena na true. Za više informacija pogledaj https://mattermost.com/pl/environment-configuration-settings."
-  },
-  {
-    "id": "api.user.demote_user_to_guest.already_guest.app_error",
-    "translation": "Nije moguće pretvoriti korisnika u gosta jer je već gost."
   },
   {
     "id": "api.user.demote_user_to_guest.bot_not_allowed.app_error",
@@ -5100,10 +4972,6 @@
     "translation": "Prijava čarobnom poveznicom je isključena."
   },
   {
-    "id": "api.user.login.inactive.app_error",
-    "translation": "Prijava nije uspjela jer je tvoj račun deaktiviran. Obrati se administratoru."
-  },
-  {
     "id": "api.user.login.invalid_credentials_email",
     "translation": "Upiši valjanu e-mail adresu i/ili lozinku"
   },
@@ -5210,10 +5078,6 @@
   {
     "id": "api.user.promote_guest_to_user.magic_link_enabled.app_error",
     "translation": "Nije moguće pretvoriti gosta u običnog korisnika jer gost koristi autentifikaciju čarobnom poveznicom."
-  },
-  {
-    "id": "api.user.promote_guest_to_user.no_guest.app_error",
-    "translation": "Nije moguće pretvoriti gosta u običnog korisnika jer korisnik nije gost."
   },
   {
     "id": "api.user.reset_password.broken_token.app_error",
@@ -5832,10 +5696,6 @@
     "translation": "Nije moguće provjeriti nepročitane poruke i spominjanja"
   },
   {
-    "id": "app.channel.get_common_teams.app_error",
-    "translation": "Greška pri dohvaćanju zajedničkih timova za kanal"
-  },
-  {
     "id": "app.channel.get_common_teams.incorrect_channel_type",
     "translation": "Kanal nije grupna poruka."
   },
@@ -6234,10 +6094,6 @@
   {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Nije moguće stvoriti zadana članstva u timu"
-  },
-  {
-    "id": "app.create_basic_user.save_member.conflict.app_error",
-    "translation": "Nije moguće stvoriti zadano članstvo u timu jer već postoji"
   },
   {
     "id": "app.create_basic_user.save_member.max_accounts.app_error",
@@ -6706,18 +6562,6 @@
   {
     "id": "app.data_spillage.search_status_property.app_error",
     "translation": "Pretraživanje vrijednosti svojstava za označenu objavu nije uspjelo."
-  },
-  {
-    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
-    "translation": "Pretraživanje pojma među pregledavateljima iz redova administratora sustava nije uspjelo."
-  },
-  {
-    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
-    "translation": "Pretraživanje pojma među pregledavateljima iz redova administratora tima nije uspjelo."
-  },
-  {
-    "id": "app.data_spillage.search_team_reviewers.app_error",
-    "translation": "Pretraživanje pojma među pregledavateljima tima nije uspjelo."
   },
   {
     "id": "app.data_spillage.set_thread_replies_properties.app_error",
@@ -7273,11 +7117,7 @@
   },
   {
     "id": "app.import.pre_create_sso_user.missing_fields.app_error",
-    "translation": "Podacima za uvoz SSO korisnika nedostaju obavezna polja (korisničko ime ili e-mail adresa)."
-  },
-  {
-    "id": "app.import.preflight.auth_provider_not_configured.error",
-    "translation": "Pružatelj autentifikacije {{.Service}} nije konfiguriran na ovom serveru: {{.Detail}}"
+    "translation": "Podacima za uvoz SSO korisnika nedostaju obavezna polja (username, email, auth_service ili auth_data)."
   },
   {
     "id": "app.import.process_import_data_file_version_line.invalid_version.error",
@@ -7676,10 +7516,6 @@
     "translation": "Nije moguće dohvatiti zadatke."
   },
   {
-    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
-    "translation": "Nije moguće dohvatiti sve zadatke prema vrsti i stanju."
-  },
-  {
     "id": "app.job.get_count_by_status_and_type.app_error",
     "translation": "Nije moguće dohvatiti broj zadataka prema stanju i vrsti."
   },
@@ -7972,10 +7808,6 @@
     "translation": "Ne možeš izbrisati ovu politiku jer sadrži vrijednosti atributa koje nemaš dozvolu vidjeti."
   },
   {
-    "id": "app.pap.expression_to_visual_ast.app_error",
-    "translation": "Nije moguće generirati vizualni AST iz izraza."
-  },
-  {
     "id": "app.pap.get_access_control_auto_complete.app_error",
     "translation": "Nije moguće dohvatiti prijedloge automatskog dovršavanja za kontrolu pristupa."
   },
@@ -8092,10 +7924,6 @@
     "translation": "Ovo pravilo pristupa koristi atribute kanala, koje timovi nemaju. Prije spremanja ukloni timove dodijeljene ovoj politici."
   },
   {
-    "id": "app.pap.save_policy.resolver_error",
-    "translation": "Nije moguće inicijalizirati razrješivač atributa za spremanje politike."
-  },
-  {
     "id": "app.pap.save_policy.resource_attributes_disabled",
     "translation": "Pravila pristupa na ovom serveru ne mogu koristiti atribute kanala. Ta mogućnost nije uključena."
   },
@@ -8152,10 +7980,6 @@
     "translation": "Za simulaciju je potreban barem jedan korisnik."
   },
   {
-    "id": "app.pap.simulate.resolver_error",
-    "translation": "Nije moguće inicijalizirati razrješivač atributa za simulaciju politike."
-  },
-  {
     "id": "app.pap.simulate.too_many_users",
     "translation": "Zatraženo je previše korisnika. Najveći dopušteni broj je {{.Max}}."
   },
@@ -8178,10 +8002,6 @@
   {
     "id": "app.pap.update_access_control_policies_active.app_error",
     "translation": "Nije moguće ažurirati stanje aktivnosti politika kontrole pristupa."
-  },
-  {
-    "id": "app.pdp.access_evaluation.app_error",
-    "translation": "Procjena politike kontrole pristupa nije uspjela."
   },
   {
     "id": "app.pdp.access_evaluation.permission_policy.app_error",
@@ -8408,10 +8228,6 @@
     "translation": "Nije moguće dohvatiti broj korisnika s objavama."
   },
   {
-    "id": "app.post.cloud.get.app_error",
-    "translation": "Nije moguće dohvatiti objavu jer premašuje ograničenje Cloud plana."
-  },
-  {
     "id": "app.post.create_post.shared_dm_or_gm.app_error",
     "translation": "Nije moguće stvoriti objavu u izravnoj ili grupnoj poruci s udaljenim korisnicima"
   },
@@ -8490,30 +8306,6 @@
   {
     "id": "app.post.marshal.app_error",
     "translation": "Serijalizacija objave nije uspjela."
-  },
-  {
-    "id": "app.post.move_thread.from_another_channel",
-    "translation": "Ova je nit premještena iz drugog kanala"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.multiple_messages",
-    "translation": "Premještena je nit s {{.NumMessages}} poruka: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.channel.one_message",
-    "translation": "Premještena je poruka: {{.Link}}\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.multiple_messages",
-    "translation": "Nit s {{.NumMessages}} poruka premještena je u izravnu/grupnu poruku\n"
-  },
-  {
-    "id": "app.post.move_thread_command.direct_or_group.one_message",
-    "translation": "Poruka je premještena u izravnu/grupnu poruku\n"
-  },
-  {
-    "id": "app.post.move_thread_command.error",
-    "translation": "Nije moguće ukloniti nit"
   },
   {
     "id": "app.post.overwrite.app_error",
@@ -8634,10 +8426,6 @@
   {
     "id": "app.preference.save.updating.app_error",
     "translation": "Došlo je do greške pri ažuriranju postavki."
-  },
-  {
-    "id": "app.prepackaged-plugin.invalid_version.app_error",
-    "translation": "Nije moguće raščlaniti verziju unaprijed zapakiranog dodatka."
   },
   {
     "id": "app.property.access_denied.app_error",
@@ -8878,18 +8666,6 @@
   {
     "id": "app.property_group.register.app_error",
     "translation": "Nije moguće registrirati grupu svojstava."
-  },
-  {
-    "id": "app.property_value.change_policy.lower_only.app_error",
-    "translation": "Ovaj se atribut može samo sniziti, nikad povisiti."
-  },
-  {
-    "id": "app.property_value.change_policy.never.app_error",
-    "translation": "Ovaj se atribut ne može mijenjati nakon što je postavljen."
-  },
-  {
-    "id": "app.property_value.change_policy.raise_only.app_error",
-    "translation": "Ovaj se atribut može samo povisiti, nikad sniziti."
   },
   {
     "id": "app.property_value.create.app_error",
@@ -9620,10 +9396,6 @@
     "translation": "Nije moguće pronaći postojeći tim."
   },
   {
-    "id": "app.team.get_by_scheme.app_error",
-    "translation": "Nije moguće dohvatiti timove za navedenu shemu."
-  },
-  {
     "id": "app.team.get_common_team_ids_for_users.app_error",
     "translation": "Nije moguće dohvatiti ID-ove zajedničkih timova."
   },
@@ -10296,10 +10068,6 @@
     "translation": "Nije moguće zapisati slikovnu datoteku u tvoju pohranu datoteka. Provjeri vezu i pokušaj ponovo."
   },
   {
-    "id": "common.parse_error_int64",
-    "translation": "Raščlanjivanje vrijednosti {{.Value}} u int64 nije uspjelo"
-  },
-  {
     "id": "ent.access_control.job_data_conversion.app_error",
     "translation": "Izdvajanje podataka iz prethodnog zadatka nije uspjelo."
   },
@@ -10496,10 +10264,6 @@
     "translation": "Nije moguće otvoriti datoteku klijentskog ključa za {{.Backend}}"
   },
   {
-    "id": "ent.elasticsearch.create_client.connect_failed",
-    "translation": "Postavljanje klijenta za {{.Backend}} nije uspjelo"
-  },
-  {
     "id": "ent.elasticsearch.create_processor.bulk_processor_create_failed",
     "translation": "Stvaranje Elasticsearch procesora za skupnu obradu nije uspjelo"
   },
@@ -10612,14 +10376,6 @@
     "translation": "Zadatak indeksiranja je dovršen, ali pozadinski sustav pretrage odbio je dokumente koji zato nisu indeksirani; broj odbijenih dokumenata: {{.NumFailed}}"
   },
   {
-    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
-    "translation": "Radnik za indeksiranje nije uspio inicijalizirati skupni procesor (bulk processor)"
-  },
-  {
-    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
-    "translation": "Najstariji entitet (korisnik, kanal ili objava) nije bilo moguće dohvatiti iz baze podataka"
-  },
-  {
     "id": "ent.elasticsearch.indexer.do_job.parse_end_time.error",
     "translation": "Radnik za {{.Backend}} indeksiranje nije uspio raščlaniti vrijeme završetka"
   },
@@ -10630,10 +10386,6 @@
   {
     "id": "ent.elasticsearch.indexer.index_batch.nothing_left_to_index.error",
     "translation": "Pokušaj indeksiranja nove skupine iako su svi entiteti već dovršeni"
-  },
-  {
-    "id": "ent.elasticsearch.not_started.error",
-    "translation": "{{.Backend}} nije pokrenut"
   },
   {
     "id": "ent.elasticsearch.post.get_files_batch_for_indexing.error",
@@ -10774,10 +10526,6 @@
   {
     "id": "ent.ldap.create_fail",
     "translation": "Nije moguće stvoriti LDAP korisnika."
-  },
-  {
-    "id": "ent.ldap.disabled.app_error",
-    "translation": "AD/LDAP je isključen ili licenca ne podržava AD/LDAP."
   },
   {
     "id": "ent.ldap.do_login.bind_admin_user.app_error",
@@ -11140,10 +10888,6 @@
     "translation": "{{.OtherItems}} i {{.LastItem}}"
   },
   {
-    "id": "import_process.worker.do_job.file_exists",
-    "translation": "Nije moguće obraditi uvoz: datoteka ne postoji."
-  },
-  {
     "id": "import_process.worker.do_job.missing_file",
     "translation": "Nije moguće obraditi uvoz: nedostaje parametar import_file."
   },
@@ -11174,10 +10918,6 @@
   {
     "id": "interactive_message.decode_trigger_id.signature_decode_failed",
     "translation": "Dekodiranje base64 potpisa ID-a okidača za interaktivni dijalog nije uspjelo."
-  },
-  {
-    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
-    "translation": "Provjera potpisa ID-a okidača za interaktivni dijalog nije uspjela."
   },
   {
     "id": "interactive_message.generate_trigger_id.signing_failed",
@@ -11613,7 +11353,7 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.id.app_error",
-    "translation": "Neispravan Id."
+    "translation": "Neispravan ID."
   },
   {
     "id": "model.channel_bookmark.is_valid.image_url.app_error",
@@ -11988,10 +11728,6 @@
     "translation": "ClusterSettings.GossipPort mora biti valjan broj priključka."
   },
   {
-    "id": "model.config.is_valid.collapsed_threads.app_error",
-    "translation": "Postavka CollapsedThreads mora biti disabled, default_on ili default_off"
-  },
-  {
     "id": "model.config.is_valid.collapsed_threads.autofollow.app_error",
     "translation": "ThreadAutoFollow mora biti true da bi se uključio CollapsedThreads"
   },
@@ -12192,10 +11928,6 @@
     "translation": "Zastavica značajke AppsEnabled više nije podržana i mora biti isključena."
   },
   {
-    "id": "model.config.is_valid.feature_flags.move_threads_enabled.app_error",
-    "translation": "Zastavica značajke MoveThreadsEnabled više nije podržana i mora biti isključena."
-  },
-  {
     "id": "model.config.is_valid.file_driver.app_error",
     "translation": "Neispravno ime upravljačkog programa u postavkama datoteka. Mora biti 'local', 'amazons3' ili 'azureblob'."
   },
@@ -12306,10 +12038,6 @@
   {
     "id": "model.config.is_valid.link_metadata_timeout.app_error",
     "translation": "Neispravna vrijednost vremenskog ograničenja metapodataka poveznica. Mora biti pozitivan broj."
-  },
-  {
-    "id": "model.config.is_valid.listen_address.app_error",
-    "translation": "Neispravna adresa slušanja u postavkama usluge. Mora biti postavljena."
   },
   {
     "id": "model.config.is_valid.local_mode_socket.app_error",
@@ -12464,10 +12192,6 @@
     "translation": "Neispravna vrijednost brojača trajnosti izvan mreže. Mora biti između {{.Min}} i {{.Max}} sati."
   },
   {
-    "id": "model.config.is_valid.move_thread.domain_invalid.app_error",
-    "translation": "Neispravna domena u postavkama premještanja niti"
-  },
-  {
     "id": "model.config.is_valid.native_app_settings.download_link.app_error",
     "translation": "Jedna ili više poveznica za preuzimanje aplikacija nisu valjani URL-ovi."
   },
@@ -12494,10 +12218,6 @@
   {
     "id": "model.config.is_valid.password_length.app_error",
     "translation": "Minimalna duljina lozinke mora biti cijeli broj veći od ili jednak {{.MinLength}} i manji od ili jednak {{.MaxLength}}."
-  },
-  {
-    "id": "model.config.is_valid.persistent_notifications_count.app_error",
-    "translation": "Neispravan ukupni broj trajnih obavijesti po objavi. Mora biti pozitivan broj."
   },
   {
     "id": "model.config.is_valid.persistent_notifications_interval.app_error",
@@ -13250,14 +12970,6 @@
   {
     "id": "model.plugin_command_error.error.app_error",
     "translation": "Dodatak za /{{.Command}} ne radi. Obrati se administratoru sustava"
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.key.app_error",
-    "translation": "Neispravan ključ, mora biti dulji od {{.Min}} i imati najviše {{.Max}} znakova."
-  },
-  {
-    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
-    "translation": "Neispravan ID dodatka, mora biti dulji od {{.Min}} i imati najviše {{.Max}} znakova."
   },
   {
     "id": "model.plugin_kvset_options.is_valid.old_value.app_error",
@@ -14144,10 +13856,6 @@
     "translation": "Neispravan webhook."
   },
   {
-    "id": "web.incoming_webhook.media_type.app_error",
-    "translation": "Raščlanjivanje vrste medija za dolazni webhook {{.hook_id}} nije uspjelo."
-  },
-  {
     "id": "web.incoming_webhook.parse.app_error",
     "translation": "Nije moguće raščlaniti dolazne podatke."
   },
@@ -14776,10 +14484,6 @@
     "translation": "Ovo je polje izvor vlastitih vrijednosti za svoj maskirani predložak, pa njegova razina pisanja vrijednosti ne može biti '{{.ValueWrite}}'. Osobe koje predložak filtrira inače bi mogle uređivati svoje vlastite vrijednosti i proširiti ono što mogu vidjeti."
   },
   {
-    "id": "app.property_field.set_on_create_unsupported.app_error",
-    "translation": "Promjenjivost kod koje se vrijednost postavlja samo pri stvaranju još nije podržana."
-  },
-  {
     "id": "app.property_field.sync_source_exclusive.app_error",
     "translation": "Atribut sinkroniziran iz usluge OpenID Connect ne može se istodobno sinkronizirati iz AD/LDAP-a ili SAML-a."
   },
@@ -14821,7 +14525,7 @@
   },
   {
     "id": "app.property_value.set_on_create.app_error",
-    "translation": "Ova se vrijednost može postaviti samo pri stvaranju objekta."
+    "translation": "Polje {{.FieldName}} može se postaviti samo pri stvaranju objave."
   },
   {
     "id": "app.property_value.write_conflict.app_error",
@@ -15201,7 +14905,7 @@
   },
   {
     "id": "health.rule.db_max_open_conns_low.remediation",
-    "translation": "Ako primijetiš red čekanja zahtjeva na strani aplikacije, povećaj `SqlSettings.MaxOpenConns` prema izmjerenoj potrebi (zadane vrijednosti 100/50 su polazište). Stvarna gornja granica za bazu podataka je `MaxOpenConns` x čvorovi x izvori podataka, pa prije povećanja provjeri pokriva li `max_connections` baze podataka taj ukupni broj."
+    "translation": "Ako primijetiš red čekanja zahtjeva na strani aplikacije, povećaj `SqlSettings.MaxOpenConns` prema izmjerenoj potrebi (zadane vrijednosti 100/50 su polazište). Stvarna gornja granica za bazu podataka je `MaxOpenConns` × čvorovi × izvori podataka, pa prije povećanja provjeri pokriva li `max_connections` baze podataka taj ukupni broj."
   },
   {
     "id": "health.rule.db_max_open_conns_low.title",
@@ -16065,7 +15769,7 @@
   },
   {
     "id": "health.rule.saml_id_mutable.remediation",
-    "translation": "Prednost daj identifikatoru koji se nikad ne dodjeljuje ponovno, poput `objectGUID` (AD) ili nepromjenjivog ID-a (Microsoft Entra ID), i pregledaj pravila IdP-a o ponovnoj upotrebi identifikatora."
+    "translation": "Prednost daj identifikatoru koji se nikad ne dodjeljuje ponovno, poput `objectGUID` (AD) ili nepromjenjivog ID-a (Microsoft Entra ID), i pregledaj pravila IdP-a o ponovnoj upotrebi identifikatora. Promjena `IdAttribute` zaključava postojeće SAML korisnike: njihovi računi ostaju vezani uz stari ID, a prijava se ne vraća na e-mail adresu. Prije promjene ažuriraj podatke za autentifikaciju svakog korisnika pomoću `mmctl user edit authdata`, bilo na njegov novi ID bilo na njegovu e-mail adresu malim slovima, koju će njegova sljedeća prijava zamijeniti novim ID-om."
   },
   {
     "id": "health.rule.saml_id_mutable.title",
@@ -16337,7 +16041,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava ili Administrator sustava."
+    "translation": "Radnje pristupa kanalu u pravilu dozvola mogu se odnositi samo na ulogu Korisnik sustava, Gost sustava, Administrator sustava ili Računi botova."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16449,7 +16153,7 @@
   },
   {
     "id": "app.property_field.options.cursor_incomplete.app_error",
-    "translation": "Pokazivač mora navesti opciju nakon koje se stranica nastavlja i po njezinu identifikatoru i po vremenu njezina stvaranja."
+    "translation": "Pokazivač stranice mora navesti i ID opcije i vrijeme njezina stvaranja."
   },
   {
     "id": "app.property_field.options.field_deleted.app_error",
@@ -16541,7 +16245,7 @@
   },
   {
     "id": "app.property_field.options.name_held_by_dependent.app_error",
-    "translation": "Polje {{.FieldId}} već ima lokalnu opciju „{{.Name}}”, a koristi i opcije ovog polja, pa bi se to ime ondje odnosilo na dvije opcije."
+    "translation": "Polje {{.FieldId}} već ima lokalnu opciju „{{.Name}}”, a to polje koristi i opcije ovog polja, pa bi se to ime ondje odnosilo na dvije opcije."
   },
   {
     "id": "app.property_field.options.none_named.app_error",
@@ -16557,7 +16261,7 @@
   },
   {
     "id": "app.property_field.options.page_size_not_positive.app_error",
-    "translation": "Stranica opcija mora se zatražiti s pozitivnom veličinom stranice."
+    "translation": "Veličina stranice mora biti veća od nule."
   },
   {
     "id": "app.property_field.options.page_too_large.app_error",
@@ -16665,7 +16369,7 @@
   },
   {
     "id": "health.rule.process_runs_as_root.remediation",
-    "translation": "Pokreni uslugu Mattermost kao zasebni korisnik koji nije root i koji je vlasnik Mattermost direktorija, na primjer pomoću `User=mattermost` u systemd jedinici. Ako je root bio potreban samo za vezanje porta `80` ili `443`, dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` u systemd jedinicu ili pokreni `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, ili ispred Mattermost servera postavi obrnuti proxy, a Mattermost server veži na visoki port, poput `8065`. Službena Docker slika izvodi se kao korisnik s ID-om 2000, pa root u kontejneru znači da je korisnik nadjačan. Uz rootless Docker ili korisničke imenske prostore (user namespaces) root u kontejneru je neprivilegirani korisnik na hostu, pa ovaj nalaz možeš utišati."
+    "translation": "Pokreni uslugu Mattermost kao zasebni korisnik koji nije root i koji je vlasnik Mattermost direktorija, na primjer pomoću `User=mattermost` u systemd jedinici. Ako je root bio potreban samo za vezanje porta `80` ili `443`, dodaj `AmbientCapabilities=CAP_NET_BIND_SERVICE` u systemd jedinicu ili pokreni `setcap CAP_NET_BIND_SERVICE=+eip /opt/mattermost/bin/mattermost`, ili ispred Mattermost servera postavi obrnuti proxy, a Mattermost server zadrži na visokom portu, poput `8065`. Službena Docker slika izvodi se kao korisnik s ID-om 2000, pa root u kontejneru znači da je korisnik nadjačan. Uz rootless Docker ili korisničke imenske prostore (user namespaces) root u kontejneru je neprivilegirani korisnik na hostu, pa ovaj nalaz možeš utišati."
   },
   {
     "id": "health.rule.process_runs_as_root.title",
@@ -16673,10 +16377,262 @@
   },
   {
     "id": "model.channel_bookmark.is_valid.display_name.too_long.app_error",
-    "translation": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znakova."
+    "translation": {
+      "one": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znaka.",
+      "few": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znaka.",
+      "other": "Prikazno ime ne smije biti dulje od {{.MaxLength}} znakova."
+    }
   },
   {
     "id": "model.config.is_valid.default_message_editor.app_error",
     "translation": "Postavka DefaultMessageEditor mora imati vrijednost markdown ili rich_text."
+  },
+  {
+    "id": "api.channel.create_channel.scheme_scope.error",
+    "translation": "Nije moguće postaviti shemu na kanalu jer navedena shema nije shema kanala."
+  },
+  {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Poveži barem jednu grupu s kanalom prije uključivanja group_constrained."
+  },
+  {
+    "id": "api.context.scoped_session_out_of_scope.app_error",
+    "translation": "Ovaj zahtjev je izvan opsega sesije."
+  },
+  {
+    "id": "api.data_spillage.report.hash.app_error",
+    "translation": "Izračun kontrolnog zbroja datoteke izvješća o označenoj objavi nije uspio."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Paket dodatka je prevelik. Dodaci instalirani s URL-a ograničeni su na 1 GB ili na vrijednost postavke „Najveća veličina datoteke” ako je ona veća."
+  },
+  {
+    "id": "api.property.bounds_breaches.contained_values_hidden.app_error",
+    "translation": "Ne možeš prikazati popis objava na koje bi ova promjena utjecala jer ne možeš vidjeti sve njihove vrijednosti."
+  },
+  {
+    "id": "api.property.bounds_breaches.disabled.app_error",
+    "translation": "Popis vrijednosti izvan ograničenja nije dostupan na ovom serveru."
+  },
+  {
+    "id": "api.property.bounds_breaches.invalid_body.app_error",
+    "translation": "Zahtjev mora navesti točno jednu predloženu promjenu: nova pravila polja ili novu vrijednost."
+  },
+  {
+    "id": "api.property_field.patch.change_policy_null.app_error",
+    "translation": "change_policy i editable ne mogu se očistiti vrijednošću null. Za otključavanje polja umjesto toga pošalji change_policy \"any\" ili postavi mutability na \"mutable\"."
+  },
+  {
+    "id": "app.data_spillage.exposure.checksum_notification",
+    "translation": "@{{.Username}} je preuzeo/la izvješće o izloženosti za poruku u karanteni.\n\nDatoteka: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.report.checksum_notification",
+    "translation": "@{{.Username}} je generirao/la izvješće za poruku u karanteni.\n\nDatoteka: `{{.FileName}}`\n\nSHA-256: `{{.Checksum}}`"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.assigned",
+    "translation": "@{{.AssignedByUsername}} je dodijelio/la korisnika @{{.ReviewerUsername}} kao pregledavatelja"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.removed",
+    "translation": "Poruku u karanteni uklonio/la je @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.retained",
+    "translation": "Poruku u karanteni zadržao/la je @{{.Username}}"
+  },
+  {
+    "id": "app.data_spillage.reviewer_message.with_comment",
+    "translation": "S komentarom:\n\n> {{.Comment}}"
+  },
+  {
+    "id": "app.import.preflight.auth_provider_not_enabled.error",
+    "translation": "Izvoz sadrži korisnike s načinom prijave {{.Provider}}, ali način prijave {{.Provider}} nije uključen na ovom serveru."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Izvoz sadrži AD/LDAP korisnike, ali na ovom serveru nije postavljena AD/LDAP postavka „Atribut ID-a” pa ih nije moguće povezati s njihovim računima u imeniku."
+  },
+  {
+    "id": "app.import.validate_user_import_data.invalid_theme.error",
+    "translation": "Neispravno polje {{.Field}} za korisnika: vrijednost mora biti objekt teme u JSON formatu."
+  },
+  {
+    "id": "app.import.validate_user_import_data.sync_theme_with_os_invalid.error",
+    "translation": "Neispravna postavka sync_theme_with_os za korisnika: vrijednost mora biti \"true\" ili \"false\"."
+  },
+  {
+    "id": "app.property_field.bounds_check_failed.app_error",
+    "translation": "Pravilo nije moguće provjeriti u odnosu na već pohranjene vrijednosti."
+  },
+  {
+    "id": "app.property_field.bounds_license.app_error",
+    "translation": "Ograničenja i promjenjivost koja zaključava vrijednost mogu se dodati polju samo uz licencu Enterprise Advanced."
+  },
+  {
+    "id": "app.property_field.bounds_stored_values.app_error",
+    "translation": "Pohranjene vrijednosti već krše ovo pravilo (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_field.change_policy_conflict.app_error",
+    "translation": "change_policy nije usklađen s promjenjivošću ili ograničenjima u istom zahtjevu. Pošalji samo promjenjivost (mutability) i ograničenja (bounds)."
+  },
+  {
+    "id": "app.property_field.change_policy_unsupported.app_error",
+    "translation": "Pravila ovog polja ne mogu se izraziti pomoću change_policy. Umjesto toga postavi promjenjivost (mutability) i ograničenja (bounds)."
+  },
+  {
+    "id": "app.property_field.mutability_deleted_options.app_error",
+    "translation": "Neke vrijednosti navode izbrisanu opciju (broj: {{.Count}}, primjeri: {{.Examples}}). Ispravi ih ili očisti prije zaključavanja polja."
+  },
+  {
+    "id": "app.property_field.option_delete_container_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} s kojima se uspoređuju druge vrijednosti sadrže opcije koje se brišu. Prije brisanja ovih opcija promijeni te vrijednosti ili ukloni pravilo nadređenog polja koje se s njima uspoređuje."
+  },
+  {
+    "id": "app.property_field.option_delete_locked_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} ne mogu se mijenjati, a sadrže opcije koje se brišu. Prije brisanja ovih opcija omogući promjenu vrijednosti polja {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_delete_self_rule_values.app_error",
+    "translation": "Vrijednosti polja {{.FieldNames}} mogu se samo povisiti ili sniziti, a sadrže opcije koje se brišu. Prije brisanja ovih opcija ukloni pravilo „samo povisivanje” ili „samo snižavanje” s polja {{.FieldNames}}."
+  },
+  {
+    "id": "app.property_field.option_ranks_stored_values.app_error",
+    "translation": "Promjena ovih rangova stavila bi pohranjene vrijednosti izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.bounds_breaches.app_error",
+    "translation": "Nije moguće prikazati popis vrijednosti koje bi ova promjena ostavila izvan ograničenja."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values.app_error",
+    "translation": "Podređene vrijednosti bile bi nakon ove promjene izvan ograničenja (broj: {{.Count}}, primjeri: {{.Examples}}). Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.bounds_contained_values_channel.app_error",
+    "translation": "Objave u ovom kanalu bile bi nakon ove promjene izvan ograničenja. Najprije promijeni te vrijednosti."
+  },
+  {
+    "id": "app.property_value.count_for_field.app_error",
+    "translation": "Nije moguće prebrojati pohranjene vrijednosti za ovaj atribut."
+  },
+  {
+    "id": "app.property_value.mutability_unknown.app_error",
+    "translation": "Polje {{.FieldName}} ne može se mijenjati."
+  },
+  {
+    "id": "app.property_value.set_on_create_channel.app_error",
+    "translation": "Atribut {{.FieldName}} može se postaviti samo pri stvaranju kanala."
+  },
+  {
+    "id": "app.save_config.allowed_themes.app_error",
+    "translation": "Postavka „Dopuštene teme” mora sadržavati barem jednu od tema denim, sapphire, quartz, indigo ili onyx. Ostavi je praznom da dopustiš sve teme."
+  },
+  {
+    "id": "app.session.create.scope_prop.app_error",
+    "translation": "Sesije s ograničenim opsegom mogu se stvoriti samo pomoću CreateScopedSession."
+  },
+  {
+    "id": "app.session.create_scoped.channel.app_error",
+    "translation": "Kanali sesije s ograničenim opsegom moraju postojati i ne smiju biti izravne ni grupne poruke."
+  },
+  {
+    "id": "app.session.create_scoped.expires_at.app_error",
+    "translation": "Sesije s ograničenim opsegom moraju isteći u budućnosti i unutar 24 sata od stvaranja."
+  },
+  {
+    "id": "app.session.create_scoped.scope_missing.app_error",
+    "translation": "Za stvaranje sesije s ograničenim opsegom potreban je opseg."
+  },
+  {
+    "id": "app.session.create_scoped.team.app_error",
+    "translation": "Timovi sesije s ograničenim opsegom moraju postojati."
+  },
+  {
+    "id": "app.session.create_scoped.user.app_error",
+    "translation": "Sesije s ograničenim opsegom mogu se stvoriti samo za aktivne lokalne korisnike."
+  },
+  {
+    "id": "app.session.revoke_scoped.app_error",
+    "translation": "Nije moguće opozvati sesije s ograničenim opsegom (broj: {{.Count}})."
+  },
+  {
+    "id": "ent.saml.do_login.invalid_audience.app_error",
+    "translation": "Primili smo odgovor pružatelja identiteta koji nije izdan za ovu Mattermost instancu. Obrati se administratoru sustava."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.message",
+    "translation": "Ovaj server radi na MySQL-u. Mattermost v11 i novije verzije rade samo na PostgreSQL-u, pa se ovaj server ne može nadograditi na v11 ili noviju verziju dok se njegovi podaci ne migriraju na PostgreSQL."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.remediation",
+    "translation": "Prije nadogradnje migriraj bazu podataka na PostgreSQL. Migracija zahtijeva planirani prekid rada, pa je zakaži uskoro: verzija ovog servera više ne dobiva sigurnosne ispravke."
+  },
+  {
+    "id": "health.rule.db_mysql_unsupported.title",
+    "translation": "Baza podataka radi na MySQL-u, koji Mattermost više ne podržava"
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.message",
+    "translation": "Intune MAM prijavljuje se putem SAML-a, a AD/LDAP sinkronizacija nadjačava SAML podatke za povezivanje LDAP atributom ID-a, koji je `{{.attribute}}`, a ne `msDS-aadObjectId`. Svaka sinkronizacija tada zamjenjuje korisnikov SAML ID LDAP vrijednošću koja se razlikuje od ID-a objekta u Microsoft Entra ID-u s kojim Intune prijavljuje korisnike, pa prijava putem Intunea na mobilnom uređaju ne pronalazi odgovarajući račun."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Postavi AD/LDAP atribut ID-a na `msDS-aadObjectId`, atribut usluge Microsoft Entra ID Domain Services u kojem je pohranjen ID objekta u Entra ID-u. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati. Druga je mogućnost isključiti postavku „Nadjačaj SAML podatke za povezivanje podacima iz AD/LDAP-a” kako bi sinkronizacija zadržala SAML ID."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.title",
+    "translation": "AD/LDAP atribut ID-a ne odgovara ID-u objekta u Entra ID-u koji koristi Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.message",
+    "translation": "`IdAttribute` je `{{.attribute}}`, što ne izgleda kao zahtjev (claim) identifikatora objekta u Microsoft Entra ID-u. Intune MAM prijavljuje korisnike prema ID-u objekta u njihovom Microsoft tokenu, pa kad su SAML računi vezani uz neku drugu vrijednost, prijava putem Intunea na mobilnom uređaju ne pronalazi odgovarajući račun."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.remediation",
+    "translation": "Postavi `IdAttribute` na SAML zahtjev (claim) koji sadrži ID objekta u Microsoft Entra ID-u, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati. Ako konfigurirani zahtjev već sadrži ID objekta pod drugim imenom, zanemari ovaj nalaz. Promjena `IdAttribute` zaključava postojeće SAML korisnike: njihovi računi ostaju vezani uz stari ID, a prijava se ne vraća na e-mail adresu. Prije promjene ažuriraj podatke za autentifikaciju svakog korisnika pomoću `mmctl user edit authdata`, bilo na njegov ID objekta bilo na njegovu e-mail adresu malim slovima, koju će njegova sljedeća prijava zamijeniti ID-om objekta."
+  },
+  {
+    "id": "health.rule.intune_saml_id_not_object_id.title",
+    "translation": "SAML IdAttribute možda ne odgovara ID-u objekta u Entra ID-u koji koristi Intune MAM"
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.message",
+    "translation": "Intune MAM postavljen je na prijavu putem SAML-a, ali `IdAttribute` je prazan, pa server drži Intune MAM isključenim. Mobilna aplikacija i dalje nudi prijavu putem Intunea, a svaki se pokušaj odbija."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.remediation",
+    "translation": "Postavi `IdAttribute` na SAML zahtjev (claim) koji sadrži ID objekta u Microsoft Entra ID-u, `http://schemas.microsoft.com/identity/claims/objectidentifier`. Nemoj koristiti `objectGUID`: sadrži drugačiju vrijednost i neće se podudarati."
+  },
+  {
+    "id": "health.rule.intune_saml_no_id_attribute.title",
+    "translation": "Intune MAM je isključen jer je SAML IdAttribute prazan"
+  },
+  {
+    "id": "model.session_scope.is_valid.channel_ids.app_error",
+    "translation": "ID-ovi kanala u opsegu sesije moraju biti valjani, a smije ih biti najviše {{.Max}}."
+  },
+  {
+    "id": "model.session_scope.is_valid.created_by_plugin_id.app_error",
+    "translation": "Opseg sesije mora navesti dodatak koji ga je stvorio."
+  },
+  {
+    "id": "model.session_scope.is_valid.on_behalf_of_user_id.app_error",
+    "translation": "ID korisnika u čije se ime koristi opseg sesije nije valjan."
+  },
+  {
+    "id": "model.session_scope.is_valid.permissions.app_error",
+    "translation": "Dozvole opsega sesije moraju biti neprazan popis dozvola za čitanje."
+  },
+  {
+    "id": "model.session_scope.is_valid.team_ids.app_error",
+    "translation": "ID-ovi timova u opsegu sesije moraju biti valjani, a smije ih biti najviše {{.Max}}."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Nije moguće ažurirati objavu jer objava nije navedena."
   }
 ]

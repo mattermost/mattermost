@@ -179,7 +179,10 @@ export function ding(name: string) {
 
 export function tryNotificationSound(name: string) {
     const audio = new Audio(notificationSounds.get(name) ?? notificationSounds.get('Bing'));
-    audio.play();
+
+    // Browsers block sound until the user has interacted with the page, and a sound that fails
+    // to play is harmless. Nothing awaits this, so a rethrown error would go unhandled.
+    audio.play().catch(() => {});
 }
 
 let currentRing: HTMLAudioElement | null = null;
@@ -229,7 +232,10 @@ export function stopTryNotificationRing() {
 export function loopNotificationRing(name: string) {
     const audio = new Audio(callsNotificationSounds.get(name) ?? callsNotificationSounds.get('Calm'));
     audio.loop = true;
-    audio.play();
+
+    // Ignore every rejection, not only blocked autoplay: stopRing() and stopTryNotificationRing()
+    // pause the ring, and a pause before playback starts rejects play() with AbortError.
+    audio.play().catch(() => {});
     return audio;
 }
 

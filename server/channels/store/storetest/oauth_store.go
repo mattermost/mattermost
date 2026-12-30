@@ -4,6 +4,8 @@
 package storetest
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -109,6 +111,36 @@ func testOAuthStoreGetApp(t *testing.T, rctx request.CTX, ss store.Store) {
 
 	_, err = ss.OAuth().GetApps(0, 1000)
 	require.NoError(t, err)
+
+	t.Run("pages are ordered by ID", func(t *testing.T) {
+		creatorID := model.NewId()
+		var ids []string
+		for range 3 {
+			app := &model.OAuthApp{
+				CreatorId:    creatorID,
+				Name:         "TestApp" + model.NewId(),
+				CallbackUrls: []string{"https://nowhere.com"},
+				Homepage:     "https://nowhere.com",
+			}
+			_, err := ss.OAuth().SaveApp(app)
+			require.NoError(t, err)
+			ids = append(ids, app.Id)
+		}
+		slices.Sort(ids)
+
+		var byUser []string
+		for offset := range 3 {
+			apps, err := ss.OAuth().GetAppByUser(creatorID, offset, 1)
+			require.NoError(t, err)
+			require.Len(t, apps, 1)
+			byUser = append(byUser, apps[0].Id)
+		}
+		assert.Equal(t, ids, byUser)
+
+		apps, err := ss.OAuth().GetApps(0, 1000)
+		require.NoError(t, err)
+		assert.True(t, slices.IsSortedFunc(apps, func(a, b *model.OAuthApp) int { return strings.Compare(a.Id, b.Id) }))
+	})
 }
 
 func testOAuthStoreUpdateApp(t *testing.T, rctx request.CTX, ss store.Store) {

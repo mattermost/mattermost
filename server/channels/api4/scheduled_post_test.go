@@ -714,3 +714,56 @@ func TestScheduledPostBurnOnReadRecurrence(t *testing.T) {
 		require.Equal(t, model.PostTypeBurnOnRead, fetched.Type)
 	})
 }
+
+func TestScheduledPostObjectReplacementCharacters(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuProfessional))
+
+	newScheduledPost := func(message string) *model.ScheduledPost {
+		return &model.ScheduledPost{
+			Draft: model.Draft{
+				CreateAt:  model.GetMillis(),
+				UserId:    th.BasicUser.Id,
+				ChannelId: th.BasicChannel.Id,
+				Message:   message,
+			},
+			ScheduledAt: model.GetMillis() + 100000,
+		}
+	}
+
+	t.Run("create and update return and store the stripped message", func(t *testing.T) {
+		created, _, err := th.Client.CreateScheduledPost(context.Background(), newScheduledPost("\uFFFCsched\uFFFCuled\uFFFC"))
+		require.NoError(t, err)
+		require.Equal(t, "scheduled", created.Message)
+
+		stored, err := th.App.Srv().Store().ScheduledPost().Get(th.Context, created.Id)
+		require.NoError(t, err)
+		require.Equal(t, "scheduled", stored.Message)
+
+		created.Message = "up\uFFFCdated"
+		updated, _, err := th.Client.UpdateScheduledPost(context.Background(), created)
+		require.NoError(t, err)
+		require.Equal(t, "updated", updated.Message)
+
+		stored, err = th.App.Srv().Store().ScheduledPost().Get(th.Context, created.Id)
+		require.NoError(t, err)
+		require.Equal(t, "updated", stored.Message)
+	})
+
+	t.Run("message of only object replacement characters is rejected as empty", func(t *testing.T) {
+		_, resp, err := th.Client.CreateScheduledPost(context.Background(), newScheduledPost("\uFFFC\uFFFC"))
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.scheduled_post.is_valid.empty_post.app_error")
+
+		created, _, err := th.Client.CreateScheduledPost(context.Background(), newScheduledPost("original"))
+		require.NoError(t, err)
+
+		created.Message = "\uFFFC"
+		_, resp, err = th.Client.UpdateScheduledPost(context.Background(), created)
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+		CheckErrorID(t, err, "model.scheduled_post.is_valid.empty_post.app_error")
+	})
+}

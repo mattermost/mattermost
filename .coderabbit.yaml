@@ -5,6 +5,9 @@
 inheritance: true
 
 reviews:
+  auto_approvals:
+    enabled: true
+
   # --- What to review ----------------------------------------------------------
   path_filters:
     - "!server/**/mocks/**"

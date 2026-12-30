@@ -35,6 +35,47 @@ func (b *storedValueBreaches) add(count int64, examples []string) {
 	}
 }
 
+// breachPage is one page of the stored values a change would put out of bounds, and how many
+// there are in all and of each target type.
+type breachPage struct {
+	Total  int64
+	Counts map[string]int64
+	Values []*model.PropertyValue
+}
+
+// examples names the targets of the page's values, for a refusal's message.
+func (p breachPage) examples() string {
+	ids := make([]string, len(p.Values))
+	for i, v := range p.Values {
+		ids[i] = v.TargetID
+	}
+	return strings.Join(ids, ", ")
+}
+
+// firstFieldID is the field of the page's first value, or "" for an empty page.
+func (p breachPage) firstFieldID() string {
+	if len(p.Values) == 0 {
+		return ""
+	}
+	return p.Values[0].FieldID
+}
+
+// listBreaches returns the values queries match, offset and limit picking the page, highest rank
+// in ranks first; a non-empty targetType narrows the page, not the counts, to that target type. A
+// refusal asks for the first storedValueExamples of them and the breaches list for any page of the
+// same, so the two agree.
+func (ps *PropertyService) listBreaches(queries []store.OutsideOptionsQuery, ranks map[string]int, targetType string, offset, limit int) (breachPage, error) {
+	counts, values, err := ps.valueStore.ListValuesOutsideOptions(queries, ranks, targetType, offset, limit)
+	if err != nil {
+		return breachPage{}, fmt.Errorf("failed to list the stored values out of bounds: %w", err)
+	}
+	page := breachPage{Counts: counts, Values: values}
+	for _, n := range counts {
+		page.Total += n
+	}
+	return page, nil
+}
+
 // heldField is a field whose stored values were counted in a refusal. A template and the fields
 // linked to it can share a name, so name carries the object type too.
 type heldField struct{ name, id string }
@@ -146,69 +187,64 @@ func (ps *PropertyService) onlyParentField(rctx request.CTX, child *model.Proper
 	return matches[0], nil
 }
 
-// parentRuleBreaches counts the stored values that break any of the parent rules child gains, judged
-// against the parent's value as it is now: child's own, plus, for a channel field, the posts whose
-// post field already carries the same rule and that would start falling back through it, unless
-// withFallback is false. A value breaking several rules counts once. A rule that can't be evaluated
-// wraps errBoundsCheckFailed; a store error is returned wrapped. Messages name IDs, never a value.
-// incoming holds every field of the update call, whose copies replace the stored ones.
-func (ps *PropertyService) parentRuleBreaches(rctx request.CTX, child *model.PropertyField, rules model.PropertyBounds, ranks map[string]int, incoming map[string]*model.PropertyField, withFallback bool) (storedValueBreaches, error) {
-	var breaches storedValueBreaches
+// parentRuleQueries returns the queries for the stored values that break any of the parent rules
+// child gains, judged against the parent's value as it is now: child's own, plus, for a channel
+// field, the posts whose post field already carries the same rule and that would start falling
+// back through it, unless withFallback is false. A value breaking several rules is matched once. A
+// rule that can't be evaluated wraps errBoundsCheckFailed; a store error is returned wrapped.
+// Messages name IDs, never a value. incoming holds every field of the update call, whose copies
+// replace the stored ones.
+func (ps *PropertyService) parentRuleQueries(rctx request.CTX, child *model.PropertyField, rules model.PropertyBounds, ranks map[string]int, incoming map[string]*model.PropertyField, withFallback bool) ([]store.OutsideOptionsQuery, error) {
 	if len(rules) == 0 {
-		return breaches, nil
+		return nil, nil
 	}
 	switch child.ObjectType {
 	case model.PropertyFieldObjectTypePost:
-		return ps.postRuleBreaches(rctx, child, rules, ranks, incoming)
+		return ps.postRuleQueries(rctx, child, rules, ranks, incoming)
 	case model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypeUser:
 	default:
-		return breaches, nil
+		return nil, nil
 	}
 
 	parent, err := ps.onlyParentField(rctx, child)
 	if err != nil {
-		return breaches, err
+		return nil, err
 	}
 	allowedFor, limited, err := ps.allowedBySystemValue(rctx, parent, ranks)
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: %w", child.ID, err)
+		return nil, fmt.Errorf("field %s: %w", child.ID, err)
 	}
 	if !limited {
-		return breaches, nil
+		return nil, nil
 	}
 	allowed, _, err := allowedByEveryRule(rules, nil, allowedFor)
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: %w", child.ID, err)
+		return nil, fmt.Errorf("field %s: %w", child.ID, err)
 	}
 
-	count, examples, err := ps.valueStore.CountValuesOutsideOptions(child.GroupID, child.ID, allowed, nil, storedValueExamples)
-	if err != nil {
-		return breaches, fmt.Errorf("field %s: failed to count the stored values: %w", child.ID, err)
-	}
-	breaches.add(count, examples)
+	queries := []store.OutsideOptionsQuery{{GroupID: child.GroupID, FieldID: child.ID, OptionIDs: allowed}}
 	if child.ObjectType != model.PropertyFieldObjectTypeChannel || !withFallback {
-		return breaches, nil
+		return queries, nil
 	}
-	found, _, err := ps.fallbackPostBreaches(rctx, child, child.Bounds, rules, allowedFor, incoming)
+	fallback, err := ps.fallbackPostQueries(rctx, child, child.Bounds, rules, allowedFor, incoming)
 	if err != nil {
-		return breaches, err
+		return nil, err
 	}
-	breaches.add(found.Count, found.Examples)
-	return breaches, nil
+	return append(queries, fallback...), nil
 }
 
-// fallbackPostBreaches counts the stored values of the post fields whose parent is channelField
-// that fall outside what allowedFor says a rule permits. Posts in a channel with no value of
-// channelField fall back to the system's value, but only when their post field carries the same
-// rule as channelBounds, so only those rules are counted; only, when non-nil, narrows that to its
-// rules. Each post field is counted once over the rules that apply.
-// incoming's copies replace the stored post fields, and may be nil. It also returns the ID of the
-// first post field with a breach.
-func (ps *PropertyService) fallbackPostBreaches(rctx request.CTX, channelField *model.PropertyField, channelBounds model.PropertyBounds, only model.PropertyBounds, allowedFor func(model.PropertyBoundsRule) ([]string, error), incoming map[string]*model.PropertyField) (breaches storedValueBreaches, firstFieldID string, err error) {
+// fallbackPostQueries returns the queries for the stored values of the post fields whose parent is
+// channelField that fall outside what allowedFor says a rule permits. Posts in a channel with no
+// value of channelField fall back to the system's value, but only when their post field carries the
+// same rule as channelBounds, so only those rules apply; only, when non-nil, narrows that to its
+// rules. Each post field is matched once over the rules that apply.
+// incoming's copies replace the stored post fields, and may be nil.
+func (ps *PropertyService) fallbackPostQueries(rctx request.CTX, channelField *model.PropertyField, channelBounds model.PropertyBounds, only model.PropertyBounds, allowedFor func(model.PropertyBoundsRule) ([]string, error), incoming map[string]*model.PropertyField) ([]store.OutsideOptionsQuery, error) {
 	postFields, err := ps.childFieldsWithParentRule(rctx, channelField)
 	if err != nil {
-		return breaches, "", fmt.Errorf("field %s: failed to look up the post fields: %w", channelField.ID, err)
+		return nil, fmt.Errorf("field %s: failed to look up the post fields: %w", channelField.ID, err)
 	}
+	var queries []store.OutsideOptionsQuery
 	for _, postField := range postFields {
 		if inc, ok := incoming[postField.ID]; ok {
 			postField = inc
@@ -217,39 +253,31 @@ func (ps *PropertyService) fallbackPostBreaches(rctx request.CTX, channelField *
 			return rule.Reference == model.PropertyBoundsReferenceParent && slices.Contains(channelBounds, rule) && (only == nil || slices.Contains(only, rule))
 		}, allowedFor)
 		if err != nil {
-			return breaches, "", fmt.Errorf("field %s: %w", postField.ID, err)
+			return nil, fmt.Errorf("field %s: %w", postField.ID, err)
 		}
-		if !limited {
-			continue
+		if limited {
+			queries = append(queries, store.OutsideOptionsQuery{GroupID: postField.GroupID, FieldID: postField.ID, OptionIDs: allowed, Scope: &store.PostValueScope{ChannelFieldID: channelField.ID}})
 		}
-		count, examples, err := ps.valueStore.CountValuesOutsideOptions(postField.GroupID, postField.ID, allowed, &store.PostValueScope{ChannelFieldID: channelField.ID}, storedValueExamples)
-		if err != nil {
-			return breaches, "", fmt.Errorf("field %s: failed to count the stored values of post field %s: %w", channelField.ID, postField.ID, err)
-		}
-		if count > 0 && firstFieldID == "" {
-			firstFieldID = postField.ID
-		}
-		breaches.add(count, examples)
 	}
-	return breaches, firstFieldID, nil
+	return queries, nil
 }
 
-// postRuleBreaches counts the stored values of a post field that break any of the parent rules it
-// gains, once each. A post's reference is its channel's value of the channel field; a channel with no
-// value falls back to the system's, but only under the rules the channel field carries too, as it
-// will once this update is stored.
-func (ps *PropertyService) postRuleBreaches(rctx request.CTX, post *model.PropertyField, rules model.PropertyBounds, ranks map[string]int, incoming map[string]*model.PropertyField) (storedValueBreaches, error) {
-	var breaches storedValueBreaches
+// postRuleQueries returns the queries for the stored values of a post field that break any of the
+// parent rules it gains, once each. A post's reference is its channel's value of the channel field;
+// a channel with no value falls back to the system's, but only under the rules the channel field
+// carries too, as it will once this update is stored.
+func (ps *PropertyService) postRuleQueries(rctx request.CTX, post *model.PropertyField, rules model.PropertyBounds, ranks map[string]int, incoming map[string]*model.PropertyField) ([]store.OutsideOptionsQuery, error) {
 	channelField, err := ps.onlyParentField(rctx, post)
 	if err != nil {
-		return breaches, err
+		return nil, err
 	}
 
 	// One query per distinct channel value, so no walk through posts.
 	held, err := ps.valueStore.GetReferencedOptionIDs(post.GroupID, []string{channelField.ID})
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: failed to read the channel field's values: %w", post.ID, err)
+		return nil, fmt.Errorf("field %s: failed to read the channel field's values: %w", post.ID, err)
 	}
+	var queries []store.OutsideOptionsQuery
 	for _, optionID := range held {
 		// An option that isn't in ranks can't be compared, so every value under it counts.
 		allowed := []string{}
@@ -257,16 +285,10 @@ func (ps *PropertyService) postRuleBreaches(rctx request.CTX, post *model.Proper
 			if allowed, _, err = allowedByEveryRule(rules, nil, func(rule model.PropertyBoundsRule) ([]string, error) {
 				return allowedByRule(ranks, rule.Operator, rank)
 			}); err != nil {
-				return breaches, fmt.Errorf("field %s: %w", post.ID, err)
+				return nil, fmt.Errorf("field %s: %w", post.ID, err)
 			}
 		}
-		var count int64
-		var examples []string
-		count, examples, err = ps.valueStore.CountValuesOutsideOptions(post.GroupID, post.ID, allowed, &store.PostValueScope{ChannelFieldID: channelField.ID, ChannelValue: optionID}, storedValueExamples)
-		if err != nil {
-			return breaches, fmt.Errorf("field %s: failed to count the stored values: %w", post.ID, err)
-		}
-		breaches.add(count, examples)
+		queries = append(queries, store.OutsideOptionsQuery{GroupID: post.GroupID, FieldID: post.ID, OptionIDs: allowed, Scope: &store.PostValueScope{ChannelFieldID: channelField.ID, ChannelValue: optionID}})
 	}
 
 	bounds := channelField.Bounds
@@ -275,29 +297,24 @@ func (ps *PropertyService) postRuleBreaches(rctx request.CTX, post *model.Proper
 	}
 	carried := func(rule model.PropertyBoundsRule) bool { return slices.Contains(bounds, rule) }
 	if !slices.ContainsFunc(rules, carried) {
-		return breaches, nil
+		return queries, nil
 	}
 	system, err := ps.onlyParentField(rctx, channelField)
 	if err != nil {
-		return breaches, err
+		return nil, err
 	}
 	allowedFor, limited, err := ps.allowedBySystemValue(rctx, system, ranks)
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: %w", post.ID, err)
+		return nil, fmt.Errorf("field %s: %w", post.ID, err)
 	}
 	if !limited {
-		return breaches, nil
+		return queries, nil
 	}
 	allowed, _, err := allowedByEveryRule(rules, carried, allowedFor)
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: %w", post.ID, err)
+		return nil, fmt.Errorf("field %s: %w", post.ID, err)
 	}
-	count, examples, err := ps.valueStore.CountValuesOutsideOptions(post.GroupID, post.ID, allowed, &store.PostValueScope{ChannelFieldID: channelField.ID}, storedValueExamples)
-	if err != nil {
-		return breaches, fmt.Errorf("field %s: failed to count the stored values: %w", post.ID, err)
-	}
-	breaches.add(count, examples)
-	return breaches, nil
+	return append(queries, store.OutsideOptionsQuery{GroupID: post.GroupID, FieldID: post.ID, OptionIDs: allowed, Scope: &store.PostValueScope{ChannelFieldID: channelField.ID}}), nil
 }
 
 // parentRules returns a copy of the rules in bounds that compare with the parent.
@@ -314,40 +331,35 @@ func locksField(existing, next model.PropertyFieldMutability) bool {
 	return next != model.PropertyFieldMutabilityMutable && next != existing.OrMutable()
 }
 
-// deletedOptionBreaches counts the live values of an option field that name an option the field no
-// longer holds. A store error is returned wrapped. Messages name IDs, never an option.
-func (ps *PropertyService) deletedOptionBreaches(existing *model.PropertyField) (storedValueBreaches, error) {
-	var breaches storedValueBreaches
+// deletedOptionQueries returns the query for the live values of an option field that name an
+// option the field no longer holds, or none when no value does. A store error is returned wrapped.
+// Messages name IDs, never an option.
+func (ps *PropertyService) deletedOptionQueries(existing *model.PropertyField) ([]store.OutsideOptionsQuery, error) {
 	if !existing.Type.SupportsOptions() {
-		return breaches, nil
+		return nil, nil
 	}
 	referenced, err := ps.valueStore.GetReferencedOptionIDs(existing.GroupID, []string{existing.ID})
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: failed to read the options its values name: %w", existing.ID, err)
+		return nil, fmt.Errorf("field %s: failed to read the options its values name: %w", existing.ID, err)
 	}
 	if len(referenced) == 0 {
-		return breaches, nil
+		return nil, nil
 	}
 	// Asked of the option rows, not the hydrated list: a linked field serves its template's options,
 	// and a field with very many options is read back without its list.
 	live, err := ps.fieldStore.GetExistingOptionIDs(existing, referenced)
 	if err != nil {
-		return breaches, fmt.Errorf("field %s: failed to look up its options: %w", existing.ID, err)
+		return nil, fmt.Errorf("field %s: failed to look up its options: %w", existing.ID, err)
 	}
 	if !slices.ContainsFunc(referenced, func(id string) bool { return !slices.Contains(live, id) }) {
-		return breaches, nil
+		return nil, nil
 	}
 	var scope *store.PostValueScope
 	if existing.ObjectType == model.PropertyFieldObjectTypePost {
 		// Values on deleted posts are not live, whichever option they name.
 		scope = &store.PostValueScope{}
 	}
-	count, examples, err := ps.valueStore.CountValuesOutsideOptions(existing.GroupID, existing.ID, live, scope, storedValueExamples)
-	if err != nil {
-		return breaches, fmt.Errorf("field %s: failed to count the stored values: %w", existing.ID, err)
-	}
-	breaches.add(count, examples)
-	return breaches, nil
+	return []store.OutsideOptionsQuery{{GroupID: existing.GroupID, FieldID: existing.ID, OptionIDs: live, Scope: scope}}, nil
 }
 
 // refuseDeletingHeldOptions refuses deleting options of owner while a write-once or set-on-create
@@ -504,15 +516,16 @@ func (ps *PropertyService) optionRanksChange(existing, field *model.PropertyFiel
 	return len(revived) > 0, err
 }
 
-// rankChangeBreaches counts the stored values that break a parent rule of a field linked to
-// template once template takes ranks, and names the first linked field with a breach. Every rule
-// is checked, not only new ones, and a linked field in the call is judged by its copy there. The
-// IDs of the linked fields it judged are added to checked.
-func (ps *PropertyService) rankChangeBreaches(rctx request.CTX, template *model.PropertyField, ranks map[string]int, incoming map[string]*model.PropertyField, checked map[string]bool) (breaches storedValueBreaches, linkedID string, err error) {
+// rankChangeQueries returns the queries for the stored values that break a parent rule of a field
+// linked to template once template takes ranks. Every rule is checked, not only new ones, and a
+// linked field in the call is judged by its copy there. The IDs of the linked fields it judged are
+// added to checked.
+func (ps *PropertyService) rankChangeQueries(rctx request.CTX, template *model.PropertyField, ranks map[string]int, incoming map[string]*model.PropertyField, checked map[string]bool) ([]store.OutsideOptionsQuery, error) {
 	linked, err := ps.fieldStore.GetLinkedFields([]string{template.ID}, nil)
 	if err != nil {
-		return breaches, "", fmt.Errorf("field %s: failed to look up the fields linked to it: %w", template.ID, err)
+		return nil, fmt.Errorf("field %s: failed to look up the fields linked to it: %w", template.ID, err)
 	}
+	var queries []store.OutsideOptionsQuery
 	for _, child := range linked {
 		if inc, ok := incoming[child.ID]; ok {
 			child = inc
@@ -523,16 +536,42 @@ func (ps *PropertyService) rankChangeBreaches(rctx request.CTX, template *model.
 		checked[child.ID] = true
 		// Fallback posts are left out: a post field carrying the rule is linked to this template
 		// too, so it is one of linked and counts its own posts.
-		found, err := ps.parentRuleBreaches(rctx, child, parentRules(child.Bounds), ranks, incoming, false)
+		found, err := ps.parentRuleQueries(rctx, child, parentRules(child.Bounds), ranks, incoming, false)
 		if err != nil {
-			return breaches, "", err
+			return nil, err
 		}
-		if found.Count > 0 && linkedID == "" {
-			linkedID = child.ID
-		}
-		breaches.add(found.Count, found.Examples)
+		queries = append(queries, found...)
 	}
-	return breaches, linkedID, nil
+	return queries, nil
+}
+
+// fieldSaveBreaches returns a page of the stored values that saving field over existing leaves out
+// of bounds, as refuseRulesBrokenByStoredValues judges them: the values breaking a parent rule field
+// gains, and when there are none and the save locks the field, the values naming a deleted option;
+// locks reports the second kind. When rulesChecked, a rank change in the same call has already
+// judged field's rules, so none count as gained. added are the parent rules judged. A rule that
+// can't be evaluated wraps errBoundsCheckFailed. incoming holds every field of the update call.
+// targetType narrows the page as listBreaches does.
+func (ps *PropertyService) fieldSaveBreaches(rctx request.CTX, field, existing *model.PropertyField, incoming map[string]*model.PropertyField, rulesChecked bool, targetType string, offset, limit int) (page breachPage, added model.PropertyBounds, locks bool, err error) {
+	if !rulesChecked {
+		added = slices.DeleteFunc(parentRules(field.Bounds), func(r model.PropertyBoundsRule) bool { return slices.Contains(existing.Bounds, r) })
+	}
+	ranks := buildOptionRankMap(existing)
+	queries, err := ps.parentRuleQueries(rctx, field, added, ranks, incoming, true)
+	if err != nil {
+		return page, added, false, err
+	}
+	if page, err = ps.listBreaches(queries, ranks, targetType, offset, limit); err != nil || page.Total > 0 {
+		return page, added, false, err
+	}
+	if !locksField(existing.Mutability, field.Mutability) {
+		return page, added, false, nil
+	}
+	if queries, err = ps.deletedOptionQueries(existing); err != nil {
+		return page, added, true, err
+	}
+	page, err = ps.listBreaches(queries, ranks, targetType, offset, limit)
+	return page, added, true, err
 }
 
 // refuseRulesBrokenByStoredValues refuses a field save that adds a parent rule some stored value
@@ -569,18 +608,23 @@ func (ps *PropertyService) refuseRulesBrokenByStoredValues(rctx request.CTX, fie
 		if !changed {
 			continue
 		}
-		breaches, linkedID, err := ps.rankChangeBreaches(rctx, field, buildOptionRankMap(field), incoming, checked)
+		ranks := buildOptionRankMap(field)
+		queries, err := ps.rankChangeQueries(rctx, field, ranks, incoming, checked)
 		if errors.Is(err, errBoundsCheckFailed) {
 			return model.NewAppError("UpdatePropertyFields", "app.property_field.bounds_check_failed.app_error", nil, err.Error(), http.StatusConflict).Wrap(err)
 		}
 		if err != nil {
 			return err
 		}
-		if breaches.Count > 0 {
-			examples := strings.Join(breaches.Examples, ", ")
+		page, err := ps.listBreaches(queries, ranks, "", 0, storedValueExamples)
+		if err != nil {
+			return fmt.Errorf("field %s: %w", field.ID, err)
+		}
+		if page.Total > 0 {
+			examples := page.examples()
 			return model.NewAppError("UpdatePropertyFields", "app.property_field.option_ranks_stored_values.app_error",
-				map[string]any{"Count": breaches.Count, "Examples": examples},
-				fmt.Sprintf("field %s: new option ranks put %d stored values of field %s out of bounds, e.g. %s", field.ID, breaches.Count, linkedID, examples),
+				map[string]any{"Count": page.Total, "Examples": examples},
+				fmt.Sprintf("field %s: new option ranks put %d stored values of field %s out of bounds, e.g. %s", field.ID, page.Total, page.firstFieldID(), examples),
 				http.StatusConflict)
 		}
 	}
@@ -590,42 +634,31 @@ func (ps *PropertyService) refuseRulesBrokenByStoredValues(rctx request.CTX, fie
 		if !ok || field.IsPSAv1() || existing.IsPSAv1() {
 			continue
 		}
-		var added model.PropertyBounds
-		if !checked[field.ID] {
-			added = slices.DeleteFunc(parentRules(field.Bounds), func(r model.PropertyBoundsRule) bool { return slices.Contains(existing.Bounds, r) })
-		}
-		breaches, err := ps.parentRuleBreaches(rctx, field, added, buildOptionRankMap(existing), incoming, true)
+		page, added, locks, err := ps.fieldSaveBreaches(rctx, field, existing, incoming, checked[field.ID], "", 0, storedValueExamples)
 		if errors.Is(err, errBoundsCheckFailed) {
 			return model.NewAppError("UpdatePropertyFields", "app.property_field.bounds_check_failed.app_error", nil, err.Error(), http.StatusConflict).Wrap(err)
 		}
 		if err != nil {
 			return err
 		}
-		if breaches.Count > 0 {
-			rules := make([]string, 0, len(added))
-			for _, r := range added {
-				rules = append(rules, string(r.Operator)+" "+string(r.Reference))
-			}
-			examples := strings.Join(breaches.Examples, ", ")
-			return model.NewAppError("UpdatePropertyFields", "app.property_field.bounds_stored_values.app_error",
-				map[string]any{"Count": breaches.Count, "Examples": examples},
-				fmt.Sprintf("field %s: new bounds rules %s: %d stored values out of bounds, e.g. %s", field.ID, strings.Join(rules, ", "), breaches.Count, examples),
-				http.StatusConflict)
-		}
-		if !locksField(existing.Mutability, field.Mutability) {
+		if page.Total == 0 {
 			continue
 		}
-		breaches, err = ps.deletedOptionBreaches(existing)
-		if err != nil {
-			return err
-		}
-		if breaches.Count > 0 {
-			examples := strings.Join(breaches.Examples, ", ")
+		examples := page.examples()
+		if locks {
 			return model.NewAppError("UpdatePropertyFields", "app.property_field.mutability_deleted_options.app_error",
-				map[string]any{"Count": breaches.Count, "Examples": examples},
-				fmt.Sprintf("field %s: mutability %s: %d values name a deleted option, e.g. %s", field.ID, field.Mutability, breaches.Count, examples),
+				map[string]any{"Count": page.Total, "Examples": examples},
+				fmt.Sprintf("field %s: mutability %s: %d values name a deleted option, e.g. %s", field.ID, field.Mutability, page.Total, examples),
 				http.StatusConflict)
 		}
+		rules := make([]string, 0, len(added))
+		for _, r := range added {
+			rules = append(rules, string(r.Operator)+" "+string(r.Reference))
+		}
+		return model.NewAppError("UpdatePropertyFields", "app.property_field.bounds_stored_values.app_error",
+			map[string]any{"Count": page.Total, "Examples": examples},
+			fmt.Sprintf("field %s: new bounds rules %s: %d stored values out of bounds, e.g. %s", field.ID, strings.Join(rules, ", "), page.Total, examples),
+			http.StatusConflict)
 	}
 	return nil
 }

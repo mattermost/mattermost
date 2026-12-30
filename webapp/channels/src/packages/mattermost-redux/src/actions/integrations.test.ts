@@ -3,7 +3,7 @@
 
 import nock from 'nock';
 
-import type {DialogSubmission, IncomingWebhook, IncomingWebhooksWithCount, OutgoingWebhook} from '@mattermost/types/integrations';
+import type {DialogSubmission, IncomingWebhook, OutgoingWebhook} from '@mattermost/types/integrations';
 
 import * as Actions from 'mattermost-redux/actions/integrations';
 import * as TeamsActions from 'mattermost-redux/actions/teams';
@@ -90,7 +90,6 @@ describe('Actions.Integrations', () => {
             } as IncomingWebhook,
         ))).data!;
 
-        /* Test with include_total_count being set to false */
         nock(Client4.getBaseRoute()).
             get('/hooks/incoming').
             query(true).
@@ -104,17 +103,6 @@ describe('Actions.Integrations', () => {
         const hooks = state.entities.integrations.incomingHooks;
         expect(hooks).toBeTruthy();
         expect(hooks[created.id]).toBeTruthy();
-
-        /* Test with include_total_count being set to true */
-        nock(Client4.getBaseRoute()).
-            get('/hooks/incoming').
-            query(true).
-            reply(200, {incoming_webhooks: [created], total_count: 1});
-
-        const responseWithCount = await store.dispatch(Actions.getIncomingHooks(TestHelper.basicTeam!.id, 0, 10, true));
-        expect((responseWithCount.data as IncomingWebhooksWithCount).incoming_webhooks).toBeTruthy();
-        expect((responseWithCount.data as IncomingWebhooksWithCount).incoming_webhooks[0].id === created.id).toBeTruthy();
-        expect((responseWithCount.data as IncomingWebhooksWithCount).total_count === 1).toBeTruthy();
     });
 
     it('removeIncomingHook', async () => {

@@ -63,6 +63,11 @@ export const CLASSIFICATIONS_SYSTEM_VALUE_TARGET_ID = 'system';
 export const CLASSIFICATIONS_CHANNEL_OBJECT_TYPE = 'channel';
 export const CLASSIFICATIONS_CHANNEL_FIELD_NAME = 'classification';
 
+// Post field — applied by hand from the Classification attribute page, never
+// created by this page.
+export const CLASSIFICATIONS_POST_OBJECT_TYPE = 'post';
+export const CLASSIFICATIONS_POST_FIELD_NAME = 'classification';
+
 export type GlobalBannerPlacement = 'top' | 'top_and_bottom';
 
 export type GlobalBannerConfig = {
@@ -94,12 +99,13 @@ export function placementToActions(config: GlobalBannerConfig): string[] {
 }
 
 /**
- * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and a resolved level ID.
+ * Reconstructs GlobalBannerConfig from the linked field's attrs.actions and the stored level ID.
+ * The level is the server's classification whether or not the banner shows it.
  */
 export function actionsToGlobalBanner(actions: string[], levelId: string): GlobalBannerConfig {
     const hasTop = actions.includes(DISPLAY_BANNER_TOP);
     if (!hasTop) {
-        return {...DEFAULT_GLOBAL_BANNER};
+        return {...DEFAULT_GLOBAL_BANNER, level_id: levelId};
     }
     const hasBottom = actions.includes(DISPLAY_BANNER_BOTTOM);
     return {
@@ -345,12 +351,12 @@ export async function fetchSystemClassificationValue(linkedFieldId: string): Pro
 }
 
 /**
- * Upserts the system classification property value to the given option ID.
+ * Upserts the system classification property value to the given option ID, or clears it with null.
  * Uses the dedicated system values endpoint (sentinel target_id 'system').
  * Returns the saved property values so callers can eagerly update the store.
  */
-export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string): Promise<Array<PropertyValue<string>>> {
-    return Client4.patchSystemPropertyValues<string>(ACCESS_CONTROL_PROPERTY_GROUP, [
+export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string | null): Promise<Array<PropertyValue<string | null>>> {
+    return Client4.patchSystemPropertyValues<string | null>(ACCESS_CONTROL_PROPERTY_GROUP, [
         {field_id: linkedFieldId, value: optionId},
     ]);
 }
@@ -426,6 +432,18 @@ export type ClearanceFieldLookup = {
      */
     conflict?: PropertyField;
 };
+
+// Every live post field linked to the template, whether or not post attributes
+// are enabled: disabling must delete them all before the template, or the
+// template delete fails on its dependents.
+export async function fetchPostLinkedFields(templateFieldId: string): Promise<PropertyField[]> {
+    const live = await listLiveFields(CLASSIFICATIONS_POST_OBJECT_TYPE);
+    return live.filter((field) => isLinkedTo(field, templateFieldId));
+}
+
+export async function saveDeletePostLinkedField(fieldId: string): Promise<void> {
+    await Client4.deletePropertyField(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_POST_OBJECT_TYPE, fieldId);
+}
 
 export async function fetchUserLinkedFields(templateFieldId: string): Promise<ClearanceFieldLookup> {
     const maxItems = 500;

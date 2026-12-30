@@ -248,14 +248,16 @@ test(
             - group "Choose a light theme":
               - radio "Premade themes" [checked]
               - radio "Custom theme"
-              - button "Denim" [pressed]
-              - button "Sapphire"
-              - button "Quartz"
+              - radiogroup "Premade themes":
+                - radio "Denim" [checked]
+                - radio "Sapphire"
+                - radio "Quartz"
             - group "Choose a dark theme":
               - radio "Premade themes" [checked]
               - radio "Custom theme"
-              - button "Indigo"
-              - button "Onyx" [pressed]
+              - radiogroup "Premade themes":
+                - radio "Indigo"
+                - radio "Onyx" [checked]
           - separator
           - alert
           - button "Save"

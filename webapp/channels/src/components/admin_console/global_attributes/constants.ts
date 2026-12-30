@@ -11,6 +11,8 @@ export const GLOBAL_ATTRIBUTES_TARGET_TYPE = 'system';
 export const GLOBAL_ATTRIBUTES_LIST_ROUTE = '/admin_console/system_attributes/manage_attributes';
 export const ATTRIBUTE_DETAILS_ROUTE = `${GLOBAL_ATTRIBUTES_LIST_ROUTE}/attribute_details`;
 
+export const CLASSIFICATION_ATTRIBUTE_ROUTE = `${GLOBAL_ATTRIBUTES_LIST_ROUTE}/classification`;
+
 // Query key on the create URL that seeds an unsaved draft from an existing
 // template. The create page reads it; Save is still what persists anything.
 export const ATTRIBUTE_DETAILS_FROM_QUERY = 'from';

@@ -131,7 +131,7 @@ body.app__body #root {
     }
 
     &.console__root {
-        background-color: inherit;
+        background-color: var(--admin-console-bg);
         padding-bottom: 0;
         padding-right: 0;
         grid-template:

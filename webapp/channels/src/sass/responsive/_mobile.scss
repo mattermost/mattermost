@@ -894,6 +894,19 @@
             }
         }
 
+        // On mobile each consecutive reply shows its header row above the bordered .post__body, so the bar is
+        // segmented anyway; keep the pre-fix spacing (2px moved from .post padding to the header/body).
+        &.same--root.post--comment.same--user:not(.post--compact) {
+            .post__header {
+                padding-top: 2px;
+            }
+
+            .post__body {
+                padding-top: 0;
+                padding-bottom: 2px;
+            }
+        }
+
         &.other--root {
             &.post--comment {
                 .post__header {

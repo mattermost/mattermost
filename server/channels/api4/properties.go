@@ -65,6 +65,9 @@ func (api *API) InitProperties() {
 
 		api.BaseRoutes.PropertyValues.Handle("", api.APISessionRequired(patchPropertyValues)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertySystemValues.Handle("", api.APISessionRequired(patchSystemPropertyValues)).Methods(http.MethodPatch)
+
+		// POST only because a proposed set of rules doesn't fit in a query string; it writes nothing.
+		api.BaseRoutes.Properties.Handle("/groups/{group_name:[a-z][a-z0-9_]*}/bounds/breaches", api.APISessionRequired(getPropertyBoundsBreaches)).Methods(http.MethodPost)
 	}
 
 	// Required-channel-attribute compliance: reporting and remediation for the
@@ -684,7 +687,12 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
 
-	existingField, appErr := c.App.GetPropertyField(rctx, group.ID, c.Params.FieldId)
+	// From the primary: this view's permissions, bounds and mutability are
+	// written back onto the stored field whether or not the patch names them,
+	// so a replica's copy would restore stale values. The permission checks
+	// below also compare the patch against this view, while the enforcement
+	// hook judges the same write against the primary.
+	existingField, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, c.Params.FieldId)
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -800,7 +808,9 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Mirrors permissionsChanged above: an options-only patch is gated on
 	// option.write only when the submitted option list actually differs from
-	// what is stored, not merely because it is the only attr present.
+	// the one the caller was served, not merely because it is the only attr
+	// present. The served list, not the stored one: a masked caller's view lists
+	// only the options they may see, and sending that back is not a change.
 	optionsChanged := false
 	if patch.Attrs != nil {
 		if newOptions, ok := (*patch.Attrs)[model.PropertyFieldAttributeOptions]; ok {
@@ -836,12 +846,22 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	model.AddEventParameterToAuditRec(auditRec, "basis_action", patchAction)
 	addPropertyPermissionBasisMeta(auditRec, basis)
 
+	// The patch is applied to the field as stored, not to the caller's view
+	// (existingField), so a masked caller's edit keeps the options they were not
+	// served. The read hook only filters a read and refuses nothing, so skipping
+	// it here loses no check.
+	storedField, err := c.App.GetStoredPropertyField(rctx, group.ID, c.Params.FieldId)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
 	// Capture original state for audit before the in-place patch. Attrs is
 	// shallow-copied because Patch mutates it.
-	orig := *existingField
-	if existingField.Attrs != nil {
-		orig.Attrs = make(model.StringInterface, len(existingField.Attrs))
-		maps.Copy(orig.Attrs, existingField.Attrs)
+	orig := *storedField
+	if storedField.Attrs != nil {
+		orig.Attrs = make(model.StringInterface, len(storedField.Attrs))
+		maps.Copy(orig.Attrs, storedField.Attrs)
 	}
 	auditRec.AddEventPriorState(&orig)
 
@@ -882,24 +902,24 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	existingField.Permissions = patchedPermissions
-	existingField.Bounds = patchedBounds
-	existingField.Mutability = patchedMutability
-	existingField.Patch(patch, true)
+	storedField.Permissions = patchedPermissions
+	storedField.Bounds = patchedBounds
+	storedField.Mutability = patchedMutability
+	storedField.Patch(patch, true)
 
 	// Anti-lockout, as on create: field.write was checked against the stored
 	// field, so without this a caller could patch in permissions that leave
 	// them unable to edit or delete the field they just changed. An unchanged
 	// echo changes nothing and was gated as such, so it is not judged here.
-	if permissionsChanged && !c.App.SessionHasPermissionToEditPropertyField(rctx, *c.AppContext.Session(), existingField) {
+	if permissionsChanged && !c.App.SessionHasPermissionToEditPropertyField(rctx, *c.AppContext.Session(), storedField) {
 		c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.caller_cannot_edit.app_error", nil, "", http.StatusForbidden)
 		return
 	}
 
-	existingField.UpdatedBy = c.AppContext.Session().UserId
+	storedField.UpdatedBy = c.AppContext.Session().UserId
 	connectionID := r.Header.Get(model.ConnectionId)
 
-	updatedField, _, updateErr := c.App.UpdatePropertyField(rctx, group.ID, existingField, false, connectionID)
+	updatedField, _, updateErr := c.App.UpdatePropertyField(rctx, group.ID, storedField, false, connectionID)
 	if updateErr != nil {
 		c.Err = updateErr
 		return
@@ -909,7 +929,16 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventResultState(updatedField)
 	auditRec.AddEventObjectType("property_field")
 
-	shapedField := c.App.ShapePropertyFieldForCaller(rctx, *c.AppContext.Session(), updatedField, servesV3(c, group))
+	// updatedField is the stored field. What the caller gets back is their own
+	// view of it, as a read would give them, so a masked caller is not shown
+	// the options the update was applied over. Read from the primary: a replica
+	// may not have the update yet.
+	callerView, appErr := c.App.GetPropertyField(rctx.With(app.RequestContextWithMaster), group.ID, updatedField.ID)
+	if appErr != nil {
+		c.Err = appErr
+		return
+	}
+	shapedField := c.App.ShapePropertyFieldForCaller(rctx, *c.AppContext.Session(), callerView, servesV3(c, group))
 
 	if err := json.NewEncoder(w).Encode(shapedField); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
@@ -1308,6 +1337,147 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 	if err := json.NewEncoder(w).Encode(upserted); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// getPropertyBoundsBreaches lists, a page at a time, the stored values that one proposed change
+// would leave out of bounds: a field's new rules or mutability, or a container's new value. The
+// caller needs the permission the matching write needs. Listed values are masked as value reads
+// are; total_count counts them all, the ones the caller may not read included, and
+// target_type_counts counts them by target type. An optional target_type pages through one type.
+// The list applies this endpoint's own permission checks, not refusals a group's save hook adds,
+// such as access_control's rule that only a system admin writes DM/GM channel values.
+func getPropertyBoundsBreaches(c *Context, w http.ResponseWriter, r *http.Request) {
+	c.RequireGroupName()
+	if c.Err != nil {
+		return
+	}
+
+	// Audited before any check: the list can name private channels.
+	auditRec := c.MakeAuditRecord(model.AuditEventGetPropertyBoundsBreaches, model.AuditStatusFail)
+	defer c.LogAuditRec(auditRec)
+	model.AddEventParameterToAuditRec(auditRec, "group_name", c.Params.GroupName)
+
+	if !c.App.Config().FeatureFlags.PropertyFieldBounds {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.disabled.app_error", nil, "", http.StatusNotImplemented)
+		return
+	}
+
+	group := getPropertyAPIGroup(c, "getPropertyBoundsBreaches")
+	if c.Err != nil {
+		return
+	}
+	if !servesV3(c, group) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+
+	var req *model.PropertyBoundsBreachesRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req == nil || (req.Field == nil) == (req.Value == nil) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+	targetType := r.URL.Query().Get("target_type")
+	switch targetType {
+	case "", model.PropertyValueTargetTypeChannel, model.PropertyValueTargetTypePost, model.PropertyValueTargetTypeUser, model.PropertyValueTargetTypeSystem:
+	default:
+		c.SetInvalidURLParam("target_type")
+		return
+	}
+
+	rctx := app.RequestContextWithCallerID(c.AppContext, sessionCallerID(c))
+	session := *c.AppContext.Session()
+
+	if req.Field != nil {
+		model.AddEventParameterToAuditRec(auditRec, "field_id", req.Field.ID)
+		field := getLiveBoundsField(c, rctx, group.ID, req.Field.ID)
+		if field == nil ||
+			!requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", field.ObjectType) ||
+			!requireResourceAttributeLicenseForTemplate(c, rctx, group, field, "getPropertyBoundsBreaches") ||
+			!requireFieldTargetChannelManagementAccess(c, field) {
+			return
+		}
+		if !c.App.SessionHasPermissionToEditPropertyField(rctx, session, field) {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_field.update.no_field_permission.app_error", nil, "", http.StatusForbidden)
+			return
+		}
+	} else {
+		value := req.Value
+		model.AddEventParameterToAuditRec(auditRec, "field_id", value.FieldID)
+		model.AddEventParameterToAuditRec(auditRec, "object_type", value.TargetType)
+		model.AddEventParameterToAuditRec(auditRec, "target_id", value.TargetID)
+		if value.TargetType == model.PropertyFieldObjectTypeSystem && value.TargetID != model.PropertyValueSystemTargetID {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		// A system body lists channel, post and user values, a channel body its posts, a user
+		// body nothing. Gating every value body as a channel one also refuses a system body over
+		// user fields alone; without Enterprise Advanced those rules aren't enforced, so no
+		// refusal goes unexplained.
+		if !requireResourceAttributeLicense(c, group, "getPropertyBoundsBreaches", model.PropertyFieldObjectTypeChannel) {
+			return
+		}
+		field := getLiveBoundsField(c, rctx, group.ID, value.FieldID)
+		if field == nil {
+			return
+		}
+		if field.ObjectType != value.TargetType {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_field.object_type_mismatch.app_error", nil, "", http.StatusNotFound)
+			return
+		}
+		if _, ok := hasTargetAccess(c, group.Name, value.TargetType, value.TargetID, true); !ok {
+			return
+		}
+		if !c.App.SessionHasPermissionToSetPropertyFieldValues(rctx, session, field, value.TargetID) {
+			c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property_value.patch.no_values_permission.app_error", nil, "", http.StatusForbidden)
+			return
+		}
+		// Writing a channel's value doesn't let the writer read its posts' values, and the
+		// refusal of that write names no count, so neither may this list.
+		if value.TargetType == model.PropertyFieldObjectTypeChannel {
+			reads, err := c.App.SessionReadsContainedPostValues(rctx, session, field, value.TargetID)
+			if err != nil {
+				c.Err = model.AsAppError(err)
+				return
+			}
+			if !reads {
+				c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.contained_values_hidden.app_error", nil, "", http.StatusForbidden)
+				return
+			}
+		}
+	}
+
+	breaches, err := c.App.GetPropertyBoundsBreaches(rctx, group.ID, req, targetType, c.Params.Page, c.Params.PerPage)
+	if err != nil {
+		c.Err = model.AsAppError(err)
+		return
+	}
+
+	auditRec.Success()
+	model.AddEventParameterToAuditRec(auditRec, "total_count", breaches.TotalCount)
+
+	if err := json.NewEncoder(w).Encode(breaches); err != nil {
+		c.Logger.Warn("Error while writing response", mlog.Err(err))
+	}
+}
+
+// getLiveBoundsField returns the live v2 or v3 field fieldID of group groupID, or sets c.Err and
+// returns nil.
+func getLiveBoundsField(c *Context, rctx request.CTX, groupID, fieldID string) *model.PropertyField {
+	if !model.IsValidId(fieldID) {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "api.property.bounds_breaches.invalid_body.app_error", nil, "", http.StatusBadRequest)
+		return nil
+	}
+	field, appErr := c.App.GetPropertyField(rctx, groupID, fieldID)
+	if appErr != nil {
+		c.Err = appErr
+		return nil
+	}
+	// The store returns soft-deleted fields too.
+	if field.DeleteAt != 0 || field.IsPSAv1() {
+		c.Err = model.NewAppError("getPropertyBoundsBreaches", "app.property_field.not_found.app_error", nil, "", http.StatusNotFound)
+		return nil
+	}
+	return field
 }
 
 // requireFieldTargetChannelManagementAccess gates a channel-scoped field definition and its

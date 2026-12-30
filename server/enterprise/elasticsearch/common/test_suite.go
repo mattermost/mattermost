@@ -4,6 +4,7 @@
 package common
 
 import (
+	"context"
 	"encoding/json"
 	"time"
 
@@ -26,6 +27,9 @@ type CommonTestSuite struct {
 	RefreshIndexFn func() error
 
 	CreateIndexWithBodyFn func(index, body string) error
+	IndexDocumentFn       func(index, documentID, body string) error
+	DeleteIndexTemplateFn func(name string) error
+	GetMappingFn          func(index string) (json.RawMessage, error)
 }
 
 func (c *CommonTestSuite) TestSearchStore() {
@@ -219,6 +223,65 @@ func (c *CommonTestSuite) TestSearchPostsWithIllegalXMLCharacters() {
 		cleanPost.Id:       {term},
 		controlCharPost.Id: {term},
 	}, matches)
+}
+
+func (c *CommonTestSuite) TestSearchPostsMentionFallsBackForPostsIndexedWithoutMentions() {
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	post := createPost(c.TH.BasicUser.Id, c.TH.BasicChannel.Id, "the testjob runner finished")
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), post.CreateAt)
+
+	// The document as indexed by a version without the mentions fields.
+	legacyDocument, err := json.Marshal(map[string]any{
+		"id":           post.Id,
+		"team_id":      c.TH.BasicTeam.Id,
+		"channel_id":   post.ChannelId,
+		"user_id":      post.UserId,
+		"create_at":    post.CreateAt,
+		"message":      post.Message,
+		"type":         "default",
+		"channel_type": string(c.TH.BasicChannel.Type),
+	})
+	c.Require().NoError(err)
+	c.Require().NoError(c.IndexDocumentFn(indexName, post.Id, string(legacyDocument)))
+	c.Require().NoError(c.RefreshIndexFn())
+
+	channels := model.ChannelList{c.TH.BasicChannel}
+
+	ids, matches, appErr := c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
+	c.Require().Nil(appErr)
+	c.Equal([]string{post.Id}, ids)
+	CheckMatchesEqual(c.T(), map[string][]string{post.Id: {"testjob"}}, matches)
+
+	c.Require().Nil(c.ESImpl.IndexPost(post, c.TH.BasicTeam.Id, string(c.TH.BasicChannel.Type)))
+	c.Require().NoError(c.RefreshIndexFn())
+
+	ids, _, appErr = c.ESImpl.SearchPosts(channels, []*model.SearchParams{{Terms: "@testjob"}}, 0, 20)
+	c.Require().Nil(appErr)
+	c.Empty(ids, "a reindexed post that doesn't mention the name shouldn't match")
+}
+
+func (c *CommonTestSuite) TestStartAddsMentionsMappingsToExistingPostIndexes() {
+	esSettings := c.TH.App.Config().ElasticsearchSettings
+	prefix := *esSettings.IndexPrefix
+	indexName := BuildPostIndexName(*esSettings.AggregatePostsAfterDays, prefix+IndexBasePosts, prefix+IndexBasePosts_MONTH, time.Now(), model.GetMillis())
+
+	c.Require().Nil(c.ESImpl.Stop())
+	// Create the index the way a version whose template had no mentions mappings did.
+	c.Require().NoError(c.DeleteIndexTemplateFn(prefix + IndexBasePosts))
+	c.Require().NoError(c.CreateIndexWithBodyFn(indexName, `{"mappings": {"properties": {"message": {"type": "text"}}}}`))
+
+	c.Require().Nil(c.ESImpl.Start(context.Background()))
+
+	rawMapping, err := c.GetMappingFn(indexName)
+	c.Require().NoError(err)
+	var mapping struct {
+		Properties map[string]map[string]any `json:"properties"`
+	}
+	c.Require().NoError(json.Unmarshal(rawMapping, &mapping))
+	c.Equal("keyword", mapping.Properties[MentionsField]["type"])
+	c.Equal("lowercase", mapping.Properties[MentionsField]["normalizer"])
+	c.Equal("boolean", mapping.Properties[MentionsIndexedField]["type"])
 }
 
 func (c *CommonTestSuite) TestDeletePost() {
@@ -1543,6 +1606,26 @@ func (c *CommonTestSuite) TestPurgeIndexList() {
 			c.ErrorContains(err, "404")
 		}
 	})
+}
+
+func (c *CommonTestSuite) TestSearchChannelsExcludesHiddenFromChannelList() {
+	visible := createChannel(c.TH.BasicTeam.Id, "hiddentest-visible", "Hiddentest Visible", model.ChannelTypeOpen)
+	hidden := createChannel(c.TH.BasicTeam.Id, "hiddentest-page", "Hiddentest Page", model.ChannelTypeOpen)
+	hidden.HiddenFromChannelList = true
+	for _, ch := range []*model.Channel{visible, hidden} {
+		c.Nil(c.ESImpl.IndexChannel(c.TH.Context, ch, []string{}, []string{c.TH.BasicUser.Id}))
+	}
+	c.NoError(c.RefreshIndexFn())
+
+	found, _, err := c.GetDocumentFn(IndexBaseChannels, hidden.Id)
+	c.NoError(err)
+	c.True(found, "hidden channels should stay in the index")
+
+	for _, teamID := range []string{c.TH.BasicTeam.Id, ""} {
+		ids, appErr := c.ESImpl.SearchChannels(teamID, c.TH.BasicUser.Id, "hiddentest", false, false)
+		c.Nil(appErr)
+		c.Equal([]string{visible.Id}, ids, "hidden channels must not be returned by channel search")
+	}
 }
 
 func (c *CommonTestSuite) TestSearchChannels() {

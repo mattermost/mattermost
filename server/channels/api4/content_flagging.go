@@ -188,8 +188,8 @@ func flagPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventFlagPost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "postId", postId)
-	model.AddEventParameterToAuditRec(auditRec, "userId", userId)
+	auditRec.AddEventParameter("postId", postId)
+	auditRec.AddEventParameter("userId", userId)
 
 	post, appErr, _ := c.App.GetPostIfAuthorized(c.AppContext, postId, c.AppContext.Session(), false)
 	if appErr != nil {
@@ -347,8 +347,8 @@ func getFlaggedPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetFlaggedPost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "postId", postId)
-	model.AddEventParameterToAuditRec(auditRec, "userId", userId)
+	auditRec.AddEventParameter("postId", postId)
+	auditRec.AddEventParameter("userId", userId)
 
 	post, appErr := c.App.GetSinglePost(c.AppContext, postId, true)
 	if appErr != nil {
@@ -416,8 +416,8 @@ func removeFlaggedPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventPermanentlyRemoveFlaggedPost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "postId", post.Id)
-	model.AddEventParameterToAuditRec(auditRec, "userId", userId)
+	auditRec.AddEventParameter("postId", post.Id)
+	auditRec.AddEventParameter("userId", userId)
 
 	if appErr := c.App.PermanentDeleteFlaggedPost(c.AppContext, actionRequest, userId, post); appErr != nil {
 		c.Err = appErr
@@ -437,8 +437,8 @@ func keepFlaggedPost(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventKeepFlaggedPost, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
-	model.AddEventParameterToAuditRec(auditRec, "postId", post.Id)
-	model.AddEventParameterToAuditRec(auditRec, "userId", userId)
+	auditRec.AddEventParameter("postId", post.Id)
+	auditRec.AddEventParameter("userId", userId)
 
 	if appErr := c.App.KeepFlaggedPost(c.AppContext, actionRequest, userId, post); appErr != nil {
 		c.Err = appErr
@@ -654,8 +654,8 @@ func assignFlaggedPostReviewer(c *Context, w http.ResponseWriter, r *http.Reques
 
 	auditRec := c.MakeAuditRecord(model.AuditEventSetReviewer, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
-	model.AddEventParameterToAuditRec(auditRec, "assigningUserId", assignedBy)
-	model.AddEventParameterToAuditRec(auditRec, "reviewerUserId", reviewerId)
+	auditRec.AddEventParameter("assigningUserId", assignedBy)
+	auditRec.AddEventParameter("reviewerUserId", reviewerId)
 
 	appErr = c.App.AssignFlaggedPostReviewer(c.AppContext, postId, channel.TeamId, reviewerId, assignedBy)
 	if appErr != nil {

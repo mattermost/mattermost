@@ -21,7 +21,7 @@
         position: relative;
         width: 100%;
         flex-grow: 1;
-        color: var(--sys-sidebar-text);
+        color: var(--admin-sidebar-text);
 
         .header__title {
             display: flex;
@@ -37,22 +37,22 @@
         }
 
         .user__name {
-            color: rgba(var(--sys-sidebar-text-rgb), 0.75);
+            color: rgba(var(--admin-sidebar-text-rgb), 0.75);
             font-weight: 400;
             line-height: 16px;
         }
     }
 
     &:hover {
-        background-color: rgba(var(--sys-sidebar-text-rgb), 0.04);
+        background-color: rgba(var(--admin-sidebar-text-rgb), 0.04);
     }
 
     &:active {
-        background-color: rgba(var(--sys-sidebar-text-rgb), 0.08);
+        background-color: rgba(var(--admin-sidebar-text-rgb), 0.08);
     }
 
     &:focus-visible {
-        outline: 2px solid var(--sys-button-bg);
+        outline: 2px solid var(--button-bg);
         outline-offset: -2px;
     }
 }

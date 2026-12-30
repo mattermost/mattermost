@@ -80,6 +80,8 @@ export default function UserAccountOnlineMenuItem(props: Props) {
                 />
             }
             trailingElements={trailingElement}
+            role='menuitemradio'
+            forceCloseOnSelect={true}
             aria-checked={props.isStatusOnline}
             onClick={handleClick}
         />

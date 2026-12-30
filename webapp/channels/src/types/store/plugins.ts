@@ -274,16 +274,22 @@ export type PhoneCallRequest = {
     fieldId: string;
 };
 
+// Whether this client is starting a new call or joining one already going, while it connects.
+export type CallConnectingPhase = 'starting' | 'joining';
+
 export type CallButtonAction = PluginComponent & {
-    button: React.ReactNode;
-    dropdownButton: React.ReactNode;
-    action: (channel?: Channel | null, member?: ChannelMembership) => void;
-    phoneAction?: (call: PhoneCallRequest) => void;
+
+    // The elements a plugin's row is drawn from: its icon from icon, else labels, and its labels from labels, else
+    // icon.
+    icon: React.ReactNode;
+    labels: React.ReactNode;
+    startCallAction?: (channel?: Channel | null, member?: ChannelMembership) => void;
+    startPhoneCallAction?: (call: PhoneCallRequest) => void;
+    getCallLink?: (channel: Channel) => string;
+    callSettingsAction?: () => void;
 };
 
 export type MobileChannelHeaderButtonAction = PluginComponent & {
-    button?: CallButtonAction['button'];
-    dropdownButton?: CallButtonAction['dropdownButton'];
     icon: ChannelHeaderButtonAction['icon'];
     action: ChannelHeaderButtonAction['action'];
     dropdownText?: ChannelHeaderButtonAction['dropdownText'];
@@ -517,6 +523,9 @@ export type ChannelKind = 'channel' | RegisteredChannelKind;
 export type ChannelKindRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     kind: RegisteredChannelKind;
+
+    /** Loads the kind's joinable channels for the team into the store; called when the webapp opens its browse list for the kind. */
+    fetchBrowsable?: (teamId: string) => Promise<unknown>;
 };
 
 export type ChannelComposerBannerComponent = PluginComponent & {

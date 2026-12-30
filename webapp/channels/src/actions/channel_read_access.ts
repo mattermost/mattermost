@@ -6,7 +6,8 @@ import {batchActions} from 'redux-batched-actions';
 import type {Channel} from '@mattermost/types/channels';
 
 import {ChannelTypes} from 'mattermost-redux/action_types';
-import {fetchAllMyTeamsChannels} from 'mattermost-redux/actions/channels';
+import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
+import {fetchAllMyTeamsChannels, fetchChannelsAndMembers} from 'mattermost-redux/actions/channels';
 import {General} from 'mattermost-redux/constants';
 import {getCurrentChannelId, getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
 
@@ -30,6 +31,34 @@ function isGoverned(channel: Channel): boolean {
         channel.delete_at === 0;
 }
 
+async function restoreRegainedChannels(doDispatch: DispatchFunc, doGetState: GetStateFunc, channels: Channel[]): Promise<string[]> {
+    const myMembers = getMyChannelMemberships(doGetState());
+    const regained = channels.filter((channel) => isGoverned(channel) && !myMembers[channel.id]);
+    if (regained.length === 0) {
+        return [];
+    }
+
+    // The server filters both by read access, so neither brings back a channel still denied.
+    const teamIds = new Set(regained.map((channel) => channel.team_id));
+    const failedTeamIds = new Set<string>();
+    await Promise.all([...teamIds].map(async (teamId) => {
+        const results = await Promise.all([
+            doDispatch(fetchChannelsAndMembers(teamId)),
+            doDispatch(fetchMyCategories(teamId)),
+        ]);
+        if (results.some((result) => (result as {error?: unknown} | undefined)?.error)) {
+            failedTeamIds.add(teamId);
+        }
+    }));
+
+    // The channels that did not come back. The caller drops them again, so the next run
+    // finds them without a membership and fetches both anew.
+    const myMembersAfter = getMyChannelMemberships(doGetState());
+    return regained.
+        filter((channel) => failedTeamIds.has(channel.team_id) || !myMembersAfter[channel.id]).
+        map((channel) => channel.id);
+}
+
 /**
  * Reconciles local channel state against the channels the server is still willing to
  * return. The server suppresses a denied channel rather than removing the user from
@@ -37,7 +66,8 @@ function isGoverned(channel: Channel): boolean {
  *
  * LEAVE_CHANNEL here is a local reducer action only — no request is made, and the
  * membership, followed threads, saved posts and unread counts all survive on the
- * server, so the channel reappears intact once access returns.
+ * server. Once the server returns the channel again, a later run reloads the membership
+ * and the sidebar categories.
  */
 async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
     const before = doGetState();
@@ -54,14 +84,20 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
 
     const stillAccessible = new Set((channels as Channel[]).map((channel) => channel.id));
 
+    const notRestored = await restoreRegainedChannels(doDispatch, doGetState, channels as Channel[]);
+
     const after = doGetState();
-    const dropped = knownChannelIds.filter((channelId) => {
-        if (stillAccessible.has(channelId)) {
-            return false;
-        }
-        const channel = after.entities.channels.channels[channelId];
-        return Boolean(channel) && isGoverned(channel);
-    });
+    const dropped = [
+        ...knownChannelIds.filter((channelId) => {
+            if (stillAccessible.has(channelId)) {
+                return false;
+            }
+            const channel = after.entities.channels.channels[channelId];
+            return Boolean(channel) && isGoverned(channel);
+        }),
+
+        ...notRestored.filter((channelId) => Boolean(after.entities.channels.channels[channelId])),
+    ];
 
     if (dropped.length === 0) {
         return;

@@ -464,6 +464,12 @@ export default class WebSocketClient {
         this.firstConnectListeners.delete(listener);
     }
 
+    // hasConnectionId reports whether a hello gave the client a connection id, so that its next
+    // connection asks the server to resume that one.
+    hasConnectionId() {
+        return this.connectionId !== '';
+    }
+
     /**
      * @deprecated Use addReconnectListener instead
      */

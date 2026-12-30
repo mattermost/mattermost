@@ -111,6 +111,10 @@ type ESPost struct {
 	Attachments string   `json:"attachments"`
 	URLs        []string `json:"urls"`
 	ChannelType string   `json:"channel_type"`
+	Mentions    []string `json:"mentions,omitempty"`
+	// MentionsIndexed tells @-mention search that Mentions is populated, so it
+	// doesn't fall back to matching the message text.
+	MentionsIndexed bool `json:"mentions_indexed"`
 }
 
 type ESFile struct {
@@ -125,13 +129,14 @@ type ESFile struct {
 }
 
 type ESChannel struct {
-	Id            string            `json:"id"`
-	Type          model.ChannelType `json:"type"`
-	DeleteAt      int64             `json:"delete_at"`
-	UserIDs       []string          `json:"user_ids"`
-	TeamId        string            `json:"team_id"`
-	TeamMemberIDs []string          `json:"team_member_ids"`
-	NameSuggest   []string          `json:"name_suggestions"`
+	Id                    string            `json:"id"`
+	Type                  model.ChannelType `json:"type"`
+	DeleteAt              int64             `json:"delete_at"`
+	UserIDs               []string          `json:"user_ids"`
+	TeamId                string            `json:"team_id"`
+	TeamMemberIDs         []string          `json:"team_member_ids"`
+	NameSuggest           []string          `json:"name_suggestions"`
+	HiddenFromChannelList bool              `json:"hidden_from_channel_list"`
 }
 
 type ESUser struct {
@@ -186,6 +191,9 @@ func ESPostFromPostForIndexing(post *model.PostForIndexing, mmBlocksEnabled bool
 	if len(urlAccum) > 0 {
 		searchPost.URLs = model.RemoveDuplicateStringsNonSort(urlAccum)
 	}
+
+	searchPost.Mentions = ExtractMentions(allStrings)
+	searchPost.MentionsIndexed = true
 
 	searchPost.Type = cmp.Or(searchPost.Type, "default")
 
@@ -251,13 +259,14 @@ func ESChannelFromChannel(channel *model.Channel, userIDs, teamMemberIDs []strin
 	nameInputs := searchengine.GetSuggestionInputsSplitByMultiple(channel.Name, []string{"-", "_"})
 
 	return &ESChannel{
-		Id:            channel.Id,
-		Type:          channel.Type,
-		DeleteAt:      channel.DeleteAt,
-		UserIDs:       userIDs,
-		TeamId:        channel.TeamId,
-		TeamMemberIDs: teamMemberIDs,
-		NameSuggest:   append(displayNameInputs, nameInputs...),
+		Id:                    channel.Id,
+		Type:                  channel.Type,
+		DeleteAt:              channel.DeleteAt,
+		UserIDs:               userIDs,
+		TeamId:                channel.TeamId,
+		TeamMemberIDs:         teamMemberIDs,
+		NameSuggest:           append(displayNameInputs, nameInputs...),
+		HiddenFromChannelList: channel.HiddenFromChannelList,
 	}
 }
 

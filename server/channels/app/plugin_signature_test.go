@@ -185,7 +185,7 @@ func TestVerifyPluginMFIFeatureFlag(t *testing.T) {
 		})
 
 		pluginFile, signatureFile := openPluginAndSignature(t, "testplugin-mfi.tar.gz", "testplugin-mfi.tar.gz.asc")
-		require.Nil(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
+		require.NoError(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
 	})
 
 	t.Run("fails against the MFI key when the flag is disabled and no admin key matches", func(t *testing.T) {
@@ -194,7 +194,7 @@ func TestVerifyPluginMFIFeatureFlag(t *testing.T) {
 		})
 
 		pluginFile, signatureFile := openPluginAndSignature(t, "testplugin-mfi.tar.gz", "testplugin-mfi.tar.gz.asc")
-		require.NotNil(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
+		require.Error(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
 	})
 
 	t.Run("fails when the flag is enabled but the signature matches neither hard-coded key", func(t *testing.T) {
@@ -203,7 +203,7 @@ func TestVerifyPluginMFIFeatureFlag(t *testing.T) {
 		})
 
 		pluginFile, signatureFile := openPluginAndSignature(t, "testplugin.tar.gz", "testplugin.tar.gz.asc")
-		require.NotNil(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
+		require.Error(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
 	})
 
 	t.Run("falls back to an admin-configured key when the flag is disabled", func(t *testing.T) {
@@ -215,7 +215,7 @@ func TestVerifyPluginMFIFeatureFlag(t *testing.T) {
 		require.NoError(t, err)
 
 		pluginFile, signatureFile := openPluginAndSignature(t, "testplugin-mfi.tar.gz", "testplugin-mfi.tar.gz.asc")
-		require.Nil(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
+		require.NoError(t, th.App.ch.verifyPlugin(logger, pluginFile, signatureFile))
 	})
 }
 

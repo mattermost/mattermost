@@ -479,6 +479,26 @@ func TestChannelStoreGetManyCache(t *testing.T) {
 		mockStore.Channel().(*mocks.ChannelStore).AssertNumberOfCalls(t, "GetMany", 2)
 	})
 
+	t.Run("cached channels are kept when every uncached one is missing", func(t *testing.T) {
+		mockStore := getMockStore(t)
+		mockCacheProvider := getMockCacheProvider()
+		cachedStore, err := NewLocalCacheLayer(mockStore, nil, nil, mockCacheProvider, logger)
+		require.NoError(t, err)
+		mockStore.Channel().(*mocks.ChannelStore).On("GetMany", []string{"gone"}, true).Return(nil, store.NewErrNotFound("Channel", "gone"))
+
+		fakeChannel := model.Channel{Id: "channel1", Name: "channel1-name"}
+		_, err = cachedStore.Channel().GetMany([]string{fakeChannel.Id}, true)
+		require.NoError(t, err)
+
+		channels, err := cachedStore.Channel().GetMany([]string{fakeChannel.Id, "gone"}, true)
+		require.NoError(t, err)
+		assert.ElementsMatch(t, model.ChannelList{&fakeChannel}, channels)
+
+		_, err = cachedStore.Channel().GetMany([]string{"gone"}, true)
+		var nfErr *store.ErrNotFound
+		require.ErrorAs(t, err, &nfErr)
+	})
+
 	t.Run("passing allowCache=false should bypass cache", func(t *testing.T) {
 		mockStore := getMockStore(t)
 		mockCacheProvider := getMockCacheProvider()

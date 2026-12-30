@@ -126,6 +126,31 @@ func TestESPostFromPostForIndexing(t *testing.T) {
 		assert.Equal(t, "default", espost.Type)
 		assert.Empty(t, espost.Hashtags)
 		assert.Equal(t, "text 1", espost.Attachments)
+		assert.Empty(t, espost.Mentions)
+		assert.True(t, espost.MentionsIndexed)
+	})
+
+	t.Run("indexes mentions from the message and attachments", func(t *testing.T) {
+		post := model.PostForIndexing{
+			TeamId: model.NewId(),
+			Post: model.Post{
+				Id:        model.NewId(),
+				ChannelId: model.NewId(),
+				UserId:    model.NewId(),
+				CreateAt:  model.GetMillis(),
+				Message:   "@Job can you review this?",
+				Props: map[string]any{
+					model.PostPropsAttachments: []*model.MessageAttachment{
+						{Text: "ask @jobs-bot, not the job runner"},
+					},
+				},
+			},
+		}
+
+		espost := ESPostFromPostForIndexing(&post, true)
+
+		assert.Equal(t, []string{"job", "jobs-bot"}, espost.Mentions)
+		assert.True(t, espost.MentionsIndexed)
 	})
 
 	t.Run("MessageAttachment form with text only", func(t *testing.T) {

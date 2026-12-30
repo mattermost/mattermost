@@ -54,7 +54,7 @@ function propertyField(overrides: Partial<PropertyField>): PropertyField {
 
 const mockUseRequiredChannelAttributesToAsk = jest.mocked(useRequiredChannelAttributesToAsk);
 
-const NOTHING_TO_ASK = {fields: [], cannotSet: [], enabled: false, loading: false};
+const NOTHING_TO_ASK = {fields: [], cannotSet: [], createOnly: [], enabled: false, loading: false};
 
 describe('components/unarchive_channel_modal', () => {
     const channel = TestHelper.getChannelMock({
@@ -169,6 +169,7 @@ describe('components/unarchive_channel_modal', () => {
         const askFor = (ids: string[]) => ({
             fields: ids.map((id) => propertyField({id, name: id, type: 'select', attrs: {required: true}})),
             cannotSet: [],
+            createOnly: [],
             enabled: true,
             loading: false,
         });
@@ -186,7 +187,7 @@ describe('components/unarchive_channel_modal', () => {
         test('asks for the hook with the channel and its team', () => {
             renderWithContext(<UnarchiveChannelModal {...baseProps}/>);
 
-            expect(mockUseRequiredChannelAttributesToAsk).toHaveBeenCalledWith({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true});
+            expect(mockUseRequiredChannelAttributesToAsk).toHaveBeenCalledWith({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true, restoring: true});
         });
 
         test('fields state: shows the fields, disables Set and unarchive until all are filled, sends the values', async () => {
@@ -266,6 +267,7 @@ describe('components/unarchive_channel_modal', () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({
                 fields: [],
                 cannotSet: [propertyField({id: 'f1', name: 'f1', attrs: {required: true}})],
+                createOnly: [],
                 enabled: true,
                 loading: false,
             });
@@ -286,10 +288,22 @@ describe('components/unarchive_channel_modal', () => {
             expect(unarchiveChannel).toHaveBeenCalledWith(channel.id);
         });
 
+        // The server counts it as missing, and there is no option to pick, so the restore can only fail.
+        test('names a missing attribute whose options were withheld and disables Unarchive', () => {
+            const program = propertyField({id: 'f1', name: 'program', attrs: {required: true, display_name: 'Program', options_omitted: true}});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [program], createOnly: [program], enabled: true, loading: false});
+            renderWithContext(<UnarchiveChannelModal {...baseProps}/>);
+
+            expect(screen.getByText('Program has too many options to be set here.')).toBeInTheDocument();
+            expect(screen.queryByTestId('unarchiveChannelModalFlaggedNotice')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Unarchive'})).toBeDisabled();
+        });
+
         test('promises no message for missing attributes nobody can edit', async () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({
                 fields: [],
                 cannotSet: [propertyField({id: 'f1', name: 'f1', type: 'date', attrs: {required: true}})],
+                createOnly: [],
                 enabled: true,
                 loading: false,
             });

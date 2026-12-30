@@ -8,7 +8,7 @@ import type {AnyAction, Dispatch} from 'redux';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
-import {getCommands} from 'mattermost-redux/selectors/entities/integrations';
+import {getCommandsInCurrentTeam} from 'mattermost-redux/selectors/entities/integrations';
 import {getUsers} from 'mattermost-redux/selectors/entities/users';
 
 import {loadCommandsAndProfilesForTeam} from 'actions/integration_actions';
@@ -20,7 +20,7 @@ function mapStateToProps(state: GlobalState) {
     const enableCommands = config.EnableCommands === 'true';
 
     return {
-        commands: Object.values(getCommands(state)),
+        commands: getCommandsInCurrentTeam(state),
         users: getUsers(state),
         enableCommands,
     };

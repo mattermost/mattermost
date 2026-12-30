@@ -573,6 +573,16 @@ describe('Selectors.Preferences', () => {
             expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
         });
 
+        it('ignores team themes for pages outside any team', () => {
+            const state = stateWith({
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
+                'theme--team1': {value: JSON.stringify({type: 'Sapphire'})},
+            });
+
+            expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.sapphire);
+            expect(Selectors.getGlobalUserTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
         it('uses the server default and Onyx when nothing is saved', () => {
             const state = stateWith({'theme--team1': {value: JSON.stringify({type: 'Indigo'})}});
 
@@ -609,6 +619,80 @@ describe('Selectors.Preferences', () => {
             state.entities.general.config.DefaultTheme = 'onyx';
 
             expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.denim);
+        });
+
+        describe('configured default light and dark themes', () => {
+            function withDefaults(preferences: Record<string, {value: string}>, defaults: {light?: string; dark?: string; theme?: string; allowed?: string}) {
+                const state = stateWith({'display_settings--sync_theme_with_os': {value: 'true'}, ...preferences}, defaults.allowed, defaults.theme);
+                state.entities.general.config = {...state.entities.general.config, DefaultLightTheme: defaults.light, DefaultDarkTheme: defaults.dark};
+                return state;
+            }
+
+            it('applies them to synced users who have not chosen a theme', () => {
+                const state = withDefaults({}, {light: 'sapphire', dark: 'indigo'});
+
+                expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.sapphire);
+                expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+                expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.sapphire);
+                state.entities.general.systemDarkMode = true;
+                expect(Selectors.getTheme(state)).toEqual(Preferences.THEMES.indigo);
+            });
+
+            it('takes precedence over a Default Theme of the same scheme', () => {
+                const state = withDefaults({}, {light: 'denim', dark: 'onyx', theme: 'indigo'});
+
+                expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.denim);
+                expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+                expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.indigo);
+            });
+
+            it('never replaces a theme the user saved', () => {
+                const saved = withDefaults({
+                    'light_theme--': {value: JSON.stringify({type: 'Quartz'})},
+                    'dark_theme--': {value: JSON.stringify({type: 'Onyx'})},
+                }, {light: 'sapphire', dark: 'indigo'});
+                expect(Selectors.getLightTheme(saved)).toEqual(Preferences.THEMES.quartz);
+                expect(Selectors.getDarkTheme(saved)).toEqual(Preferences.THEMES.onyx);
+
+                const manual = withDefaults({'theme--': {value: JSON.stringify({type: 'Onyx'})}}, {light: 'sapphire', dark: 'indigo'});
+                expect(Selectors.getLightTheme(manual)).toEqual(Preferences.THEMES.sapphire);
+                expect(Selectors.getDarkTheme(manual)).toEqual(Preferences.THEMES.onyx);
+            });
+
+            it.each([
+                ['empty', '', ''],
+                ['of the wrong scheme', 'onyx', 'quartz'],
+                ['unknown', 'mattermost', 'dark'],
+            ])('falls back to Default Theme or the built-in preset when %s', (_, light, dark) => {
+                const lightDefault = withDefaults({}, {light, dark, theme: 'quartz'});
+                expect(Selectors.getLightTheme(lightDefault)).toEqual(Preferences.THEMES.quartz);
+                expect(Selectors.getDarkTheme(lightDefault)).toEqual(Preferences.THEMES.onyx);
+
+                const darkDefault = withDefaults({}, {light, dark, theme: 'indigo'});
+                expect(Selectors.getLightTheme(darkDefault)).toEqual(Preferences.THEMES.denim);
+                expect(Selectors.getDarkTheme(darkDefault)).toEqual(Preferences.THEMES.indigo);
+            });
+
+            it('matches names case-insensitively', () => {
+                const state = withDefaults({}, {light: ' Sapphire ', dark: 'INDIGO'});
+
+                expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.sapphire);
+                expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+            });
+
+            it('replaces a saved theme that is no longer allowed with the configured default', () => {
+                const preferences = {
+                    'light_theme--': {value: JSON.stringify({type: 'Denim'})},
+                    'dark_theme--': {value: JSON.stringify({type: 'Quartz'})},
+                };
+
+                const quartzAllowed = withDefaults(preferences, {light: 'sapphire', dark: 'indigo', allowed: 'sapphire,quartz,indigo,onyx'});
+                expect(Selectors.getSyncedLightTheme(quartzAllowed)).toBe(Preferences.THEMES.sapphire);
+                expect(Selectors.getSyncedDarkTheme(quartzAllowed)).toBe(Preferences.THEMES.quartz);
+
+                const quartzRestricted = withDefaults(preferences, {light: 'sapphire', dark: 'indigo', allowed: 'sapphire,indigo,onyx'});
+                expect(Selectors.getSyncedDarkTheme(quartzRestricted)).toBe(Preferences.THEMES.indigo);
+            });
         });
 
         it('treats a legacy null team theme as unset', () => {

@@ -45,7 +45,7 @@ const OverallScore = ({
             <div className='alertImageScore'>
                 <ExclamationThickIcon
                     size={48}
-                    color={'var(--sys-dnd-indicator)'}
+                    color={'var(--dnd-indicator)'}
                 />
             </div>
         );
@@ -55,7 +55,7 @@ const OverallScore = ({
             <div className='successImageScore'>
                 <CheckIcon
                     size={48}
-                    color={'var(--sys-online-indicator)'}
+                    color={'var(--online-indicator)'}
                 />
             </div>
         );

@@ -41,6 +41,12 @@ export function revParse(root, rev) {
     return sha ? sha.trim() : null;
 }
 
+/** The full ref name rev spells, such as refs/remotes/origin/master, or rev itself when it names no ref. */
+export function refName(root, rev) {
+    const name = tryGit(root, 'rev-parse', '--symbolic-full-name', rev);
+    return name?.trim() || rev;
+}
+
 export function mergeBase(root, a, b) {
     const sha = tryGit(root, 'merge-base', a, b);
     return sha ? sha.trim() : null;
