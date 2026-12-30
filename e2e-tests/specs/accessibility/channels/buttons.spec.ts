@@ -58,13 +58,18 @@ test(
         const favoriteButton = page.locator('#toggleFavorite');
         const pinButton = page.locator('#channelHeaderPinButton');
 
-        // # Focus the favorite button via keyboard navigation
-        await favoriteButton.focus();
-        await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('Tab');
+        // * The header shows the pinned message before the keyboard moves through it, so it does not re-render midway
+        await expect(pinButton).toContainText('1');
 
-        // * The favorite button is focused and labelled
-        await expect(favoriteButton).toBeFocused();
+        // # Focus the favorite button via keyboard navigation, trying again if a re-render takes the focus away
+        await expect(async () => {
+            await favoriteButton.focus();
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            await expect(favoriteButton).toBeFocused({timeout: 1000});
+        }).toPass();
+
+        // * The favorite button is labelled
         await expect(favoriteButton).toHaveAttribute('aria-label', 'add to favorites');
 
         // # Add the channel to favorites
@@ -74,15 +79,17 @@ test(
         await expect(favoriteButton).toHaveAttribute('aria-label', 'remove from favorites');
 
         // # Tab from the favorite button towards the pinned messages button
-        await favoriteButton.focus();
-        await page.keyboard.press('Shift+Tab');
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Tab');
-        await page.keyboard.press('Tab');
+        await expect(async () => {
+            await favoriteButton.focus();
+            await page.keyboard.press('Shift+Tab');
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Tab');
+            await expect(pinButton).toBeFocused({timeout: 1000});
+        }).toPass();
 
-        // * The pinned messages button is focused and labelled
-        await expect(pinButton).toBeFocused();
+        // * The pinned messages button is labelled
         await expect(pinButton).toHaveAttribute('aria-label', 'Pinned messages');
     },
 );

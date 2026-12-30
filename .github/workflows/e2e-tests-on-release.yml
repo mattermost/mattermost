@@ -26,7 +26,7 @@ jobs:
   validate:
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       ref_branch: "${{ steps.check.outputs.ref_branch }}"
       fips_supported: "${{ steps.check.outputs.fips_supported }}"
@@ -152,7 +152,7 @@ jobs:
       MM_LICENSE: "${{ secrets.MM_E2E_TEST_LICENSE_ONPREM_ENT }}"
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
 
-  # Enterprise server booted without a license, running only e2e-tests/specs/unlicensed. A commit that predates the
+  # Enterprise server booted without a license, running only e2e-tests/specs/functional/unlicensed. A commit that predates the
   # folder skips itself. No license secret is passed.
   e2e-playwright-unlicensed:
     needs:

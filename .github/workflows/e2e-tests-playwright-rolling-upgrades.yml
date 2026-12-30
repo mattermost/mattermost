@@ -105,7 +105,7 @@ permissions: {}
 
 jobs:
   generate-build-variables:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       branch: "${{ steps.build-vars.outputs.branch }}"
       build_id: "${{ steps.build-vars.outputs.build_id }}"
@@ -194,7 +194,7 @@ jobs:
   resolve-matrix:
     needs:
       - generate-build-variables
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       statuses: write
@@ -223,7 +223,7 @@ jobs:
         if: steps.upgrade-matrix.outputs.matrix_empty == 'true'
         env:
           COMMIT_SHA: ${{ needs.generate-build-variables.outputs.commit_sha }}
-          CONTEXT_NAME: "e2e-test/playwright-full/${{ inputs.server_edition || 'enterprise' }}/upgrade-from-none${{ needs.generate-build-variables.outputs.context_suffix }}"
+          CONTEXT_NAME: "e2e-test/playwright/${{ inputs.server_edition || 'enterprise' }}/upgrade-from-none${{ needs.generate-build-variables.outputs.context_suffix }}"
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
@@ -262,7 +262,7 @@ jobs:
       # `server_image_tag`, same repo and edition on both sides.
       upgrade_from_server_image: "${{ needs.generate-build-variables.outputs.server_image_base }}:${{ matrix.dockerTag }}"
       upgrade_from_context_label: ${{ matrix.contextLabel }}
-      context_name: "e2e-test/playwright-full/${{ inputs.server_edition || 'enterprise' }}/upgrade-from-${{ matrix.contextLabel }}${{ needs.generate-build-variables.outputs.context_suffix }}"
+      context_name: "e2e-test/playwright/${{ inputs.server_edition || 'enterprise' }}/upgrade-from-${{ matrix.contextLabel }}${{ needs.generate-build-variables.outputs.context_suffix }}"
       workers: ${{ inputs.workers }}
       max_specs: ${{ inputs.max_specs }}
       commit_sha: ${{ needs.generate-build-variables.outputs.commit_sha }}

@@ -1,7 +1,22 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Locator} from '@playwright/test';
+
 import {expect, test} from '@mattermost/playwright-lib';
+
+/**
+ * Moves the caret to the start or the end of a textarea with the keys of the platform: the Home and End keys only
+ * scroll on macOS, where Cmd+Left and Cmd+Right move the caret. Keys, not a script, so the app sees the caret move.
+ */
+async function moveCaret(textarea: Locator, position: 'start' | 'end') {
+    const mac = process.platform === 'darwin';
+    if (position === 'start') {
+        await textarea.press(mac ? 'Meta+ArrowLeft' : 'Control+Home');
+    } else {
+        await textarea.press(mac ? 'Meta+ArrowRight' : 'Control+End');
+    }
+}
 
 /**
  * @objective Verify channel autocomplete closes when a second tilde turns channel syntax into strikethrough syntax.
@@ -25,41 +40,47 @@ test(
         const suggestions = channelsPage.centerView.postEdit.suggestionList;
 
         // # Type one tilde at the start of the message
-        await editInput.press('Home');
-        await editInput.type('~');
+        await moveCaret(editInput, 'start');
+        await editInput.pressSequentially('~');
+        await expect(editInput).toHaveValue(`~${message}`);
 
         // * Verify channel autocomplete opens
         await expect(suggestions).toBeVisible();
 
         // # Type a second tilde at the start of the message
-        await editInput.press('Home');
+        await moveCaret(editInput, 'start');
         await editInput.press('ArrowRight');
-        await editInput.type('~');
+        await editInput.pressSequentially('~');
+        await expect(editInput).toHaveValue(`~~${message}`);
 
         // * Verify channel autocomplete closes
         await expect(suggestions).not.toBeVisible();
 
         // # Type one tilde after a space at the end of the message
-        await editInput.press('End');
-        await editInput.type(' ~');
+        await moveCaret(editInput, 'end');
+        await editInput.pressSequentially(' ~');
+        await expect(editInput).toHaveValue(`~~${message} ~`);
 
         // * Verify channel autocomplete opens
         await expect(suggestions).toBeVisible();
 
         // # Type the second tilde and remove the preceding space
-        await editInput.press('End');
-        await editInput.type('~');
+        await moveCaret(editInput, 'end');
+        await editInput.pressSequentially('~');
+        await expect(editInput).toHaveValue(`~~${message} ~~`);
         await expect(suggestions).not.toBeVisible();
-        await editInput.press('End');
+        await moveCaret(editInput, 'end');
         await editInput.press('ArrowLeft');
         await editInput.press('ArrowLeft');
         await editInput.press('Backspace');
+        await expect(editInput).toHaveValue(`~~${message}~~`);
 
         // * Verify autocomplete stays closed
         await expect(suggestions).not.toBeVisible();
 
         // # Save the edited message
-        await editInput.press('Enter');
+        await channelsPage.centerView.postEdit.sendMessage();
+        await expect(editInput).not.toBeVisible();
 
         // * Verify the original message is rendered as strikethrough
         const editedPost = await channelsPage.getLastPost();
@@ -85,7 +106,7 @@ test('MM-T174 Autocomplete should close if tildes are deleted using backspace', 
     const suggestions = channelsPage.centerView.postEdit.suggestionList;
 
     // # Insert a tilde at the start of the message
-    await editInput.press('Home');
+    await moveCaret(editInput, 'start');
     await editInput.type('~');
 
     // * Verify channel autocomplete opens

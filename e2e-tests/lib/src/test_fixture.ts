@@ -96,6 +96,7 @@ import {
     updateLdapUser,
     upgradeServerImage,
     restoreLockoutSettings,
+    keepActiveUsersBelowLimit,
 } from './server';
 import {
     toBeFocusedWithFocusVisible,
@@ -130,6 +131,7 @@ const LOCKOUT_SETTING_TAGS = [
     '@email_verification_required',
     '@signin_restriction',
     '@mfa_enforcement',
+    '@restrict_system_admin',
 ];
 const LICENSE_REMOVAL_TAG = '@license_removal';
 
@@ -238,6 +240,7 @@ export const test = base.extend<ExtendedFixtures, WorkerFixtures>({
                 if (testInfo.tags.includes(LICENSE_REMOVAL_TAG)) {
                     await restoreLicenseIfRemoved();
                 }
+                await keepActiveUsersBelowLimit();
             }
         },
         {auto: true},

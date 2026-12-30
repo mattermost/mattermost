@@ -147,6 +147,22 @@ export function expectCloseTo(actual: number | undefined, expected: number, dist
 }
 
 /**
+ * Verifies a rendered image keeps its proportions and shows at its natural size, or scaled down to fit a narrower
+ * viewport, but never scaled up. The exact size depends on the viewport of the machine, so no pixel value is asserted.
+ */
+export function expectNaturalOrScaledDown(
+    box: {width: number; height: number} | null | undefined,
+    natural: {width: number; height: number},
+    minScale = 0.9,
+) {
+    expect(box).toBeTruthy();
+    const scale = (box?.width ?? 0) / natural.width;
+    expect(scale).toBeGreaterThanOrEqual(minScale);
+    expect(scale).toBeLessThanOrEqual(1.01);
+    expectCloseTo((box?.height ?? 0) / natural.height, scale, 0.02);
+}
+
+/**
  * Matches the src of an external image: the link itself while the image proxy is off (the e2e default), or the link
  * routed through the image endpoint once the proxy is on.
  */

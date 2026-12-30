@@ -31,14 +31,17 @@ test('MM-T1819 Promote a BOT to team admin', {tag: ['@bot_accounts', '@domain_re
         await modal.locator('#searchUsersInput').fill(bot.username);
         await expect(modal.locator('.more-modal__row')).toHaveCount(1);
 
-        // # Open the bot member dropdown
+        // # Open the bot member dropdown and promote the bot to team admin. The list re-renders while the member roles
+        // load, which can detach the menu, so open it again until the item is clicked.
         const memberDropdown = modal.locator(`#teamMembersDropdown_${bot.username}`);
         await expect(memberDropdown).toContainText('Member');
-        await memberDropdown.click();
-        await expect(memberDropdown).toHaveAttribute('aria-expanded', 'true');
-
-        // # Promote the bot to team admin
-        await page.getByRole('menuitem', {name: 'Make Team Admin'}).click();
+        const makeTeamAdmin = page.getByRole('menuitem', {name: 'Make Team Admin'});
+        await expect(async () => {
+            if (!(await makeTeamAdmin.isVisible())) {
+                await memberDropdown.click();
+            }
+            await makeTeamAdmin.click({timeout: 2000});
+        }).toPass();
 
         // * Verify the bot was promoted
         await expect(memberDropdown).toContainText('Team Admin');

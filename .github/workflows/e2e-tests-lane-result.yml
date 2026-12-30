@@ -82,7 +82,7 @@ jobs:
       group: e2e-status-publish-${{ inputs.commit_sha }}
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Holds the SHA-scoped lock through triage: a 60 s report wait, then up to 3 x 180 s per judge call
     # (judge.ts); more failures mean more calls. A timeout cancels the job and the lane fails closed.
     timeout-minutes: 45

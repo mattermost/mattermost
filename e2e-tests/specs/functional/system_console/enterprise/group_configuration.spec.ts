@@ -200,7 +200,7 @@ test.describe('group configuration', () => {
          * Server has an enterprise license with LDAP and an OpenLDAP directory
          */
         test('shows default channels', TAGS, async ({pw}) => {
-            const {adminClient, page, team} = await setup(pw);
+            const {adminClient, page} = await setup(pw);
 
             // # Make sure there is more than one team with an off-topic channel
             await adminClient.createTeam(await pw.random.team());
@@ -211,8 +211,12 @@ test.describe('group configuration', () => {
             await page.locator('#selectItems input').fill('off-');
 
             // * The off-topic channels are displayed for more than one team
-            await expect(page.locator('.more-modal__details').nth(1)).toBeVisible();
-            await expect(page.getByText(`(${team.display_name})`)).toBeVisible();
+            const results = page.locator('.more-modal__details');
+            await expect(results.nth(1)).toBeVisible();
+            const teamNames = await results.evaluateAll((elements) =>
+                elements.map((element) => /\(([^)]+)\)\s*$/.exec(element.textContent ?? '')?.[1]),
+            );
+            expect(new Set(teamNames.filter(Boolean)).size).toBeGreaterThan(1);
         });
 
         /**

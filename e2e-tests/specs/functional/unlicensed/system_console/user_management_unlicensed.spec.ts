@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {openUsersPage} from '../../functional/system_console/system_users/helpers';
+import {openUsersPage} from '../../system_console/system_users/helpers';
 
 /**
  * @objective Verify Manage User Settings is not available, and is disabled on the user page, on an unlicensed instance

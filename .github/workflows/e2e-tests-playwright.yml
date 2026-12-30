@@ -69,7 +69,7 @@ on:
       workers:
         type: number
         required: false
-        default: 60
+        default: 70
         description: "Dispatch workers for the full run. Capped runs (max_specs) need far fewer."
       max_specs:
         type: string
@@ -103,7 +103,7 @@ concurrency:
 
 jobs:
   generate-build-variables:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       branch: "${{ steps.build-vars.outputs.branch }}"
       build_id: "${{ steps.build-vars.outputs.build_id }}"
@@ -123,6 +123,7 @@ jobs:
           INPUT_SERVER_IMAGE_REPO: ${{ inputs.server_image_repo }}
           INPUT_SERVER_IMAGE_TAG: ${{ inputs.server_image_tag }}
           INPUT_SERVER_DEPLOY: ${{ inputs.server_deploy }}
+          INPUT_MAX_SPECS: ${{ inputs.max_specs }}
           INPUT_PLAYWRIGHT_PROJECT: ${{ inputs.playwright_project }}
           PR_NUMBER: ${{ inputs.pr_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
@@ -196,8 +197,12 @@ jobs:
           fi
           echo "context_suffix=${SUFFIX}" >> $GITHUB_OUTPUT
           if [ "${INPUT_PLAYWRIGHT_PROJECT}" = "unlicensed" ]; then
-            # The unlicensed lane (specs/unlicensed on a server without a license) is not a slice of the full suite.
+            # The unlicensed lane (specs/functional/unlicensed on a server without a license) is not a slice of the full suite.
             echo "context_name=e2e-test/playwright/unlicensed-${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
+          elif [ -n "${INPUT_MAX_SPECS}" ] || [ "${INPUT_SERVER_DEPLOY}" = "subpath" ]; then
+            # Only the uncapped enterprise lane runs the whole suite. A capped lane (FIPS) or a variant (subpath)
+            # runs a slice, so it does not carry the "full" name.
+            echo "context_name=e2e-test/playwright/${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
           else
             echo "context_name=e2e-test/playwright-full/${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
           fi
@@ -212,7 +217,7 @@ jobs:
     needs:
       - generate-build-variables
     if: inputs.should_run == 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       statuses: write

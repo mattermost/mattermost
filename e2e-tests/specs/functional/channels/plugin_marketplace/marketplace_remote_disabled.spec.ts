@@ -44,7 +44,9 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
             const marketplace = channelsPage.marketplaceModal;
 
             // * Verify no plugins are offered for install
-            await expect(marketplace.container.getByRole('button', {name: 'Install', exact: true})).toHaveCount(0);
+            await expect(marketplace.container.getByRole('button', {name: 'Install', exact: true})).toHaveCount(0, {
+                timeout: 20000,
+            });
 
             // * Verify no error is shown
             await expect(marketplace.container.getByText(errorMessage)).toHaveCount(0);

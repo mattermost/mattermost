@@ -148,12 +148,12 @@ All environment variables are optional with sensible defaults.
 #### Licensing
 
 - `pw.ensureLicense()` / `pw.skipIfNoLicense()`: require or skip on a licensed server (see `AGENTS.md`).
-- `pw.requireUnlicensedServer()`: for specs under `specs/unlicensed`. Fails (not skips) when the server reports a
+- `pw.requireUnlicensedServer()`: for specs under `specs/functional/unlicensed`. Fails (not skips) when the server reports a
   license, telling you to run with `PW_SERVER_LICENSE=none --project=unlicensed`. That mode boots the server
   unlicensed from the start (`MM_LICENSE=''` and `MM_FEATUREFLAGS_ENABLEMATTERMOSTENTRY=false`, part of the default
   boot env, so no spec file restarts it back to a licensed server). In it `pw.removeLicense()`, `pw.restoreLicense()`
   and the `@license_removal` safety net do nothing and `pw.ensureLicense()` skips the test. A spec that only needs
-  an unlicensed server belongs in `specs/unlicensed`, not behind `removeLicense()`.
+  an unlicensed server belongs in `specs/functional/unlicensed`, not behind `removeLicense()`.
 - `pw.removeLicense()` / `pw.restoreLicense()`: for specs that toggle the license mid-test. Remove the license in the
   test and put it back in a `finally` block. Restoring only works when the license is in the `MM_LICENSE` env var under
   Testcontainers: `restoreLicense()` restarts the server, which reloads the license from `MM_LICENSE` (no trial

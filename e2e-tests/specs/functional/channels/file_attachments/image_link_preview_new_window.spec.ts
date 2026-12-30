@@ -3,7 +3,7 @@
 
 import {expect, setupFileServer, test, testConfig, withPatchedConfig} from '@mattermost/playwright-lib';
 
-import {enableExpandedLinkPreviews, expectCloseTo, getFilePreviewModal, proxiedImageSrc} from './helpers';
+import {enableExpandedLinkPreviews, expectNaturalOrScaledDown, getFilePreviewModal, proxiedImageSrc} from './helpers';
 
 let fileServerUrl: string;
 setupFileServer().then((serverUrl) => {
@@ -50,10 +50,9 @@ test('MM-T329 Image link preview', {tag: '@file_attachments'}, async ({pw}) => {
             const previewImage = modal.container.getByTestId('imagePreview');
             await expect(previewImage).toHaveAttribute('src', expectedSrc);
 
-            // * Verify the image is rendered with the original dimensions
+            // * Verify the image is rendered with its original proportions, at its natural 340x25 size or scaled down to fit
             const box = await modal.content.locator('img').first().boundingBox();
-            expectCloseTo(box?.height, 25, 2);
-            expectCloseTo(box?.width, 340, 2);
+            expectNaturalOrScaledDown(box, {width: 340, height: 25});
 
             // * Verify the "Get Public Link" icon does not exist
             await expect(modal.publicLinkButton).toHaveCount(0);

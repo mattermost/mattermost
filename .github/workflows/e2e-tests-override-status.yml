@@ -16,7 +16,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       head_sha: ${{ steps.pr-info.outputs.head_sha }}
     steps:
@@ -49,7 +49,7 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       # The lane list is read from this workflow's own ref (github.sha), the tree the YAML runs from.
       # It is never read from head_sha: the PR head must not choose which contexts this job writes.
@@ -79,7 +79,7 @@ jobs:
           while IFS= read -r ROLLING_CTX; do
             [ -n "$ROLLING_CTX" ] && FULL_TEST_CONTEXTS+=("$ROLLING_CTX")
           done < <(gh api "repos/${GITHUB_REPOSITORY}/commits/${COMMIT_SHA}/statuses" --paginate \
-            --jq '[.[] | select(.context | test("^e2e-test/playwright-full/[^/]+/upgrade-from-"))] | group_by(.context) | map(.[0].context) | .[]')
+            --jq '[.[] | select(.context | test("^e2e-test/playwright/[^/]+/upgrade-from-"))] | group_by(.context) | map(.[0].context) | .[]')
 
           for CONTEXT_NAME in "${FULL_TEST_CONTEXTS[@]}"; do
             echo "Checking: $CONTEXT_NAME"

@@ -153,6 +153,9 @@ test.describe('System Scheme channel permissions', () => {
     });
 
     test.beforeEach(async ({pw}) => {
+        // Each test saves the scheme four times and logs in as several users, which takes about 45 seconds and
+        // overruns the default timeout behind the subpath proxy.
+        test.slow();
         await pw.ensureLicense();
         await pw.skipIfNoLicense();
         await pw.ensurePhase2MigrationCompleted();

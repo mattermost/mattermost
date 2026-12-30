@@ -29,7 +29,7 @@ permissions:
 jobs:
   warm:
     name: Warm E2E npm Registry Cache
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Bound a hung run so it can't hold the concurrency group for the default
     # 6-hour timeout and block subsequent warm runs.
     timeout-minutes: 60

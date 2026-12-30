@@ -123,6 +123,9 @@ test('Set status DND with custom end time', {tag: '@timed_dnd'}, async ({pw}) =>
             await adminClient.updateStatus({user_id: user.id, status: 'online'});
             await page.reload();
             await channelsPage.toBeVisible();
+
+            // * The reset has reached the app, so a late status event cannot replace the next Do Not Disturb
+            await expect(page.locator('#userAccountMenuButtonDescribedBy')).toHaveText('Status is "Online".');
         }
     }
 });

@@ -38,10 +38,11 @@ async function setupPasskeys(pw: PlaywrightExtended) {
         testConfig.containerRunner,
         'Passkeys need https or localhost; container-runner mode serves http://server:8065',
     );
-    await pw.ensureFeatureFlag('Passkeys', true);
+    // The Site URL goes first: changing it restarts the server, which drops a feature flag patched before it.
     if (testConfig.useTestContainers) {
         await pw.ensureSiteUrl();
     }
+    await pw.ensureFeatureFlag('Passkeys', true);
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
 

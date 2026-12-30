@@ -20,7 +20,7 @@ jobs:
     # A job past its timeout ends the run "cancelled", not "failure". The action re-runs only on triage's marker, so a
     # run cancelled for a newer push (triage never ran) is left alone.
     if: contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       actions: write

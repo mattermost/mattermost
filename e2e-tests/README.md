@@ -44,11 +44,11 @@ PW_USE_TESTCONTAINERS=true npm run test -- login
 # a plain server.
 PW_USE_TESTCONTAINERS=true PW_SERVER_DEPLOY=subpath npx playwright test --project subpath
 
-# Runs the specs under specs/unlicensed (they need a server without a license) against a server booted
+# Runs the specs under specs/functional/unlicensed (they need a server without a license) against a server booted
 # unlicensed from the start: PW_SERVER_LICENSE=none sets MM_LICENSE='' (even when MM_LICENSE is set on the
 # host) and turns off the Mattermost Entry feature flag, which would otherwise license an enterprise server.
 # Setup's "ensure server deployment" step, and every unlicensed spec's requireUnlicensedServer(), both fail
-# fast on a licensed server. The chrome/firefox/ipad/subpath projects skip specs/unlicensed, and no other spec
+# fast on a licensed server. The chrome/firefox/ipad/subpath projects skip specs/functional/unlicensed, and no other spec
 # should share this server — tear the stack down (npm run testcontainers:down) to go back to a licensed one.
 PW_USE_TESTCONTAINERS=true PW_SERVER_LICENSE=none npx playwright test --project unlicensed
 
@@ -188,7 +188,7 @@ Every worker upgrades its own server, since a server cannot be shared across run
 | Release cut                     | On automatically                                                                                                                                                                                                                                                                                                          |
 | Ad-hoc                          | **Run workflow** on _E2E Tests - Playwright Rolling Upgrades_; no PR needed — pick a ref, to-image tag, edition, and worker count                                                                                                                                                                                         |
 
-**Commit statuses** — one per matrix entry and nothing else, so a 4-entry matrix produces exactly 4 contexts. When the resolver returns `[]`, no matrix jobs run and the workflow posts a single `upgrade-from-none` context instead. All sit under `e2e-test/playwright-full/{edition}/upgrade-from-*`, which is how the verified-label and override-status workflows discover them:
+**Commit statuses** — one per matrix entry and nothing else, so a 4-entry matrix produces exactly 4 contexts. When the resolver returns `[]`, no matrix jobs run and the workflow posts a single `upgrade-from-none` context instead. All sit under `e2e-test/playwright/{edition}/upgrade-from-*`, which is how the verified-label and override-status workflows discover them:
 
 | Context                     | Covers                                                                         |
 | --------------------------- | ------------------------------------------------------------------------------ |

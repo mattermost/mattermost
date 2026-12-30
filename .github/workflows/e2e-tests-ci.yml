@@ -22,6 +22,11 @@ on:
         description: "Commit SHA to test (for Argo Events)"
         type: string
         required: false
+      run_fips:
+        description: "Also run the Playwright suite against the FIPS server image (a capped slice, see e2e-tests-playwright.yml)"
+        type: boolean
+        required: false
+        default: false
       run_rolling_upgrades:
         description: "Also run Playwright rolling-upgrade coverage (upgrade-from/to matrix, then the full suite on each upgraded server)"
         type: boolean
@@ -35,7 +40,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       PR_NUMBER: "${{ steps.resolve.outputs.PR_NUMBER }}"
       COMMIT_SHA: "${{ steps.resolve.outputs.COMMIT_SHA }}"
@@ -143,7 +148,7 @@ jobs:
       pull-requests: read
     needs: resolve-pr
     if: needs.resolve-pr.outputs.PR_NUMBER != ''
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       should_run: "${{ steps.check.outputs.should_run }}"
       should_run_fips: "${{ steps.check.outputs.should_run_fips }}"
@@ -167,6 +172,7 @@ jobs:
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
           HEAD_REF: ${{ needs.resolve-pr.outputs.HEAD_REF }}
           INPUT_RUN_ROLLING_UPGRADES: ${{ inputs.run_rolling_upgrades }}
+          INPUT_RUN_FIPS: ${{ inputs.run_fips }}
         run: |
           # Get the base branch of the PR and changed files
           BASE_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq '.base.sha')
@@ -227,6 +233,11 @@ jobs:
             SHOULD_RUN_FIPS="true"
           fi
 
+          if [ "$INPUT_RUN_FIPS" = "true" ]; then
+            echo "Manual FIPS opt-in detected"
+            SHOULD_RUN_FIPS="true"
+          fi
+
           echo "should_run_fips=${SHOULD_RUN_FIPS}" >> $GITHUB_OUTPUT
           echo "Should run FIPS E2E tests: ${SHOULD_RUN_FIPS}"
 
@@ -272,11 +283,11 @@ jobs:
           echo "should_run_subpath=${SHOULD_RUN_SUBPATH}" >> $GITHUB_OUTPUT
           echo "Should run subpath E2E tests: ${SHOULD_RUN_SUBPATH}"
 
-          # Unlicensed: the specs under e2e-tests/specs/unlicensed run on a server without a license, a lane of their
+          # Unlicensed: the specs under e2e-tests/specs/functional/unlicensed run on a server without a license, a lane of their
           # own. Pull requests run it only when one of those specs changes (it can also be started by hand from the
           # Actions UI: e2e-tests-playwright-unlicensed.yml). Master, release branches and release cuts always run it.
           UNLICENSED_RELEVANT="false"
-          if echo "$CHANGED_FILES" | grep -qE '^e2e-tests/specs/unlicensed/'; then
+          if echo "$CHANGED_FILES" | grep -qE '^e2e-tests/specs/functional/unlicensed/'; then
             echo "Found unlicensed spec changes"
             UNLICENSED_RELEVANT="true"
           fi
@@ -374,7 +385,7 @@ jobs:
       REPORT_WEBHOOK_URL: "${{ secrets.MM_E2E_REPORT_WEBHOOK_URL }}"
       ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"
 
-  # The specs under e2e-tests/specs/unlicensed on an enterprise server booted without a license (PW_SERVER_LICENSE=none).
+  # The specs under e2e-tests/specs/functional/unlicensed on an enterprise server booted without a license (PW_SERVER_LICENSE=none).
   # Only when one of those specs changed; no license secret is passed.
   e2e-playwright-unlicensed:
     needs:

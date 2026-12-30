@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {STATISTICS_URL, readCount} from '../../functional/system_console/reporting/statistics_helpers';
+import {STATISTICS_URL, readCount} from '../../system_console/reporting/statistics_helpers';
 
 /**
  * @objective Verify Site Statistics on Team Edition shows the expected statistic cards with positive values

@@ -7,6 +7,7 @@ export {createRandomChannel} from './channel';
 export {initSetup, getAdminClient} from './init';
 export {clearAdminLoginLockout, getAdminClientHealing} from './admin_lockout';
 export {clearAdminLockout, restoreLockoutSettings} from './lockout';
+export {keepActiveUsersBelowLimit} from './user_limit';
 export {restorePendingConfigPatches} from './patch_config';
 export {disableCollapsedThreads, patchConfigWithRestore, withPatchedConfig} from './patch_config';
 export type {RestoreConfig} from './patch_config';

@@ -55,6 +55,14 @@ const LOCKOUT_FIXES: Record<string, LockoutFix> = {
         risk: 'blocks the admin from creating or joining teams needed by setup for a worker on an excluded domain',
         settings: {'TeamSettings.RestrictCreationToDomains': ''},
     },
+    // Config: system admin restricted. The server answers 200 and silently drops writes to write-restrictable settings
+    // while it is on, RestrictSystemAdmin itself included, so a client cannot turn it back off: only mmctl --local can.
+    // No call fails with it, so this entry is never matched by an error id; it serves the restore and the warning.
+    'config.restrict_system_admin': {
+        reason: 'the system admin is restricted and the API silently ignores writes to restrictable settings',
+        risk: 'blocks every later config change by the API on this server, so the specs after it fail',
+        settings: {'ExperimentalSettings.RestrictSystemAdmin': 'false'},
+    },
 };
 
 /** Risk of setting `key` to `value`, or undefined if safe. */

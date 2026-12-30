@@ -7,7 +7,7 @@ import {
     dueInDays,
     expectNoTrueUpReviewOnStatistics,
     mockReviewApis,
-} from '../../functional/system_console/reporting/true_up_review_helpers';
+} from '../../system_console/reporting/true_up_review_helpers';
 
 /**
  * @objective Verify unlicensed (Team Edition) instances do not see the True Up Review sections

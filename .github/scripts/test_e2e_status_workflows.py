@@ -780,7 +780,7 @@ class ServerImageCheck(unittest.TestCase):
         self.assertIn('.github/workflows/server-image-check.yml', wiring[True]['pull_request']['paths'])
 
 
-def build_outputs(suite, edition, deploy, report_type, repo='mattermostdevelopment', tag='abc1234', project='chrome'):
+def build_outputs(suite, edition, deploy, report_type, repo='mattermostdevelopment', tag='abc1234', project='chrome', max_specs=''):
     """Runs the lane's own build step and returns its outputs (context, server image, ...)."""
     run = next(s['run'] for s in workflow(suite)['jobs']['generate-build-variables']['steps'] if s.get('id') == 'build-vars')
     if '${{' in run:
@@ -792,16 +792,16 @@ def build_outputs(suite, edition, deploy, report_type, repo='mattermostdevelopme
                'RUN_ATTEMPT': '1', 'PR_NUMBER': '1', 'INPUT_REF_BRANCH': '', 'INPUT_SERVER_IMAGE_ALIASES': '',
                'INPUT_SERVER_IMAGE_REPO': repo, 'INPUT_SERVER_IMAGE_TAG': tag,
                'INPUT_REPORT_TYPE': report_type, 'INPUT_SERVER_EDITION': edition, 'INPUT_SERVER_DEPLOY': deploy,
-               'INPUT_PLAYWRIGHT_PROJECT': project}
+               'INPUT_PLAYWRIGHT_PROJECT': project, 'INPUT_MAX_SPECS': max_specs}
         result = subprocess.run(['bash', '-e', '-c', run], env=env, capture_output=True, text=True)
         if result.returncode:
             raise RuntimeError(result.stderr)
         return dict(line.split('=', 1) for line in output.read_text().splitlines() if '=' in line)
 
 
-def build_context(suite, edition, deploy, report_type, project='chrome'):
+def build_context(suite, edition, deploy, report_type, project='chrome', max_specs=''):
     """The context the lane's own build step would publish."""
-    return build_outputs(suite, edition, deploy, report_type, project=project)['context_name']
+    return build_outputs(suite, edition, deploy, report_type, project=project, max_specs=max_specs)['context_name']
 
 
 class PrLaneContexts(unittest.TestCase):
@@ -809,7 +809,7 @@ class PrLaneContexts(unittest.TestCase):
     callers' inputs and each suite's own build step, then compared with the list. Nothing is copied from the list."""
     @staticmethod
     def pr_callers():
-        """The PR E2E callers in e2e-tests-ci.yml, as (job, suite, edition, deploy, report type, project).
+        """The PR E2E callers in e2e-tests-ci.yml, as (job, suite, edition, deploy, report type, project, max_specs).
 
         The unlicensed lane's caller goes through e2e-tests-playwright-unlicensed.yml, which fixes the edition
         and the project when it calls the wrapper; those are read from that workflow's own call.
@@ -827,20 +827,20 @@ class PrLaneContexts(unittest.TestCase):
                 inner = workflow('playwright-unlicensed')['jobs']['playwright-unlicensed']['with']
                 with_ = {**with_, 'server_edition': inner['server_edition'], 'playwright_project': inner['playwright_project']}
             callers.append((name, suite, with_.get('server_edition', ''), with_.get('server_deploy', ''), with_['report_type'],
-                            with_.get('playwright_project', 'chrome')))
+                            with_.get('playwright_project', 'chrome'), str(with_.get('max_specs', ''))))
         return callers
 
     def test_pr_callers_cover_the_expected_lanes(self):
         """PR callers cover the expected lanes."""
         # Guards the derivation itself: enterprise and fips, plus the playwright subpath and unlicensed runs.
-        derived = sorted((suite, edition or 'enterprise', deploy, project) for _, suite, edition, deploy, _, project in self.pr_callers())
+        derived = sorted((suite, edition or 'enterprise', deploy, project) for _, suite, edition, deploy, _, project, _ in self.pr_callers())
         self.assertEqual(derived, [('playwright', 'enterprise', '', 'chrome'), ('playwright', 'enterprise', '', 'unlicensed'),
                                    ('playwright', 'enterprise', 'subpath', 'subpath'), ('playwright', 'fips', '', 'chrome')])
 
     def test_pr_lanes_are_exactly_the_listed_lanes(self):
         """PR lanes are exactly the listed lanes."""
         config = json.loads((GITHUB / 'e2e-status-lanes.json').read_text())
-        expected = sorted({build_context(suite, edition, deploy, report, project) for _, suite, edition, deploy, report, project in self.pr_callers()})
+        expected = sorted({build_context(suite, edition, deploy, report, project, max_specs) for _, suite, edition, deploy, report, project, max_specs in self.pr_callers()})
         self.assertEqual(sorted(config['lanes']), expected)
         self.assertEqual(len(config['lanes']), len(set(config['lanes'])), 'a lane may be listed once')
 
@@ -859,7 +859,7 @@ class PrLaneContexts(unittest.TestCase):
 
 
 class UnlicensedLane(unittest.TestCase):
-    """The unlicensed lane: specs/unlicensed on an enterprise server booted without a license."""
+    """The unlicensed lane: specs/functional/unlicensed on an enterprise server booted without a license."""
     CALLERS = ('ci', 'on-merge', 'on-release')
 
     def test_no_caller_passes_a_license_and_the_lane_runs_unlicensed(self):
@@ -876,7 +876,7 @@ class UnlicensedLane(unittest.TestCase):
         self.assertNotIn('MM_LICENSE', call['secrets'])
         self.assertEqual({k: call['with'][k] for k in ('playwright_project', 'server_license', 'server_edition', 'workers', 'include_specs')},
                          {'playwright_project': 'unlicensed', 'server_license': 'none', 'server_edition': 'enterprise',
-                          'workers': 5, 'include_specs': 'specs/unlicensed/**'})
+                          'workers': 5, 'include_specs': 'specs/functional/unlicensed/**'})
         self.assertEqual(call['with']['max_specs'], '${{ needs.plan.outputs.spec_count }}')
         self.assertEqual(call['if'], "needs.plan.outputs.spec_count != '0'")
 
@@ -886,7 +886,7 @@ class UnlicensedLane(unittest.TestCase):
         self.assertIn("needs.check-changes.outputs.unlicensed_relevant == 'true'", jobs['e2e-playwright-unlicensed']['if'])
         self.assertEqual(jobs['check-changes']['outputs']['unlicensed_relevant'], '${{ steps.check.outputs.unlicensed_relevant }}')
         script = step(jobs['check-changes'], 'ci/check-relevant-changes')['run']
-        self.assertIn("grep -qE '^e2e-tests/specs/unlicensed/'", script)
+        self.assertIn("grep -qE '^e2e-tests/specs/functional/unlicensed/'", script)
 
     def test_context_is_the_listed_pr_lane(self):
         """The PR context is exactly e2e-test/playwright/unlicensed-enterprise; other pipelines add their suffix."""
@@ -985,10 +985,10 @@ class LaneListValidation(unittest.TestCase):
 
     def test_valid_list_publishes_the_aggregate_and_member_triage_outputs(self):
         """A valid list publishes the aggregate and the member triage outputs."""
-        result, out = self.run_reader(json.dumps({'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/playwright-full/enterprise', 'e2e-test/playwright-full/enterprise/subpath']}))
+        result, out = self.run_reader(json.dumps({'aggregate_context': 'e2e-test/triage', 'lanes': ['e2e-test/playwright-full/enterprise', 'e2e-test/playwright/enterprise/subpath']}))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('triage-context=e2e-test/triage', out)
-        self.assertIn('lanes=e2e-test/playwright-full/enterprise,e2e-test/playwright-full/enterprise/subpath', out)
+        self.assertIn('lanes=e2e-test/playwright-full/enterprise,e2e-test/playwright/enterprise/subpath', out)
 
     def test_non_member_context_gets_no_triage_outputs(self):
         """A non-member context gets no triage outputs."""
@@ -1067,7 +1067,7 @@ class ExplicitWritersCoverEveryPrLane(unittest.TestCase):
                 result, contexts = self.written_contexts(job_name, step_name, file, lanes_csv)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(contexts, config['lanes'])
-                self.assertIn('e2e-test/playwright-full/enterprise/subpath', contexts)
+                self.assertIn('e2e-test/playwright/enterprise/subpath', contexts)
                 self.assertIn('e2e-test/playwright/unlicensed-enterprise', contexts)
 
     def test_reader_runs_before_the_writer_uses_its_output(self):

@@ -75,7 +75,7 @@ on:
         required: false
         default: ""
       include_specs:
-        description: "Newline-separated spec globs that are always queued and count against max_specs (e.g. 'specs/unlicensed/**'). Needs max_specs."
+        description: "Newline-separated spec globs that are always queued and count against max_specs (e.g. 'specs/functional/unlicensed/**'). Needs max_specs."
         type: string
         required: false
         default: ""
@@ -131,7 +131,7 @@ jobs:
       group: e2e-status-publish-${{ inputs.commit_sha }}
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -224,7 +224,7 @@ jobs:
   # on webapp/package-lock.json and is shared with webapp-ci.yml jobs.
   prep-deps:
     name: prep-deps
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -274,7 +274,7 @@ jobs:
   # Register the Test System IO run AFTER prep-deps so workers reach
   # dispatch-run within Test System IO's inactivity window.
   dispatch-begin:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, prep-deps]
     permissions:
       contents: read
@@ -317,7 +317,7 @@ jobs:
           if [ "$SERVER_DEPLOY" = "subpath" ]; then
             echo "specs/functional/subpath/**"
           fi
-          # Globs the caller always wants queued (the unlicensed lane lists specs/unlicensed/**, so the repo-wide spec list
+          # Globs the caller always wants queued (the unlicensed lane lists specs/functional/unlicensed/**, so the repo-wide spec list
           # Test System IO builds is cut down to that folder). They count against the cap, so the caller sizes max_specs.
           if [ -n "$INCLUDE_SPECS" ]; then
             printf '%s\n' "$INCLUDE_SPECS"
@@ -332,7 +332,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: ci/dispatch-begin
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@94c01875ae962490876180db9bcc3890d8062a26 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-system-io PR #175 (playwright-sort-*, select-*)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-system-io PR #175 (playwright-sort-*, select-*)
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -349,7 +349,10 @@ jobs:
           duration-base-branch: ""
           # Least disruptive first: later tags dispatch after earlier ones, so the specs that can do the most damage if a
           # restore fails run last.
-          playwright-sort-last: "@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@license_removal"
+          playwright-sort-last: "@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
+          # Specs the lane's project can never run are not registered at all, so they cannot show up as skipped. The unlicensed lane's
+          # other specs are already cut by include_specs and the cap. (An empty string is falsy in an expression, so each case is non-empty.)
+          playwright-exclude-specs: ${{ inputs.playwright_project == 'subpath' && 'specs/functional/unlicensed/**' || inputs.playwright_project == 'unlicensed' && 'specs/functional/subpath/**' || 'specs/functional/subpath/**,specs/functional/unlicensed/**' }}
           playwright-max-specs: ${{ inputs.max_specs }}
           playwright-select-index: ${{ steps.select.outputs.index }}
           playwright-include-specs: ${{ steps.select.outputs.include }}
@@ -358,7 +361,7 @@ jobs:
 
   workers:
     name: dispatch-run-playwright-${{ inputs.server_edition }}-${{ inputs.playwright_project }}-${{ matrix.worker_index }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # The step below times out first, so a slow worker fails at its step and uploads what it ran. A worker
     # this limit cancels (a runner that stopped answering) is still reported: see lane-result.
     timeout-minutes: 35
@@ -487,7 +490,7 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: playwright-full-${{ inputs.server_edition }}-${{ inputs.playwright_project }}-debug-${{ matrix.worker_index }}
+          name: playwright-${{ inputs.server_edition }}-${{ inputs.playwright_project }}-debug-${{ matrix.worker_index }}
           path: |
             e2e-tests/logs/
             e2e-tests/results/
@@ -496,7 +499,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, dispatch-begin, workers]
     if: always()
     permissions:

@@ -125,7 +125,7 @@ test('MM-T902 Reporting Site statistics line graphs show same date', {tag: '@sys
 });
 
 /**
- * @objective Verify System Statistics card titles are not truncated in French, except Total Activated Users, Total Commands, Master DB Conns and Replica DB Conns.
+ * @objective Verify System Statistics card titles are not truncated in French, apart from the long ones (Total Activated Users, Total Commands, Master DB Conns and Replica DB Conns), which may be.
  */
 test('MM-T905 Site Statistics card labels in different languages', {tag: '@system_console'}, async ({pw}) => {
     await pw.ensureLicense();
@@ -146,8 +146,9 @@ test('MM-T905 Site Statistics card labels in different languages', {tag: '@syste
         await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
         await expect(page.getByTestId('totalTeamsTitle')).not.toHaveText('Total Teams');
 
-        // The Total Activated Users card is wider-titled since its redesign ("Total des utilisateurs activés")
-        const truncated = new Set([
+        // These French titles are long enough to be cut at some widths ("Total des utilisateurs activés"). Whether they
+        // are depends on the fonts and viewport of the machine, so they are not asserted either way.
+        const mayTruncate = new Set([
             'totalActiveUsersTitle',
             'totalCommandsTitle',
             'masterDbConnsTitle',
@@ -155,15 +156,15 @@ test('MM-T905 Site Statistics card labels in different languages', {tag: '@syste
         ]);
         const titleIds = ['totalActiveUsersTitle', ...STAT_TITLES.map(([id]) => id)];
 
-        // * Verify only the expected titles are truncated
-        for (const id of titleIds) {
+        // * Verify every other title fits on one line
+        for (const id of titleIds.filter((titleId) => !mayTruncate.has(titleId))) {
             const title = page.getByTestId(id);
             await expect(title).toBeVisible();
             const isTruncated = await title.evaluate((el) => {
                 const span = el.childNodes[0] as HTMLElement;
                 return span.scrollWidth > span.clientWidth;
             });
-            expect(isTruncated, `${id} truncation`).toBe(truncated.has(id));
+            expect(isTruncated, `${id} truncation`).toBe(false);
         }
     } finally {
         await adminClient.patchMe({locale: originalLocale});

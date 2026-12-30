@@ -1,19 +1,48 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Client4} from '@mattermost/client';
+
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {samlTestCertificate} from './mobile_security_cert';
 
+// The on-prem config reset before each test does not cover these settings, and the tests save them: each puts back what
+// it found, so a retry or a later test starts from the same state (the Mobile Ephemeral Mode defaults among them).
+let restoreMobileSettings: (() => Promise<void>) | undefined;
+
+test.afterEach(async () => {
+    await restoreMobileSettings?.();
+    restoreMobileSettings = undefined;
+});
+
+// Removes the SAML certificates the Intune tests upload: the server refuses a second upload that differs from the
+// stored one, so a retry on the same server would fail.
+async function clearSamlCertificates(adminClient: Client4) {
+    await Promise.allSettled([
+        adminClient.deleteIdpSamlCertificate(),
+        adminClient.deletePublicSamlCertificate(),
+        adminClient.deletePrivateSamlCertificate(),
+    ]);
+}
+
+async function rememberMobileSettings(adminClient: Client4) {
+    const {NativeAppSettings, IntuneSettings, MobileEphemeralModeSettings, SamlSettings} =
+        await adminClient.getConfig();
+    await clearSamlCertificates(adminClient);
+    restoreMobileSettings = async () => {
+        await adminClient.patchConfig({NativeAppSettings, IntuneSettings, MobileEphemeralModeSettings, SamlSettings});
+        await clearSamlCertificates(adminClient);
+    };
+}
+
 test('should be able to enable mobile security settings when licensed', async ({pw}) => {
+    await pw.ensureLicense();
+    await pw.skipIfNoLicense();
     const {adminUser, adminClient} = await pw.initSetup();
+    await rememberMobileSettings(adminClient);
 
     const license = await adminClient.getClientLicenseOld();
-
-    test.skip(
-        license.SkuShortName !== 'enterprise' || license.short_sku_name !== 'advanced',
-        'Skipping test - server has no enterprise or enterprise advanced license',
-    );
 
     if (!adminUser) {
         throw new Error('Failed to create admin user');
@@ -164,37 +193,9 @@ test('should be able to enable mobile security settings when licensed', async ({
     }
 });
 
-test('should show mobile security upsell when not licensed', async ({pw}) => {
-    const {adminUser, adminClient} = await pw.initSetup();
-
-    const license = await adminClient.getClientLicenseOld();
-
-    test.skip(
-        license.SkuShortName !== 'enterprise' || license.short_sku_name !== 'advanced',
-        'Skipping test - server has no enterprise or enterprise advanced license',
-    );
-
-    if (!adminUser) {
-        throw new Error('Failed to create admin user');
-    }
-
-    // # Log in as admin
-    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-
-    // # Visit system console
-    await systemConsolePage.goto();
-    await systemConsolePage.toBeVisible();
-
-    // # Go to Mobile Security section
-    await systemConsolePage.sidebar.mobileSecurity.click();
-    await systemConsolePage.featureDiscovery.toBeVisible();
-
-    // * Verify title is correct
-    await systemConsolePage.featureDiscovery.toHaveTitle('Enhance mobile app security with Mattermost Enterprise');
-});
-
 test('should show and enable Intune MAM when Enterprise Advanced licensed and Office365 configured', async ({pw}) => {
     const {adminUser, adminClient} = await pw.initSetup();
+    await rememberMobileSettings(adminClient);
 
     const license = await adminClient.getClientLicenseOld();
 
@@ -259,6 +260,7 @@ test('should show and enable Intune MAM when Enterprise Advanced licensed and Of
 
 test('should hide Intune MAM when Office365 is not configured', async ({pw}) => {
     const {adminUser, adminClient} = await pw.initSetup();
+    await rememberMobileSettings(adminClient);
 
     const license = await adminClient.getClientLicenseOld();
 
@@ -297,6 +299,7 @@ test('should hide Intune MAM when Office365 is not configured', async ({pw}) => 
 
 test('should configure new IntuneSettings with Office365 auth provider', async ({pw}) => {
     const {adminUser, adminClient} = await pw.initSetup();
+    await rememberMobileSettings(adminClient);
 
     const license = await adminClient.getClientLicenseOld();
 
@@ -376,6 +379,7 @@ test('should configure new IntuneSettings with Office365 auth provider', async (
 test('should configure new IntuneSettings with SAML auth provider', async ({pw}) => {
     // # Configure SAML settings
     const {adminUser, adminClient} = await pw.initSetup();
+    await rememberMobileSettings(adminClient);
     const license = await adminClient.getClientLicenseOld();
 
     test.skip(license.SkuShortName !== 'advanced', 'Skipping test - server does not have enterprise advanced license');
@@ -456,6 +460,7 @@ test('should configure new IntuneSettings with SAML auth provider', async ({pw})
 
 test('should disable Intune inputs when toggle is off', async ({pw}) => {
     const {adminUser, adminClient} = await pw.initSetup();
+    await rememberMobileSettings(adminClient);
 
     const license = await adminClient.getClientLicenseOld();
 
@@ -510,6 +515,7 @@ test(
     {tag: '@mobile_ephemeral_mode'},
     async ({pw}) => {
         const {adminUser, adminClient} = await pw.initSetup();
+        await rememberMobileSettings(adminClient);
 
         const license = await adminClient.getClientLicenseOld();
 
@@ -518,11 +524,7 @@ test(
             'Skipping test - server does not have enterprise advanced license',
         );
 
-        const config = await adminClient.getConfig();
-        test.skip(
-            config.FeatureFlags.MobileEphemeralMode !== true && config.FeatureFlags.MobileEphemeralMode !== 'true',
-            'Skipping test - MobileEphemeralMode feature flag is not enabled on the server',
-        );
+        await pw.ensureFeatureFlag('MobileEphemeralMode', true);
 
         if (!adminUser) {
             throw new Error('Failed to create admin user');
@@ -565,6 +567,7 @@ test(
     {tag: '@mobile_ephemeral_mode'},
     async ({pw}) => {
         const {adminUser, adminClient} = await pw.initSetup();
+        await rememberMobileSettings(adminClient);
 
         const license = await adminClient.getClientLicenseOld();
 
@@ -573,11 +576,8 @@ test(
             'Skipping test - server does not have enterprise advanced license',
         );
 
+        await pw.ensureFeatureFlag('MobileEphemeralMode', true);
         const config = await adminClient.getConfig();
-        test.skip(
-            config.FeatureFlags.MobileEphemeralMode !== true && config.FeatureFlags.MobileEphemeralMode !== 'true',
-            'Skipping test - MobileEphemeralMode feature flag is not enabled on the server',
-        );
 
         if (!adminUser) {
             throw new Error('Failed to create admin user');
@@ -631,6 +631,7 @@ test(
     {tag: '@mobile_ephemeral_mode'},
     async ({pw}) => {
         const {adminUser, adminClient} = await pw.initSetup();
+        await rememberMobileSettings(adminClient);
 
         const license = await adminClient.getClientLicenseOld();
 
@@ -639,11 +640,8 @@ test(
             'Skipping test - server does not have enterprise advanced license',
         );
 
+        await pw.ensureFeatureFlag('MobileEphemeralMode', true);
         const config = await adminClient.getConfig();
-        test.skip(
-            config.FeatureFlags.MobileEphemeralMode !== true && config.FeatureFlags.MobileEphemeralMode !== 'true',
-            'Skipping test - MobileEphemeralMode feature flag is not enabled on the server',
-        );
 
         if (!adminUser) {
             throw new Error('Failed to create admin user');
@@ -691,6 +689,7 @@ test(
     {tag: '@mobile_ephemeral_mode'},
     async ({pw}) => {
         const {adminUser, adminClient} = await pw.initSetup();
+        await rememberMobileSettings(adminClient);
 
         const license = await adminClient.getClientLicenseOld();
 
@@ -699,11 +698,7 @@ test(
             'Skipping test - server does not have enterprise advanced license',
         );
 
-        const config = await adminClient.getConfig();
-        test.skip(
-            config.FeatureFlags.MobileEphemeralMode !== true && config.FeatureFlags.MobileEphemeralMode !== 'true',
-            'Skipping test - MobileEphemeralMode feature flag is not enabled on the server',
-        );
+        await pw.ensureFeatureFlag('MobileEphemeralMode', true);
 
         if (!adminUser) {
             throw new Error('Failed to create admin user');

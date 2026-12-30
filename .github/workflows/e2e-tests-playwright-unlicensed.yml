@@ -1,9 +1,9 @@
 ---
 name: E2E Tests - Playwright Unlicensed
-# The specs in e2e-tests/specs/unlicensed run against an enterprise server that boots WITHOUT a license
+# The specs in e2e-tests/specs/functional/unlicensed run against an enterprise server that boots WITHOUT a license
 # (PW_SERVER_LICENSE=none). The licensed full suite cannot cover them: its server always carries the license.
 #
-# Pull requests run this lane only when specs/unlicensed changes (e2e-tests-ci.yml); master, release branches and
+# Pull requests run this lane only when specs/functional/unlicensed changes (e2e-tests-ci.yml); master, release branches and
 # release cuts always run it. The manual trigger runs it on demand from the Actions UI.
 on:
   workflow_dispatch:
@@ -84,7 +84,7 @@ jobs:
   # Counts the specs of the folder at the tested commit. The count becomes the cap of dispatch-begin: it lists every
   # spec file of the repo whatever the project, so only the included folder, sized to the cap, is queued.
   plan:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     outputs:
@@ -107,14 +107,14 @@ jobs:
           set -euo pipefail
           COUNT=0
           # A commit that predates the folder (an older release branch) has none: the lane is skipped.
-          if [ -d e2e-tests/specs/unlicensed ]; then
-            COUNT=$(find e2e-tests/specs/unlicensed -type f -name '*.spec.ts' | wc -l | tr -d ' ')
+          if [ -d e2e-tests/specs/functional/unlicensed ]; then
+            COUNT=$(find e2e-tests/specs/functional/unlicensed -type f -name '*.spec.ts' | wc -l | tr -d ' ')
           fi
           echo "commit_sha=${COMMIT_SHA}" >> "$GITHUB_OUTPUT"
           echo "spec_count=${COUNT}" >> "$GITHUB_OUTPUT"
           echo "Unlicensed specs: ${COUNT}"
           if [ "$COUNT" = "0" ]; then
-            echo "::notice::No specs under e2e-tests/specs/unlicensed at ${COMMIT_SHA}; the unlicensed lane is skipped."
+            echo "::notice::No specs under e2e-tests/specs/functional/unlicensed at ${COMMIT_SHA}; the unlicensed lane is skipped."
           fi
 
   # Same wrapper as the other lanes: it derives the context (e2e-test/playwright/unlicensed-enterprise, plus the
@@ -143,9 +143,9 @@ jobs:
       playwright_project: unlicensed
       server_license: none
       workers: 5
-      # Only specs/unlicensed is queued: every spec of the folder is included and the cap equals their number,
+      # Only specs/functional/unlicensed is queued: every spec of the folder is included and the cap equals their number,
       # so no other spec of the repo-wide list is picked and the main suite is not rotated.
-      include_specs: specs/unlicensed/**
+      include_specs: specs/functional/unlicensed/**
       max_specs: ${{ needs.plan.outputs.spec_count }}
     secrets:
       REPORT_WEBHOOK_URL: ${{ secrets.REPORT_WEBHOOK_URL || secrets.MM_E2E_REPORT_WEBHOOK_URL }}

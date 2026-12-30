@@ -3,7 +3,7 @@
 
 import {expect, extractEmailLink, getRecentEmail, test} from '@mattermost/playwright-lib';
 
-import {getVerifiedInviteLink, inviteUserByEmail} from '../../functional/channels/team_settings/email_invite_helpers';
+import {getVerifiedInviteLink, inviteUserByEmail} from '../../channels/team_settings/email_invite_helpers';
 
 /**
  * @objective Verify an admin can invalidate pending email invitations in the System Console,

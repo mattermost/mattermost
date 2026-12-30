@@ -33,6 +33,8 @@ the server drops a `patchConfig` on `FeatureFlags`.
   `beforeAll`.
 - A test needs no cleanup: before the first test of each spec file, the fixture
   puts back the flags a previous file patched (`restoreFeatureFlags`).
+- A server restart drops flags patched at runtime: call `ensureFeatureFlag` after the `ensure*()` helpers that restart the
+  server (`ensureSiteUrl()`, `ensureMinio()`, `ensureElasticsearch()`, ...), not before.
 - Prefer one flag combination per spec file. When the server already matches,
   the call is a no-op. A test that needs a different combination can patch it
   itself, but a flag that falls back to a restart costs one per change, so give
@@ -79,6 +81,17 @@ license.
 When a test needs a license, call `await pw.ensureLicense()` and then
 `await pw.skipIfNoLicense()`. Change shared licensing behaviour in
 `ensureLicense()` itself, not in individual specs.
+
+An unlicensed server refuses new users once it has 250 active ones
+(`ERROR_SAFETY_LIMITS_EXCEEDED`, `maxUsersHardLimit` in
+`server/channels/app/limits.go`); deactivated users don't count. Every test
+creates users, so the `unlicensed` project would hit that limit as it grows.
+After each test, the fixture runs `keepActiveUsersBelowLimit()`
+(`lib/src/server/user_limit.ts`): once 150 users are active it deactivates the
+rest except the admin (and any user the server won't deactivate, such as an
+LDAP-managed one), and it warns when 200 or more stay active. It does nothing
+on a licensed server. Don't create users outside the helpers that the sweep
+covers, and don't rely on a user from an earlier test.
 
 ## Helpers and tooling
 

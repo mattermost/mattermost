@@ -120,7 +120,7 @@ jobs:
       group: e2e-status-publish-${{ inputs.commit_sha }}
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -213,7 +213,7 @@ jobs:
   # on webapp/package-lock.json and is shared with webapp-ci.yml jobs.
   prep-deps:
     name: prep-deps
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -256,7 +256,7 @@ jobs:
   # system io's inactivity window. Workers here have the upgrade harness to get through first, so
   # the gap is wider than the full suite's — see the harness note on the workers job.
   dispatch-begin:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, prep-deps]
     permissions:
       contents: read
@@ -303,7 +303,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: ci/dispatch-begin
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@94c01875ae962490876180db9bcc3890d8062a26 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-system-io PR #175 (playwright-sort-*, select-*)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-system-io PR #175 (playwright-sort-*, select-*)
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -320,7 +320,9 @@ jobs:
           duration-base-branch: ""
           # Least disruptive first: later tags dispatch after earlier ones, so the specs that can do the most damage if a
           # restore fails run last.
-          playwright-sort-last: "@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@license_removal"
+          playwright-sort-last: "@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
+          # The subpath and unlicensed specs have their own lanes and projects; they are not registered here at all.
+          playwright-exclude-specs: specs/functional/subpath/**,specs/functional/unlicensed/**
           playwright-max-specs: ${{ inputs.max_specs }}
           playwright-select-index: ${{ steps.select.outputs.index }}
           playwright-include-specs: ${{ steps.select.outputs.include }}
@@ -329,7 +331,7 @@ jobs:
 
   workers:
     name: rolling-upgrade-${{ inputs.upgrade_from_context_label }}-${{ matrix.worker_index }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Longer than the full suite's 30m workers: each one upgrades a server before it draws its
     # first spec, which costs two image pulls plus the swap.
     timeout-minutes: 60
@@ -464,7 +466,7 @@ jobs:
           if-no-files-found: ignore
 
   report:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, dispatch-begin, workers]
     if: always()
     permissions:

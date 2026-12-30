@@ -3,7 +3,7 @@
 
 import {test} from '@mattermost/playwright-lib';
 
-import {checkMetrics, toggleMetricsOn} from '../../functional/system_console/metrics/metrics_helpers';
+import {checkMetrics, toggleMetricsOn} from '../../system_console/metrics/metrics_helpers';
 
 /**
  * @objective Verify the metrics endpoint is only served without a license in dev builds (BUILD_NUMBER == dev).

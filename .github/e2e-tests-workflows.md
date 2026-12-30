@@ -13,7 +13,7 @@ Three automated E2E test pipelines cover different stages of the development lif
 All pipelines follow the **smoke-then-full** pattern: smoke tests run first, full tests only run if smoke passes.
 
 Each pipeline also runs the [unlicensed lane](#unlicensed-lane) beside the licensed suite: the specs in
-`e2e-tests/specs/unlicensed` on an enterprise server booted without a license. It is always on for master and release cuts,
+`e2e-tests/specs/functional/unlicensed` on an enterprise server booted without a license. It is always on for master and release cuts,
 and on a PR only when those specs change.
 
 ## Workflow Files
@@ -135,7 +135,7 @@ The template splits into five jobs — `prepare-run`, `prep-deps`, `dispatch-beg
 
 ### Spec cap and queue order
 
-Only the enterprise run executes the whole suite (60 workers). The FIPS, subpath and rolling-upgrade runs cap
+Only the enterprise run executes the whole suite (70 workers). The FIPS, subpath and rolling-upgrade runs cap
 themselves at `max_specs: "100"` on 10 workers, and Test System IO's `dispatch-begin` picks the specs:
 
 - **Rotation.** `playwright-select-mode` defaults to `rotate`. The specs are put in a fixed hash order and cut into
@@ -145,13 +145,18 @@ themselves at `max_specs: "100"` on 10 workers, and Test System IO's `dispatch-b
   from-version of one run uses the same window.
 - **Always included.** Specs a PR adds or renames (read from the base repository's API) and, for the subpath run, the
   `specs/functional/subpath/` specs. They count against the 100. The unlicensed run passes `include_specs`
-  (`specs/unlicensed/**`) with a cap equal to that folder's spec count, so it queues only those specs.
+  (`specs/functional/unlicensed/**`) with a cap equal to that folder's spec count, so it queues only those specs.
 - **Order.** `duration-base-branch` is off. Specs that change a server-wide setting that could lock the admin out or
   break later specs, or that remove the license, carry a tag for that kind of change and dispatch last
   (`playwright-sort-last`), one group per tag in list order, least disruptive first: `@domain_restriction`,
-  `@email_verification_required`, `@signin_restriction`, `@mfa_enforcement`, `@license_removal`. The action reads
+  `@email_verification_required`, `@signin_restriction`, `@mfa_enforcement`, `@restrict_system_admin`, `@license_removal`. The action reads
   literal tag strings, so specs write the tag, not a constant. A capped run can leave them out unless the window
   picks them. Each of those tests also has its settings restored after it, pass or fail (`e2e-tests/lib/README.md`).
+- **Excluded specs.** `dispatch-begin` lists every spec file of the repo, whatever the project, so the template passes
+  `playwright-exclude-specs`: the enterprise and FIPS runs and rolling upgrades drop `specs/functional/subpath/**` and
+  `specs/functional/unlicensed/**`, and the subpath run drops `specs/functional/unlicensed/**`. Those specs are never
+  registered, so they cannot show up as skipped, and they do not count against `max_specs`. The unlicensed lane keeps its
+  own folder through `include_specs` and the cap.
 - **Pin.** `dispatch-begin` is pinned to a commit of mattermost-test-system-io PR #175 (`TODO-ON-MERGE` in the template
   and the rolling-upgrades template): replace it with the merge commit when that PR merges.
 
@@ -161,7 +166,7 @@ The licensed suite cannot cover specs that need a server with no license (the En
 screens, what an unlicensed admin sees): its servers always carry `MM_LICENSE`. They live in their own folder and run
 in their own lane.
 
-- **Folder and project.** `e2e-tests/specs/unlicensed/` holds only unlicensed specs. They run under the Playwright project
+- **Folder and project.** `e2e-tests/specs/functional/unlicensed/` holds only unlicensed specs. They run under the Playwright project
   `unlicensed`; the `chrome`, `firefox` and `ipad` projects ignore the folder, so the licensed suite never queues them.
 - **License mode.** `PW_SERVER_LICENSE=none` makes Testcontainers boot the enterprise image unlicensed (`MM_LICENSE` empty,
   Entry flag off). The lane runs on the enterprise image (`mattermost-enterprise-edition`), and no license secret is
@@ -169,9 +174,9 @@ in their own lane.
   `PW_SERVER_LICENSE` whenever its `server_license` input is `none`.
 - **Workflow.** `e2e-tests-playwright-unlicensed.yml` has `workflow_dispatch` (`server_image_tag` default `master`,
   `server_image_repo`, `commit_sha` default the ref's HEAD, `pr_number`) and `workflow_call`. Its `plan` job counts the
-  `*.spec.ts` files under `e2e-tests/specs/unlicensed` at the tested commit (zero skips the lane, as on a release
+  `*.spec.ts` files under `e2e-tests/specs/functional/unlicensed` at the tested commit (zero skips the lane, as on a release
   branch cut before the folder existed). Its second job calls `e2e-tests-playwright.yml` with `playwright_project: unlicensed`,
-  `server_license: none`, `server_edition: enterprise`, `workers: 5`, `include_specs: specs/unlicensed/**` and
+  `server_license: none`, `server_edition: enterprise`, `workers: 5`, `include_specs: specs/functional/unlicensed/**` and
   `max_specs` equal to the count. It neither rotates nor caps the main suite.
 - **Queue.** Test System IO's `dispatch-begin` lists every spec file of the repo whatever the project. The template's
   `select-specs` step passes `include_specs` as `playwright-include-specs`; included specs are always kept and consume the
@@ -183,7 +188,7 @@ in their own lane.
 
 | Trigger | Runs |
 |---------|------|
-| PR (Argo / automated or manual `e2e-tests-ci.yml`) | only when the diff touches `^e2e-tests/specs/unlicensed/` (`check-changes` output `unlicensed_relevant`); otherwise the job is skipped and posts no status, so the listed lane is treated as not run, like the other conditional lanes |
+| PR (Argo / automated or manual `e2e-tests-ci.yml`) | only when the diff touches `^e2e-tests/specs/functional/unlicensed/` (`check-changes` output `unlicensed_relevant`); otherwise the job is skipped and posts no status, so the listed lane is treated as not run, like the other conditional lanes |
 | Merge to `master` / `release-*` | always (job `e2e-playwright-unlicensed` in `e2e-tests-on-merge.yml`) |
 | Release cut | always (job `e2e-playwright-unlicensed` in `e2e-tests-on-release.yml`, `mattermost/**` images) |
 | Ad-hoc | **Run workflow** on `e2e-tests-playwright-unlicensed.yml`, including on a PR's head (set `commit_sha` and `pr_number`) |
@@ -208,7 +213,7 @@ Per worker, within one from-version:
 
 So the upgraded server does not stop at the harness — it goes on to run the normal suite, which is the coverage this pipeline exists for. Nothing sits between the two: no `--project=setup`, no re-patching, no restart, since an upgrade that needed the suite's setup re-run before the server was usable would not be a passing upgrade. The upgrade specs never enter the queue themselves: `upgrade-specs/` sits outside the Playwright `testDir`, so `dispatch-begin` cannot enqueue them.
 
-**Statuses match the matrix.** A 4-entry matrix posts 4 contexts, `e2e-test/playwright-full/{edition}/upgrade-from-{contextLabel}`, each covering that version's harness *and* its post-upgrade suite — claimed pending by its `prepare-run` and resolved by its lane result (`e2e-tests-lane-result.yml`). There is no aggregate context. An empty matrix is the exception: the workflow posts a single `upgrade-from-none` context and never invokes the template.
+**Statuses match the matrix.** A 4-entry matrix posts 4 contexts, `e2e-test/playwright/{edition}/upgrade-from-{contextLabel}`, each covering that version's harness *and* its post-upgrade suite — claimed pending by its `prepare-run` and resolved by its lane result (`e2e-tests-lane-result.yml`). There is no aggregate context. An empty matrix is the exception: the workflow posts a single `upgrade-from-none` context and never invokes the template.
 
 Each worker upgrades its own server (a server cannot be shared across runners), so the harness runs `workers` times per from-version and the pipeline costs `matrix size × workers` runners. `workers` defaults to 20, matching the full suite, and is an input; workers get 60m (vs the full suite's 30m) to cover the harness's two image pulls and swap on top of their share of the suite.
 
@@ -220,7 +225,7 @@ There is deliberately no `testcontainers:down` first — the runner is fresh, so
 
 `e2e-tests-on-merge.yml` mirrors this same gate on merges to `master`/`release-*`: its own `check-changes` job diffs the merge commit against its parent (`git diff HEAD~1 HEAD`, since there is no PR base to diff against) and applies the identical harness/migration conditions above (it has no manual opt-in checkbox, unlike the PR pipeline). Release cut (`e2e-tests-on-release.yml`) stays unconditional — no gate, always `true`.
 
-Failed rolling-upgrade contexts are included when applying **E2E Tests/verified** or the override-status workflow (discovered by pattern `e2e-test/playwright-full/{edition}/upgrade-from-*`, same principle as full-suite contexts).
+Failed rolling-upgrade contexts are included when applying **E2E Tests/verified** or the override-status workflow (discovered by pattern `e2e-test/playwright/{edition}/upgrade-from-*`, same principle as full-suite contexts).
 
 This pipeline is invoked from `e2e-tests-playwright.yml` when `run_rolling_upgrades: "true"`. It is **not** embedded in `e2e-tests-playwright-template.yml`.
 
@@ -234,7 +239,7 @@ This pipeline is invoked from `e2e-tests-playwright.yml` when `run_rolling_upgra
 
 `e2e-tests-playwright-rolling-upgrades.yml` carries its own `workflow_dispatch` so the coverage can be run from the Actions UI without a PR: `commit_sha` defaults to the selected ref's HEAD, `server_image_tag` to `master`, and the license / webhook secrets fall back to the repo secrets the calling workflows would have forwarded.
 
-When `resolve_upgrade_matrix.mjs` returns `[]` (no supported from-versions), the entry workflow posts success on `e2e-test/playwright-full/{edition}/upgrade-from-none` and never invokes the template.
+When `resolve_upgrade_matrix.mjs` returns `[]` (no supported from-versions), the entry workflow posts success on `e2e-test/playwright/{edition}/upgrade-from-none` and never invokes the template.
 
 ---
 
@@ -303,7 +308,7 @@ Push to master/release-*
 | Context | Description example |
 |---------|-------------------|
 | `e2e-test/playwright-full\|enterprise` | `100% passed (200), 50 specs, image_tag:abc1234_def5678` |
-| `e2e-test/playwright-full\|fips` | `100% passed (200), 50 specs, image_tag:abc1234_def5678` |
+| `e2e-test/playwright\|fips` | `100% passed (200), 50 specs, image_tag:abc1234_def5678` |
 
 **Manual trigger (CLI):**
 ```bash
@@ -387,7 +392,7 @@ gh workflow run e2e-tests-on-release.yml \
 
 **Context name:** `e2e-test/<phase>|<edition>`
 
-Where `<phase>` is `playwright-smoke` or `playwright-full`.
+Where `<phase>` is `playwright-full` for the one lane that runs the whole suite (`playwright-full/enterprise`) and `playwright` for every lane that runs a slice or a variant of it: `playwright/fips` (a capped slice on the FIPS image), `playwright/enterprise/subpath`, `playwright/{edition}/upgrade-from-<label>` and `playwright/unlicensed-enterprise`. Master, release and release-cut runs append `/master`, `/release` or `/release-cut` as before.
 
 **Description format:**
 - All passed: `100% passed (<count>), <specs> specs, image_tag:<tag>[ (<aliases>)]`
@@ -623,10 +628,10 @@ refreshes the aggregate only for a context in that list.
 | Context | Published by | Feeds the aggregate and triage |
 |---|---|---|
 | `e2e-test/playwright-full/enterprise` (PR) | template claim and lane result; skip path | yes |
-| `e2e-test/playwright-full/enterprise/subpath` (PR) | playwright template with `server_deploy: subpath` | yes, when `should_run_subpath` (set by `.github/scripts/e2e-subpath-relevant.sh`: subpath code and specs, the webapp build (webpack pin, config, root.html) and the server Dockerfile) |
-| `e2e-test/playwright-full/fips` (PR) | template claim and lane result; skip path | yes, when `should_run_fips` |
-| `e2e-test/playwright/unlicensed-enterprise` (PR) | wrapper with `playwright_project: unlicensed`, called by `e2e-tests-playwright-unlicensed.yml` | yes, when `unlicensed_relevant` (the PR changes `e2e-tests/specs/unlicensed/`) or the lane is run by hand |
-| `e2e-test/playwright-full/{edition}/upgrade-from-<label>` | rolling-upgrades template: claimed by prepare-run, resolved by the lane result | no. Labels come from the upgrade matrix, so a static list cannot cover them; override-status finds them by pattern. Each lane gets its own triage check (PR runs pass `ANTHROPIC_API_KEY`; merge and release callers omit it) |
+| `e2e-test/playwright/enterprise/subpath` (PR) | playwright template with `server_deploy: subpath` | yes, when `should_run_subpath` (set by `.github/scripts/e2e-subpath-relevant.sh`: subpath code and specs, the webapp build (webpack pin, config, root.html) and the server Dockerfile) |
+| `e2e-test/playwright/fips` (PR) | template claim and lane result; skip path | yes, when `should_run_fips`: the branch name contains `fips`, `go.mod` or the FIPS Dockerfiles change, or the **run_fips** input is set on a manual dispatch |
+| `e2e-test/playwright/unlicensed-enterprise` (PR) | wrapper with `playwright_project: unlicensed`, called by `e2e-tests-playwright-unlicensed.yml` | yes, when `unlicensed_relevant` (the PR changes `e2e-tests/specs/functional/unlicensed/`) or the lane is run by hand |
+| `e2e-test/playwright/{edition}/upgrade-from-<label>` | rolling-upgrades template: claimed by prepare-run, resolved by the lane result | no. Labels come from the upgrade matrix, so a static list cannot cover them; override-status finds them by pattern. Each lane gets its own triage check (PR runs pass `ANTHROPIC_API_KEY`; merge and release callers omit it) |
 | `…/master`, `…/release`, `…/release-cut` and their `/subpath` variants (`…/master/subpath`) and the unlicensed lane's (`e2e-test/playwright/unlicensed-enterprise/master`) | on-merge and on-release callers | no. Each lane gets its own triage check and writes only its own status |
 
 A suffixed context never equals a listed lane, so it never claims or refreshes the aggregate. A

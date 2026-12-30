@@ -109,14 +109,15 @@ export default defineConfig({
             dependencies: ['setup'],
             testIgnore: /unlicensed\//,
         },
-        // Specs under specs/unlicensed, which need a server booted without a license: run with
+        // Specs under specs/functional/unlicensed, which need a server booted without a license: run with
         // PW_SERVER_LICENSE=none — setup's "ensure server deployment" step, and every spec's
         // requireUnlicensedServer(), both fail fast otherwise. The other projects skip these specs.
+        // Matched by path instead of a testDir of its own: Test System IO queues specs by their path under the shared testDir.
         {
             name: 'unlicensed',
-            testDir: 'specs/unlicensed',
             use: chromeUse,
             dependencies: ['setup'],
+            testMatch: /specs\/functional\/unlicensed\/.*\.spec\.ts$/,
         },
         // Upgrade-path specs live under upgrade-specs/ (outside testDir) so Test System IO
         // dispatch-begin does not register them in the full Playwright queue.

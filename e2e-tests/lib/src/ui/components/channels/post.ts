@@ -242,9 +242,8 @@ export default class ChannelsPost {
     }
 
     async toHaveStrikethroughText(text: string) {
-        const strikethrough = this.body.getByText(text, {exact: true});
-        await expect(strikethrough).toBeVisible();
-        await expect(strikethrough).toHaveJSProperty('tagName', 'DEL');
+        // The <del> element itself: the same text can also be in a hidden copy for screen readers
+        await expect(this.body.locator('del', {hasText: text})).toBeVisible();
     }
 
     async toBeDeleted(originalMessage?: string) {

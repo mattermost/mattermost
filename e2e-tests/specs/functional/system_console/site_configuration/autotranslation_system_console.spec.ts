@@ -3,7 +3,7 @@
 
 /**
  * System Console autotranslation settings (Site Configuration -> Localization).
- * AT-SC-01: Without EA license, feature discovery is shown.
+ * AT-SC-01 (feature discovery without a license) is in specs/functional/unlicensed/system_console.
  * AT-SC-02: With EA license, Auto-translation toggle is visible and off by default.
  * AT-SC-03: Enabling the system toggle expands provider and target language configuration.
  * AT-SC-05: Selecting LibreTranslate shows endpoint and API key fields.
@@ -13,32 +13,6 @@
 import {expect, test, hasAutotranslationLicense} from '@mattermost/playwright-lib';
 
 test.describe('System Console - Autotranslation (Localization)', () => {
-    test(
-        'without EA license, auto-translation shows feature discovery block',
-        {
-            tag: ['@autotranslation', '@system_console'],
-        },
-        async ({pw}) => {
-            const {adminUser, adminClient} = await pw.initSetup();
-
-            const license = await adminClient.getClientLicenseOld();
-            test.skip(
-                hasAutotranslationLicense(license.SkuShortName),
-                'Skipping test - this test requires non-Entry/Advanced license to see feature discovery',
-            );
-
-            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-            await systemConsolePage.goto();
-            await systemConsolePage.toBeVisible();
-
-            await systemConsolePage.sidebar.siteConfiguration.localization.click();
-            await systemConsolePage.page.waitForURL(/\/admin_console\/site_config\/localization/);
-
-            await expect(systemConsolePage.localization.featureDiscoveryBlock).toBeVisible();
-            await expect(systemConsolePage.localization.autoTranslationSection).not.toBeVisible();
-        },
-    );
-
     test(
         'with EA license, Auto-translation toggle is visible and off by default',
         {
