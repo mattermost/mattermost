@@ -4012,6 +4012,62 @@ func TestDeletePostUpdatesChannelUnread(t *testing.T) {
 		requireUnread(t, channel, 1, 1, 1)
 	})
 
+	t.Run("edited post uses the mentions it was sent with", func(t *testing.T) {
+		channel := newChannel(t)
+		added := createPost(t, channel, "no mention", "")
+		removed := createPost(t, channel, "@"+reader.Username+" mention", "")
+		requireUnread(t, channel, 2, 1, 1)
+
+		// Edits don't change the mention count.
+		th.PostPatch(t, added, "@"+reader.Username+" added by an edit")
+		th.PostPatch(t, removed, "mention removed by an edit")
+		requireUnread(t, channel, 2, 1, 1)
+
+		_, appErr := th.App.DeletePost(th.Context, added.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 1, 1, 1)
+
+		_, appErr = th.App.DeletePost(th.Context, removed.Id, author.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 0, 0, 0)
+	})
+
+	t.Run("sender in a group that they mentioned", func(t *testing.T) {
+		th.App.Srv().SetLicense(getLicWithSkuShortName(model.LicenseShortSkuProfessional))
+		defer th.App.Srv().SetLicense(nil)
+		th.AddPermissionToRole(t, model.PermissionUseGroupMentions.Id, model.ChannelUserRoleId)
+
+		channel := newChannel(t)
+		group, appErr := th.App.CreateGroup(&model.Group{
+			Name:           new("unread_" + model.NewId()),
+			DisplayName:    "unread",
+			Source:         model.GroupSourceCustom,
+			AllowReference: true,
+		})
+		require.Nil(t, appErr)
+		for _, userID := range []string{author.Id, reader.Id} {
+			_, appErr = th.App.UpsertGroupMember(group.Id, userID)
+			require.Nil(t, appErr)
+		}
+
+		// Webhook posts don't mark the channel as read for the user who owns the webhook.
+		post, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    reader.Id,
+			Message:   "@" + *group.Name,
+			Props:     model.StringInterface{model.PostPropsFromWebhook: "true"},
+		}, channel, model.CreatePostFlags{})
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 1, 0, 0)
+
+		createPost(t, channel, "@"+reader.Username+" another post", "")
+		requireUnread(t, channel, 2, 1, 1)
+
+		_, appErr = th.App.DeletePost(th.Context, post.Id, reader.Id)
+		require.Nil(t, appErr)
+		requireUnread(t, channel, 1, 1, 1)
+	})
+
 	t.Run("@here is left alone", func(t *testing.T) {
 		channel := newChannel(t)
 		th.App.SetStatusOnline(reader.Id, true)

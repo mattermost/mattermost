@@ -1013,7 +1013,18 @@ func (a *App) RemoveNotifications(rctx request.CTX, post *model.Post, channel *m
 		}
 	}
 
-	mentions, _ := a.getExplicitMentionsAndKeywords(rctx, post, channel, profileMap, groups, channelMemberNotifyPropsMap, parentPostList)
+	// Mentions are only counted when a post is sent, so ignore any that were added or removed by editing it.
+	sentPost := post
+	if post.EditAt != 0 {
+		history, err := a.Srv().Store().Post().GetEditHistoryForPost(post.Id)
+		if err != nil {
+			rctx.Logger().Warn("Failed to get the original version of a deleted post", mlog.String("post_id", post.Id), mlog.Err(err))
+		} else {
+			sentPost = history[len(history)-1]
+		}
+	}
+
+	mentions, _ := a.getExplicitMentionsAndKeywords(rctx, sentPost, channel, profileMap, groups, channelMemberNotifyPropsMap, parentPostList)
 
 	userIDs := []string{}
 	const groupMembersPerPage = 100
@@ -1035,7 +1046,8 @@ func (a *App) RemoveNotifications(rctx request.CTX, post *model.Post, channel *m
 		}
 	}
 
-	channelUserIDs := slices.Clone(userIDs)
+	// A group mention doesn't count for the sender, even if they're in the group.
+	channelUserIDs := slices.DeleteFunc(slices.Clone(userIDs), func(userID string) bool { return userID == post.UserId })
 	// @here only counted for the users who were online at the time, and there's no record of who they were.
 	onlyHere := mentions.HereMentioned && !mentions.ChannelMentioned && !mentions.AllMentioned && channel.Type != model.ChannelTypeGroup
 	for userID, mentionType := range mentions.Mentions {
