@@ -141,6 +141,9 @@ export default class GroupDetail {
         const name = (await firstRow.locator(type === 'channel' ? '.channel-name' : '.title').innerText()).trim();
         await firstRow.click();
         await this.addDialogList.saveButton.click();
+
+        // The dialog's own Save button shares the test id of the page's, so wait for it to go before saving the page
+        await expect(this.addDialog(type)).not.toBeVisible();
         return name;
     }
 

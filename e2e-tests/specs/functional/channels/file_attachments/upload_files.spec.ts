@@ -287,27 +287,29 @@ test('MM-T2265 Multiple File Upload - 5 is successful (image, video, code, pdf, 
         expect(apart, `attachment ${i + 1} and ${i + 2} should be apart`).toBe(true);
     }
 
-    // # Open the file preview. The webapp lists the attachments sorted by file name
-    const displayedFiles = attachmentFilesList.map(({filename}) => filename).sort();
+    // # Open the file preview
+    const total = attachmentFilesList.length;
     const tiles = post.galleryTiles;
     await ((await tiles.count()) > 0 ? tiles.first() : attachments.first()).click();
     const modal = channelsPage.filePreviewModal;
     await modal.toBeVisible();
 
-    // * Verify the first file is shown
-    await expect(modal.header).toContainText(displayedFiles[0]);
+    // * Verify the first of the files is shown (their order follows the upload order, which is not fixed)
+    await expect(modal.header).toContainText(`1 of ${total}`);
+    const firstHeader = (await modal.header.textContent()) ?? '';
 
     // # Move to the next file using the right arrow
     await modal.nextButton.click();
 
-    // * Verify the second file is shown
-    await expect(modal.header).toContainText(displayedFiles[1]);
+    // * Verify another file is shown
+    await expect(modal.header).toContainText(`2 of ${total}`);
+    await expect(modal.header).not.toHaveText(firstHeader);
 
     // # Move back to the previous file using the left arrow
     await modal.previousButton.click();
 
     // * Verify the first file is shown again
-    await expect(modal.header).toContainText(displayedFiles[0]);
+    await expect(modal.header).toHaveText(firstHeader);
 });
 
 /**

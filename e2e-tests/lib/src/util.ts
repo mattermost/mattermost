@@ -4,7 +4,7 @@
 import path from 'node:path';
 import fs from 'node:fs';
 
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 import {v4 as uuidv4} from 'uuid';
 
 const second = 1000;
@@ -164,4 +164,16 @@ export function resolvePlaywrightPath(dir: string): string {
     }
     // Fall back to current working directory
     return path.join(process.cwd(), dir);
+}
+
+/**
+ * Whether the locator becomes visible within the timeout. Use it for an element that may or may not appear:
+ * `Locator.isVisible()` ignores its `timeout` option and answers at once, so it cannot wait for an element that is
+ * still rendering.
+ */
+export async function isVisibleWithin(locator: Locator, timeout: number): Promise<boolean> {
+    return locator.waitFor({state: 'visible', timeout}).then(
+        () => true,
+        () => false,
+    );
 }

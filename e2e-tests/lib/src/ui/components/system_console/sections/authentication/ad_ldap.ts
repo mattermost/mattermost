@@ -4,6 +4,8 @@
 import type {Locator} from '@playwright/test';
 import {expect} from '@playwright/test';
 
+import UserAttributesSync from './user_attributes_sync';
+
 import {saveSettingButton, saveErrorMessage} from '@/ui/components/system_console/base_components';
 
 /**
@@ -22,6 +24,7 @@ export default class AdLdap {
     readonly loginIdAttributeRequiredError: Locator;
     readonly additionalFiltersButton: Locator;
     readonly guestFilterInput: Locator;
+    readonly userAttributesSync: UserAttributesSync;
 
     constructor(container: Locator) {
         this.container = container;
@@ -36,6 +39,7 @@ export default class AdLdap {
         this.loginIdAttributeRequiredError = container.getByText('AD/LDAP field "Login ID Attribute" is required.');
         this.additionalFiltersButton = container.getByTestId('LdapSettings.AdditionalFiltersbutton');
         this.guestFilterInput = container.getByTestId('LdapSettings.GuestFilterinput');
+        this.userAttributesSync = new UserAttributesSync(container);
     }
 
     async toBeVisible() {
@@ -52,7 +56,9 @@ export default class AdLdap {
         await this.saveButton.click();
     }
 
+    /** Waits for the save to finish: the Save button is disabled again and the request has gone through. */
     async expectSaveComplete() {
         await expect(this.saveButton).toBeDisabled();
+        await this.container.page().waitForLoadState('networkidle');
     }
 }

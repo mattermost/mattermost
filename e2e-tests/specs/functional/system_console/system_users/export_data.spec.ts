@@ -51,9 +51,8 @@ test('MM-T5522 Should begin export of data when export button is pressed', async
     // # Go back to Channels and open the system bot DM
     await channelsPage.goto(team.name, '@system-bot');
 
-    // * Verify that we have started the export and that the second one is running second
-    const lastPost = await channelsPage.getLastPost();
-    await lastPost.toContainText('export of user data for the last 30 days');
+    // * Verify that the second export was queued too (the first may already be done, so its CSV can be the last post)
+    await expect(channelsPage.centerView.container).toContainText('export of user data for the last 30 days');
 
     // * Wait until the first export finishes. The job scheduler picks the exports up one at a time, so the second
     // CSV can arrive minutes later; its delivery is a job-scheduler concern and is not awaited here.

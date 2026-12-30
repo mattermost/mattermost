@@ -100,7 +100,7 @@ export default class ContentReviewPage {
 
     /** The `#postMessageText_<id>` element of a post. */
     private postMessageText(postID: string): Locator {
-        return this.postMessageText(postID);
+        return this.page.locator(`#postMessageText_${postID}`);
     }
 
     /**

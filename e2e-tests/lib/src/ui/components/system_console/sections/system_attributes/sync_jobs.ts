@@ -5,6 +5,8 @@ import type {Locator, Page} from '@playwright/test';
 
 import {dialogWithText, modalCloseButton, searchInputIn} from './policy_modal';
 
+import {isVisibleWithin} from '@/util';
+
 /**
  * The access-control sync jobs table of a policy editor and the "Job Details" / "Channel Membership
  * Changes" modals its rows open.
@@ -38,7 +40,7 @@ export default class SyncJobs {
         await this.page.reload();
         await this.page.waitForLoadState('networkidle');
         const latestJobRow = this.jobRows.first();
-        if (!(await latestJobRow.isVisible({timeout: 3000}).catch(() => false))) {
+        if (!(await isVisibleWithin(latestJobRow, 3000))) {
             return null;
         }
         const raw = (await latestJobRow.locator('td').first().textContent()) ?? '';
@@ -47,7 +49,7 @@ export default class SyncJobs {
 
     private async closeModal(modal: Locator) {
         const closeButton = SyncJobs.closeButtonOf(modal);
-        if (await closeButton.isVisible({timeout: 1000})) {
+        if (await isVisibleWithin(closeButton, 1000)) {
             await closeButton.click();
             await this.page.waitForTimeout(500);
         } else {
@@ -79,14 +81,14 @@ export default class SyncJobs {
         let added = 0;
         let removed = 0;
 
-        if (await channelRow.isVisible({timeout: 3000})) {
+        if (await isVisibleWithin(channelRow, 3000)) {
             await channelRow.click();
             await page.waitForTimeout(1000);
 
-            if (await this.membershipModal.isVisible({timeout: 3000})) {
+            if (await isVisibleWithin(this.membershipModal, 3000)) {
                 // Parse Added count from the tab: "Added (X)"
                 const addedTab = this.membershipModal.locator('text=/Added \\(\\d+\\)/i').first();
-                if (await addedTab.isVisible({timeout: 2000})) {
+                if (await isVisibleWithin(addedTab, 2000)) {
                     const addedText = await addedTab.textContent();
                     const addedMatch = addedText?.match(/Added\s*\((\d+)\)/i);
                     added = addedMatch ? parseInt(addedMatch[1], 10) : 0;
@@ -94,7 +96,7 @@ export default class SyncJobs {
 
                 // Parse Removed count from the tab: "Removed (X)"
                 const removedTab = this.membershipModal.locator('text=/Removed \\(\\d+\\)/i').first();
-                if (await removedTab.isVisible({timeout: 2000})) {
+                if (await isVisibleWithin(removedTab, 2000)) {
                     const removedText = await removedTab.textContent();
                     const removedMatch = removedText?.match(/Removed\s*\((\d+)\)/i);
                     removed = removedMatch ? parseInt(removedMatch[1], 10) : 0;

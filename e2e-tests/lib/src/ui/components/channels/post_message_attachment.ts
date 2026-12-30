@@ -51,6 +51,11 @@ export default class PostMessageAttachment {
         return this.container.locator('img.attachment__image');
     }
 
+    /** A link of the attachment (author or title), found by its accessible name; works for both the legacy and the blocks rendering. */
+    link(name: string): Locator {
+        return this.container.getByRole('link', {name, exact: true});
+    }
+
     /** The attachment title link with the given href. */
     titleLink(href: string): Locator {
         return this.container.locator(`a.attachment__title-link[href="${href}"]`);

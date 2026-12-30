@@ -3,6 +3,8 @@
 
 import type {Locator, Page} from '@playwright/test';
 
+const BOT_NAME = 'matterpoll';
+
 /**
  * The Matterpoll plugin's UI: a poll is rendered by the plugin inside a post of the `matterpoll` bot. None of it is
  * part of the Mattermost webapp, so its text and structure are the plugin's (https://github.com/matterpoll/matterpoll).
@@ -20,14 +22,14 @@ export default class MatterpollPlugin {
 
     /** The author button of a poll post (the plugin's bot), inside the given scope. */
     botButton(scope: Locator): Locator {
-        return scope.getByRole('button', {name: 'matterpoll', exact: true});
+        return scope.getByRole('button', {name: BOT_NAME, exact: true});
     }
 
     /** The first post authored by the plugin's bot whose text matches. */
     pollPost(text: string | RegExp): Locator {
         return this.page
             .getByTestId('postView')
-            .filter({has: this.botButton(this.page.locator('body'))})
+            .filter({has: this.page.getByRole('button', {name: BOT_NAME, exact: true})})
             .filter({hasText: text})
             .first();
     }

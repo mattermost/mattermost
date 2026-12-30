@@ -9,7 +9,8 @@ import {expect} from '@playwright/test';
  * Console section. The one definition of its locator: pass the page, or a container to narrow the search.
  */
 export function saveSettingButton(scope: Page | Locator): Locator {
-    return scope.getByTestId('saveSetting');
+    // The Save button of the add team / channel / group dialogs (#saveItems) carries the same test id while it closes
+    return scope.locator('[data-testid="saveSetting"]:not(#saveItems)');
 }
 
 /** An item of an open radio menu (role menuitemradio), found by its exact label. */
@@ -28,12 +29,17 @@ export function saveChangesPanelError(scope: Page | Locator): Locator {
 }
 
 /**
- * Clicks a console Save button once it is enabled and waits for it to go back to disabled (the save finished).
+ * Clicks a console Save button once it is enabled and waits for the save to finish. The button goes back to disabled
+ * while the request is still in flight, so the network has to go quiet too before a caller may reload the page.
  */
 export async function saveAndWaitForSettled(button: Locator) {
     await expect(button).toBeEnabled();
     await button.click();
     await expect(button).toBeDisabled();
+
+    // The button is disabled while it still reads "Saving", so the save only ends once that label is gone
+    await expect(button).not.toHaveText(/saving/i);
+    await button.page().waitForLoadState('networkidle');
 }
 
 /**

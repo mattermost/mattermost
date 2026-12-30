@@ -26,10 +26,7 @@ async function setup(pw: PlaywrightExtended) {
     const save = systemConsolePage.saveButton;
     await expect(save).toBeVisible();
 
-    // * Wait for the saved settings to load into the form: before that, a changed radio is overwritten
-    await expect(sessionLengths.sessionCacheInput).not.toHaveValue('');
-
-    return {adminClient, sessionLengths, save};
+    return {adminClient, sessionLengths, save, saveSettings: () => systemConsolePage.save()};
 }
 
 test.describe('MM-T2574 Session Lengths', () => {
@@ -67,16 +64,14 @@ test.describe('MM-T2574 Session Lengths', () => {
             `MM-T2574 setting "Extend session length with activity" to ${value} saves in the UI and the server configuration`,
             {tag: ['@system_console']},
             async ({pw}) => {
-                const {adminClient, sessionLengths, save} = await setup(pw);
+                const {adminClient, sessionLengths, save, saveSettings} = await setup(pw);
                 // # Pick the opposite value first, saving only if that changed the setting, then set the target
                 await sessionLengths.extendWithActivity(!value).check();
                 if (await save.isEnabled()) {
-                    await save.click();
-                    await expect(save).toBeDisabled();
+                    await saveSettings();
                 }
                 await sessionLengths.extendWithActivity(value).check();
-                await save.click();
-                await expect(save).toBeDisabled();
+                await saveSettings();
 
                 // * Verify the UI and the server configuration
                 await expect(sessionLengths.extendWithActivity(value)).toBeChecked();
@@ -126,12 +121,11 @@ test.describe('MM-T2574 Session Lengths', () => {
             `MM-T2574 setting "${setting.name}" saves in the UI and the server configuration`,
             {tag: ['@system_console']},
             async ({pw}) => {
-                const {adminClient, sessionLengths, save} = await setup(pw);
+                const {adminClient, sessionLengths, saveSettings} = await setup(pw);
                 // # Set a new value and save
                 const input = setting.locator(sessionLengths);
                 await input.fill(String(setting.newValue));
-                await save.click();
-                await expect(save).toBeDisabled();
+                await saveSettings();
 
                 // * Verify the UI and the server configuration
                 await expect(input).toHaveValue(String(setting.newValue));

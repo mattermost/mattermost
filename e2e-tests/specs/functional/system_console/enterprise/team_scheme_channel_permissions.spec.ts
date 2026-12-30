@@ -147,6 +147,9 @@ async function createTeamScheme(adminClient: Client4, team: Team) {
 }
 
 test.describe('Team Scheme channel permissions', () => {
+    // Each permission test walks a scheme through many saves and logins, which takes over a minute on a CI runner
+    test.slow();
+
     /**
      * @objective Verify a team override scheme can be created and assigned to a team in the System Console.
      *

@@ -3,6 +3,8 @@
 
 import type {Page} from '@playwright/test';
 
+import {isVisibleWithin} from '@/util';
+
 /**
  * System Console -> System Attributes -> User Attributes: create plain text attributes through the UI.
  */
@@ -21,7 +23,7 @@ export default class UserAttributesQuickSetup {
         for (const attrName of attributes) {
             // Click "Add attribute" button
             const addButton = page.getByRole('button', {name: /add.*attribute/i});
-            if (await addButton.isVisible({timeout: 2000})) {
+            if (await isVisibleWithin(addButton, 2000)) {
                 await addButton.click();
                 await page.waitForTimeout(500);
 
@@ -31,7 +33,7 @@ export default class UserAttributesQuickSetup {
 
                 // Select type (default to Text), then save the attribute
                 const saveButton = page.getByRole('button', {name: /save/i});
-                if (await saveButton.isVisible({timeout: 1000})) {
+                if (await isVisibleWithin(saveButton, 1000)) {
                     await saveButton.click();
                     await page.waitForTimeout(500);
                 }
@@ -40,7 +42,7 @@ export default class UserAttributesQuickSetup {
 
         // Save the page
         const savePageButton = page.getByRole('button', {name: 'Save'}).first();
-        if (await savePageButton.isVisible({timeout: 2000})) {
+        if (await isVisibleWithin(savePageButton, 2000)) {
             await savePageButton.click();
             await page.waitForLoadState('networkidle');
         }

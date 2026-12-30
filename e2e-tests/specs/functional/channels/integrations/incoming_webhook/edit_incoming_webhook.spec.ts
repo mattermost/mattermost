@@ -84,7 +84,7 @@ test(
         const post = await channelsPage.centerView.getPostByText(
             'Optional text that appears above the attachment block',
         );
-        await expect(post.markdown.authorButton('Testing Integration Attachments')).toBeVisible();
+        await expect(post.attachment.link('Testing Integration Attachments')).toBeVisible();
         await expect(post.attachment.blocksImage.first()).toBeVisible();
         for (const label of ['Area', 'Iteration', 'State', 'Reason']) {
             await expect(post.attachment.blocksFieldLabel(label)).toBeVisible();

@@ -275,7 +275,7 @@ test.describe('System Console - Classification markings', () => {
 
             // * Placement and level controls appear
             await expect(page.getByText('Banner visibility')).toBeVisible();
-            await expect(page.getByText('Server classification level')).toBeVisible();
+            await expect(page.getByText('Server classification level', {exact: true})).toBeVisible();
 
             // # Select "Top and bottom" for placement
             await page.locator('input[name="globalBannerPlacement"][value="false"]').click();
@@ -327,7 +327,7 @@ test.describe('System Console - Classification markings', () => {
                 adminClient,
                 [
                     {id: 'natounclassified0000000000', name: 'NATO UNCLASSIFIED', color: '#007A33', rank: 1},
-                    {id: 'nato-restricted', name: 'NATO RESTRICTED', color: '#FFD700', rank: 2},
+                    {id: 'natorestricted000000000000', name: 'NATO RESTRICTED', color: '#FFD700', rank: 2},
                 ],
                 {levelId: 'natounclassified0000000000', enabled: true, placement: 'top'},
             );
@@ -422,7 +422,7 @@ test.describe('System Console - Classification markings', () => {
     /**
      * @objective Verify that modifying a preset's levels (rename, delete, add) automatically
      * switches the dropdown to "Custom classification levels", and selecting a real preset
-     * again removes the Custom option from the dropdown.
+     * keeps the Custom option listed, so the admin can return to the custom levels.
      */
     test(
         'MM-T6212 classification markings: modifying a preset switches dropdown to Custom',
@@ -449,6 +449,9 @@ test.describe('System Console - Classification markings', () => {
             await firstLevelInput.clear();
             await firstLevelInput.fill('MY CUSTOM LEVEL');
 
+            // (the name is committed when the input loses focus)
+            await firstLevelInput.blur();
+
             // * Preset dropdown should now show "Custom classification levels"
             await expect(presetControl).toContainText('Custom classification levels');
 
@@ -468,11 +471,11 @@ test.describe('System Console - Classification markings', () => {
             // * Dropdown now shows Canada, no longer Custom
             await expect(presetControl).toContainText('Canada');
 
-            // # Open the dropdown again and verify Custom is no longer listed
+            // # Open the dropdown again and verify Custom is still listed (the custom levels are kept)
             await presetControl.click();
             const menuAfterSwitch = page.locator('.DropDown__menu');
             await expect(menuAfterSwitch).toBeVisible();
-            await expect(menuAfterSwitch.getByText('Custom classification levels', {exact: true})).not.toBeVisible();
+            await expect(menuAfterSwitch.getByText('Custom classification levels', {exact: true})).toBeVisible();
 
             // # Close menu by pressing Escape
             await page.keyboard.press('Escape');

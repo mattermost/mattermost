@@ -6,6 +6,8 @@ import {expect} from '@playwright/test';
 
 import {dialogWithText, modalCloseButton, searchInputIn} from './policy_modal';
 
+import {isVisibleWithin} from '@/util';
+
 export type TestAccessRuleResult = {
     totalMatches: number;
     matchingUsernames: string[];
@@ -90,7 +92,7 @@ export default class AccessRuleTestModal {
         }
 
         if (options.searchForUser) {
-            if (await this.searchInput.isVisible({timeout: 2000})) {
+            if (await isVisibleWithin(this.searchInput, 2000)) {
                 await this.searchInput.fill(options.searchForUser);
                 await page.waitForTimeout(500);
             }
@@ -99,11 +101,11 @@ export default class AccessRuleTestModal {
         let expectedUsersMatch = true;
         if (options.expectedMatchingUsers && options.expectedMatchingUsers.length > 0) {
             for (const expectedUser of options.expectedMatchingUsers) {
-                if (await this.searchInput.isVisible({timeout: 2000})) {
+                if (await isVisibleWithin(this.searchInput, 2000)) {
                     await this.searchInput.fill(expectedUser);
                     await page.waitForTimeout(1000);
 
-                    const isVisible = await this.userInResults(expectedUser).isVisible({timeout: 5000});
+                    const isVisible = await isVisibleWithin(this.userInResults(expectedUser), 5000);
 
                     if (!isVisible) {
                         expectedUsersMatch = false;
@@ -118,11 +120,11 @@ export default class AccessRuleTestModal {
         let unexpectedUsersMatch = false;
         if (options.expectedNonMatchingUsers && options.expectedNonMatchingUsers.length > 0) {
             for (const unexpectedUser of options.expectedNonMatchingUsers) {
-                if (await this.searchInput.isVisible({timeout: 2000})) {
+                if (await isVisibleWithin(this.searchInput, 2000)) {
                     await this.searchInput.fill(unexpectedUser);
                     await page.waitForTimeout(500);
 
-                    const isVisible = await this.userInResults(unexpectedUser).isVisible({timeout: 2000});
+                    const isVisible = await isVisibleWithin(this.userInResults(unexpectedUser), 2000);
 
                     if (isVisible) {
                         unexpectedUsersMatch = true;
@@ -134,7 +136,7 @@ export default class AccessRuleTestModal {
             }
         }
 
-        if (await this.closeButton.isVisible({timeout: 1000})) {
+        if (await isVisibleWithin(this.closeButton, 1000)) {
             await this.closeButton.click();
             await page.waitForTimeout(500);
         } else {

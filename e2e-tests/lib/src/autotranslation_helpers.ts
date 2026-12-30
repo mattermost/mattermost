@@ -71,36 +71,19 @@ export async function disableChannelAutotranslation(adminClient: Client4, channe
     await adminClient.patchChannel(channelId, {autotranslation: false} as any);
 }
 
+/**
+ * Sets the language the LibreTranslate mock (`setupLibreTranslateMockServer`) reports as the source of a message.
+ * Throws when the mock does not answer, since a mock left on its default language translates differently.
+ */
 export async function setMockSourceLanguage(mockBaseUrl: string, language: string): Promise<void> {
-    try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 5000);
-
-        try {
-            const res = await fetch(`${mockBaseUrl}/__control/source`, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({language}),
-                signal: controller.signal,
-            });
-            clearTimeout(timeoutId);
-
-            if (!res.ok) {
-                // 404 or other error likely means real LibreTranslate (no control endpoint)
-                if (res.status === 404) {
-                    // Silently ignore - using real LibreTranslate with automatic language detection
-                    return;
-                }
-                throw new Error(`Mock detect failed: ${res.status}`);
-            }
-        } finally {
-            clearTimeout(timeoutId);
-        }
-    } catch {
-        // Silently ignore all errors - could be mock server down or real LibreTranslate without control endpoint
-        // Real LibreTranslate uses automatic language detection from message content anyway
-        // Expected errors: AbortError (timeout), network errors, 404 from real LibreTranslate
-        // All are handled gracefully by the retry logic above
+    const res = await fetch(`${mockBaseUrl}/__control/source`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({language}),
+        signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) {
+        throw new Error(`Setting the mock translation source language to ${language} failed: ${res.status}`);
     }
 }
 

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator} from '@playwright/test';
+import {expect, type Locator} from '@playwright/test';
 
 /**
  * System Console -> Environment -> Session Lengths
@@ -31,8 +31,12 @@ export default class SessionLengths {
         this.sessionCacheInput = container.locator('#sessionCacheInMinutes');
     }
 
+    /** Opens the page and waits for the saved settings to load into the form: before that, a changed value is overwritten. */
     async goto() {
-        await this.container.page().goto('/admin_console/environment/session_lengths');
+        const page = this.container.page();
+        await page.goto('/admin_console/environment/session_lengths');
+        await expect(this.sessionCacheInput).not.toHaveValue('');
+        await page.waitForLoadState('networkidle');
     }
 
     /** The Extend session length with activity radio for the given value. */

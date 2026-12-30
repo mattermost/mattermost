@@ -13,8 +13,7 @@ test('MM-T3916 Create Category character limit', {tag: '@channel_sidebar'}, asyn
     await channelsPage.goto(team.name, 'town-square');
     await channelsPage.toBeVisible();
 
-    // # Click on the sidebar menu dropdown and select Create Category
-    await channelsPage.sidebarLeft.browseOrCreateChannelButton.click();
+    // # Open the sidebar menu dropdown and select Create Category
     await channelsPage.sidebarLeft.openCreateCategoryModal();
 
     // # Enter a category name 26 characters in length

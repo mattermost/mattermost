@@ -104,7 +104,7 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
         const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
         await systemConsolePage.gotoAdLdap();
-        const input = systemConsolePage.page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        const input = systemConsolePage.adLdap.userAttributesSync.input(fieldName);
         await expect(input).toBeVisible();
         await expect(input).toBeEnabled();
 
@@ -114,7 +114,7 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
 
         // # Reload and verify the value persisted
         await systemConsolePage.gotoAdLdap();
-        const reloadedInput = systemConsolePage.page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        const reloadedInput = systemConsolePage.adLdap.userAttributesSync.input(fieldName);
         await expect(reloadedInput).toHaveValue('sAMAccountName');
     });
 
@@ -125,7 +125,7 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
         const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
         await systemConsolePage.gotoAdLdap();
-        const input = systemConsolePage.page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        const input = systemConsolePage.adLdap.userAttributesSync.input(fieldName);
         await expect(input).toHaveValue('oldAttr');
 
         await input.fill('newAttr');
@@ -133,9 +133,7 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
         await systemConsolePage.adLdap.expectSaveComplete();
 
         await systemConsolePage.gotoAdLdap();
-        await expect(systemConsolePage.page.getByTestId(`custom_profile_attribute-${fieldName}input`)).toHaveValue(
-            'newAttr',
-        );
+        await expect(systemConsolePage.adLdap.userAttributesSync.input(fieldName)).toHaveValue('newAttr');
     });
 
     test('clears an LDAP sync value and verifies the field is empty after reload', async ({pw}) => {
@@ -145,7 +143,7 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
         const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
         await systemConsolePage.gotoAdLdap();
-        const input = systemConsolePage.page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        const input = systemConsolePage.adLdap.userAttributesSync.input(fieldName);
         await expect(input).toHaveValue('toBeCleared');
 
         await input.clear();
@@ -153,7 +151,7 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
         await systemConsolePage.adLdap.expectSaveComplete();
 
         await systemConsolePage.gotoAdLdap();
-        await expect(systemConsolePage.page.getByTestId(`custom_profile_attribute-${fieldName}input`)).toHaveValue('');
+        await expect(systemConsolePage.adLdap.userAttributesSync.input(fieldName)).toHaveValue('');
     });
 
     test('links a linked select field without converting its type', async ({pw}) => {
@@ -167,13 +165,13 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
             const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
             await systemConsolePage.gotoAdLdap();
-            const input = systemConsolePage.page.getByTestId(`custom_profile_attribute-${linked.name}input`);
+            const input = systemConsolePage.adLdap.userAttributesSync.input(linked.name);
 
             // * A select syncs as it is: the input is editable and warns of no conversion
             await expect(input).toBeEnabled();
-            await expect(
-                systemConsolePage.page.getByTestId(`custom_profile_attribute-${linked.name}help-text`),
-            ).not.toContainText('converted to a TEXT attribute');
+            await expect(systemConsolePage.adLdap.userAttributesSync.helpText(linked.name)).not.toContainText(
+                'converted to a TEXT attribute',
+            );
 
             // # Link it and save
             await input.fill('departmentNumber');
@@ -182,9 +180,9 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
 
             // * The link persists and the field is still a select
             await systemConsolePage.gotoAdLdap();
-            await expect(
-                systemConsolePage.page.getByTestId(`custom_profile_attribute-${linked.name}input`),
-            ).toHaveValue('departmentNumber');
+            await expect(systemConsolePage.adLdap.userAttributesSync.input(linked.name)).toHaveValue(
+                'departmentNumber',
+            );
             const field = await getUserField(adminClient, linked.fieldId);
             expect(field?.type).toBe('select');
             expect(field?.attrs?.ldap).toBe('departmentNumber');
@@ -204,18 +202,14 @@ test.describe('User attributes sync — AD/LDAP settings page', () => {
             const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
 
             await systemConsolePage.gotoAdLdap();
-            const input = systemConsolePage.page.getByTestId(`custom_profile_attribute-${linked.name}input`);
+            const input = systemConsolePage.adLdap.userAttributesSync.input(linked.name);
             await expect(input).toBeVisible();
 
             // * Input is disabled - cannot be typed into
             await expect(input).toBeDisabled();
 
             // * Tooltip explains the field is linked to an attribute (scoped to avoid matching other linked fields on the page)
-            await expect(
-                systemConsolePage.page
-                    .getByTestId(`custom_profile_attribute-${linked.name}help-text`)
-                    .getByText('linked to an attribute of type rank'),
-            ).toBeVisible();
+            await expect(systemConsolePage.adLdap.userAttributesSync.linkedNotice(linked.name, 'rank')).toBeVisible();
         } finally {
             await deleteLinkedFieldQuietly(adminClient, linked);
         }
@@ -245,55 +239,55 @@ test.describe('User attributes sync — SAML settings page', () => {
 
     test('adds a SAML sync value, saves, and verifies it persists after reload', async ({pw}) => {
         const {adminUser} = await pw.getAdminClient();
-        const {page} = await pw.testBrowser.login(adminUser!);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+        const {samlSettings} = systemConsolePage;
 
-        await page.goto('/admin_console/authentication/saml');
-        const input = page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        await samlSettings.goto();
+        const input = samlSettings.userAttributesSync.input(fieldName);
         await expect(input).toBeVisible();
         await expect(input).toBeEnabled();
 
         await input.fill('email');
-        await page.getByRole('button', {name: 'Save'}).click();
-        await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled();
+        await samlSettings.save();
 
-        await page.goto('/admin_console/authentication/saml');
-        await expect(page.getByTestId(`custom_profile_attribute-${fieldName}input`)).toHaveValue('email');
+        await samlSettings.goto();
+        await expect(samlSettings.userAttributesSync.input(fieldName)).toHaveValue('email');
     });
 
     test('edits an existing SAML sync value and verifies the update persists after reload', async ({pw}) => {
         await setSamlAttr(adminClient, fieldId, 'oldSamlAttr');
 
         const {adminUser} = await pw.getAdminClient();
-        const {page} = await pw.testBrowser.login(adminUser!);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+        const {samlSettings} = systemConsolePage;
 
-        await page.goto('/admin_console/authentication/saml');
-        const input = page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        await samlSettings.goto();
+        const input = samlSettings.userAttributesSync.input(fieldName);
         await expect(input).toHaveValue('oldSamlAttr');
 
         await input.fill('newSamlAttr');
-        await page.getByRole('button', {name: 'Save'}).click();
-        await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled();
+        await samlSettings.save();
 
-        await page.goto('/admin_console/authentication/saml');
-        await expect(page.getByTestId(`custom_profile_attribute-${fieldName}input`)).toHaveValue('newSamlAttr');
+        await samlSettings.goto();
+        await expect(samlSettings.userAttributesSync.input(fieldName)).toHaveValue('newSamlAttr');
     });
 
     test('clears a SAML sync value and verifies the field is empty after reload', async ({pw}) => {
         await setSamlAttr(adminClient, fieldId, 'toBeCleared');
 
         const {adminUser} = await pw.getAdminClient();
-        const {page} = await pw.testBrowser.login(adminUser!);
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+        const {samlSettings} = systemConsolePage;
 
-        await page.goto('/admin_console/authentication/saml');
-        const input = page.getByTestId(`custom_profile_attribute-${fieldName}input`);
+        await samlSettings.goto();
+        const input = samlSettings.userAttributesSync.input(fieldName);
         await expect(input).toHaveValue('toBeCleared');
 
         await input.clear();
-        await page.getByRole('button', {name: 'Save'}).click();
-        await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled();
+        await samlSettings.save();
 
-        await page.goto('/admin_console/authentication/saml');
-        await expect(page.getByTestId(`custom_profile_attribute-${fieldName}input`)).toHaveValue('');
+        await samlSettings.goto();
+        await expect(samlSettings.userAttributesSync.input(fieldName)).toHaveValue('');
     });
 
     test('links a linked select field without converting its type', async ({pw}) => {
@@ -304,25 +298,25 @@ test.describe('User attributes sync — SAML settings page', () => {
 
         try {
             const {adminUser} = await pw.getAdminClient();
-            const {page} = await pw.testBrowser.login(adminUser!);
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+            const {samlSettings} = systemConsolePage;
 
-            await page.goto('/admin_console/authentication/saml');
-            const input = page.getByTestId(`custom_profile_attribute-${linked.name}input`);
+            await samlSettings.goto();
+            const input = samlSettings.userAttributesSync.input(linked.name);
 
             // * A select syncs as it is: the input is editable and warns of no conversion
             await expect(input).toBeEnabled();
-            await expect(page.getByTestId(`custom_profile_attribute-${linked.name}help-text`)).not.toContainText(
+            await expect(samlSettings.userAttributesSync.helpText(linked.name)).not.toContainText(
                 'converted to a TEXT attribute',
             );
 
             // # Link it and save
             await input.fill('department');
-            await page.getByRole('button', {name: 'Save'}).click();
-            await expect(page.getByRole('button', {name: 'Save'})).toBeDisabled();
+            await samlSettings.save();
 
             // * The link persists and the field is still a select
-            await page.goto('/admin_console/authentication/saml');
-            await expect(page.getByTestId(`custom_profile_attribute-${linked.name}input`)).toHaveValue('department');
+            await samlSettings.goto();
+            await expect(samlSettings.userAttributesSync.input(linked.name)).toHaveValue('department');
             const field = await getUserField(adminClient, linked.fieldId);
             expect(field?.type).toBe('select');
             expect(field?.attrs?.saml).toBe('department');
@@ -339,18 +333,15 @@ test.describe('User attributes sync — SAML settings page', () => {
 
         try {
             const {adminUser} = await pw.getAdminClient();
-            const {page} = await pw.testBrowser.login(adminUser!);
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser!);
+            const {samlSettings} = systemConsolePage;
 
-            await page.goto('/admin_console/authentication/saml');
-            const input = page.getByTestId(`custom_profile_attribute-${linked.name}input`);
+            await samlSettings.goto();
+            const input = samlSettings.userAttributesSync.input(linked.name);
             await expect(input).toBeVisible();
 
             await expect(input).toBeDisabled();
-            await expect(
-                page
-                    .getByTestId(`custom_profile_attribute-${linked.name}help-text`)
-                    .getByText('linked to an attribute of type rank'),
-            ).toBeVisible();
+            await expect(samlSettings.userAttributesSync.linkedNotice(linked.name, 'rank')).toBeVisible();
         } finally {
             await deleteLinkedFieldQuietly(adminClient, linked);
         }

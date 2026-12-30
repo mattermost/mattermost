@@ -195,7 +195,7 @@ test('gives a multiuser composer chip up to 160px', {tag: '@post_attributes'}, a
         expect(box!.width).toBeLessThanOrEqual(160.5);
         await expect(channelsPage.postAttributes.chip(chip).usersMore).toHaveText('+ 2 more');
         expect(
-            channelsPage.postAttributes
+            await channelsPage.postAttributes
                 .chip(chip)
                 .userName.evaluate((element: Element) => element.scrollWidth > element.clientWidth),
         ).toBe(true);

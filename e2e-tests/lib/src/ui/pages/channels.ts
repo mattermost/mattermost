@@ -414,7 +414,11 @@ export default class ChannelsPage {
         const escapedTeam = teamName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const escapedChannel = channelName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         await expect(this.page).toHaveURL(new RegExp(`/${escapedTeam}/channels/${escapedChannel}(?:/|\\?|#|$)`));
-        await this.toBeVisible();
+
+        // An archived channel has no composer, only its archived message
+        await expect(this.centerView.postCreate.container.or(this.archivedChannelMessage)).toBeVisible({
+            timeout: duration.ten_sec * 3,
+        });
     }
 
     // Force the /messages route for group-message slugs that do not start with '@'.

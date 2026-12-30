@@ -48,7 +48,16 @@ export {getDayPickerDayCell, goToDisplayedMonth} from './ui/components/day_picke
 export {default as Switch} from './ui/components/switch';
 export {decomposeKorean, koreanTestPhrase, typeHangulCharacterWithIme, typeHangulWithIme} from './ime';
 export {type SizeObservation, type SizeWatcher, watchElementSize} from './layout_shift';
-export {duration, escapeRegExp, getRandomId, getScrollTop, hexToRgb, wait, newTestPassword} from './util';
+export {
+    duration,
+    escapeRegExp,
+    getRandomId,
+    getScrollTop,
+    hexToRgb,
+    isVisibleWithin,
+    wait,
+    newTestPassword,
+} from './util';
 export {LicenseSkus, appsPluginId, callsPluginId, demoPluginId, demoPluginUrl, playbooksPluginId} from './constant';
 
 export {

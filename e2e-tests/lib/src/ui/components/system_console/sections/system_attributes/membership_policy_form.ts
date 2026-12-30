@@ -8,6 +8,8 @@ import MembershipPolicies from './membership_policies';
 import {dialogWithText, searchInputIn} from './policy_modal';
 import PolicyRuleEditor from './policy_rule_editor';
 
+import {isVisibleWithin} from '@/util';
+
 const OPERATOR_TEXT_SINGLE: Record<string, string> = {
     '==': 'is',
     '!=': 'is not',
@@ -89,7 +91,7 @@ export default class MembershipPolicyForm {
 
     /** The assigned-channels table, narrowed to the one listing `channelName`. */
     channelsTableWith(channelName: string): Locator {
-        return this.page.locator('.policy-channels-table, [class*="channel"]').filter({hasText: channelName});
+        return this.page.locator('#access_control_assigned_channels').filter({hasText: channelName});
     }
 
     /**
@@ -117,7 +119,7 @@ export default class MembershipPolicyForm {
         await this.page.waitForTimeout(settleMs); // Wait for channel list to update
 
         // Click the header checkbox to enable auto-add for ALL channels
-        if (await this.autoAddHeaderCheckbox.isVisible({timeout: 3000})) {
+        if (await isVisibleWithin(this.autoAddHeaderCheckbox, 3000)) {
             // Only click if we need to enable it
             if (!(await this.autoAddHeaderCheckbox.isChecked())) {
                 await this.autoAddHeaderCheckbox.click({force: true});
@@ -152,7 +154,7 @@ export default class MembershipPolicyForm {
         // If so, reload the page to fetch the newly created attributes, then wait
         // up to ~10 s for the button to become enabled before proceeding.
         const addAttributeButton = rules.addAttributeButton;
-        if (await addAttributeButton.isVisible({timeout: 2000})) {
+        if (await isVisibleWithin(addAttributeButton, 2000)) {
             if (await addAttributeButton.isDisabled()) {
                 await this.reloadAndRefillName(options.name);
 
@@ -173,7 +175,7 @@ export default class MembershipPolicyForm {
         // attributeSelectorMenuButton will never appear. Skipping the section lets the test
         // fall through to Save, where server-side validation (e.g. duplicate-name check) still runs.
         let clickedAddAttribute = false;
-        if (await addAttributeButton.isVisible({timeout: 2000})) {
+        if (await isVisibleWithin(addAttributeButton, 2000)) {
             const isDisabled = await addAttributeButton.isDisabled();
             if (!isDisabled) {
                 await addAttributeButton.click();
@@ -184,7 +186,7 @@ export default class MembershipPolicyForm {
 
         // Select attribute (only when a row was actually created above)
         if (clickedAddAttribute) {
-            const menuIsOpen = await rules.attributeMenu.first().isVisible({timeout: 2000});
+            const menuIsOpen = await isVisibleWithin(rules.attributeMenu.first(), 2000);
 
             if (!menuIsOpen) {
                 await rules.attributeButtons.first().click();
@@ -249,7 +251,7 @@ export default class MembershipPolicyForm {
         await page.waitForTimeout(1000);
 
         // Click "Apply policy" button in confirmation modal (only appears if channels are assigned)
-        const applyVisible = await this.applyPolicyButton.isVisible({timeout: 3000}).catch(() => false);
+        const applyVisible = await isVisibleWithin(this.applyPolicyButton, 3000);
         if (applyVisible) {
             const jobResponsePromise = this.armSyncJobResponse();
 
@@ -276,7 +278,7 @@ export default class MembershipPolicyForm {
         await this.openAddPolicyForm(options.name);
 
         // Check if "Add attribute" button is disabled (means no attributes loaded)
-        if (await rules.addAttributeButton.isVisible({timeout: 2000})) {
+        if (await isVisibleWithin(rules.addAttributeButton, 2000)) {
             if (await rules.addAttributeButton.isDisabled()) {
                 await this.reloadAndRefillName(options.name);
             }
@@ -288,7 +290,7 @@ export default class MembershipPolicyForm {
 
             // Click "Add attribute" to add a new row (for EVERY rule - there's no default row)
             if (
-                (await rules.addAttributeButton.isVisible({timeout: 2000})) &&
+                (await isVisibleWithin(rules.addAttributeButton, 2000)) &&
                 !(await rules.addAttributeButton.isDisabled())
             ) {
                 await rules.addAttributeButton.click();
@@ -317,13 +319,13 @@ export default class MembershipPolicyForm {
 
             // Enter value - check if it's a text input or select menu
             const valueInput = rules.simpleValueInputs.nth(i);
-            if (await valueInput.isVisible({timeout: 2000})) {
+            if (await isVisibleWithin(valueInput, 2000)) {
                 await valueInput.fill(rule.value);
                 await page.waitForTimeout(300);
             } else {
                 // It might be a select/multiselect - click the value selector
                 const valueButton = rules.valueButtons.nth(i);
-                if (await valueButton.isVisible({timeout: 2000})) {
+                if (await isVisibleWithin(valueButton, 2000)) {
                     await valueButton.click({force: true});
                     await page.waitForTimeout(500);
 
@@ -386,7 +388,7 @@ export default class MembershipPolicyForm {
 
         // Switch to Advanced mode - the button can stay disabled until the policy editor
         // finishes loading (slow under parallel CI); wait instead of racing a 2s visibility check.
-        if (await rules.advancedModeButton.isVisible({timeout: 5000}).catch(() => false)) {
+        if (await isVisibleWithin(rules.advancedModeButton, 5000)) {
             await expect(rules.advancedModeButton).toBeEnabled({timeout: 60_000});
             await rules.advancedModeButton.click();
             await page.waitForTimeout(1000);
@@ -402,7 +404,7 @@ export default class MembershipPolicyForm {
         await page.waitForTimeout(1000);
 
         // Wait for the "Valid" indicator to appear
-        await this.validIndicator.isVisible({timeout: 5000}).catch(() => false);
+        await isVisibleWithin(this.validIndicator, 5000);
 
         // Assign channels if specified
         if (options.channels && options.channels.length > 0) {
@@ -422,7 +424,7 @@ export default class MembershipPolicyForm {
 
                 // Click the "Select channel" button (the + button) to add it
                 const selectChannelButton = channelModal.getByRole('button', {name: /select channel/i}).first();
-                if (await selectChannelButton.isVisible({timeout: 5000})) {
+                if (await isVisibleWithin(selectChannelButton, 5000)) {
                     await selectChannelButton.click();
                 }
                 await page.waitForTimeout(300);
@@ -443,9 +445,7 @@ export default class MembershipPolicyForm {
 
         // Verify channels were added before saving
         if (options.channels && options.channels.length > 0) {
-            await this.channelsTableWith(options.channels[0])
-                .isVisible({timeout: 3000})
-                .catch(() => false);
+            await expect(this.channelsTableWith(options.channels[0])).toBeVisible({timeout: 10000});
         }
 
         // Set auto-add for all channels if autoSync is true
@@ -463,13 +463,13 @@ export default class MembershipPolicyForm {
         await page.waitForTimeout(2000);
 
         // Check for error message
-        if (await this.saveErrorMessage.isVisible({timeout: 2000}).catch(() => false)) {
+        if (await isVisibleWithin(this.saveErrorMessage, 2000)) {
             const errorText = await this.saveErrorMessage.textContent();
             throw new Error(`Failed to save policy: ${errorText}`);
         }
 
         // Click "Apply policy" button in confirmation modal
-        const applyVisible = await this.applyPolicyButton.isVisible({timeout: 10000}).catch(() => false);
+        const applyVisible = await isVisibleWithin(this.applyPolicyButton, 10000);
 
         if (!applyVisible) {
             throw new Error('Apply Policy button not visible after Save');
@@ -495,7 +495,7 @@ export default class MembershipPolicyForm {
 
         // Try multiple times with increasing waits (handle race conditions)
         for (let attempt = 0; attempt < 3; attempt++) {
-            const isVisible = await this.list.policyNameCell(policyName).isVisible({timeout: 3000});
+            const isVisible = await isVisibleWithin(this.list.policyNameCell(policyName), 3000);
 
             if (isVisible) {
                 return true;
