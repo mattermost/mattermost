@@ -750,9 +750,9 @@ func TestSearchEngineConfigListenerRestart(t *testing.T) {
 			change:      func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(false) },
 			wantRestart: true,
 		},
-		"connection URL": {
-			initial:     func(cfg *model.Config) { cfg.ElasticsearchSettings.ConnectionURL = new("http://localhost:9200") },
-			change:      func(cfg *model.Config) { cfg.ElasticsearchSettings.ConnectionURL = new("http://other:9200") },
+		"connection username": {
+			initial:     func(cfg *model.Config) { cfg.ElasticsearchSettings.Username = new("elastic") },
+			change:      func(cfg *model.Config) { cfg.ElasticsearchSettings.Username = new("other") },
 			wantRestart: true,
 		},
 		"unrelated setting": {
