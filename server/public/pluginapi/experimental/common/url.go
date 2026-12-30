@@ -2,7 +2,6 @@ package common
 
 import (
 	"net/url"
-	"strings"
 
 	"github.com/mattermost/mattermost/server/public/pluginapi"
 )
@@ -14,7 +13,7 @@ func GetPluginURL(client *pluginapi.Client) string {
 	if mattermostSiteURL == nil {
 		return ""
 	}
-	_, err := url.Parse(*mattermostSiteURL)
+	siteURL, err := url.Parse(*mattermostSiteURL)
 	if err != nil {
 		return ""
 	}
@@ -23,6 +22,9 @@ func GetPluginURL(client *pluginapi.Client) string {
 		return ""
 	}
 
-	pluginURLPath := "/plugins/" + manifest.Id
-	return strings.TrimRight(*mattermostSiteURL, "/") + pluginURLPath
+	// Root an empty path so that an unset site URL still yields "/plugins/<id>".
+	if siteURL.Path == "" {
+		siteURL.Path = "/"
+	}
+	return siteURL.JoinPath("plugins", manifest.Id).String()
 }

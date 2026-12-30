@@ -163,8 +163,8 @@ func (env *Environment) TransitionallyPrepackagedPlugins() []*PrepackagedPlugin 
 // ClearTransitionallyPrepackagedPlugins clears the list of plugins transitionally prepackaged
 // in the local prepackaged_plugins folder.
 func (env *Environment) ClearTransitionallyPrepackagedPlugins() {
-	env.prepackagedPluginsLock.RLock()
-	defer env.prepackagedPluginsLock.RUnlock()
+	env.prepackagedPluginsLock.Lock()
+	defer env.prepackagedPluginsLock.Unlock()
 
 	env.transitionallyPrepackagedPlugins = nil
 }
