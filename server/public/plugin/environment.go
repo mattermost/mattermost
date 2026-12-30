@@ -39,6 +39,12 @@ type registeredPlugin struct {
 	implemented [TotalHooksID]bool
 }
 
+// updateRegisteredPlugin stores registeredPlugin values with sync.Map.CompareAndSwap, which panics
+// on values that are not comparable. This fails the build if a field ever makes it so.
+var _ = requireComparable[registeredPlugin]
+
+func requireComparable[T comparable]() {}
+
 // PrepackagedPlugin is a plugin prepackaged with the server and found on startup.
 type PrepackagedPlugin struct {
 	Path          string
@@ -205,11 +211,22 @@ func (env *Environment) IsStarting(id string) bool {
 
 // updateRegisteredPlugin applies update to the registered plugin with the given id, if any,
 // and stores the result.
+//
+// The store is a compare-and-swap, retried until it lands, so concurrent updates to the same
+// plugin cannot overwrite each other, and an update racing RemovePlugin cannot re-register the
+// plugin. update may therefore run more than once and must only modify p.
 func (env *Environment) updateRegisteredPlugin(id string, update func(p *registeredPlugin)) {
-	if rp, ok := env.registeredPlugins.Load(id); ok {
-		p := rp.(registeredPlugin)
+	for {
+		old, ok := env.registeredPlugins.Load(id)
+		if !ok {
+			return
+		}
+
+		p := old.(registeredPlugin)
 		update(&p)
-		env.registeredPlugins.Store(id, p)
+		if env.registeredPlugins.CompareAndSwap(id, old, p) {
+			return
+		}
 	}
 }
 
