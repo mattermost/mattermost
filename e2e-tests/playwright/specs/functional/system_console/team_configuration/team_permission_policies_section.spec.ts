@@ -37,18 +37,35 @@ async function getTeamPolicy(adminClient: Client4, teamId: string) {
     });
 }
 
+const CLEARANCE_FIELD = 'TeamPolicyClearance';
+
 /**
- * Creates an open team with a member whose attribute fails both permission rules, and saves
- * a membership rule plus the two team permission rules on the team's policy.
+ * Reuses one attribute field across the tests: the server caps the number of user
+ * attribute fields, and tests don't delete the ones they create.
  */
-async function setupTeamWithPolicies(pw: any) {
+async function ensureClearanceField(adminClient: Client4): Promise<UserPropertyField> {
+    const fields: UserPropertyField[] = await adminClient.getCustomProfileAttributeFields();
+    return fields.find((f) => f.name === CLEARANCE_FIELD) ?? createUserAttributeField(adminClient, CLEARANCE_FIELD);
+}
+
+/**
+ * Creates a team with a member whose attribute fails both permission rules, and saves the
+ * membership rule plus the two team permission rules on the team's policy. Also returns a
+ * system admin who is not a member of the team. The team is open unless `private` is set.
+ */
+async function setupTeamWithPolicies(pw: any, {membership = '!= ""', private: isPrivate = false} = {}) {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     await pw.ensureFeatureFlag('TeamPermissionPolicies', true);
 
-    const {adminUser, adminClient} = await pw.initSetup();
-    const field: UserPropertyField = await createUserAttributeField(adminClient, `Clearance${pw.random.id()}`);
-    const team: Team = await adminClient.createTeam({...(await pw.random.team()), type: 'O', allow_open_invite: true});
+    const {adminUser, adminClient, user: outsideAdmin} = await pw.initSetup();
+    await adminClient.updateUserRoles(outsideAdmin.id, 'system_user system_admin');
+    const field = await ensureClearanceField(adminClient);
+    const team: Team = await adminClient.createTeam({
+        ...(await pw.random.team()),
+        type: isPrivate ? 'I' : 'O',
+        allow_open_invite: !isPrivate,
+    });
 
     const member = await createUserForABAC(adminClient, {[field.id]: field}, [
         {name: field.name, value: 'Public', type: 'text'},
@@ -57,12 +74,21 @@ async function setupTeamWithPolicies(pw: any) {
 
     const membershipRule = {
         actions: ['membership'],
-        expression: `user.attributes.${field.name} != ""`,
+        expression: `user.attributes.${field.name} ${membership}`,
         metadata: {auto_add: ''},
     };
     await saveTeamPolicy(adminClient, team, [membershipRule, ...permissionRules(field.name)]);
 
-    return {adminUser, adminClient, field, team, member};
+    return {adminUser, adminClient, outsideAdmin, field, team, member};
+}
+
+async function expectNotMember(adminClient: Client4, teamId: string, userId: string) {
+    await expect(adminClient.getTeamMember(teamId, userId)).rejects.toMatchObject({status_code: 404});
+}
+
+async function expectMember(adminClient: Client4, teamId: string, userId: string) {
+    const teamMember = await adminClient.getTeamMember(teamId, userId);
+    expect(teamMember.delete_at).toBe(0);
 }
 
 async function expectPostRejected(pw: any, user: {username: string; password: string}, teamId: string) {
@@ -87,47 +113,138 @@ async function expectSectionLists(page: any) {
 }
 
 /**
- * @objective Verify the System Console team page lists the team's permission policies read-only.
+ * @objective Verify the System Console team page lists the team's permission policies read-only to a system admin outside the team.
  */
 test('lists the team permission policies on the System Console team page', {tag: '@system_console'}, async ({pw}) => {
-    const {adminUser, team} = await setupTeamWithPolicies(pw);
+    const {team, outsideAdmin} = await setupTeamWithPolicies(pw);
 
-    // # Open the team's System Console page
-    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    // # Open the team's System Console page as a system admin outside the team
+    const {systemConsolePage} = await pw.testBrowser.login(outsideAdmin);
     const {page} = systemConsolePage;
     await page.goto(`/admin_console/user_management/teams/${team.id}`);
 
-    // * Verify both policies are listed with role and permissions, and nothing in the section edits them
+    // * Verify both policies are listed with role and permissions, and nothing in the section edits them in place
     await expectSectionLists(page);
     const section = page.locator('#team_permission_policies');
-    await expect(section.getByRole('button')).toHaveCount(1);
     await expect(section.getByRole('button', {name: 'Open Team Settings'})).toBeEnabled();
+    await expect(section.getByRole('button', {name: 'Edit Admin posting'})).toBeVisible();
+    await expect(section.getByRole('button', {name: 'Edit Channel posting'})).toBeVisible();
+    await expect(section.getByRole('textbox')).toHaveCount(0);
 });
 
 /**
- * @objective Verify Open Team Settings opens the team's Team Settings on the Permission Policies tab.
+ * @objective Verify Open Team Settings takes a system admin outside the team into the team, on the Permission Policies tab of Team Settings.
  */
-test('Open Team Settings lands on the Permission Policies tab of the team', {tag: '@system_console'}, async ({pw}) => {
-    const {adminUser, team} = await setupTeamWithPolicies(pw);
+test(
+    'Open Team Settings joins the team and lands on its Permission Policies tab',
+    {tag: '@system_console'},
+    async ({pw}) => {
+        const {adminClient, team, outsideAdmin} = await setupTeamWithPolicies(pw);
+        await expectNotMember(adminClient, team.id, outsideAdmin.id);
 
-    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {systemConsolePage} = await pw.testBrowser.login(outsideAdmin);
+        const {page} = systemConsolePage;
+        await page.goto(`/admin_console/user_management/teams/${team.id}`);
+
+        // # Click Open Team Settings
+        await page.locator('#team_permission_policies').getByRole('button', {name: 'Open Team Settings'}).click();
+
+        // * Verify the team opens with Team Settings on its Permission Policies tab, listing the team's policies
+        await expect(page).toHaveURL(new RegExp(`/${team.name}/`));
+        const dialog = page.getByRole('dialog', {name: 'Team Settings'});
+        await expect(dialog.getByRole('tab', {name: 'permission policies'})).toHaveAttribute('aria-selected', 'true');
+        await expect(
+            dialog.getByText(`These policies can restrict permissions across all channels in ${team.display_name}.`, {
+                exact: false,
+            }),
+        ).toBeVisible();
+        await expect(dialog.getByText('Channel posting')).toBeVisible();
+
+        // * Verify the admin was added to the team
+        await expectMember(adminClient, team.id, outsideAdmin.id);
+    },
+);
+
+/**
+ * @objective Verify a policy row's edit button opens that policy in the team's Team Settings, where a change saves.
+ */
+test('a policy row opens that policy in Team Settings, where it saves', {tag: '@system_console'}, async ({pw}) => {
+    const {adminClient, team, outsideAdmin} = await setupTeamWithPolicies(pw);
+
+    const {systemConsolePage} = await pw.testBrowser.login(outsideAdmin);
     const {page} = systemConsolePage;
     await page.goto(`/admin_console/user_management/teams/${team.id}`);
 
-    // # Click Open Team Settings
-    await page.locator('#team_permission_policies').getByRole('button', {name: 'Open Team Settings'}).click();
+    // # Click the edit button of the Channel posting row
+    await page.locator('#team_permission_policies').getByRole('button', {name: 'Edit Channel posting'}).click();
 
-    // * Verify the team opens with Team Settings on its Permission Policies tab
+    // * Verify Team Settings opens with that policy in the editor
     await expect(page).toHaveURL(new RegExp(`/${team.name}/`));
     const dialog = page.getByRole('dialog', {name: 'Team Settings'});
-    await expect(dialog.getByRole('tab', {name: 'permission policies'})).toHaveAttribute('aria-selected', 'true');
-    await expect(
-        dialog.getByText(`These policies can restrict permissions across all channels in ${team.display_name}.`, {
-            exact: false,
-        }),
-    ).toBeVisible();
-    await expect(dialog.getByText('Channel posting')).toBeVisible();
+    const nameInput = dialog.getByLabel('Access policy name:');
+    await expect(nameInput).toHaveValue('Channel posting');
+
+    // # Rename the policy and save
+    await nameInput.fill('Member posting');
+    await dialog.getByTestId('saveSetting').click();
+
+    // * Verify the editor closes to the list and the stored rule is renamed, with the membership rule kept
+    await expect(dialog.getByText('Member posting')).toBeVisible();
+    const stored = await getTeamPolicy(adminClient, team.id);
+    expect(stored.policy.rules.map((r: {name?: string}) => r.name).filter(Boolean)).toEqual([
+        'Admin posting',
+        'Member posting',
+    ]);
+    expect(stored.policy.rules.some((r: {actions: string[]}) => r.actions.includes('membership'))).toBe(true);
 });
+
+/**
+ * @objective Verify a private team's permission policies are shown only to a system admin who meets its membership policy, and that one who does gets into the team.
+ */
+test(
+    "shows a private team's permission policies only to a system admin who meets its membership policy",
+    {tag: '@system_console'},
+    async ({pw}) => {
+        const {adminClient, field, team, outsideAdmin, member} = await setupTeamWithPolicies(pw, {
+            membership: '== "Secret"',
+            private: true,
+        });
+
+        // # Open the team's System Console page as a system admin without the attribute the team requires
+        const {systemConsolePage} = await pw.testBrowser.login(outsideAdmin);
+        const {page} = systemConsolePage;
+        const checked = page.waitForResponse((r: any) =>
+            r.url().includes('/access_control_policies/cel/validate_requester'),
+        );
+        await page.goto(`/admin_console/user_management/teams/${team.id}`);
+
+        // * Verify the admin is checked against the membership policy, and the page shows no Permission Policies section
+        expect((await (await checked).json()).requester_matches).toBe(false);
+        await expect(page.locator('#team_level_access_rules')).toBeVisible();
+        await expect(page.locator('#team_permission_policies')).toHaveCount(0);
+
+        // # Give the admin the attribute the team requires
+        await adminClient.updateUserCustomProfileAttributesValues(outsideAdmin.id, {[field.id]: 'Secret'});
+
+        // # Have the server evaluate a policy, which refreshes the attribute view the requester check reads
+        await expectPostRejected(pw, member, team.id);
+
+        // * Verify the section shows after a reload
+        await expect(async () => {
+            await page.reload();
+            await expectSectionLists(page);
+        }).toPass({timeout: 30_000});
+
+        // # Click Open Team Settings
+        await page.locator('#team_permission_policies').getByRole('button', {name: 'Open Team Settings'}).click();
+
+        // * Verify the admin gets into the team, on the Permission Policies tab of Team Settings
+        await expect(page).toHaveURL(new RegExp(`/${team.name}/`));
+        const dialog = page.getByRole('dialog', {name: 'Team Settings'});
+        await expect(dialog.getByRole('tab', {name: 'permission policies'})).toHaveAttribute('aria-selected', 'true');
+        await expectMember(adminClient, team.id, outsideAdmin.id);
+    },
+);
 
 /**
  * @objective Verify clearing the membership rule on the System Console team page keeps the team permission policies and their enforcement.
