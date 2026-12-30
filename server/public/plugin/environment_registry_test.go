@@ -14,55 +14,47 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 )
 
-// newDispatchTestEnvironment registers count running plugins whose supervisors implement
+// newTestEnvironment registers count running plugins whose supervisors implement
 // MessageHasBeenPostedID, without starting any plugin processes.
-func newDispatchTestEnvironment(tb testing.TB, count int) *Environment {
-	tb.Helper()
-
+func newTestEnvironment(count int) *Environment {
 	env := &Environment{}
 	for i := range count {
 		id := fmt.Sprintf("plugin%d", i)
 		sup := &supervisor{pluginID: id}
 		sup.implemented[MessageHasBeenPostedID] = true
-		env.registeredPlugins.Store(id, registeredPlugin{
-			BundleInfo: &model.BundleInfo{Manifest: &model.Manifest{Id: id}},
-			State:      model.PluginStateRunning,
-			supervisor: sup,
-		})
+		rp := newRegisteredPlugin(&model.BundleInfo{Manifest: &model.Manifest{Id: id}})
+		rp.State = model.PluginStateRunning
+		rp.supervisor = sup
+		env.registeredPlugins.Store(id, rp)
 	}
 
 	return env
 }
 
 func TestRunMultiPluginHookDispatch(t *testing.T) {
-	env := newDispatchTestEnvironment(t, 4)
+	env := newTestEnvironment(4)
 	env.setPluginState("plugin1", model.PluginStateNotRunning)
 	env.setPluginSupervisor("plugin2", nil)
 
-	collect := func(run func(visit func(id string) bool)) []string {
-		var ids []string
-		run(func(id string) bool {
-			ids = append(ids, id)
-			return true
-		})
-		return ids
+	var ids []string
+	record := func(_ Hooks, m *model.Manifest) bool {
+		ids = append(ids, m.Id)
+		return true
 	}
 
 	t.Run("RunMultiPluginHook visits running implementers only", func(t *testing.T) {
-		ids := collect(func(visit func(string) bool) {
-			env.RunMultiPluginHook(func(_ Hooks, m *model.Manifest) bool { return visit(m.Id) }, MessageHasBeenPostedID)
-		})
+		ids = nil
+		env.RunMultiPluginHook(record, MessageHasBeenPostedID)
 		assert.ElementsMatch(t, []string{"plugin0", "plugin3"}, ids)
 
-		assert.Empty(t, collect(func(visit func(string) bool) {
-			env.RunMultiPluginHook(func(_ Hooks, m *model.Manifest) bool { return visit(m.Id) }, OnActivateID)
-		}))
+		ids = nil
+		env.RunMultiPluginHook(record, OnActivateID)
+		assert.Empty(t, ids)
 	})
 
 	t.Run("RunMultiPluginHookExcluding skips excluded plugins", func(t *testing.T) {
-		ids := collect(func(visit func(string) bool) {
-			env.RunMultiPluginHookExcluding([]string{"plugin0"}, func(_ Hooks, m *model.Manifest) bool { return visit(m.Id) }, MessageHasBeenPostedID)
-		})
+		ids = nil
+		env.RunMultiPluginHookExcluding([]string{"plugin0"}, record, MessageHasBeenPostedID)
 		assert.Equal(t, []string{"plugin3"}, ids)
 	})
 
@@ -99,7 +91,7 @@ func TestRunMultiPluginHookDispatch(t *testing.T) {
 }
 
 func TestUpdateRegisteredPluginConcurrent(t *testing.T) {
-	env := newDispatchTestEnvironment(t, 1)
+	env := newTestEnvironment(1)
 	env.setPluginState("plugin0", 0)
 
 	const goroutines, updates = 8, 500
@@ -117,7 +109,7 @@ func TestUpdateRegisteredPluginConcurrent(t *testing.T) {
 }
 
 func TestUpdateRegisteredPluginAfterRemove(t *testing.T) {
-	env := newDispatchTestEnvironment(t, 1)
+	env := newTestEnvironment(1)
 	env.RemovePlugin("plugin0")
 	env.SetPluginError("plugin0", "late error")
 

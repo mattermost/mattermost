@@ -40,10 +40,9 @@ type registeredPlugin struct {
 }
 
 // updateRegisteredPlugin stores registeredPlugin values with sync.Map.CompareAndSwap, which panics
-// on values that are not comparable. This fails the build if a field ever makes it so.
-var _ = requireComparable[registeredPlugin]
-
-func requireComparable[T comparable]() {}
+// on values that are not comparable. A map key must be comparable, so this fails the build if a
+// field ever makes registeredPlugin non-comparable.
+var _ map[registeredPlugin]struct{}
 
 // PrepackagedPlugin is a plugin prepackaged with the server and found on startup.
 type PrepackagedPlugin struct {
