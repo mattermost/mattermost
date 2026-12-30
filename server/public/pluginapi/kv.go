@@ -66,18 +66,9 @@ func (k *KVService) Set(key string, value any, options ...KVSetOption) (bool, er
 		o(&opts)
 	}
 
-	var valueBytes []byte
-	if value != nil {
-		// Assume JSON encoding, unless explicitly given a byte slice.
-		var isValueInBytes bool
-		valueBytes, isValueInBytes = value.([]byte)
-		if !isValueInBytes {
-			var err error
-			valueBytes, err = json.Marshal(value)
-			if err != nil {
-				return false, errors.Wrapf(err, "failed to marshal value %v", value)
-			}
-		}
+	valueBytes, err := marshalKVValue(value)
+	if err != nil {
+		return false, err
 	}
 
 	downstreamOpts := model.PluginKVSetOptions{
@@ -85,22 +76,32 @@ func (k *KVService) Set(key string, value any, options ...KVSetOption) (bool, er
 		ExpireInSeconds: opts.ExpireInSeconds,
 	}
 
-	if opts.oldValue != nil {
-		oldValueBytes, isOldValueInBytes := opts.oldValue.([]byte)
-		if isOldValueInBytes {
-			downstreamOpts.OldValue = oldValueBytes
-		} else {
-			data, err := json.Marshal(opts.oldValue)
-			if err != nil {
-				return false, errors.Wrapf(err, "failed to marshal value %v", opts.oldValue)
-			}
-
-			downstreamOpts.OldValue = data
-		}
+	downstreamOpts.OldValue, err = marshalKVValue(opts.oldValue)
+	if err != nil {
+		return false, err
 	}
 
 	written, appErr := k.api.KVSetWithOptions(key, valueBytes, downstreamOpts)
 	return written, normalizeAppErr(appErr)
+}
+
+// marshalKVValue encodes value for the KV store: nil stays nil, a []byte is stored as is,
+// and anything else is JSON encoded.
+func marshalKVValue(value any) ([]byte, error) {
+	if value == nil {
+		return nil, nil
+	}
+
+	if valueBytes, ok := value.([]byte); ok {
+		return valueBytes, nil
+	}
+
+	valueBytes, err := json.Marshal(value)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to marshal value %v", value)
+	}
+
+	return valueBytes, nil
 }
 
 // SetAtomicWithRetries will set a key-value pair atomically using compare and set semantics:

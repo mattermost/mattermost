@@ -57,18 +57,9 @@ func (s *MemoryStore) Set(key string, value any, options ...KVSetOption) (bool, 
 		}
 	}
 
-	var valueBytes []byte
-	if value != nil {
-		// Assume JSON encoding, unless explicitly given a byte slice.
-		var isValueInBytes bool
-		valueBytes, isValueInBytes = value.([]byte)
-		if !isValueInBytes {
-			var err error
-			valueBytes, err = json.Marshal(value)
-			if err != nil {
-				return false, errors.Wrapf(err, "failed to marshal value %v", value)
-			}
-		}
+	valueBytes, err := marshalKVValue(value)
+	if err != nil {
+		return false, err
 	}
 
 	downstreamOpts := model.PluginKVSetOptions{
@@ -76,18 +67,9 @@ func (s *MemoryStore) Set(key string, value any, options ...KVSetOption) (bool, 
 		ExpireInSeconds: opts.ExpireInSeconds,
 	}
 
-	if opts.oldValue != nil {
-		oldValueBytes, isOldValueInBytes := opts.oldValue.([]byte)
-		if isOldValueInBytes {
-			downstreamOpts.OldValue = oldValueBytes
-		} else {
-			data, err := json.Marshal(opts.oldValue)
-			if err != nil {
-				return false, errors.Wrapf(err, "failed to marshal value %v", opts.oldValue)
-			}
-
-			downstreamOpts.OldValue = data
-		}
+	downstreamOpts.OldValue, err = marshalKVValue(opts.oldValue)
+	if err != nil {
+		return false, err
 	}
 
 	if err := downstreamOpts.IsValid(); err != nil {
@@ -101,22 +83,11 @@ func (s *MemoryStore) Set(key string, value any, options ...KVSetOption) (bool, 
 		s.elems = make(map[string]kvElem)
 	}
 
-	if !opts.Atomic {
-		if value == nil {
-			delete(s.elems, key)
-		} else {
-			s.elems[key] = kvElem{
-				value:     valueBytes,
-				expiresAt: expireTime(downstreamOpts.ExpireInSeconds),
-			}
+	if opts.Atomic {
+		oldElem := s.elems[key]
+		if !oldElem.isExpired() && !bytes.Equal(oldElem.value, downstreamOpts.OldValue) {
+			return false, nil
 		}
-
-		return true, nil
-	}
-
-	oldElem := s.elems[key]
-	if !oldElem.isExpired() && !bytes.Equal(oldElem.value, downstreamOpts.OldValue) {
-		return false, nil
 	}
 
 	if value == nil {
