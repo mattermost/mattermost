@@ -169,19 +169,20 @@ func InitTranslations(serverLocale, clientLocale string) error {
 func initTranslationsWithDir(dir string) error {
 	files, _ := os.ReadDir(dir)
 	for _, f := range files {
-		if filepath.Ext(f.Name()) == ".json" {
-			filename := f.Name()
+		if filepath.Ext(f.Name()) != ".json" {
+			continue
+		}
 
-			locale, _, _ := strings.Cut(filename, ".")
-			if !isSupportedLocale(locale) {
-				continue
-			}
+		locale, _, _ := strings.Cut(f.Name(), ".")
+		if !isSupportedLocale(locale) {
+			continue
+		}
 
-			locales[locale] = filepath.Join(dir, filename)
+		path := filepath.Join(dir, f.Name())
+		locales[locale] = path
 
-			if err := i18n.LoadTranslationFile(filepath.Join(dir, filename)); err != nil {
-				return err
-			}
+		if err := i18n.LoadTranslationFile(path); err != nil {
+			return err
 		}
 	}
 
@@ -204,9 +205,9 @@ func GetTranslationFuncForDir(dir string) (TranslationFuncByLocal, error) {
 			continue
 		}
 
-		filename := f.Name()
-		availableLocals[locale] = filepath.Join(dir, filename)
-		if err := bundle.LoadTranslationFile(filepath.Join(dir, filename)); err != nil {
+		path := filepath.Join(dir, f.Name())
+		availableLocals[locale] = path
+		if err := bundle.LoadTranslationFile(path); err != nil {
 			return nil, err
 		}
 	}
@@ -263,8 +264,7 @@ func GetUserTranslations(locale string) TranslateFunc {
 		locale = defaultLocale
 	}
 
-	translations := tfuncWithFallback(locale)
-	return translations
+	return tfuncWithFallback(locale)
 }
 
 // GetTranslationsAndLocaleFromRequest return the translation function and the
@@ -341,8 +341,8 @@ func tfuncWithFallback(pref string) TranslateFunc {
 // template.HTML object
 func TranslateAsHTML(t TranslateFunc, translationID string, args map[string]any) template.HTML {
 	message := t(translationID, escapeForHTML(args))
-	message = strings.Replace(message, "[[", "<strong>", -1)
-	message = strings.Replace(message, "]]", "</strong>", -1)
+	message = strings.ReplaceAll(message, "[[", "<strong>")
+	message = strings.ReplaceAll(message, "]]", "</strong>")
 	return template.HTML(message)
 }
 

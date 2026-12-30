@@ -174,10 +174,8 @@ func (sup *supervisor) Shutdown() {
 			rpcClient, err := sup.client.Client()
 			if err != nil {
 				mlog.Warn("Failed to obtain rpcClient on Shutdown")
-			} else {
-				if err = rpcClient.Close(); err != nil {
-					mlog.Warn("Failed to close rpcClient on Shutdown")
-				}
+			} else if err = rpcClient.Close(); err != nil {
+				mlog.Warn("Failed to close rpcClient on Shutdown")
 			}
 		}
 
@@ -217,19 +215,13 @@ func (sup *supervisor) HooksWithRPCErr() HooksWithRPCErr {
 // PerformHealthCheck checks the plugin through an RPC ping.
 func (sup *supervisor) PerformHealthCheck() error {
 	// No need for a lock here because Ping is read-locked.
-	if pingErr := sup.Ping(); pingErr != nil {
-		for pingFails := 1; pingFails < HealthCheckPingFailLimit; pingFails++ {
-			pingErr = sup.Ping()
-			if pingErr == nil {
-				break
-			}
-		}
-		if pingErr != nil {
-			return fmt.Errorf("plugin RPC connection is not responding")
+	for range HealthCheckPingFailLimit {
+		if sup.Ping() == nil {
+			return nil
 		}
 	}
 
-	return nil
+	return fmt.Errorf("plugin RPC connection is not responding")
 }
 
 // Ping checks that the RPC connection with the plugin is alive and healthy.
