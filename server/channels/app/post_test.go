@@ -7706,6 +7706,47 @@ type reminderPostStore struct {
 	failMetadataPostID string
 }
 
+func TestCheckPostRemindersSkipsDeletedPost(t *testing.T) {
+	// Setup: a fresh test server with a user, a team and a channel
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	// 1. create a post, with a reminder that was due 5 seconds ago
+	post := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 - 5}))
+
+	// 2. delete the post
+	_, appErr := th.App.DeletePost(th.Context, post.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	// 3. run the job that normally runs every 5 minutes
+	th.App.CheckPostReminders(th.Context)
+
+	// 4. the user should have no reminder DMs
+	require.Empty(t, reminderDMs(t, th, th.BasicUser.Id), "no reminder is sent for a deleted post")
+}
+
+func TestCheckPostRemindersSkipsReplyOfDeletedRoot(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	ss := th.App.Srv().Store()
+
+	// a root post with one reply
+	root := th.CreatePost(t, th.BasicChannel)
+	reply := th.CreatePostReply(t, root)
+
+	// the reminder is on the REPLY
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: reply.Id, UserId: th.BasicUser.Id, TargetTime: model.GetMillis()/1000 - 5}))
+
+	// but the ROOT is what gets deleted
+	_, appErr := th.App.DeletePost(th.Context, root.Id, th.BasicUser.Id)
+	require.Nil(t, appErr)
+
+	th.App.CheckPostReminders(th.Context)
+	require.Empty(t, reminderDMs(t, th, th.BasicUser.Id), "no reminder is sent for a reply whose root was deleted")
+}
+
 func (s *reminderPostStore) GetPostReminders(now int64) ([]*model.PostReminder, error) {
 	s.loadCalls++
 	if s.failLoad {
