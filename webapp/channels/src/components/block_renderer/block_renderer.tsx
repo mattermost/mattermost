@@ -10,10 +10,15 @@
 // Unknown block types are silently skipped. Blocks with missing required fields
 // are skipped individually; sibling blocks continue to render normally.
 
-import React, {useMemo} from 'react';
+import React, {useCallback, useMemo} from 'react';
+import {useSelector} from 'react-redux';
 
 import type {MmBlock} from '@mattermost/types/mm_blocks';
 import type {PostImage} from '@mattermost/types/posts';
+
+import {getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
+
+import {handleFormattedTextClick} from 'utils/utils';
 
 import {MmBlocksImagesMetadataContext, MmBlocksInlineMarkdownActionsContext, MmBlocksInteractionsDisabledContext} from './context';
 import type {MmBlocksInlineMarkdownActions} from './context';
@@ -43,6 +48,11 @@ export const BlockRenderer = ({blocks, postId, onAction, imagesMetadata, inlineM
         () => inlineMarkdownActions ?? {},
         [inlineMarkdownActions],
     );
+    const currentRelativeTeamUrl = useSelector(getCurrentRelativeTeamUrl);
+    const handleClick = useCallback(
+        (e: React.MouseEvent) => handleFormattedTextClick(e, currentRelativeTeamUrl),
+        [currentRelativeTeamUrl],
+    );
     return (
         <MmBlocksImagesMetadataContext.Provider value={metadataValue}>
             <MmBlocksInlineMarkdownActionsContext.Provider value={inlineMarkdownActionsValue}>
@@ -50,6 +60,7 @@ export const BlockRenderer = ({blocks, postId, onAction, imagesMetadata, inlineM
                     <div
                         className='mm-blocks'
                         role='group'
+                        onClick={handleClick}
                     >
                         <ContainerBlock
                             block={{
