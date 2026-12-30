@@ -27135,6 +27135,10 @@
     "defaultMessage": "This interactive message could not be displayed.",
     "description": "Error text rendered in place of a post's interactive message content when the payload could not be parsed/displayed; shown in bold inside the message body."
   },
+  "interactive_messages.truncated": {
+    "defaultMessage": "Part of this message is too long to display.",
+    "description": "Subtle note shown at the end of a post's interactive message content (such as an integration attachment) when some of its text was cut because it is too long to render."
+  },
   "intro_messages.addGroupsToTeam": {
     "defaultMessage": "Add other groups to this team",
     "description": "Link-style button in the default channel's intro area, shown when the team is group-constrained; opens a modal to link LDAP/AD groups to the team."
