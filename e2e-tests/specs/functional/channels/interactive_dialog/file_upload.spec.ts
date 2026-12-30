@@ -6,6 +6,7 @@ import path from 'node:path';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {waitForDialogSubmit} from './dialog_network';
 import {getFileUploadDialog} from './dialog_payloads_fields';
 
 const assetPath = path.resolve(__dirname, '../../../../asset');
@@ -80,14 +81,14 @@ test(
 
         // # Submit once uploads settle (the button is disabled while uploading)
         await expect(modal.submitButton).toBeEnabled();
-        const submitRequest = page.waitForRequest('**/api/v4/actions/dialogs/submit');
+        const submitRequest = waitForDialogSubmit(page);
         await modal.submit();
 
         // * Verify that the apps form modal is closed
         await expect(modal.container).not.toBeVisible();
 
         // * Verify the submission carries the file IDs
-        const body = (await submitRequest).postDataJSON();
+        const body = (await submitRequest).request().postDataJSON();
         const {submission} = body;
         expect(typeof submission.single_document).toBe('string');
         expect(submission.single_document.length).toBeGreaterThan(0);

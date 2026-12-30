@@ -142,7 +142,18 @@ test(
         // # Accept the confirmation and save
         await confirmModal.confirmButton.click();
         await saveButton.click();
-        await expect(saveButton).toHaveText('Save');
+        await expect(saveButton).toBeDisabled();
+        await expect(saveButton).not.toHaveText(/saving/i);
+
+        // * Verify the team is no longer linked to the group
+        await expect
+            .poll(async () => {
+                const links = (await adminClient.getGroupSyncables(board.group.id, 'team')) as unknown as Array<{
+                    team_id: string;
+                }>;
+                return links.some((link) => link.team_id === team.id);
+            })
+            .toBe(false);
     },
 );
 
@@ -542,7 +553,8 @@ test(
         await integrationsPage.gotoAdd(team.name, 'outgoingWebhooks');
         await expect(channelSelect).toBeVisible();
 
-        // * Verify the channel is not offered anymore
+        // * Verify the channel is not offered anymore, once the other channels have loaded into the select
+        await expect(channelSelect).toContainText('Town Square');
         await expect(channelSelect).not.toContainText(channel.display_name);
     },
 );

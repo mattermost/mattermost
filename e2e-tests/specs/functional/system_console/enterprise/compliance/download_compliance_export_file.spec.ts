@@ -17,6 +17,11 @@ const tags = ['@system_console', '@enterprise', '@compliance_export'];
 test.describe('Compliance Export - download files', () => {
     let restoreConfig: (() => Promise<void>) | undefined;
 
+    // Each export waits for the server's job scheduler, and a repeated export can take another round
+    test.beforeEach(() => {
+        test.slow();
+    });
+
     test.afterEach(async () => {
         await restoreConfig?.();
         restoreConfig = undefined;
@@ -70,7 +75,8 @@ test.describe('Compliance Export - download files', () => {
 
             // # Delete the post and export again
             await deleteLastPost(adminClient, townSquare.id);
-            const firstRow = await complianceExport.gotoAndExport();
+            await complianceExport.goto();
+            const firstRow = await complianceExport.runExportUntilFileAvailable();
 
             // # Download and extract the export
             const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
@@ -134,7 +140,8 @@ test.describe('Compliance Export - download files', () => {
 
         // # Edit the post and export again
         await editLastPost(adminClient, townSquare.id, 'Hello');
-        const firstRow = await complianceExport.gotoAndExport();
+        await complianceExport.goto();
+        const firstRow = await complianceExport.runExportUntilFileAvailable();
 
         // # Download and extract the export
         const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
@@ -174,7 +181,9 @@ test.describe('Compliance Export - download files', () => {
             await adminClient.updateUserActive(user.id, false);
 
             // # Enable the Actiance export and export
-            let firstRow = await complianceExport.gotoAndExport('actiance');
+            await complianceExport.goto();
+            await complianceExport.enable('actiance');
+            let firstRow = await complianceExport.runExportUntilFileAvailable();
             let exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             try {
                 // * The export contains the deactivated user
@@ -185,7 +194,8 @@ test.describe('Compliance Export - download files', () => {
 
             // # Post another message and export
             await adminClient.createPost({channel_id: channel.id, message: `@${user.username} : Admin2`});
-            firstRow = await complianceExport.gotoAndExport();
+            await complianceExport.goto();
+            firstRow = await complianceExport.runExportUntilFileAvailable();
             exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             try {
                 // * The export does not contain the deactivated user
@@ -197,7 +207,8 @@ test.describe('Compliance Export - download files', () => {
             // # Reactivate the user, post another message and export
             await adminClient.updateUserActive(user.id, true);
             await adminClient.createPost({channel_id: channel.id, message: `@${user.username} : Admin3`});
-            firstRow = await complianceExport.gotoAndExport();
+            await complianceExport.goto();
+            firstRow = await complianceExport.runExportUntilFileAvailable();
             exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
             try {
                 // * The export contains the reactivated user

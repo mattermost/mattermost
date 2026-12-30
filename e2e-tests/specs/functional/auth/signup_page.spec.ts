@@ -12,14 +12,19 @@ async function openSignupPage(pw: PlaywrightExtended) {
         Office365Settings: {Enable: false},
         LdapSettings: {Enable: false},
     });
-    const config = await adminClient.getConfig();
+    try {
+        const config = await adminClient.getConfig();
 
-    // # Go to the signup email page while logged out
-    await pw.hasSeenLandingPage();
-    await pw.signupPage.goto();
-    await pw.signupPage.toBeVisible();
+        // # Go to the signup email page while logged out
+        await pw.hasSeenLandingPage();
+        await pw.signupPage.goto();
+        await pw.signupPage.toBeVisible();
 
-    return {config, restore};
+        return {config, restore};
+    } catch (error) {
+        await restore();
+        throw error;
+    }
 }
 
 test.describe('Signup Email page', () => {

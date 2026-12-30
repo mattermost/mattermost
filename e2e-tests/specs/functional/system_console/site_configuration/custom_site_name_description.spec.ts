@@ -1,7 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, restoreConfigSectionsAfterEach, test} from '@mattermost/playwright-lib';
+
+restoreConfigSectionsAfterEach(['TeamSettings']);
 
 /**
  * @objective Verify the login page title, og:description meta tag, header and login card reflect the default and the

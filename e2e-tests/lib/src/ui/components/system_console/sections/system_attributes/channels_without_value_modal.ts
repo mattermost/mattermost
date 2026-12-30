@@ -44,7 +44,13 @@ export default class ChannelsWithoutValueModal extends BaseModal {
      * shared (remote) channel is present in the list.
      */
     filterTab(label: 'All' | 'Local' | 'Shared') {
-        return this.container.getByRole('button', {name: new RegExp(`^${label} \\(\\d+\\)$`)});
+        return this.container.getByRole('button', {name: new RegExp(`^${label} \\([\\d,]+\\)$`)});
+    }
+
+    /** The total in the header ("7,386 channels still need a value"); the server-wide count can pass 999. */
+    async totalCount() {
+        const header = await this.container.getByText(/channels? still need/).innerText();
+        return Number(header.match(/([\d,]+) channels? still need/)?.[1].replace(/,/g, ''));
     }
 
     get emptyState() {

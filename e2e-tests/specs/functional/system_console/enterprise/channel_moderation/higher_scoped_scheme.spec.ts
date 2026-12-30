@@ -126,7 +126,6 @@ test(
         const {adminClient, adminUser, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            await pw.ensurePhase2MigrationCompleted();
             const channel = await adminClient.createChannel(
                 pw.random.channel({
                     teamId: team.id,
@@ -174,7 +173,6 @@ test(
         const {adminUser, channel, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            await pw.ensurePhase2MigrationCompleted();
             const schemeName = channel.name + pw.random.id();
             const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
@@ -227,7 +225,6 @@ test(
         const {adminUser, channel, team, restore} = await setupChannelModeration(pw);
 
         try {
-            await pw.ensurePhase2MigrationCompleted();
             const schemeName = channel.name + pw.random.id();
             const disabledMessage = `Manage members for members are disabled in ${schemeName} Team Scheme.`;
             const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
@@ -289,7 +286,6 @@ test(
         const {adminUser, channel, team, restore} = await setupChannelModeration(pw);
 
         try {
-            await pw.ensurePhase2MigrationCompleted();
             const schemeName = channel.name + pw.random.id();
             const disabledMessage = `Manage members for members are disabled in ${schemeName} Team Scheme.`;
             const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);

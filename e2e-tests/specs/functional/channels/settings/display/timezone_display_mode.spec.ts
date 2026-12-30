@@ -200,6 +200,7 @@ test('MM-T301_2 Change timezone manually', {tag: '@account_setting'}, async ({pw
     await expect(timezoneSelect).toBeEnabled();
     await timezoneSelect.fill('invalid');
     await display.saveButton.click();
+    await channelsPage.page.waitForLoadState('networkidle');
 
     // * The timezone is unchanged
     const me = await userClient.getMe();

@@ -18,18 +18,18 @@ async function openLdapFilters(systemConsolePage: SystemConsolePage) {
     return systemConsolePage.adLdap.guestFilterInput;
 }
 
-async function saveConsole({saveButton}: SystemConsolePage) {
-    await saveButton.click();
-    await expect(saveButton).toHaveText('Save');
-}
-
 async function setGuestAccess(systemConsolePage: SystemConsolePage, enable: boolean) {
     await systemConsolePage.gotoGuestAccess();
     await systemConsolePage.guestAccess.setEnabled(enable);
-    await saveConsole(systemConsolePage);
-    if (!enable) {
+    if (enable) {
+        await systemConsolePage.save();
+    } else {
+        // Disabling guest access asks for confirmation before the save runs
+        await systemConsolePage.saveButton.click();
         await systemConsolePage.confirmModal.confirmButton.click();
-        await expect(systemConsolePage.saveButton).toHaveText('Save');
+        await expect(systemConsolePage.saveButton).toBeDisabled();
+        await expect(systemConsolePage.saveButton).not.toHaveText(/saving/i);
+        await systemConsolePage.page.waitForLoadState('networkidle');
     }
 }
 
@@ -64,7 +64,7 @@ test('MM-T1422 LDAP Guest Filter', {tag: tags}, async ({pw}) => {
     const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
     const guestFilter = await openLdapFilters(adminConsole);
     await guestFilter.fill(`(uid=${user1.username})`);
-    await saveConsole(adminConsole);
+    await adminConsole.save();
 
     // # Log in as the first LDAP user
     await loginAsLdapUser(pw, user1);
@@ -74,7 +74,7 @@ test('MM-T1422 LDAP Guest Filter', {tag: tags}, async ({pw}) => {
 
     // # As admin, empty the guest filter
     await guestFilter.fill('');
-    await saveConsole(adminConsole);
+    await adminConsole.save();
 
     // # Log in again as the first LDAP user
     await loginAsLdapUser(pw, user1);
@@ -110,7 +110,7 @@ test('MM-T1424 LDAP Guest Filter behavior when Guest Access is disabled', {tag: 
     // # Set the guest filter to the LDAP user while Guest Access is enabled
     const guestFilter = await openLdapFilters(adminConsole);
     await guestFilter.fill(`(uid=${user1.username})`);
-    await saveConsole(adminConsole);
+    await adminConsole.save();
 
     // # Turn off Guest Access
     await setGuestAccess(adminConsole, false);

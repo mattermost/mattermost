@@ -17,7 +17,7 @@ async function setup(pw: PlaywrightExtended) {
             EnableCommands: true,
         },
     });
-    await adminClient.addToTeam(team.id, adminUser.id).catch(() => undefined);
+    await adminClient.addToTeam(team.id, adminUser.id);
     const login = await pw.testBrowser.login(adminUser);
     return {adminClient, team, restore, ...login};
 }
@@ -197,7 +197,7 @@ async function openAddSlashCommand(
     await expect(page).toHaveURL(/\/integrations/);
 
     // # Open the Slash Commands directory
-    await integrationsPage.home.option('Slash Commands').click({force: true});
+    await integrationsPage.home.optionTitle('Slash Commands').click();
     await expect(page).toHaveURL(/\/integrations\/commands/);
 
     // # Click Add Slash Command

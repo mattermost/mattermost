@@ -5,6 +5,7 @@ import type {InteractiveDialog} from '@mattermost/playwright-lib';
 import {expect, test} from '@mattermost/playwright-lib';
 
 import {loginAndOpenTeam, postSlashCommand, setupDialogCommand} from './dialog_helpers';
+import {waitForDialogSubmit} from './dialog_network';
 import {getMultiSelectDialog} from './dialog_payloads_fields';
 
 type Pw = Parameters<typeof setupDialogCommand>[0];
@@ -131,14 +132,14 @@ test('MM-T2511A - Multiselect form submission with defaults', {tag: '@interactiv
     await pickOptionAt(modal, 1, 1);
 
     // # Submit the form
-    const submitRequest = page.waitForRequest('**/api/v4/actions/dialogs/submit');
+    const submitRequest = waitForDialogSubmit(page);
     await modal.submit();
 
     // * Verify the modal closes
     await expect(modal.container).not.toBeVisible();
 
     // * Verify submitted values
-    const {submission} = (await submitRequest).postDataJSON();
+    const {submission} = (await submitRequest).request().postDataJSON();
     expect(Array.isArray(submission.multiselect_options)).toBe(true);
     expect(submission.multiselect_options).toEqual(expect.arrayContaining(['opt1', 'opt3', 'opt4']));
     expect(Array.isArray(submission.multiselect_users)).toBe(true);
@@ -163,12 +164,12 @@ test('MM-T2511B - Multiselect form submission (clean)', {tag: '@interactive_dial
     await pickOption(modal, 2, 'Single Option 1');
 
     // # Submit the form
-    const submitRequest = page.waitForRequest('**/api/v4/actions/dialogs/submit');
+    const submitRequest = waitForDialogSubmit(page);
     await modal.submit();
     await expect(modal.container).not.toBeVisible();
 
     // * Verify submitted values
-    const {submission} = (await submitRequest).postDataJSON();
+    const {submission} = (await submitRequest).request().postDataJSON();
     expect(Array.isArray(submission.multiselect_options)).toBe(true);
     expect(submission.multiselect_options).toEqual(expect.arrayContaining(['opt1', 'opt2']));
     expect(Array.isArray(submission.multiselect_users)).toBe(true);

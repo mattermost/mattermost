@@ -87,6 +87,8 @@ export async function setDefaultOnboardingPreferences(client: Client4, userId: U
         {user_id: userId, category: BURN_ON_READ_TOUR_TIP_CATEGORY, name: userId, value: '1'},
         {user_id: userId, category: 'onboarding_task_list', name: 'onboarding_task_list_show', value: 'false'},
         {user_id: userId, category: 'onboarding_task_list', name: 'onboarding_task_list_open', value: 'false'},
+        // An admin on an unlicensed server older than 6 hours is shown the Start Trial form once, over the console.
+        {user_id: userId, category: 'start_trial_modal', name: 'trial_modal_auto_shown', value: 'true'},
     ]);
 }
 

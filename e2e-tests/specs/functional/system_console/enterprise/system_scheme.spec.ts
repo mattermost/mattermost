@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test, patchConfigWithRestore} from '@mattermost/playwright-lib';
+import {expect, test, patchConfigWithRestore, permissionCheckboxIds} from '@mattermost/playwright-lib';
 import type {RestoreConfig} from '@mattermost/playwright-lib';
 
 test.describe('System Scheme', () => {
@@ -41,13 +41,11 @@ test.describe('System Scheme', () => {
             await permissionsSchemes.openSystemScheme();
 
             // # Make a few scheme changes
-            const publicChannel = permissionsSchemes.permission(
-                'all_users-public_channel-create_public_channel-checkbox',
-            );
+            const publicChannel = permissionsSchemes.permission(permissionCheckboxIds.ALL_USERS_CREATE_PUBLIC_CHANNEL);
             const privateChannel = permissionsSchemes.permission(
-                'all_users-private_channel-create_private_channel-checkbox',
+                permissionCheckboxIds.ALL_USERS_CREATE_PRIVATE_CHANNEL,
             );
-            const inviteGuest = permissionsSchemes.permission('all_users-teams-invite_guest-checkbox');
+            const inviteGuest = permissionsSchemes.permission(permissionCheckboxIds.ALL_USERS_INVITE_GUEST);
             await expect(publicChannel).toHaveClass(/checked/);
             await publicChannel.click();
             await expect(privateChannel).toHaveClass(/checked/);
@@ -65,14 +63,14 @@ test.describe('System Scheme', () => {
 
             // * The modified settings are reflected in the new scheme
             await expect(
-                permissionsSchemes.permission('all_users-public_channel-create_public_channel-checkbox'),
+                permissionsSchemes.permission(permissionCheckboxIds.ALL_USERS_CREATE_PUBLIC_CHANNEL),
             ).not.toHaveClass(/checked/);
             await expect(
-                permissionsSchemes.permission('all_users-private_channel-create_private_channel-checkbox'),
+                permissionsSchemes.permission(permissionCheckboxIds.ALL_USERS_CREATE_PRIVATE_CHANNEL),
             ).not.toHaveClass(/checked/);
-            await expect(permissionsSchemes.permission('all_users-teams_team_scope-invite_guest-checkbox')).toHaveClass(
-                /checked/,
-            );
+            await expect(
+                permissionsSchemes.permission(permissionCheckboxIds.ALL_USERS_TEAM_SCOPE_INVITE_GUEST),
+            ).toHaveClass(/checked/);
         },
     );
 
@@ -91,12 +89,10 @@ test.describe('System Scheme', () => {
             const {permissionsSchemes} = systemConsolePage;
             await permissionsSchemes.goto();
 
-            const guestPrivate = permissionsSchemes.permission('guests-guest_create_private_channel-checkbox');
-            const publicChannel = permissionsSchemes.permission(
-                'all_users-public_channel-create_public_channel-checkbox',
-            );
+            const guestPrivate = permissionsSchemes.permission(permissionCheckboxIds.GUESTS_CREATE_PRIVATE_CHANNEL);
+            const publicChannel = permissionsSchemes.permission(permissionCheckboxIds.ALL_USERS_CREATE_PUBLIC_CHANNEL);
             const privateChannel = permissionsSchemes.permission(
-                'all_users-private_channel-create_private_channel-checkbox',
+                permissionCheckboxIds.ALL_USERS_CREATE_PRIVATE_CHANNEL,
             );
             const saveButton = permissionsSchemes.saveSchemeButton;
 

@@ -65,20 +65,25 @@ export async function setupComplianceExport(
         ...extraConfig,
     });
 
-    const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
-    const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
+    try {
+        const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
+        const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
 
-    return {
-        adminClient,
-        adminUser,
-        user,
-        team,
-        townSquare,
-        channelsPage,
-        systemConsolePage,
-        complianceExport: systemConsolePage.complianceExport,
-        restoreConfig,
-    };
+        return {
+            adminClient,
+            adminUser,
+            user,
+            team,
+            townSquare,
+            channelsPage,
+            systemConsolePage,
+            complianceExport: systemConsolePage.complianceExport,
+            restoreConfig,
+        };
+    } catch (error) {
+        await restoreConfig();
+        throw error;
+    }
 }
 
 /** Posts a message so there is something to export, then enables the export and runs it once. */

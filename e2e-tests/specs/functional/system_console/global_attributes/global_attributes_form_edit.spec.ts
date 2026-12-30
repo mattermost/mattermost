@@ -21,9 +21,6 @@ import {
 } from './global_attributes_helpers';
 
 test.describe('System Console - Global Attributes form', {tag: '@system_console'}, () => {
-    // Serial so create/edit/applies-to tests on the shared server do not overlap mid-save.
-    test.describe.configure({mode: 'serial'});
-
     test.describe('edit attribute', () => {
         /**
          * @objective Opening Edit on a managed attribute prefills the Definition form and Save

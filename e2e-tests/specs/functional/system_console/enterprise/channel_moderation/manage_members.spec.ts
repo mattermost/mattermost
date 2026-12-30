@@ -147,7 +147,6 @@ test(
         const {adminUser, channel, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            await pw.ensurePhase2MigrationCompleted();
             const schemeName = `manage_members_${pw.random.id()}`;
             const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 

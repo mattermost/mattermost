@@ -79,8 +79,12 @@ export async function backfillChannelAttribute(
     // Collect every page before writing values. Updating while traversing an
     // offset-paginated "missing" result would remove rows from earlier pages
     // and cause later offsets to skip channels.
-    for (const channelID of localChannelIDs) {
-        await setChannelValue(adminClient, channelID, field, value);
+    // Writes to different channels are independent, so they go in chunks: the count is server-wide.
+    const chunkSize = 20;
+    for (let i = 0; i < localChannelIDs.length; i += chunkSize) {
+        await Promise.all(
+            localChannelIDs.slice(i, i + chunkSize).map((id) => setChannelValue(adminClient, id, field, value)),
+        );
     }
 }
 

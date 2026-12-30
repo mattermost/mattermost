@@ -22,6 +22,6 @@ test('MM-T5132 License page shows View plans button', {tag: '@system_console'}, 
     const [pricingPage] = await Promise.all([page.context().waitForEvent('page'), viewPlans.click()]);
 
     // * Verify the pricing page opens in a new tab
-    expect(pricingPage.url()).toContain('pricing');
+    await expect(pricingPage).toHaveURL(/pricing/);
     await pricingPage.close();
 });

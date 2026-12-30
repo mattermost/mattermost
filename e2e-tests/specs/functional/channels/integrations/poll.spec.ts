@@ -1,7 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, installAndEnablePlugin, MatterpollPlugin, test} from '@mattermost/playwright-lib';
+import {
+    expect,
+    getAdminClient,
+    installAndEnablePlugin,
+    MatterpollPlugin,
+    removePluginIfInstalled,
+    restoreConfigSectionsAfterEach,
+    test,
+} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 const matterpollPluginId = 'com.github.matterpoll.matterpoll';
@@ -9,6 +17,14 @@ const matterpollPluginUrl =
     'https://github.com/matterpoll/matterpoll/releases/download/v1.8.0/com.github.matterpoll.matterpoll-1.8.0.tar.gz';
 
 const tags = ['@integrations', '@plugin'];
+
+// The tests enable plugins; put PluginSettings back and remove the plugin they install
+test.afterEach(async () => {
+    const {adminClient} = await getAdminClient();
+    await removePluginIfInstalled(adminClient, matterpollPluginId);
+});
+// Registered after the removal so the plugin is removed while plugins are still enabled
+restoreConfigSectionsAfterEach(['PluginSettings']);
 
 async function setup(pw: PlaywrightExtended) {
     // # Render poll attachments with the legacy attachment components, which these assertions target
@@ -91,7 +107,7 @@ test('MM-T576_1 /poll', {tag: tags}, async ({pw}) => {
 });
 
 /**
- * @objective Verify voting on a poll increases the total vote count and the voter gets a confirmation.
+ * @objective Verify voting on a poll increases the total vote count.
  */
 test('MM-T576_2 /poll', {tag: tags}, async ({pw}) => {
     const {team, user} = await setup(pw);

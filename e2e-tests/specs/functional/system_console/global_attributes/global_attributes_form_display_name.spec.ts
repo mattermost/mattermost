@@ -20,9 +20,6 @@ import {
 } from './global_attributes_helpers';
 
 test.describe('System Console - Global Attributes form', {tag: '@system_console'}, () => {
-    // Serial so create/edit/applies-to tests on the shared server do not overlap mid-save.
-    test.describe.configure({mode: 'serial'});
-
     test.describe('display name rendering', () => {
         /**
          * @objective Verify a Global Attributes user-linked field's display_name renders as the

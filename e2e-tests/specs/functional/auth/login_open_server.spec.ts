@@ -12,14 +12,19 @@ async function setupOpenServerLogin(pw: PlaywrightExtended) {
         Office365Settings: {Enable: false},
         LdapSettings: {Enable: false},
     });
-    const config = await adminClient.getConfig();
+    try {
+        const config = await adminClient.getConfig();
 
-    // # Visit the login page logged out
-    await pw.hasSeenLandingPage();
-    await pw.loginPage.goto();
-    await pw.loginPage.toBeVisible();
+        // # Visit the login page logged out
+        await pw.hasSeenLandingPage();
+        await pw.loginPage.goto();
+        await pw.loginPage.toBeVisible();
 
-    return {config, restore, user};
+        return {config, restore, user};
+    } catch (error) {
+        await restore();
+        throw error;
+    }
 }
 
 test.describe('Login page with open server', () => {

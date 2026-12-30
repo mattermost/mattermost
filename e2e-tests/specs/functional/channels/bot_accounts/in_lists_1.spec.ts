@@ -37,6 +37,12 @@ test(
         await systemConsolePage.gotoUsers();
 
         for (const {username} of bots) {
+            // # Search for a real user first, so the list has settled on a new result set before the bot search
+            await systemConsolePage.users.searchInput.fill(adminUser.username);
+            await expect(systemConsolePage.users.usersTable.bodyRows.filter({hasText: adminUser.username})).toHaveCount(
+                1,
+            );
+
             // # Search for the bot
             await systemConsolePage.users.searchInput.fill(username);
 

@@ -4,6 +4,9 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@mattermost/playwright-lib';
 
+// Distinct display names, deliberately not in alphabetical order of creation, so the sort modes give different results
+const displayNames = ['Echo', 'Delta', 'Charlie', 'Bravo', 'Alpha', 'Zulu', 'Yankee', 'Xray'];
+
 async function createChannelAndAddToCategory(
     pw: PlaywrightExtended,
     adminClient: PlaywrightClient4,
@@ -11,12 +14,13 @@ async function createChannelAndAddToCategory(
     teamId: string,
     userId: string,
     categoryName: string,
+    index: number,
 ) {
     const channelName = `channel-${pw.random.id()}`;
 
     // # Create a channel and add the user to it
     const channel = await adminClient.createChannel(
-        pw.random.channel({teamId, name: channelName, displayName: 'New Test Channel', type: 'O'}),
+        pw.random.channel({teamId, name: channelName, displayName: displayNames[index], type: 'O'}),
     );
     await adminClient.addToChannel(userId, channel.id);
 
@@ -63,7 +67,15 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
     const channelNames: string[] = [];
     for (let i = 0; i < 5; i++) {
         channelNames.push(
-            await createChannelAndAddToCategory(pw, adminClient, channelsPage, team.id, user.id, categoryName),
+            await createChannelAndAddToCategory(
+                pw,
+                adminClient,
+                channelsPage,
+                team.id,
+                user.id,
+                categoryName,
+                channelNames.length,
+            ),
         );
     }
 
@@ -75,7 +87,15 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
 
     // # Add another channel
     channelNames.push(
-        await createChannelAndAddToCategory(pw, adminClient, channelsPage, team.id, user.id, categoryName),
+        await createChannelAndAddToCategory(
+            pw,
+            adminClient,
+            channelsPage,
+            team.id,
+            user.id,
+            categoryName,
+            channelNames.length,
+        ),
     );
 
     // * Verify channels are still sorted alphabetically
@@ -89,7 +109,15 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
 
     // # Add another channel
     channelNames.push(
-        await createChannelAndAddToCategory(pw, adminClient, channelsPage, team.id, user.id, categoryName),
+        await createChannelAndAddToCategory(
+            pw,
+            adminClient,
+            channelsPage,
+            team.id,
+            user.id,
+            categoryName,
+            channelNames.length,
+        ),
     );
 
     // * Verify the channels are still in the reverse order that they were created
@@ -107,7 +135,15 @@ test('MM-T3834 Category sorting', {tag: '@channel_sidebar'}, async ({pw}) => {
 
     // # Add another channel
     channelNames.push(
-        await createChannelAndAddToCategory(pw, adminClient, channelsPage, team.id, user.id, categoryName),
+        await createChannelAndAddToCategory(
+            pw,
+            adminClient,
+            channelsPage,
+            team.id,
+            user.id,
+            categoryName,
+            channelNames.length,
+        ),
     );
 
     // * Verify the channel has been placed first in the category

@@ -19,9 +19,6 @@ import {
 } from './global_attributes_helpers';
 
 test.describe('System Console - Global Attributes form', {tag: '@system_console'}, () => {
-    // Serial so create/edit/applies-to tests on the shared server do not overlap mid-save.
-    test.describe.configure({mode: 'serial'});
-
     test.describe('applies to', () => {
         /**
          * @objective Ensure a Users row added and configured in the same session bundles its

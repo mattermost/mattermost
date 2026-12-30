@@ -51,6 +51,7 @@ export default class InteractiveDialog {
     // Portaled select menu, date picker and time menu
     readonly selectMenu;
     readonly selectOptions;
+    readonly focusedSelectOption;
     readonly dateTimePicker: DateTimePicker;
 
     // Grid
@@ -94,6 +95,7 @@ export default class InteractiveDialog {
 
         this.selectMenu = page.locator('.react-select__menu');
         this.selectOptions = page.locator('.react-select__option');
+        this.focusedSelectOption = page.locator('.react-select__option--is-focused');
         this.dateTimePicker = new DateTimePicker(page, this.container);
 
         this.grid = this.container.locator('.apps-form-grid');

@@ -26,7 +26,7 @@ test("private channel I don't belong to does not appear", {tag: '@autocomplete'}
     const channel = await adminClient.createPrivateChannel(team.id);
 
     // # Search for the private channel
-    await searchForChannel(channelsPage, channel.name);
+    await searchForChannel(channelsPage, channel.name, {requireResponse: true});
 
     // * It does not appear
     await expect(channelsPage.findChannelsModal.getResult(channel.name)).not.toBeVisible();
@@ -62,7 +62,7 @@ test('channel outside of team does not appear', {tag: '@autocomplete'}, async ({
     const channel = await adminClient.createPrivateChannel(otherTeam.id);
 
     // # Search for the private channel
-    await searchForChannel(channelsPage, channel.name);
+    await searchForChannel(channelsPage, channel.name, {requireResponse: true});
 
     // * The channel does not appear
     await expect(channelsPage.findChannelsModal.getResult(channel.name)).not.toBeVisible();

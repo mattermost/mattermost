@@ -45,7 +45,9 @@ test.describe('Feature discovery self hosted', () => {
         ]) {
             await openFeatureDiscovery(systemConsolePage, feature);
 
-            // * Verify each link-style call to action has a target and opens in a new tab
+            // * Verify each link-style call to action has a target and opens in a new tab (the Learn more link is
+            // always rendered, so wait for it before taking the snapshot of links)
+            await expect(systemConsolePage.featureDiscovery.linkCallsToAction.first()).toBeVisible();
             for (const link of await systemConsolePage.featureDiscovery.linkCallsToAction.all()) {
                 await expect(link).toHaveAttribute('href', /.+/);
                 await expect(link).toHaveAttribute('target', '_blank');

@@ -4,8 +4,6 @@
 import {escapeRegExp, expect, getRecentEmail, LoginPage, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-const newTestPassword = () => `Pw-${Math.random().toString(36).slice(2, 12)}!Aa1xyz`;
-
 async function openPasswordEditor(pw: PlaywrightExtended) {
     const {adminClient, team, user} = await pw.initSetup();
     const {channelsPage, page} = await pw.testBrowser.login(user);
@@ -42,7 +40,7 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
         pw,
     }) => {
         const {enterPasswords, profileModal, user} = await openPasswordEditor(pw);
-        const newPassword = newTestPassword();
+        const newPassword = pw.newTestPassword();
 
         // # Enter valid values
         await enterPasswords(user.password, newPassword, newPassword);
@@ -129,7 +127,7 @@ test.describe('Profile > Security > Password', {tag: '@account_setting'}, () => 
      */
     test('MM-T2086 Password: Timestamp and email', async ({pw}) => {
         const {adminClient, enterPasswords, page, profileModal, user} = await openPasswordEditor(pw);
-        const newPassword = newTestPassword();
+        const newPassword = pw.newTestPassword();
         const {TeamSettings} = await adminClient.getConfig();
         const started = new Date(Date.now() - 5_000);
 

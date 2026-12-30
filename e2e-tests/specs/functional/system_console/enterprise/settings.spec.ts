@@ -40,12 +40,13 @@ test(
 
             // # Run the report and reload the list of completed reports
             await complianceMonitoring.runReportButton.click();
-            await complianceMonitoring.reloadReportsButton.click();
 
-            // * Verify the report appears in the table with a download link
+            // * Verify the report appears in the table with a download link (the job is async, so reload until it shows)
             const reportRow = complianceMonitoring.reportRow(reportName);
-            await expect(reportRow).toBeVisible();
-            await expect(reportRow).toContainText('Download');
+            await expect(async () => {
+                await complianceMonitoring.reloadReportsButton.click();
+                await expect(reportRow).toContainText('Download', {timeout: 2000});
+            }).toPass({timeout: 2 * 60 * 1000});
         } finally {
             await restore();
         }

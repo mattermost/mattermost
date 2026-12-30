@@ -1,8 +1,10 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, restoreConfigSectionsAfterEach, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+
+restoreConfigSectionsAfterEach(['LogSettings']);
 
 async function openSupportPacketModal(pw: PlaywrightExtended) {
     await pw.ensureLicense();

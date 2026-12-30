@@ -1,9 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Client4} from '@mattermost/client';
-
-import {expect, test, testConfig} from '@mattermost/playwright-lib';
+import {expect, makeTokenClient, test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify the bot display name shown in the profile popover follows later changes to the bot display name.
@@ -29,9 +27,7 @@ test('MM-T1813 Display name for bots stays current', {tag: '@bot_accounts'}, asy
         const firstMessage = 'This is the first message from a bot that will change its name';
         const secondMessage = 'This is the second message from a bot that has changed its name';
         const props = {attachments: [{pretext: 'Some Pretext', text: 'Some Text'}]};
-        const botClient = new Client4();
-        botClient.setUrl(testConfig.baseURL);
-        botClient.setToken(token!);
+        const botClient = makeTokenClient(token!);
 
         // # Go to the channel and post a message as the bot through the API
         const {channelsPage} = await pw.testBrowser.login(user);

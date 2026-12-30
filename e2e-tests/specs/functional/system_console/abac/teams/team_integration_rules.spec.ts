@@ -34,6 +34,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('disconnecting a policy requires confirming a named dialog', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -84,6 +85,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('custom rules editor handles operator, multi-value, and row deletion', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient} = await pw.getAdminClient();
@@ -162,6 +164,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('linking a parent policy triggers a sync job on save with auto-add off', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -215,6 +218,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('sync footer appears for a team with a persisted membership policy', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -255,6 +259,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('sync footer is hidden before the first policy is saved', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -293,6 +298,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         pw,
     }) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -345,6 +351,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('Teams list shows an Attribute Based indicator for a policy-governed team', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient} = await pw.getAdminClient();
@@ -385,6 +392,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('opening a policy in the editor does not carry over a false discard prompt', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -418,8 +426,8 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
         await teamPage.editorBackArrow.click();
 
         // * No spurious discard prompt, and we land on the Membership Policies list
-        await expect(teamPage.discardChangesPrompt).toHaveCount(0);
         await expect(systemConsolePage.page).toHaveURL(/membership_policies$/, {timeout: 10000});
+        await expect(teamPage.discardChangesPrompt).toHaveCount(0);
     });
 
     /**
@@ -430,6 +438,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('membership policies table has no auto-add column and the rules section is renamed', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();
@@ -471,6 +480,7 @@ test.describe('ABAC - Team Membership console (rules and sync)', {tag: ['@abac',
      */
     test('auto-add is interactive for a parent-only team and persists on save', async ({pw}) => {
         test.setTimeout(120000);
+        await pw.ensureLicense();
         await pw.skipIfNoLicense();
 
         const {adminUser, adminClient, team} = await pw.initSetup();

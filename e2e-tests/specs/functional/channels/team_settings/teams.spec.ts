@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify choosing 'No' in the leave team dialog keeps the user in the team.
@@ -38,74 +38,80 @@ test('MM-T393 Cancel out of leaving team', {tag: '@team_settings'}, async ({pw})
  */
 test('MM-T2340 Team or System Admin searches and adds new team member', {tag: '@team_settings'}, async ({pw}) => {
     const {adminClient, adminUser, team, user} = await pw.initSetup();
-    await adminClient.patchConfig({GuestAccountsSettings: {Enable: false}});
+    const restore = await patchConfigWithRestore(adminClient, {GuestAccountsSettings: {Enable: false}});
 
-    // # Create a user that is not in the team
-    const otherUserData = await pw.random.user();
-    const otherUser = await adminClient.createUser(otherUserData, '', '');
-    otherUser.password = otherUserData.password;
-    await pw.setDefaultOnboardingPreferences(adminClient, otherUser.id);
+    try {
+        // # Create a user that is not in the team
+        const otherUserData = await pw.random.user();
+        const otherUser = await adminClient.createUser(otherUserData, '', '');
+        otherUser.password = otherUserData.password;
+        await pw.setDefaultOnboardingPreferences(adminClient, otherUser.id);
 
-    const {channelsPage} = await pw.testBrowser.login(adminUser);
-    await channelsPage.goto(team.name, 'town-square');
-    await channelsPage.toBeVisible();
+        const {channelsPage} = await pw.testBrowser.login(adminUser);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
 
-    // # Open the team menu and click 'Invite people'
-    await channelsPage.sidebarLeft.teamMenuButton.click();
-    await channelsPage.teamMenu.toBeVisible();
-    await expect(channelsPage.teamMenu.invitePeople).toContainText('Add or invite people to the team');
-    await channelsPage.teamMenu.clickInvitePeople();
+        // # Open the team menu and click 'Invite people'
+        await channelsPage.sidebarLeft.teamMenuButton.click();
+        await channelsPage.teamMenu.toBeVisible();
+        await expect(channelsPage.teamMenu.invitePeople).toContainText('Add or invite people to the team');
+        await channelsPage.teamMenu.clickInvitePeople();
 
-    // * The invitation modal opens
-    const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
-    await inviteModal.toBeVisible();
+        // * The invitation modal opens
+        const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
+        await inviteModal.toBeVisible();
 
-    // # Type the first name of the user
-    await inviteModal.inviteInput.click();
-    await inviteModal.inviteInput.pressSequentially(otherUser.first_name);
+        // # Type the first name of the user
+        await inviteModal.inviteInput.click();
+        await inviteModal.inviteInput.pressSequentially(otherUser.first_name);
 
-    // * Only the user is listed, with username and full name
-    const options = inviteModal.options;
-    await expect(options).toHaveCount(1);
-    await expect(options.first()).toContainText(`@${otherUser.username}`);
-    await expect(options.first()).toContainText(`${otherUser.first_name} ${otherUser.last_name}`);
+        // * Only the user is listed, with username and full name
+        const options = inviteModal.options;
+        await expect(options).toHaveCount(1);
+        await expect(options.first()).toContainText(`@${otherUser.username}`);
+        await expect(options.first()).toContainText(`${otherUser.first_name} ${otherUser.last_name}`);
 
-    // # Select the user, invite and close the result dialog
-    await options.first().click();
-    await inviteModal.submitInvites();
-    const membersInvitedModal = await channelsPage.getMembersInvitedModal(team.display_name);
-    await membersInvitedModal.toBeVisible();
-    await membersInvitedModal.close();
+        // # Select the user, invite and close the result dialog
+        await options.first().click();
+        await inviteModal.submitInvites();
+        const membersInvitedModal = await channelsPage.getMembersInvitedModal(team.display_name);
+        await membersInvitedModal.toBeVisible();
+        await membersInvitedModal.close();
 
-    // * As the admin, the system message in Town Square lists the added members
-    let lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container).toContainText('System');
-    await expect(lastPost.container).toContainText(`You and @${user.username} joined the team.`);
-    await expect(lastPost.container).toContainText(`@${otherUser.username} added to the team by you.`);
+        // * As the admin, the system message in Town Square lists the added members
+        let lastPost = await channelsPage.getLastPost();
+        await expect(lastPost.container).toContainText('System');
+        await expect(lastPost.container).toContainText(`You and @${user.username} joined the team.`);
+        await expect(lastPost.container).toContainText(`@${otherUser.username} added to the team by you.`);
 
-    // * And in Off-Topic
-    await channelsPage.sidebarLeft.goToItem('off-topic');
-    lastPost = await channelsPage.getLastPost();
-    await expect(lastPost.container).toContainText(`You and @${user.username} joined the channel.`);
-    await expect(lastPost.container).toContainText(`@${otherUser.username} added to the channel by you.`);
+        // * And in Off-Topic
+        await channelsPage.sidebarLeft.goToItem('off-topic');
+        lastPost = await channelsPage.getLastPost();
+        await expect(lastPost.container).toContainText(`You and @${user.username} joined the channel.`);
+        await expect(lastPost.container).toContainText(`@${otherUser.username} added to the channel by you.`);
 
-    // # Log in as the added user
-    const {channelsPage: otherChannelsPage} = await pw.testBrowser.login(otherUser);
-    await otherChannelsPage.goto(team.name, 'town-square');
-    await otherChannelsPage.toBeVisible();
-    await expect(otherChannelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
+        // # Log in as the added user
+        const {channelsPage: otherChannelsPage} = await pw.testBrowser.login(otherUser);
+        await otherChannelsPage.goto(team.name, 'town-square');
+        await otherChannelsPage.toBeVisible();
+        await expect(otherChannelsPage.sidebarLeft.teamMenuButton).toContainText(team.display_name);
 
-    // * As the added user, the Town Square system message is correct
-    lastPost = await otherChannelsPage.getLastPost();
-    await expect(lastPost.container).toContainText('System');
-    await expect(lastPost.container).toContainText(`@${adminUser.username} and @${user.username} joined the team.`);
-    await expect(lastPost.container).toContainText(`You were added to the team by @${adminUser.username}.`);
+        // * As the added user, the Town Square system message is correct
+        lastPost = await otherChannelsPage.getLastPost();
+        await expect(lastPost.container).toContainText('System');
+        await expect(lastPost.container).toContainText(`@${adminUser.username} and @${user.username} joined the team.`);
+        await expect(lastPost.container).toContainText(`You were added to the team by @${adminUser.username}.`);
 
-    // * And the Off-Topic system message is correct
-    await otherChannelsPage.sidebarLeft.goToItem('off-topic');
-    lastPost = await otherChannelsPage.getLastPost();
-    await expect(lastPost.container).toContainText(`@${adminUser.username} and @${user.username} joined the channel.`);
-    await expect(lastPost.container).toContainText(`You were added to the channel by @${adminUser.username}.`);
+        // * And the Off-Topic system message is correct
+        await otherChannelsPage.sidebarLeft.goToItem('off-topic');
+        lastPost = await otherChannelsPage.getLastPost();
+        await expect(lastPost.container).toContainText(
+            `@${adminUser.username} and @${user.username} joined the channel.`,
+        );
+        await expect(lastPost.container).toContainText(`You were added to the channel by @${adminUser.username}.`);
+    } finally {
+        await restore();
+    }
 });
 
 /**
@@ -313,10 +319,9 @@ test('MM-T2322 Do not allow anyone to join this team', {tag: '@team_settings'}, 
  * @objective Verify a regular member can view and search the team's members.
  */
 test('MM-T2328 Member can view and search for members', {tag: '@team_settings'}, async ({pw}) => {
-    const {adminUser, team, user} = await pw.initSetup();
+    const {adminClient, adminUser, team, user} = await pw.initSetup();
 
     // # Add the admin to the team so the search has a known match, then log in as the member
-    const {adminClient} = await pw.getAdminClient();
     await adminClient.addToTeam(team.id, adminUser.id);
 
     const {channelsPage} = await pw.testBrowser.login(user);

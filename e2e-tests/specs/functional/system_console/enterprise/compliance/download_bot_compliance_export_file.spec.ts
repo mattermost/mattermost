@@ -11,24 +11,29 @@ async function setupBot(pw: PlaywrightExtended) {
     const setup = await setupComplianceExport(pw, {ServiceSettings: {EnforceMultifactorAuthentication: false}});
     const {adminClient, team, user, complianceExport} = setup;
 
-    // # Create a bot with system admin roles and a channel it can post in
-    const bot = await adminClient.createBot({username: `bot${getRandomId()}`, display_name: 'Export Bot'});
-    await adminClient.updateUserRoles(bot.user_id, 'system_admin system_user');
-    await adminClient.addToTeam(team.id, bot.user_id);
-    const channel = await adminClient.createChannel(
-        pw.random.channel({teamId: team.id, name: 'bot-channel', displayName: 'Bot Channel', unique: true}),
-    );
-    await adminClient.addToChannel(bot.user_id, channel.id);
-    await adminClient.addToChannel(user.id, channel.id);
-    const {token} = await adminClient.createUserAccessToken(bot.user_id, 'compliance export e2e');
-    if (!token) {
-        throw new Error('Expected a token secret from createUserAccessToken');
+    try {
+        // # Create a bot with system admin roles and a channel it can post in
+        const bot = await adminClient.createBot({username: `bot${getRandomId()}`, display_name: 'Export Bot'});
+        await adminClient.updateUserRoles(bot.user_id, 'system_admin system_user');
+        await adminClient.addToTeam(team.id, bot.user_id);
+        const channel = await adminClient.createChannel(
+            pw.random.channel({teamId: team.id, name: 'bot-channel', displayName: 'Bot Channel', unique: true}),
+        );
+        await adminClient.addToChannel(bot.user_id, channel.id);
+        await adminClient.addToChannel(user.id, channel.id);
+        const {token} = await adminClient.createUserAccessToken(bot.user_id, 'compliance export e2e');
+        if (!token) {
+            throw new Error('Expected a token secret from createUserAccessToken');
+        }
+
+        // # Enable the CSV export and do an initial export
+        await complianceExport.gotoAndExport('csv');
+
+        return {...setup, bot, channel, token};
+    } catch (error) {
+        await setup.restoreConfig();
+        throw error;
     }
-
-    // # Enable the CSV export and do an initial export
-    await complianceExport.gotoAndExport('csv');
-
-    return {...setup, bot, channel, token};
 }
 
 test.describe('Compliance Export - bot posts', () => {

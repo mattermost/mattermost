@@ -22,15 +22,20 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
             },
         });
 
-        const {channelsPage} = await pw.testBrowser.login(adminUser);
-        await channelsPage.goto(team.name, 'town-square');
-        await channelsPage.toBeVisible();
+        try {
+            const {channelsPage} = await pw.testBrowser.login(adminUser);
+            await channelsPage.goto(team.name, 'town-square');
+            await channelsPage.toBeVisible();
 
-        // # Open the Marketplace
-        await channelsPage.globalHeader.openAppMarketplace();
-        await channelsPage.marketplaceModal.toBeVisible();
+            // # Open the Marketplace
+            await channelsPage.globalHeader.openAppMarketplace();
+            await channelsPage.marketplaceModal.toBeVisible();
 
-        return {adminClient, channelsPage, restore};
+            return {adminClient, channelsPage, restore};
+        } catch (error) {
+            await restore();
+            throw error;
+        }
     }
 
     /**

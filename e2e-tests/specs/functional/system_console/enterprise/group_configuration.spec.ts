@@ -183,10 +183,7 @@ test.describe('group configuration', () => {
             // * The off-topic channels are displayed for more than one team
             const results = groupDetail.addDialogList.details;
             await expect(results.nth(1)).toBeVisible();
-            const teamNames = await results.evaluateAll((elements) =>
-                elements.map((element) => /\(([^)]+)\)\s*$/.exec(element.textContent ?? '')?.[1]),
-            );
-            expect(new Set(teamNames.filter(Boolean)).size).toBeGreaterThan(1);
+            expect(new Set(await groupDetail.addDialogList.teamNames()).size).toBeGreaterThan(1);
         });
 
         /**

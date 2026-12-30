@@ -139,21 +139,40 @@ export async function setupDataRetention(pw: PlaywrightExtended) {
     await pw.skipIfNoLicense();
 
     const {adminClient, adminUser, user, team} = await pw.initSetup();
-    const restoreConfig = await patchConfigWithRestore(adminClient, {ServiceSettings: {EnableUserAccessTokens: true}});
 
-    const channel = await createChannelWithMember(pw, adminClient, team.id, user.id);
-    const {token} = await adminClient.createUserAccessToken(adminUser.id, 'data retention e2e');
-    if (!token) {
-        throw new Error('Expected a token secret from createUserAccessToken');
+    // # Start from the "keep forever" global policy; the retention values are listed so restoreConfig puts back
+    // what the specs change through the console
+    const found = (await adminClient.getConfig()).DataRetentionSettings;
+    const restoreConfig = await patchConfigWithRestore(adminClient, {
+        ServiceSettings: {EnableUserAccessTokens: true},
+        DataRetentionSettings: {
+            EnableMessageDeletion: false,
+            EnableFileDeletion: false,
+            MessageRetentionDays: found.MessageRetentionDays,
+            MessageRetentionHours: found.MessageRetentionHours,
+            FileRetentionDays: found.FileRetentionDays,
+            FileRetentionHours: found.FileRetentionHours,
+        },
+    });
+
+    try {
+        const channel = await createChannelWithMember(pw, adminClient, team.id, user.id);
+        const {token} = await adminClient.createUserAccessToken(adminUser.id, 'data retention e2e');
+        if (!token) {
+            throw new Error('Expected a token secret from createUserAccessToken');
+        }
+
+        await deleteAllCustomRetentionPolicies(adminClient);
+
+        const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {dataRetention} = systemConsolePage;
+        await dataRetention.goto();
+
+        return {adminClient, user, team, channel, token, channelsPage, systemConsolePage, dataRetention, restoreConfig};
+    } catch (error) {
+        await restoreConfig();
+        throw error;
     }
-
-    await deleteAllCustomRetentionPolicies(adminClient);
-
-    const {channelsPage, systemConsolePage} = await pw.testBrowser.login(adminUser);
-    const {dataRetention} = systemConsolePage;
-    await dataRetention.goto();
-
-    return {adminClient, user, team, channel, token, channelsPage, systemConsolePage, dataRetention, restoreConfig};
 }
 
 /** Clicks Save on the custom policy form and returns the created policy from the API response. */

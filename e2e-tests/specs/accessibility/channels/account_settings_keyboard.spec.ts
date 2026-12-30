@@ -213,6 +213,7 @@ test.describe('Accessibility Support in different sections in Settings and Profi
 
                     // * Each input in the section is labelled with its visible label
                     const groups = profileModal.settingGroups;
+                    await expect(groups.first()).toBeVisible();
                     const groupCount = await groups.count();
                     for (let index = 0; index < groupCount; index++) {
                         const group = groups.nth(index);

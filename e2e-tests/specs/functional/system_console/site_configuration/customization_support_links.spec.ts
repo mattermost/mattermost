@@ -1,9 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, restoreConfigSectionsAfterEach, test} from '@mattermost/playwright-lib';
 
 import {openCustomizationAsAdmin} from './customization_helpers';
+
+restoreConfigSectionsAfterEach(['SupportSettings', 'NativeAppSettings']);
 
 type LinkCase = {
     id: string;

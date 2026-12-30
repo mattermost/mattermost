@@ -101,8 +101,17 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         const {otherUser, profileModal} = await openUsernameEditor(pw);
 
         for (const prefix of ['.', '-', '_']) {
+            // # Enter a valid username first so the previous iteration's error is cleared. Focus first: the input
+            // moves the caret to the end when it gains focus, which would turn fill()'s select-all into an append.
+            await profileModal.usernameInput.focus();
+            await profileModal.usernameInput.fill(`valid${pw.random.id()}`);
+            await profileModal.usernameInput.blur();
+            await expect(profileModal.fieldError('username')).toBeHidden();
+
             // # Enter a username starting with the prefix
+            await profileModal.usernameInput.focus();
             await profileModal.usernameInput.fill(`${prefix}.${otherUser.username}`);
+            await expect(profileModal.usernameInput).toHaveValue(`${prefix}.${otherUser.username}`);
             await profileModal.usernameInput.blur();
 
             // * Error is shown
@@ -117,6 +126,12 @@ test.describe('Profile Settings > Username', {tag: '@account_setting'}, () => {
         const {profileModal} = await openUsernameEditor(pw);
 
         for (const username of ['all', 'channel', 'here', 'matterbot']) {
+            // # Enter a valid username first so the previous iteration's error is cleared
+            await profileModal.usernameInput.focus();
+            await profileModal.usernameInput.fill(`valid${pw.random.id()}`);
+            await profileModal.usernameInput.blur();
+            await expect(profileModal.fieldError('username')).toBeHidden();
+
             // # Enter a reserved username. Focus first: the input moves the caret to the end when it gains
             // focus, which would turn fill()'s select-all into an append on later iterations.
             await profileModal.usernameInput.focus();

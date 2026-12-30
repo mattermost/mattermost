@@ -144,7 +144,6 @@ test(
         const {adminClient, adminUser, channel, team, user, restore} = await setupChannelModeration(pw);
 
         try {
-            await pw.ensurePhase2MigrationCompleted();
             await seedPosts(adminClient, channel);
             const teamOverrideSchemeName = `post_reactions_${pw.random.id()}`;
             const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);

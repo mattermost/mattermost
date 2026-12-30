@@ -4,7 +4,7 @@
 import type {Locator, Page} from '@playwright/test';
 import type {Client4} from '@mattermost/client';
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 async function setup(pw: PlaywrightExtended, {enableGuests = false} = {}) {
@@ -12,37 +12,29 @@ async function setup(pw: PlaywrightExtended, {enableGuests = false} = {}) {
     await pw.skipIfNoLicense();
 
     const {adminClient, adminUser, team} = await pw.initSetup();
-    const originalConfig = await adminClient.getConfig();
-    const originalGuestsEnabled = originalConfig.GuestAccountsSettings?.Enable;
-    const originalEmailInvitations = originalConfig.ServiceSettings?.EnableEmailInvitations;
-    if (enableGuests) {
-        // The invite input placeholder is 'Enter a name or email address' only when email invitations are enabled
-        await adminClient.patchConfig({
-            GuestAccountsSettings: {Enable: true},
-            ServiceSettings: {EnableEmailInvitations: true},
-        });
+    const restore = enableGuests
+        ? await patchConfigWithRestore(adminClient, {
+              // The invite input placeholder is 'Enter a name or email address' only when email invitations are enabled
+              GuestAccountsSettings: {Enable: true},
+              ServiceSettings: {EnableEmailInvitations: true},
+          })
+        : async () => {};
+
+    try {
+        const channel = await adminClient.createChannel(
+            pw.random.channel({teamId: team.id, name: 'accessibility', displayName: 'accessibility', unique: true}),
+        );
+        await adminClient.addToChannel(adminUser!.id, channel.id);
+
+        const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
+
+        return {adminClient, team, channel, channelsPage, page, restore};
+    } catch (error) {
+        await restore();
+        throw error;
     }
-    const channel = await adminClient.createChannel(
-        pw.random.channel({teamId: team.id, name: 'accessibility', displayName: 'accessibility', unique: true}),
-    );
-    await adminClient.addToChannel(adminUser!.id, channel.id);
-
-    const {channelsPage, page} = await pw.testBrowser.login(adminUser!);
-    await channelsPage.goto(team.name, channel.name);
-    await channelsPage.toBeVisible();
-
-    return {
-        adminClient,
-        team,
-        channel,
-        channelsPage,
-        page,
-        restore: () =>
-            adminClient.patchConfig({
-                GuestAccountsSettings: {Enable: originalGuestsEnabled},
-                ServiceSettings: {EnableEmailInvitations: originalEmailInvitations},
-            }),
-    };
 }
 
 async function addUsersToChannel(

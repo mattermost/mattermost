@@ -88,9 +88,10 @@ export async function postChannelMentionsAndVerifySystemMessage(
             // * The last post is the system message informing the mention was not allowed
             await expect(lastPost.container).toContainText(systemMessage);
         } else {
-            // * The mention is posted as typed and no system message is shown
+            // * The mention is posted as typed, then no system message appears anywhere in the channel
             await expect(lastPost.container).toContainText(mention);
-            await expect(lastPost.container).not.toContainText(systemMessage);
+            await expect(channelsPage.centerView.postViews.filter({hasText: mention})).not.toHaveCount(0);
+            await expect(channelsPage.centerView.container).not.toContainText(systemMessage);
         }
     }
 }

@@ -217,7 +217,6 @@ test(
 
         // * Verify no notification was shown for the reply without an at-mention
         await channelsPage.sidebarLeft.assertItemUnread(channel.name);
-        expect(await getNotifications(page)).toHaveLength(0);
 
         // # Post another root message and a reply with an at-mention
         const secondRoot = await senderClient.createPost({
@@ -233,6 +232,11 @@ test(
                 (await getNotifications(page)).find((n) => n.title === `Reply in ${channel.display_name}`),
             )
             .toMatchObject({body: `@${sender.username}: ${message}`});
+
+        // * Verify the earlier reply without an at-mention never produced a notification (the later one has arrived)
+        const notifications = await getNotifications(page);
+        expect(notifications.some((n) => n.body?.includes('Reply without at-mention'))).toBe(false);
+        expect(notifications).toHaveLength(1);
     },
 );
 

@@ -5,6 +5,8 @@ import {expect, test} from '@mattermost/playwright-lib';
 
 import {sendDemoSlashCommand} from '../../plugins/demo_plugin/helpers';
 
+import {waitForDialogSubmit} from './dialog_network';
+
 // Boolean elements of the demo plugin /dialog form: name, label, placeholder and default.
 const booleanElements = [
     {name: 'someboolean', placeholder: 'Agree to the terms of service', checked: false},
@@ -59,14 +61,14 @@ test('MM-T2503 Boolean value check', {tag: '@interactive_dialog'}, async ({pw}) 
     await modal.radioByName('Option1').click({force: true});
 
     // # Submit the form of the interactive dialog
-    const submitResponse = page.waitForRequest('**/api/v4/actions/dialogs/submit');
+    const submitResponse = waitForDialogSubmit(page);
     await modal.submit();
 
     // * The apps form modal should not be visible anymore
     await expect(modal.container).not.toBeVisible();
 
     // * Verify that submitted values are boolean and not strings
-    const submission = (await submitResponse).postDataJSON().submission as Record<string, unknown>;
+    const submission = (await submitResponse).request().postDataJSON().submission as Record<string, unknown>;
     const boolEntries = Object.entries(submission).filter(([key]) => key.includes('someboolean'));
     expect(boolEntries.length).toBeGreaterThan(0);
     for (const [, value] of boolEntries) {

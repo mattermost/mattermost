@@ -24,23 +24,28 @@ test.describe('Plugin Marketplace', () => {
                 MarketplaceURL: 'https://api.integrations.mattermost.com',
             },
         });
-        await removePluginIfInstalled(adminClient, pluginId);
-        await removePluginIfInstalled(adminClient, githubPluginOld.id);
+        try {
+            await removePluginIfInstalled(adminClient, pluginId);
+            await removePluginIfInstalled(adminClient, githubPluginOld.id);
 
-        const {channelsPage} = await pw.testBrowser.login(adminUser);
-        await channelsPage.goto(team.name, 'town-square');
-        await channelsPage.toBeVisible();
+            const {channelsPage} = await pw.testBrowser.login(adminUser);
+            await channelsPage.goto(team.name, 'town-square');
+            await channelsPage.toBeVisible();
 
-        // # Open the Marketplace
-        await channelsPage.globalHeader.openAppMarketplace();
-        const marketplace = channelsPage.marketplaceModal;
-        await marketplace.toBeVisible();
+            // # Open the Marketplace
+            await channelsPage.globalHeader.openAppMarketplace();
+            const marketplace = channelsPage.marketplaceModal;
+            await marketplace.toBeVisible();
 
-        // * Verify no error is shown and the plugin list is visible
-        await expect(marketplace.text(errorMessage)).toHaveCount(0);
-        await expect(marketplace.pluginRows.first()).toBeVisible();
+            // * Verify no error is shown and the plugin list is visible
+            await expect(marketplace.text(errorMessage)).toHaveCount(0);
+            await expect(marketplace.pluginRows.first()).toBeVisible();
 
-        return {adminClient, channelsPage, marketplace, restore};
+            return {adminClient, channelsPage, marketplace, restore};
+        } catch (error) {
+            await restore();
+            throw error;
+        }
     }
 
     /**

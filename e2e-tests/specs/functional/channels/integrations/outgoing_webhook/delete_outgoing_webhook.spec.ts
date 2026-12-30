@@ -32,7 +32,7 @@ test('MM-T617 Delete outgoing webhook', {tag: '@integrations'}, async ({pw, requ
     await integrationsPage.list.confirmDelete();
 
     // * The webhook is gone from the list and the API
-    await expect(integrationsPage.list.text('No outgoing webhooks found')).toBeVisible();
+    await expect(integrationsPage.list.noOutgoingWebhooksMessage).toBeVisible();
     await expect(adminClient.getOutgoingWebhook(hook.id)).rejects.toMatchObject({status_code: 404});
 
     // # Create a second webhook with another trigger word as a control, then post both trigger words as the regular user

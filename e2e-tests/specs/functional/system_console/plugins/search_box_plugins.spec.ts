@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 
 const plugins = [
     {
@@ -34,7 +34,7 @@ test(
         const {adminClient, adminUser} = await pw.initSetup();
 
         // # Enable the plugin marketplace and install three plugins
-        await adminClient.patchConfig({
+        const restore = await patchConfigWithRestore(adminClient, {
             PluginSettings: {
                 Enable: true,
                 EnableMarketplace: true,
@@ -63,6 +63,7 @@ test(
                 await systemConsolePage.sidebar.clearSearch();
             }
         } finally {
+            await restore();
             const {active, inactive} = await adminClient.getPlugins();
             await Promise.allSettled(
                 [...active, ...inactive]

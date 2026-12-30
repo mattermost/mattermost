@@ -21,6 +21,11 @@ export const permissionCheckboxIds = {
     MANAGE_MEMBERS_MEMBERS: 'manage_members-members',
     CHANNEL_MENTIONS_MEMBERS: 'use_channel_mentions-members',
     CHANNEL_MENTIONS_GUESTS: 'use_channel_mentions-guests',
+    ALL_USERS_CREATE_PUBLIC_CHANNEL: 'all_users-public_channel-create_public_channel-checkbox',
+    ALL_USERS_CREATE_PRIVATE_CHANNEL: 'all_users-private_channel-create_private_channel-checkbox',
+    ALL_USERS_INVITE_GUEST: 'all_users-teams-invite_guest-checkbox',
+    ALL_USERS_TEAM_SCOPE_INVITE_GUEST: 'all_users-teams_team_scope-invite_guest-checkbox',
+    GUESTS_CREATE_PRIVATE_CHANNEL: 'guests-guest_create_private_channel-checkbox',
 };
 
 /** The channel moderation checkboxes that are native inputs and can be toggled all at once. */
@@ -50,45 +55,24 @@ export default class PermissionCheckboxes {
         return this.container.getByTestId(testId);
     }
 
+    /** Whether the permission is fully checked; a partly checked scheme group (intermediate) is not. */
     private async isChecked(testId: string) {
         return this.permission(testId).evaluate((el) => {
             if (el instanceof HTMLInputElement) {
-                return el.checked || el.indeterminate;
+                return el.checked;
             }
-            return el.classList.contains('checked') || el.classList.contains('intermediate');
+            return el.classList.contains('checked');
         });
-    }
-
-    private async isNativeCheckbox(testId: string) {
-        return this.permission(testId).evaluate((el) => el instanceof HTMLInputElement);
     }
 
     /** Unchecks a permission; works for the native moderation checkboxes and the scheme permission widgets. */
     async disablePermission(testId: string) {
-        const target = this.permission(testId);
-        await target.scrollIntoViewIfNeeded();
-        if (await this.isChecked(testId)) {
-            await target.click({force: true});
-        }
-        if (await this.isNativeCheckbox(testId)) {
-            await expect(target).not.toBeChecked();
-        } else {
-            await expect(target).not.toHaveClass(/checked/);
-        }
+        await this.setPermission(testId, false);
     }
 
     /** Checks a permission; works for the native moderation checkboxes and the scheme permission widgets. */
     async enablePermission(testId: string) {
-        const target = this.permission(testId);
-        await target.scrollIntoViewIfNeeded();
-        if (!(await this.isChecked(testId))) {
-            await target.click({force: true});
-        }
-        if (await this.isNativeCheckbox(testId)) {
-            await expect(target).toBeChecked();
-        } else {
-            await expect(target).toHaveClass(/checked/);
-        }
+        await this.setPermission(testId, true);
     }
 
     async enableAllModeratedPermissions() {
@@ -119,14 +103,19 @@ export default class PermissionCheckboxes {
         }
     }
 
-    /** Clicks the scheme permission widget only when it is not already in the wanted state, then verifies it. */
+    /**
+     * Sets a permission, native moderation checkbox or scheme widget, to the wanted state and verifies it. A scheme
+     * page that is still loading its roles resets a click made too early, so the click is repeated while the state
+     * differs.
+     */
     async setPermission(testId: string, checked: boolean) {
         const target = this.permission(testId);
-        await expect(target).toBeVisible();
-        const isChecked = /(^|\s)checked(\s|$)/.test((await target.getAttribute('class')) ?? '');
-        if (isChecked !== checked) {
-            await target.click();
-        }
-        await this.expectPermission(testId, checked);
+        await target.scrollIntoViewIfNeeded();
+        await expect(async () => {
+            if ((await this.isChecked(testId)) !== checked) {
+                await target.click({force: true});
+            }
+            await expect.poll(() => this.isChecked(testId), {timeout: 1000}).toBe(checked);
+        }).toPass({timeout: 15000});
     }
 }

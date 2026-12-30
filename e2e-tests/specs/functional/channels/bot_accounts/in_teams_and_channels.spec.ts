@@ -77,9 +77,7 @@ test('MM-T1814 Add a BOT to a team', {tag: ['@bot_accounts', '@domain_restrictio
     await inviteBotToTeam(channelsPage, team, bot.username);
 
     // * Verify the system message in the channel
-    await expect(
-        channelsPage.centerView.postViews.filter({hasText: `@${bot.username} added to the team by you.`}),
-    ).toBeVisible();
+    await channelsPage.centerView.getPostByText(`@${bot.username} added to the team by you.`);
 });
 
 /**
@@ -95,9 +93,7 @@ test(
         await inviteBotToTeam(channelsPage, team, bot.username);
 
         // * Verify the system message in the channel
-        await expect(
-            channelsPage.centerView.postViews.filter({hasText: `@${bot.username} added to the team by you.`}),
-        ).toBeVisible();
+        await channelsPage.centerView.getPostByText(`@${bot.username} added to the team by you.`);
     },
 );
 
@@ -123,9 +119,7 @@ test('MM-T1816 Add a BOT to a channel', {tag: ['@bot_accounts', '@domain_restric
     await expect(addModal.container).not.toBeVisible();
 
     // * Verify the system message in the channel
-    await expect(
-        channelsPage.centerView.postViews.filter({hasText: `@${bot.username} added to the channel by you.`}),
-    ).toBeVisible();
+    await channelsPage.centerView.getPostByText(`@${bot.username} added to the channel by you.`);
 });
 
 /**
@@ -141,11 +135,9 @@ test(
         await channelsPage.postMessage(`/invite @${bot.username} `);
 
         // * Verify the message in the channel
-        await expect(
-            channelsPage.centerView.postViews.filter({
-                hasText: `You can add @${bot.username} to this channel once they are members of`,
-            }),
-        ).toBeVisible();
+        await channelsPage.centerView.getPostByText(
+            `You can add @${bot.username} to this channel once they are members of`,
+        );
     },
 );
 
@@ -168,6 +160,13 @@ test(
         // * Verify the last post is the message and no ephemeral post follows it
         const last = await channelsPage.getLastPost();
         await expect(last.container).toContainText(message);
+
+        // # Post a follow-up message: the server would have sent the ephemeral post before handling it
+        const followUp = `follow-up ${pw.random.id()}`;
+        await channelsPage.postMessage(followUp);
+        await channelsPage.centerView.getPostByText(followUp);
+
+        // * No ephemeral post was shown
         await expect(channelsPage.centerView.postViews.filter({hasText: '(Only visible to you)'})).toHaveCount(0);
     },
 );

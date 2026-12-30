@@ -29,18 +29,19 @@ test(
         await systemConsolePage.samlSettings.guestAttributeInput.fill('username=e2etest.one');
 
         // # Save the SAML settings
-        const {saveButton} = systemConsolePage;
-        await saveButton.click();
-        await expect(saveButton).toHaveText('Save');
+        await systemConsolePage.save();
 
         // # Visit the Guest Access settings and turn off Guest Access
         await systemConsolePage.gotoGuestAccess();
         await systemConsolePage.guestAccess.setEnabled(false);
+        const {saveButton} = systemConsolePage;
         await saveButton.click();
 
-        // # Confirm disabling Guest Access
+        // # Confirm disabling Guest Access and wait for the save to finish
         await systemConsolePage.confirmModal.confirmButton.click();
-        await expect(saveButton).toHaveText('Save');
+        await expect(saveButton).toBeDisabled();
+        await expect(saveButton).not.toHaveText(/saving/i);
+        await systemConsolePage.page.waitForLoadState('networkidle');
 
         // # Visit the SAML settings again
         await systemConsolePage.samlSettings.goto();

@@ -152,7 +152,7 @@ export async function searchAndVerifyUser(channelsPage: ChannelsPage, user: Pick
 }
 
 /** Opens the channel switcher and types the name of a channel. */
-export async function searchForChannel(channelsPage: ChannelsPage, name: string) {
+export async function searchForChannel(channelsPage: ChannelsPage, name: string, {requireResponse = false} = {}) {
     const modal = channelsPage.findChannelsModal;
     if (!(await modal.container.isVisible())) {
         await channelsPage.sidebarLeft.findChannelButton.click();
@@ -161,11 +161,14 @@ export async function searchForChannel(channelsPage: ChannelsPage, name: string)
     await modal.input.fill('');
 
     // The switcher searches the server (and so Elasticsearch) once typing pauses; wait for it to answer.
-    const searched = channelsPage.page
-        .waitForResponse((response) => /\/api\/v4\/.*(autocomplete|search)/.test(response.url()), {timeout: 5000})
-        .catch(() => undefined);
+    // A negative check needs the answer to have arrived, so it passes requireResponse and a missing response fails.
+    const searched = channelsPage.page.waitForResponse(
+        (response) => /\/api\/v4\/.*(autocomplete|search)/.test(response.url()),
+        {timeout: 5000},
+    );
+    const settled = requireResponse ? searched : searched.catch(() => undefined);
     await modal.input.fill(name);
-    await searched;
+    await settled;
 }
 
 /**
@@ -185,7 +188,7 @@ export async function searchAndVerifyChannel(
             await expect(modal.getResult(channel.name)).toBeVisible({timeout: 5000});
         }).toPass({timeout: INDEXING_TIMEOUT});
     } else {
-        await searchForChannel(channelsPage, channel.display_name);
+        await searchForChannel(channelsPage, channel.display_name, {requireResponse: true});
 
         // * Verify the channel does not appear
         await expect(modal.getResult(channel.name)).toHaveCount(0);

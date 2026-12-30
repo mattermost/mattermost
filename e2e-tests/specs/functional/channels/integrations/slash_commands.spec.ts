@@ -66,12 +66,14 @@ for (const command of ['join', 'open']) {
         const other = await pw.testBrowser.login(otherUser);
         await other.channelsPage.goto(team.name, 'off-topic');
         await other.channelsPage.toBeVisible();
-        for (const arg of [privateChannel.name, `~${privateChannel.name}`]) {
+        const joinError = 'An error occurred while joining the channel.';
+        for (const [index, arg] of [privateChannel.name, `~${privateChannel.name}`].entries()) {
             await other.channelsPage.sidebarLeft.goToItem('off-topic');
             await other.channelsPage.postMessage(`/${command} ${arg} `);
 
-            // * An error message from System is shown
-            await expectLastPostContains(other.channelsPage, 'An error occurred while joining the channel.', 'System');
+            // * A new error message from System is shown for this run of the command
+            await expect(other.channelsPage.centerView.postViews.filter({hasText: joinError})).toHaveCount(index + 1);
+            await expectLastPostContains(other.channelsPage, joinError, 'System');
         }
     });
 }
@@ -184,7 +186,7 @@ test('MM-T705 Ephemeral message', {tag: tags}, async ({pw, request}) => {
     await pw.requireWebhook(request);
     const {adminClient, adminUser, team} = await setup(pw);
     const offTopic = (await adminClient.getMyChannels(team.id)).find((ch) => ch.name === 'off-topic')!;
-    await adminClient.addToTeam(team.id, adminUser.id).catch(() => undefined);
+    await adminClient.addToTeam(team.id, adminUser.id);
     const trigger = 'test-ephemeral';
     const commandUrl = sendMessageToChannelUrl(offTopic.id);
 

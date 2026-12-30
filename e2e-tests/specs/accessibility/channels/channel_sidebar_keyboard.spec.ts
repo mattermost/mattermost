@@ -103,6 +103,7 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
         await pressTab(page, 2);
 
         // * Focus moves through the channels in the Unreads section
+        await expect(sidebar.unreadSidebarChannels.first()).toBeVisible();
         const unreadCount = await sidebar.unreadSidebarChannels.count();
         expect(unreadCount).toBeGreaterThan(0);
         for (let index = 0; index < unreadCount; index++) {
@@ -133,6 +134,7 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
         await pressTab(page, 3);
 
         // * Focus moves through the channels in the Unreads section
+        await expect(sidebar.unreadSidebarChannels.first()).toBeVisible();
         const unreadCount = await sidebar.unreadSidebarChannels.count();
         expect(unreadCount).toBeGreaterThan(0);
         for (let index = 0; index < unreadCount; index++) {
@@ -156,6 +158,7 @@ test.describe('Accessibility Support in Channel Sidebar Navigation', () => {
         await sidebar.browseOrCreateChannelButton.focus();
         await pressTab(page, 3);
         // (the current channel stays listed in Unreads after being read, so count the section's channels)
+        await expect(sidebar.unreadsGroupItems().first()).toBeVisible();
         const unreadCount = await sidebar.unreadsGroupItems().count();
         expect(unreadCount).toBeGreaterThan(0);
         for (let index = 0; index < unreadCount; index++) {

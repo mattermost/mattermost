@@ -23,13 +23,12 @@ async function setup(pw: PlaywrightExtended) {
     const {systemConsolePage} = await pw.testBrowser.login(adminUser);
     const {sessionLengths} = systemConsolePage;
     await sessionLengths.goto();
-    const save = systemConsolePage.saveButton;
-    await expect(save).toBeVisible();
+    await expect(systemConsolePage.saveButton).toBeVisible();
 
-    return {adminClient, sessionLengths, save, saveSettings: () => systemConsolePage.save()};
+    return {adminClient, sessionLengths, saveSettings: () => systemConsolePage.save()};
 }
 
-test.describe('MM-T2574 Session Lengths', () => {
+test.describe('Session Lengths - toggle and persistence', () => {
     restoreConfigSectionsAfterEach(['ServiceSettings']);
 
     /**
@@ -41,6 +40,11 @@ test.describe('MM-T2574 Session Lengths', () => {
         {tag: ['@system_console']},
         async ({pw}) => {
             const {adminClient, sessionLengths} = await setup(pw);
+
+            // The idle timeout is a licensed setting, covered on licensed servers by session_lengths.spec.ts
+            const license = await adminClient.getClientLicenseOld();
+            test.skip(license.IsLicensed === 'true', 'The idle timeout is only hidden on team edition');
+
             // * Verify the setting can be set to true
             await sessionLengths.extendWithActivityTrue.check();
             await expect(sessionLengths.extendWithActivityTrue).toBeChecked();
@@ -48,11 +52,8 @@ test.describe('MM-T2574 Session Lengths', () => {
             // # Set it to false
             await sessionLengths.extendWithActivityFalse.check();
 
-            const license = await adminClient.getClientLicenseOld();
-            if (license.IsLicensed !== 'true') {
-                // * Verify the Session idle timeout setting is not shown in team edition
-                await expect(sessionLengths.idleTimeoutInput).toHaveCount(0);
-            }
+            // * Verify the Session idle timeout setting is not shown in team edition
+            await expect(sessionLengths.idleTimeoutInput).toHaveCount(0);
         },
     );
 
@@ -64,12 +65,14 @@ test.describe('MM-T2574 Session Lengths', () => {
             `MM-T2574 setting "Extend session length with activity" to ${value} saves in the UI and the server configuration`,
             {tag: ['@system_console']},
             async ({pw}) => {
-                const {adminClient, sessionLengths, save, saveSettings} = await setup(pw);
-                // # Pick the opposite value first, saving only if that changed the setting, then set the target
-                await sessionLengths.extendWithActivity(!value).check();
-                if (await save.isEnabled()) {
-                    await saveSettings();
-                }
+                const {adminClient, sessionLengths, saveSettings} = await setup(pw);
+
+                // # Start from the opposite value so setting the target is always a change
+                await adminClient.patchConfig({ServiceSettings: {ExtendSessionLengthWithActivity: !value}});
+                await sessionLengths.goto();
+                await expect(sessionLengths.extendWithActivity(!value)).toBeChecked();
+
+                // # Set the target value and save
                 await sessionLengths.extendWithActivity(value).check();
                 await saveSettings();
 

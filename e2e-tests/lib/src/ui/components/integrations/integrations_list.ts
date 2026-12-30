@@ -90,6 +90,11 @@ export default class IntegrationsList {
         return this.listChildren.nth(index);
     }
 
+    /** The message shown when no outgoing webhooks exist. */
+    get noOutgoingWebhooksMessage(): Locator {
+        return this.page.getByText('No outgoing webhooks found');
+    }
+
     /** Any text on the page, e.g. the name of an integration just created. */
     text(text: string, exact = false): Locator {
         return this.page.getByText(text, {exact});

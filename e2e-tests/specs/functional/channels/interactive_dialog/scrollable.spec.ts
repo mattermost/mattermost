@@ -68,14 +68,20 @@ test(
             for (let i = 0; i < 10; i++) {
                 await input.press('ArrowDown');
             }
-            await expect(modal.selectOptions.first()).toBeAttached();
+
+            // * The keyboard moved focus to an option of the list
+            await expect(modal.focusedSelectOption).toHaveCount(1);
             for (let i = 0; i < 10; i++) {
                 await input.press('ArrowUp');
             }
-            await expect(modal.selectOptions.first()).toBeAttached();
+            await expect(modal.focusedSelectOption).toHaveCount(1);
 
             // # Select one element to close the dropdown
             await modal.selectOptions.first().click({force: true});
+
+            // * The menu closed and the selection is shown
+            await expect(modal.selectMenu).toHaveCount(0);
+            await expect(modal.singleValues).toHaveCount(index + 1);
 
             if (element.help_text) {
                 await expect(group.helpText).toContainText(element.help_text);

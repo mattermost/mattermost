@@ -17,9 +17,6 @@ import {
 } from './global_attributes_helpers';
 
 test.describe('System Console - Global Attributes form', {tag: '@system_console'}, () => {
-    // Serial so create/edit/applies-to tests on the shared server do not overlap mid-save.
-    test.describe.configure({mode: 'serial'});
-
     test.describe('applies to', () => {
         /**
          * @objective Ensure a brand-new attribute's Applies-to card renders its empty state

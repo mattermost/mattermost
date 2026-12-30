@@ -3,9 +3,11 @@
 
 import path from 'node:path';
 
-import {assetPath, expect, test} from '@mattermost/playwright-lib';
+import {assetPath, expect, restoreConfigSectionsAfterEach, test} from '@mattermost/playwright-lib';
 
 import {openCustomizationAsAdmin} from './customization_helpers';
+
+restoreConfigSectionsAfterEach(['TeamSettings']);
 
 /**
  * @objective Verify a custom brand image can be uploaded and removed from the Customization page

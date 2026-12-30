@@ -434,6 +434,9 @@ test.describe(
          * 20, and on the last page Next is disabled rather than opening an empty page.
          */
         test('View channel list pages past the first 20 channels', async ({pw}) => {
+            // The count is server-wide, so the walk to the last page grows with the server's channels
+            test.slow();
+
             await pw.ensureFeatureFlag({ChannelAttributes: true, ChannelAttributesRequired: true});
             const {adminUser, adminClient} = await requireGlobalAttributesEnabled(pw);
 
@@ -471,8 +474,7 @@ test.describe(
                 await expect(modal.previousButton).toBeDisabled();
                 await expect(modal.nextButton).toBeEnabled();
 
-                const header = await modal.container.getByText(/channels? still need/).innerText();
-                const total = Number(header.match(/(\d+) channels? still need/)?.[1]);
+                const total = await modal.totalCount();
                 expect(total).toBeGreaterThan(20);
                 const lastPage = Math.ceil(total / 20) - 1;
                 const firstRow = await modal.rows.first().innerText();

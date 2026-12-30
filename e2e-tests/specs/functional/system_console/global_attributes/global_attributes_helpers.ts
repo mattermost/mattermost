@@ -34,6 +34,7 @@ const MAX_PROPERTY_FIELDS_PER_PAGE = 200;
  * reachable: skips on a sub-Enterprise license. Returns the admin session.
  */
 export async function requireGlobalAttributesEnabled(pw: PlaywrightExtended) {
+    await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminUser, adminClient} = await getAdminClient();
 

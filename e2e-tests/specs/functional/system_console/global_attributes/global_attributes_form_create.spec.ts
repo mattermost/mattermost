@@ -17,9 +17,6 @@ import {
 } from './global_attributes_helpers';
 
 test.describe('System Console - Global Attributes form', {tag: '@system_console'}, () => {
-    // Serial so create/edit/applies-to tests on the shared server do not overlap mid-save.
-    test.describe.configure({mode: 'serial'});
-
     test.describe('create attribute', () => {
         /**
          * @objective Ensure the full create flow works end-to-end: the "New attribute" button

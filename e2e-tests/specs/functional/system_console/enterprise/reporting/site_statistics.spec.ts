@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {Client4} from '@mattermost/client';
+import type {Client4} from '@mattermost/client';
 
-import {expect, test, testConfig} from '@mattermost/playwright-lib';
+import {expect, makeTokenClient, test} from '@mattermost/playwright-lib';
 
 const STAT_TITLES: Array<[string, string]> = [
     ['totalTeamsTitle', 'Total Teams'],
@@ -92,9 +92,10 @@ test('MM-T902 Reporting Site statistics line graphs show same date', {tag: '@sys
     await adminClient.addToTeam(team.id, bot.user_id);
     await adminClient.addToChannel(bot.user_id, channel.id);
 
-    const botClient = new Client4();
-    botClient.setUrl(testConfig.baseURL);
-    botClient.setToken(token.token ?? '');
+    if (!token.token) {
+        throw new Error('Expected a token secret from createUserAccessToken');
+    }
+    const botClient = makeTokenClient(token.token);
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     await botClient.createPost({

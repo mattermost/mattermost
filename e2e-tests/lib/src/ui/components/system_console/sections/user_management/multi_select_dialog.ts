@@ -59,6 +59,14 @@ export default class MultiSelectDialog {
         await expect(this.list).not.toBeVisible({timeout: 30000});
     }
 
+    /** The team names shown in parentheses after each entry, e.g. "Off-Topic (Team Name)". */
+    async teamNames(): Promise<string[]> {
+        const names = await this.details.evaluateAll((elements) =>
+            elements.map((element) => /\(([^)]+)\)\s*$/.exec(element.textContent ?? '')?.[1]),
+        );
+        return names.filter((name): name is string => Boolean(name));
+    }
+
     /** Picks the row with the given name and confirms. */
     async addItem(name: string) {
         await this.toBeVisible();

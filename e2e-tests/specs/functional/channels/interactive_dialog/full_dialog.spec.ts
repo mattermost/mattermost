@@ -104,6 +104,7 @@ test('MM-T2491 - UI check', {tag: '@interactive_dialog'}, async ({pw, request}) 
     await expect(modal.closeButton).toBeVisible();
 
     // * The body contains all the elements
+    await expect.poll(() => modal.formGroups.count()).toBeGreaterThanOrEqual(fullDialog.elements.length);
     const count = await modal.formGroups.count();
     for (let index = 0; index < count; index++) {
         const element = fullDialog.elements[index];

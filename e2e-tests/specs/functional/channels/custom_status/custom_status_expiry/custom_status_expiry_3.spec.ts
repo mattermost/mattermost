@@ -147,14 +147,8 @@ test('MM-T4065_7 should show selected time in the time input field', {tag: '@cus
     // * The time picker menu is not present
     await expect(modal.dateTimePicker.timeMenu).not.toBeVisible();
 
-    // # Click the time button
-    await modal.dateTimePicker.timeButton.click();
-
-    // * The time picker menu is present
-    await expect(modal.dateTimePicker.timeMenu).toBeVisible();
-
-    // # Choose the last item in the time picker menu
-    await modal.dateTimePicker.timeOptions.last().click();
+    // # Open the time picker menu (it must be present) and choose its last item
+    await modal.dateTimePicker.pickLastTime();
 
     // * The time input contains the correct time
     await expect(modal.dateTimePicker.timeValue).toHaveText('11:30 PM');

@@ -16,7 +16,7 @@ test('MM-T1508 Accessibility support in different images', {tag: ['@accessibilit
     await channelsPage.toBeVisible();
 
     // * The profile image in the header has an alt text
-    await expect(channelsPage.globalHeader.accountAvatar).toBeVisible();
+    await expect(channelsPage.globalHeader.accountAvatar).toHaveAttribute('alt', 'user profile image');
 
     // # Upload an image in a post
     await channelsPage.postMessage('Image upload', ['small-image.png']);

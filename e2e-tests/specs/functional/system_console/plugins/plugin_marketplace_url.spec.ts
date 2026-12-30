@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, test} from '@mattermost/playwright-lib';
+import {expect, patchConfigWithRestore, test} from '@mattermost/playwright-lib';
 
 /**
  * @objective Verify the Plugin Marketplace URL setting is disabled when plugin uploads are disabled and enabled when they are enabled
@@ -14,21 +14,25 @@ test(
         await pw.ensureServerEnv('MM_PLUGINSETTINGS_ENABLEUPLOADS', 'false');
 
         const {adminClient, adminUser} = await pw.initSetup();
-        await adminClient.patchConfig({PluginSettings: {Enable: true}});
+        const restore = await patchConfigWithRestore(adminClient, {PluginSettings: {Enable: true}});
 
-        // # Open Plugin Management
-        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await systemConsolePage.gotoPluginManagement();
-        const marketplaceUrl = systemConsolePage.pluginManagement.marketplaceUrlInput;
+        try {
+            // # Open Plugin Management
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+            await systemConsolePage.gotoPluginManagement();
+            const marketplaceUrl = systemConsolePage.pluginManagement.marketplaceUrlInput;
 
-        // * Verify the marketplace URL is disabled
-        await expect(marketplaceUrl).toBeDisabled();
+            // * Verify the marketplace URL is disabled
+            await expect(marketplaceUrl).toBeDisabled();
 
-        // # Enable plugin uploads and reload
-        await pw.ensureServerEnv('MM_PLUGINSETTINGS_ENABLEUPLOADS', 'true');
-        await systemConsolePage.reload();
+            // # Enable plugin uploads and reload
+            await pw.ensureServerEnv('MM_PLUGINSETTINGS_ENABLEUPLOADS', 'true');
+            await systemConsolePage.reload();
 
-        // * Verify the marketplace URL is enabled
-        await expect(marketplaceUrl).toBeEnabled();
+            // * Verify the marketplace URL is enabled
+            await expect(marketplaceUrl).toBeEnabled();
+        } finally {
+            await restore();
+        }
     },
 );

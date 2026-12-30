@@ -8,15 +8,20 @@ import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 async function setup(pw: PlaywrightExtended) {
     const {adminClient, team, user} = await pw.initSetup();
     const {restore} = await adminClient.patchConfig({EmailSettings: {RequireEmailVerification: true}});
-    const config = await adminClient.getConfig();
-    await adminClient.verifyUserEmailById(user.id);
+    try {
+        const config = await adminClient.getConfig();
+        await adminClient.verifyUserEmailById(user.id);
 
-    const {channelsPage, page} = await pw.testBrowser.login(user);
-    await channelsPage.goto(team.name, 'off-topic');
-    await channelsPage.toBeVisible();
-    const profileModal = await channelsPage.openProfileModal();
+        const {channelsPage, page} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'off-topic');
+        await channelsPage.toBeVisible();
+        const profileModal = await channelsPage.openProfileModal();
 
-    return {adminClient, channelsPage, page, profileModal, restore, siteName: config.TeamSettings.SiteName, user};
+        return {adminClient, channelsPage, page, profileModal, restore, siteName: config.TeamSettings.SiteName, user};
+    } catch (error) {
+        await restore();
+        throw error;
+    }
 }
 
 function randomEmail(pw: PlaywrightExtended) {

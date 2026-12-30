@@ -7,6 +7,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import {
     expect,
     getAdminClient,
+    restoreConfigSectionsAfterEach,
     setupFileServer,
     test,
     outgoingWebhookCallbackUrl,
@@ -24,27 +25,12 @@ const defaultUsername = 'webhook';
 const overriddenUsername = 'user-overridden';
 const payloadText = 'Outgoing Webhook Payload';
 
-let originalOverrides = {username: false, icon: false};
+restoreConfigSectionsAfterEach(['ServiceSettings']);
 
 test.beforeEach(async () => {
     const {adminClient} = await getAdminClient();
-    const config = await adminClient.getConfig();
-    originalOverrides = {
-        username: config.ServiceSettings.EnablePostUsernameOverride,
-        icon: config.ServiceSettings.EnablePostIconOverride,
-    };
     await adminClient.patchConfig({
         ServiceSettings: {EnablePostUsernameOverride: false, EnablePostIconOverride: false},
-    });
-});
-
-test.afterEach(async () => {
-    const {adminClient} = await getAdminClient();
-    await adminClient.patchConfig({
-        ServiceSettings: {
-            EnablePostUsernameOverride: originalOverrides.username,
-            EnablePostIconOverride: originalOverrides.icon,
-        },
     });
 });
 

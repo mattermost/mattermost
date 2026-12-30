@@ -22,15 +22,20 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
             },
         });
 
-        const {channelsPage} = await pw.testBrowser.login(adminUser);
-        await channelsPage.goto(team.name, 'town-square');
-        await channelsPage.toBeVisible();
+        try {
+            const {channelsPage} = await pw.testBrowser.login(adminUser);
+            await channelsPage.goto(team.name, 'town-square');
+            await channelsPage.toBeVisible();
 
-        // # Open the Marketplace
-        await channelsPage.globalHeader.openAppMarketplace();
-        await channelsPage.marketplaceModal.toBeVisible();
+            // # Open the Marketplace
+            await channelsPage.globalHeader.openAppMarketplace();
+            await channelsPage.marketplaceModal.toBeVisible();
 
-        return {adminClient, channelsPage, restore};
+            return {adminClient, channelsPage, restore};
+        } catch (error) {
+            await restore();
+            throw error;
+        }
     }
 
     /**
@@ -42,6 +47,9 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
 
         try {
             const marketplace = channelsPage.marketplaceModal;
+
+            // # Wait for the listing request to settle so a late plugin row or error bar would already be shown
+            await channelsPage.page.waitForLoadState('networkidle');
 
             // * Verify no plugins are offered for install
             await expect(marketplace.installButtons).toHaveCount(0, {
