@@ -17529,7 +17529,7 @@
   },
   "admin.team_settings.team_detail.permission_policies.open_team_settings": {
     "defaultMessage": "Open Team Settings",
-    "description": "Button in the Permission Policies section of the System Console team page. Goes to the team and opens Team Settings on its Permission Policies tab."
+    "description": "Button in the Permission Policies section of the System Console team page. Goes to the team, adding a system admin who is not a member, and opens Team Settings on its Permission Policies tab."
   },
   "admin.team_settings.team_detail.permission_policies.subtitle": {
     "defaultMessage": "These policies can restrict permissions for people in {teamName}. Manage them in Team Settings.",
