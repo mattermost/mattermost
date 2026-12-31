@@ -55,6 +55,11 @@ const blameSourceMessages = defineMessages({
         id: 'admin.access_control.simulate_access.blame.sibling_saved',
         defaultMessage: 'another rule',
     },
+    [POLICY_SIMULATION_BLAME_SOURCES.GOVERNED_NO_ROLE]: {
+        id: 'admin.access_control.simulate_access.blame.governed_no_role',
+        defaultMessage: 'no policy covers this role',
+        description: 'Reason shown after \'Denied · \' in Simulate access when the policy governs the permission but has no rule for the user\'s role, so the user is denied.',
+    },
 });
 
 // Order of preference when more than one blame entry is present on a

@@ -213,3 +213,29 @@ describe('userIsSystemAdmin', () => {
         expect(userIsSystemAdmin({roles: ''})).toBe(false);
     });
 });
+
+describe('roleChain — team scope', () => {
+    test('team_admin → [team_admin, team_user]', () => {
+        expect(roleChain('team_admin', 'team')).toEqual(['team_admin', 'team_user']);
+    });
+
+    test('team_user → [team_user]', () => {
+        expect(roleChain('team_user', 'team')).toEqual(['team_user']);
+    });
+
+    test('team_guest → [team_guest]', () => {
+        expect(roleChain('team_guest', 'team')).toEqual(['team_guest']);
+    });
+
+    test('system and channel admins get no team fallback', () => {
+        expect(roleChain('system_admin', 'team')).toEqual(['system_admin']);
+        expect(roleChain('channel_admin', 'team')).toEqual(['channel_admin']);
+    });
+
+    test('a team_user draft applies to team admins and members but not guests', () => {
+        expect(draftRoleAppliesToSubjectRole('team_user', 'team', 'team_admin')).toBe(true);
+        expect(draftRoleAppliesToSubjectRole('team_user', 'team', 'team_user')).toBe(true);
+        expect(draftRoleAppliesToSubjectRole('team_user', 'team', 'team_guest')).toBe(false);
+        expect(draftRoleAppliesToSubjectRole('team_admin', 'team', 'team_user')).toBe(false);
+    });
+});

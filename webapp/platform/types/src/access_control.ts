@@ -371,6 +371,10 @@ export const POLICY_SIMULATION_BLAME_SOURCES = {
     NO_APPLICABLE_RULE: 'no_applicable_rule',
     NO_SESSION_DATA: 'no_session_data',
     SIBLING_SAVED: 'sibling_saved',
+
+    // The draft's level governs the action but has no rule on the subject's
+    // role chain, so the subject is denied (team lane only).
+    GOVERNED_NO_ROLE: 'governed_no_role',
 } as const;
 
 export type PolicySimulationBlameSource =
