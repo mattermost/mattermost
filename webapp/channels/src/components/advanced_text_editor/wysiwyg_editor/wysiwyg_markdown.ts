@@ -36,9 +36,15 @@ const keepTaskMarkerAsText = (token: MarkedToken) => {
 // The parser decodes HTML entities in text, and the serializer writes text unchanged, so a
 // typed `&amp;` would come back as `&`. Encoding `&` first makes the decode a no-op and
 // keeps the message as written.
+// A paragraph whose only text is `&nbsp;` would read as the serializer's empty paragraph
+// marker, which serializeToMarkdown never saves, so it must be text the user typed: give it
+// the encoded raw too, so the paragraph keeps it.
 const keepEntitiesAsText = (token: MarkedToken) => {
     if (token.type === 'text' && token.text) {
         token.text = token.text.replace(/&/g, '&amp;');
+        if (token.raw === '&nbsp;') {
+            token.raw = token.text;
+        }
     }
 };
 

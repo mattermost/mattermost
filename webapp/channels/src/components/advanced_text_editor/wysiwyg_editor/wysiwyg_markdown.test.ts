@@ -150,6 +150,16 @@ describe('serializeToMarkdown', () => {
         expect(serializeToMarkdown(editor)).toBe('hello\n\n&nbsp;');
     });
 
+    it.each([
+        ['at the end', 'hello\n\n&nbsp;'],
+        ['in the middle', 'a\n\n&nbsp;\n\nb'],
+        ['alone', '&nbsp;'],
+    ])('keeps a typed non-breaking space entity paragraph %s when editing', (_, markdown) => {
+        editor.commands.setContent(parseMarkdownContent(editor, markdown)!);
+
+        expect(serializeToMarkdown(editor)).toBe(markdown);
+    });
+
     it('keeps typed non-breaking space entities in the editor markdown API', () => {
         editor.commands.setContent(paragraph({type: 'text', text: 'use &nbsp; here'}));
 
