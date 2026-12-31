@@ -25,7 +25,7 @@ type Props = {
  * Uses `size="medium"` + `semiBold` to match Channel Settings rows. The old
  * Toggle adapter defaulted to `btn-lg` → Compass `large` (16px label).
  *
- * Preserves both `data-testid={id}` (wrapper, for Cypress) and
+ * Preserves both `data-testid={id}` (wrapper, for tests) and
  * `data-testid={`${id}-button`}` (on the switch input, for unit tests).
  */
 const AdminSettingsSwitch = ({

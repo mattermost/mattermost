@@ -47,6 +47,16 @@ on:
         required: false
         default: chrome
         description: "Playwright project name (passed to dispatch-begin metadata and dispatch-run --project=)."
+      server_license:
+        type: string
+        required: false
+        default: ""
+        description: "'none' runs the lane on an unlicensed server (PW_SERVER_LICENSE=none); empty uses the MM_LICENSE secret"
+      include_specs:
+        type: string
+        required: false
+        default: ""
+        description: "Newline-separated spec globs always queued by dispatch-begin (counted against max_specs)"
       ref_branch:
         type: string
         required: false
@@ -56,6 +66,16 @@ on:
         required: false
         default: "true"
         description: "Set to 'false' to skip tests and post a success status without running E2E"
+      workers:
+        type: number
+        required: false
+        default: 70
+        description: "Dispatch workers for the full run. Capped runs (max_specs) need far fewer."
+      max_specs:
+        type: string
+        required: false
+        default: ""
+        description: "Cap the run at this many spec files, rotating through the suite deterministically. Empty runs every spec."
       run_rolling_upgrades:
         type: string
         required: false
@@ -75,15 +95,15 @@ permissions: {}
 # Inputs have already been resolved by e2e-tests-ci. Manual dispatch from master
 # and automatic dispatch from a PR ref must share this lane's ownership boundary.
 # Do not cancel a running publisher between its ownership read and status write.
-# The subpath lane is its own lane: sharing a group with enterprise left one of them pending,
+# The subpath and unlicensed lanes are their own lanes: sharing a group with enterprise left one of them pending,
 # and a pending run is cancelled as soon as another joins the group.
 concurrency:
-  group: e2e-lane-playwright-${{ inputs.pr_number && format('pr-{0}', inputs.pr_number) || format('sha-{0}', inputs.commit_sha) }}-${{ inputs.server_edition || 'enterprise' }}-${{ inputs.server_deploy || 'default' }}-${{ inputs.report_type || 'PR' }}
+  group: e2e-lane-playwright-${{ inputs.pr_number && format('pr-{0}', inputs.pr_number) || format('sha-{0}', inputs.commit_sha) }}-${{ inputs.server_edition || 'enterprise' }}-${{ inputs.server_deploy || 'default' }}-${{ inputs.playwright_project }}-${{ inputs.report_type || 'PR' }}
   cancel-in-progress: false
 
 jobs:
   generate-build-variables:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     outputs:
       branch: "${{ steps.build-vars.outputs.branch }}"
       build_id: "${{ steps.build-vars.outputs.build_id }}"
@@ -103,6 +123,8 @@ jobs:
           INPUT_SERVER_IMAGE_REPO: ${{ inputs.server_image_repo }}
           INPUT_SERVER_IMAGE_TAG: ${{ inputs.server_image_tag }}
           INPUT_SERVER_DEPLOY: ${{ inputs.server_deploy }}
+          INPUT_MAX_SPECS: ${{ inputs.max_specs }}
+          INPUT_PLAYWRIGHT_PROJECT: ${{ inputs.playwright_project }}
           PR_NUMBER: ${{ inputs.pr_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
           RUN_ID: ${{ github.run_id }}
@@ -174,7 +196,16 @@ jobs:
             SUFFIX="${SUFFIX}/subpath"
           fi
           echo "context_suffix=${SUFFIX}" >> $GITHUB_OUTPUT
-          echo "context_name=e2e-test/playwright-full/${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
+          if [ "${INPUT_PLAYWRIGHT_PROJECT}" = "unlicensed" ]; then
+            # The unlicensed lane (specs/functional/unlicensed on a server without a license) is not a slice of the full suite.
+            echo "context_name=e2e-test/playwright/${EDITION:-enterprise}${SUFFIX}/unlicensed" >> $GITHUB_OUTPUT
+          elif [ -n "${INPUT_MAX_SPECS}" ] || [ "${INPUT_SERVER_DEPLOY}" = "subpath" ]; then
+            # Only the uncapped enterprise lane runs the whole suite. A capped lane (FIPS) or a variant (subpath)
+            # runs a slice, so it does not carry the "full" name.
+            echo "context_name=e2e-test/playwright/${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
+          else
+            echo "context_name=e2e-test/playwright-full/${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
+          fi
 
   skip:
     # Commit statuses are SHA-scoped. Keep every publisher (including the
@@ -186,7 +217,7 @@ jobs:
     needs:
       - generate-build-variables
     if: inputs.should_run == 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       statuses: write
@@ -235,7 +266,10 @@ jobs:
       pull-requests: write
     uses: ./.github/workflows/e2e-tests-playwright-template.yml
     with:
-      workers: 30
+      workers: ${{ inputs.workers }}
+      max_specs: ${{ inputs.max_specs }}
+      include_specs: ${{ inputs.include_specs }}
+      server_license: ${{ inputs.server_license }}
       enabled_docker_services: "postgres inbucket"
       commit_sha: ${{ inputs.commit_sha }}
       branch: ${{ needs.generate-build-variables.outputs.branch }}

@@ -86,7 +86,7 @@ export type Props = {
 
     /**
      * Optionally set a test ID for the container, so that the modal can be easily referenced
-     * in tests (Cypress, Playwright, etc.)
+     * in tests (Playwright, etc.)
      */
     dataTestId?: string;
 

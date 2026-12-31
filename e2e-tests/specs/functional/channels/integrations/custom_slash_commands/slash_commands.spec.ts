@@ -1,0 +1,173 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import {expect, test, sendMessageToChannelUrl} from '@mattermost/playwright-lib';
+import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+
+import {addNewCommandViaUI, createCommand, runSlashCommand} from './custom_slash_commands_helpers';
+
+const trigger = 'test-message';
+
+async function setup(pw: PlaywrightExtended) {
+    const {adminClient, adminUser, team} = await pw.initSetup();
+    const session = await pw.testBrowser.login(adminUser!);
+    return {adminClient, team, ...session};
+}
+
+test.describe('Slash commands page', () => {
+    test.beforeEach(async ({pw, request}) => {
+        await pw.requireWebhook(request);
+    });
+
+    /**
+     * @objective Verify a trigger word cannot begin with a slash.
+     */
+    test('MM-T690 Add custom slash command: / error', {tag: '@integrations'}, async ({pw}) => {
+        const {team, integrationsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+
+        // # Open the slash commands page and add a command with a trigger starting with a slash
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.add('slashCommands');
+        await form.trigger.fill('//input');
+        await form.saveCommand.click();
+
+        // * The error is shown
+        await expect(form.text('A trigger word cannot begin with a /')).toBeVisible();
+    });
+
+    /**
+     * @objective Verify a trigger word is required.
+     */
+    test('MM-T691 Error: trigger word required', {tag: '@integrations'}, async ({pw}) => {
+        const {team, integrationsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+
+        // # Add a command with no trigger word
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.add('slashCommands');
+        await form.url.fill('http://example.com');
+        await form.saveCommand.click();
+
+        // * The error is shown
+        await expect(form.text('A trigger word is required')).toBeVisible();
+    });
+
+    /**
+     * @objective Verify a trigger word cannot contain spaces.
+     */
+    test('MM-T692 Error: no spaces in trigger word', {tag: '@integrations'}, async ({pw}) => {
+        const {team, integrationsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+
+        // # Add a command whose trigger word contains a space
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.add('slashCommands');
+        await form.trigger.fill('trigger with space');
+        await form.saveCommand.click();
+
+        // * The error is shown
+        await expect(form.text('A trigger word must not contain spaces')).toBeVisible();
+    });
+
+    /**
+     * @objective Verify a request URL is required.
+     */
+    test('MM-T693 Error: URL required', {tag: '@integrations'}, async ({pw}) => {
+        const {team, integrationsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+
+        // # Add a command with no URL
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.add('slashCommands');
+        await form.trigger.fill('test');
+        await form.saveCommand.click();
+
+        // * The error is shown
+        await expect(form.text('A request URL is required')).toBeVisible();
+    });
+
+    /**
+     * @objective Verify a trigger word already in use cannot be used by a second command.
+     */
+    test('MM-T694 Error: trigger word in use', {tag: '@integrations'}, async ({pw}) => {
+        const triggerWord = 'my_trigger_word';
+        const url = 'http://test.com';
+        const {adminClient, team, integrationsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+
+        // # Create a command using the trigger word
+        await createCommand(adminClient, team.id, triggerWord, url);
+
+        // # Add another command with the same trigger word and URL
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.add('slashCommands');
+        await form.trigger.fill(triggerWord);
+        await form.url.fill(url);
+        await form.saveCommand.click();
+
+        // * The error is shown
+        await expect(form.text('This trigger word is already in use. Please choose another word.')).toBeVisible();
+    });
+
+    /**
+     * @objective Verify a custom slash command created in the UI can be run and replies as a bot.
+     */
+    test('MM-T695 Run custom slash command', {tag: '@integrations'}, async ({pw}) => {
+        const {adminClient, team, integrationsPage, channelsPage} = await setup(pw);
+        const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
+
+        // # Create the command in the UI
+        await addNewCommandViaUI(integrationsPage, team.name, trigger, sendMessageToChannelUrl(townSquare.id));
+
+        // # Run it in town square
+        // * The response is posted by a bot
+        await runSlashCommand(channelsPage, team.name, 'town-square', trigger);
+    });
+
+    /**
+     * @objective Verify cancelling out of editing a slash command keeps its URL unchanged.
+     */
+    test('MM-T698 Cancel out of edit', {tag: '@integrations'}, async ({pw}) => {
+        const {adminClient, team, integrationsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+        await createCommand(adminClient, team.id, trigger, 'http://example.com');
+
+        // # Open the slash commands page and edit the command
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.editLink.click();
+
+        // # Change the URL and cancel
+        await form.url.fill('http://mattermost.com');
+        await form.cancelLink.click();
+
+        // # Edit again
+        await list.editLink.click();
+
+        // * The URL is unchanged
+        await expect(form.url).toHaveValue('http://example.com');
+    });
+
+    /**
+     * @objective Verify a slash command can be edited and still runs afterwards.
+     */
+    test('MM-T699 Edit custom slash command', {tag: '@integrations'}, async ({pw}) => {
+        const {adminClient, team, integrationsPage, channelsPage} = await setup(pw);
+        const {list, form} = integrationsPage;
+        const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
+        await createCommand(adminClient, team.id, trigger, sendMessageToChannelUrl(townSquare.id));
+
+        // # Edit the display name
+        await integrationsPage.gotoInstalledCommands(team.name);
+        await list.editLink.click();
+        await form.displayName.fill('Test Message - Edit');
+        await form.saveCommand.click();
+
+        // * The update is shown in the list
+        await expect(list.text('Test Message - Edit')).toBeVisible();
+
+        // # Run the command
+        // * The response is posted by a bot
+        await runSlashCommand(channelsPage, team.name, 'town-square', trigger);
+    });
+});

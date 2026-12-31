@@ -293,9 +293,9 @@ hydrate_playwright_dependencies() {
     return 0
   fi
 
-  if [ -f e2e-tests/playwright/package-lock.json ]; then
+  if [ -f e2e-tests/package-lock.json ]; then
     log "Hydrating Playwright dependencies."
-    (cd e2e-tests/playwright && npm ci)
+    (cd e2e-tests && npm ci)
   fi
 }
 

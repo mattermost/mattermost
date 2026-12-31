@@ -21,7 +21,7 @@ jobs:
       pull-requests: read
       statuses: write
     if: github.event.label.name == 'E2E Tests/verified'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     steps:
       - name: ci/check-user-permission
         id: check-permission
@@ -67,7 +67,7 @@ jobs:
           while IFS= read -r ROLLING_CTX; do
             [ -n "$ROLLING_CTX" ] && FULL_TEST_CONTEXTS+=("$ROLLING_CTX")
           done < <(gh api "repos/${GITHUB_REPOSITORY}/commits/${COMMIT_SHA}/statuses" --paginate \
-            --jq '[.[] | select(.context | test("^e2e-test/playwright-full/[^/]+/upgrade-from-"))] | group_by(.context) | map(.[0].context) | .[]')
+            --jq '[.[] | select(.context | test("^e2e-test/playwright/[^/]+/upgrade-from-"))] | group_by(.context) | map(.[0].context) | .[]')
 
           OVERRIDDEN=""
           WEBHOOK_DATA="[]"
@@ -119,8 +119,6 @@ jobs:
             TEST_TYPE="unknown"
             if [[ "$CONTEXT_NAME" == *"playwright"* ]]; then
               TEST_TYPE="playwright"
-            elif [[ "$CONTEXT_NAME" == *"cypress"* ]]; then
-              TEST_TYPE="cypress"
             fi
 
             WEBHOOK_DATA=$(echo "$WEBHOOK_DATA" | jq \

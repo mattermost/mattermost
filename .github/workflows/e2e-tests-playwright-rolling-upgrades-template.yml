@@ -73,6 +73,11 @@ on:
       pr_number:
         type: string
         required: false
+      max_specs:
+        description: "Cap the run at this many spec files, rotating through the suite (see the select-specs step). Empty runs every spec."
+        type: string
+        required: false
+        default: ""
 
       playwright_project:
         description: "Playwright project name (passed to dispatch-begin metadata and dispatch-run --project=)."
@@ -115,7 +120,7 @@ jobs:
       group: e2e-status-publish-${{ inputs.commit_sha }}
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -208,7 +213,7 @@ jobs:
   # on webapp/package-lock.json and is shared with webapp-ci.yml jobs.
   prep-deps:
     name: prep-deps
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -226,13 +231,13 @@ jobs:
         uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: |
-            e2e-tests/playwright/node_modules
-            e2e-tests/playwright/lib/dist
-            e2e-tests/playwright/lib/node_modules
-          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json', 'e2e-tests/playwright/lib/src/**', 'e2e-tests/playwright/lib/package.json', 'e2e-tests/playwright/lib/rollup.config.js', 'e2e-tests/playwright/lib/tsconfig.json') }}
+            e2e-tests/node_modules
+            e2e-tests/lib/dist
+            e2e-tests/lib/node_modules
+          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json', 'e2e-tests/lib/src/**', 'e2e-tests/lib/package.json', 'e2e-tests/lib/rollup.config.js', 'e2e-tests/lib/tsconfig.json') }}
       - name: ci/install-playwright-deps
         if: steps.cache-playwright.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm ci
@@ -241,31 +246,84 @@ jobs:
         uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json') }}
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json') }}
       - name: ci/install-playwright-chromium
         if: steps.cache-pw-browsers.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npx playwright install chromium
 
   # Register this from-version's run AFTER prep-deps so workers reach dispatch-run within test
   # system io's inactivity window. Workers here have the upgrade harness to get through first, so
   # the gap is wider than the full suite's — see the harness note on the workers job.
   dispatch-begin:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, prep-deps]
     permissions:
       contents: read
       id-token: write
       statuses: write
+      pull-requests: read
     steps:
       - name: ci/checkout-repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
           ref: ${{ inputs.commit_sha }}
-          fetch-depth: 1
+          # A capped run counts the commits of the checked-out ref, which needs the history (not the file contents).
+          fetch-depth: ${{ inputs.max_specs != '' && 0 || 1 }}
+          filter: ${{ inputs.max_specs != '' && 'blob:none' || '' }}
+      # Cap the run to inputs.max_specs spec files, rotating through the suite so every spec runs in turn.
+      # The window is picked by Test System IO (rotate is the default playwright-select-mode) from this counter: the PR number
+      # on a pull request, the commit count of the ref on master and release branches. Re-running a commit or
+      # pushing to the same PR keeps the same window; the next PR or merge moves to the next one.
+      - name: ci/select-specs
+        id: select
+        if: inputs.max_specs != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+          REPORT_TYPE: ${{ inputs.report_type }}
+          MAX_SPECS: ${{ inputs.max_specs }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR_NUMBER" ]; then
+            index=$(printf '%s' "$PR_NUMBER" | tr -cd '0-9')
+          else
+            index=$(git rev-list --count "$COMMIT_SHA")
+          fi
+          echo "index=${index}" >> "$GITHUB_OUTPUT"
+          {
+            echo "include<<EOF"
+          # Specs the change adds, renames or modifies always run, so new and edited coverage is not rotated out of its own run.
+          # A pull request takes them from the base repository's API (so a fork's own code does not decide them; a failed request
+          # stops the step); a merge to master or a release branch takes them from the merged commit against its first parent, which
+          # holds the whole PR when it was squashed or merged. A release cut has no merged commit to diff, so it only rotates.
+          # Added or renamed specs come first. They take at most a quarter of the cap: a change that touches hundreds of specs
+          # (a migration) would otherwise fill the whole cap and stop the rotation. The first ones in that order are taken, and the
+          # rest still come through the rotation.
+          changed=""
+          if [ -n "$PR_NUMBER" ]; then
+            files=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
+              --jq '.[] | select(.filename | startswith("e2e-tests/specs/") and endswith(".spec.ts")) | "\(.status) \(.filename | sub("^e2e-tests/"; ""))"')
+            changed=$( { printf '%s\n' "$files" | awk '$1 == "added" || $1 == "renamed" {print $2}' | sort
+                         printf '%s\n' "$files" | awk '$1 == "modified" || $1 == "changed" {print $2}' | sort; } )
+          elif [ "$REPORT_TYPE" != "RELEASE_CUT" ] && git rev-parse --verify --quiet "${COMMIT_SHA}^" > /dev/null; then
+            changed=$( { for filter in AR M; do
+                           git diff --name-only --diff-filter="$filter" -M "${COMMIT_SHA}^" "$COMMIT_SHA" -- 'e2e-tests/specs/*.spec.ts' | sed 's|^e2e-tests/||' | sort
+                         done; } )
+          fi
+          limit=$(( MAX_SPECS / 4 ))
+          total=$(printf '%s\n' "$changed" | grep -c . || true)
+          if [ "$total" -gt "$limit" ]; then
+            echo "::notice::The change touches ${total} specs; only the first ${limit} are always included, the rest come through the rotation."
+          fi
+          printf '%s\n' "$changed" | head -n "$limit"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: ci/dispatch-begin
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-system-io PR #175 (playwright-sort-*, select-*)
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -274,15 +332,26 @@ jobs:
           total-reports-expected: ${{ inputs.workers }}
           retest-on-fail: ${{ inputs.retest_on_fail }}
           playwright-project: ${{ inputs.playwright_project }}
+          playwright-dir: e2e-tests
           github-token: ${{ secrets.GITHUB_TOKEN }}
           commit-status-context: ${{ inputs.context_name }}
           post-pending-commit-status: "false"
+          # Tag order, not past durations, decides the queue.
+          duration-base-branch: ""
+          # Least disruptive first: later tags dispatch after earlier ones, so the specs that can do the most damage if a
+          # restore fails (server-wide settings, plugin removal, the license) run last.
+          playwright-sort-last: "@plugins_uninstall,@mfa,@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
+          # The subpath and unlicensed specs have their own lanes and projects; they are not registered here at all.
+          playwright-exclude-specs: specs/functional/subpath/**,specs/functional/unlicensed/**
+          playwright-max-specs: ${{ inputs.max_specs }}
+          playwright-select-index: ${{ steps.select.outputs.index }}
+          playwright-include-specs: ${{ steps.select.outputs.include }}
           image-tag: ${{ inputs.server_image_tag }}
           image-aliases: ${{ inputs.server_image_aliases }}
 
   workers:
     name: rolling-upgrade-${{ inputs.upgrade_from_context_label }}-${{ matrix.worker_index }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Longer than the full suite's 30m workers: each one upgrades a server before it draws its
     # first spec, which costs two image pulls plus the swap.
     timeout-minutes: 60
@@ -347,13 +416,13 @@ jobs:
         uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: |
-            e2e-tests/playwright/node_modules
-            e2e-tests/playwright/lib/dist
-            e2e-tests/playwright/lib/node_modules
-          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json', 'e2e-tests/playwright/lib/src/**', 'e2e-tests/playwright/lib/package.json', 'e2e-tests/playwright/lib/rollup.config.js', 'e2e-tests/playwright/lib/tsconfig.json') }}
+            e2e-tests/node_modules
+            e2e-tests/lib/dist
+            e2e-tests/lib/node_modules
+          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json', 'e2e-tests/lib/src/**', 'e2e-tests/lib/package.json', 'e2e-tests/lib/rollup.config.js', 'e2e-tests/lib/tsconfig.json') }}
       - name: ci/install-playwright-deps-on-miss
         if: steps.restore-playwright-deps.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm ci
@@ -362,20 +431,20 @@ jobs:
         uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json') }}
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json') }}
       - name: ci/install-playwright-chromium-on-miss
         if: steps.restore-playwright-browsers.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npx playwright install chromium
       # Boots the stack on the from-image (global setup) and seeds the baseline. Runs the `setup`
       # project as a project dependency. No testcontainers:down first — the runner is fresh, so
       # upgrade-from's clean-slate guard has nothing to trip over.
       - name: ci/upgrade-from
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npx playwright test --project=upgrade-from
       # Swaps this worker's server to SERVER_IMAGE in place and re-verifies the baseline.
       - name: ci/upgrade-to
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npx playwright test --project=upgrade-to
       # From here the server is the to-image, upgraded in place, and the rest of the job is the
       # normal full suite against it. Nothing is re-prepared in between: an upgrade that needed the
@@ -386,7 +455,7 @@ jobs:
       # Skipped automatically when the harness above failed, since a server that did not survive
       # its own upgrade has nothing useful to say about the suite.
       - name: ci/dispatch-run
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-run@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-run@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: same commit as dispatch-begin (PR #175); replace with its merge commit
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -397,6 +466,7 @@ jobs:
           gh-job-name: rolling-upgrade-${{ inputs.upgrade_from_context_label }}-${{ matrix.worker_index }}
           playwright-retries: ${{ inputs.playwright_retries }}
           playwright-project: ${{ inputs.playwright_project }}
+          playwright-dir: e2e-tests
           # Stop taking specs after 40 minutes so the worker uploads what it ran inside its 60-minute job.
           deadline-minutes: "40"
       - name: ci/upload-debug-artifacts
@@ -409,14 +479,14 @@ jobs:
           # captured by saveUpgradePhaseLogs during upgrade-from / upgrade-swap-to / upgrade-to.
           name: playwright-rolling-upgrades-${{ inputs.server_edition }}-from-${{ inputs.upgrade_from_context_label }}-debug-${{ matrix.worker_index }}
           path: |
-            e2e-tests/playwright/logs/
-            e2e-tests/playwright/results/
+            e2e-tests/logs/
+            e2e-tests/results/
             worker-artifacts/
           retention-days: 5
           if-no-files-found: ignore
 
   report:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, dispatch-begin, workers]
     if: always()
     permissions:
@@ -437,7 +507,7 @@ jobs:
         if: always()
         id: summary
         continue-on-error: true
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-summary@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-summary@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: same commit as dispatch-begin (PR #175); replace with its merge commit
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           composite-identity: ${{ needs.prepare-run.outputs.composite-identity-json }}
@@ -476,10 +546,10 @@ jobs:
       summary_ok: ${{ needs.report.outputs.summary_ok == 'true' }}
       description: ${{ needs.report.outputs.commit_status_description }}
       report_url: ${{ needs.report.outputs.report_url }}
-      test_root: e2e-tests/playwright/specs
+      test_root: e2e-tests/specs
       # No history_lane: the lane's own history is the base branch's upgrade lane from the same version
       # ("…-upgrade-from-release-11.11-master"), where an upgrade-only failure shows up too.
-      support_paths: e2e-tests/playwright/lib
+      support_paths: e2e-tests/lib
       enable_reporting: ${{ inputs.enable_reporting }}
       webhook_payload: ${{ needs.report.outputs.webhook_payload }}
     secrets:

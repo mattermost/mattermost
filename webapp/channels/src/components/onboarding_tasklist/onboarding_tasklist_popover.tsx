@@ -101,7 +101,7 @@ export const TaskListPopover = ({
                 <Overlay
                     ref={overlayRef}
                     onClick={onClick}
-                    data-cy='onboarding-task-list-overlay'
+                    data-testid='onboarding-task-list-overlay'
                 />
             </CSSTransition>
             <div

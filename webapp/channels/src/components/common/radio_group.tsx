@@ -38,7 +38,7 @@ const RadioButtonGroup = ({
 
         // Put data-testid on the visible option wrapper. Compass Radio applies
         // extra DOM props to the native input, which is opacity:0 and skipped by
-        // Testing Library / Cypress visibility queries.
+        // Testing Library visibility queries.
         options.push(
             <div
                 className='radio-list__option'

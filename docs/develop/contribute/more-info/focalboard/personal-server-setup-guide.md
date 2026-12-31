@@ -123,7 +123,7 @@ Run `make ci`, which is similar to the `.gitlab-ci.yml` workflow and includes:
 * **Server unit tests**: `make server-test`
 * **Web app ESLint**: `cd webapp; npm run check`
 * **Web app unit tests**: `cd webapp; npm run test`
-* **Web app UI tests**: `cd webapp; npm run cypress:ci`
+* **Web app UI tests**: `cd e2e-tests; npm run test`
 
 Unit tests for Focalboard are similar to the [web app and server testing](/developers/contribute/more-info/getting-started/test-guideline) requirements.
 

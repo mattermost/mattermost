@@ -69,6 +69,21 @@ on:
       pr_number:
         type: string
         required: false
+      max_specs:
+        description: "Cap the run at this many spec files, rotating through the suite (see the select-specs step). Empty runs every spec."
+        type: string
+        required: false
+        default: ""
+      include_specs:
+        description: "Newline-separated spec globs that are always queued and count against max_specs (e.g. 'specs/functional/unlicensed/**'). Needs max_specs."
+        type: string
+        required: false
+        default: ""
+      server_license:
+        description: "'none' boots the server unlicensed (PW_SERVER_LICENSE=none, MM_LICENSE never forwarded); empty uses the MM_LICENSE secret"
+        type: string
+        required: false
+        default: ""
       context_name:
         description: "GitHub commit status context name"
         type: string
@@ -116,7 +131,7 @@ jobs:
       group: e2e-status-publish-${{ inputs.commit_sha }}
       cancel-in-progress: false
       queue: max
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write
@@ -209,7 +224,7 @@ jobs:
   # on webapp/package-lock.json and is shared with webapp-ci.yml jobs.
   prep-deps:
     name: prep-deps
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -229,17 +244,17 @@ jobs:
         uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: |
-            e2e-tests/playwright/node_modules
-            e2e-tests/playwright/lib/dist
-            e2e-tests/playwright/lib/node_modules
-          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json', 'e2e-tests/playwright/lib/src/**', 'e2e-tests/playwright/lib/package.json', 'e2e-tests/playwright/lib/rollup.config.js', 'e2e-tests/playwright/lib/tsconfig.json') }}
+            e2e-tests/node_modules
+            e2e-tests/lib/dist
+            e2e-tests/lib/node_modules
+          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json', 'e2e-tests/lib/src/**', 'e2e-tests/lib/package.json', 'e2e-tests/lib/rollup.config.js', 'e2e-tests/lib/tsconfig.json') }}
       - name: ci/install-playwright-deps
         # `npm ci` creates symlinks at node_modules/@mattermost/{client,types}
         # → webapp/platform/{client,types}; targets must already be built.
         # The postinstall then builds lib/dist via rollup. Skip browser
         # download here — chromium is cached separately below.
         if: steps.cache-playwright.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm ci
@@ -250,30 +265,97 @@ jobs:
         uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json') }}
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json') }}
       - name: ci/install-playwright-chromium
         if: steps.cache-pw-browsers.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npx playwright install chromium
 
   # Register the Test System IO run AFTER prep-deps so workers reach
   # dispatch-run within Test System IO's inactivity window.
   dispatch-begin:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, prep-deps]
     permissions:
       contents: read
       id-token: write
       statuses: write
+      pull-requests: read
     steps:
       - name: ci/checkout-repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
           ref: ${{ inputs.commit_sha }}
-          fetch-depth: 1
+          # A capped run counts the commits of the checked-out ref, which needs the history (not the file contents).
+          fetch-depth: ${{ inputs.max_specs != '' && 0 || 1 }}
+          filter: ${{ inputs.max_specs != '' && 'blob:none' || '' }}
+      # Cap the run to inputs.max_specs spec files, rotating through the suite so every spec runs in turn.
+      # The window is picked by Test System IO (rotate is the default playwright-select-mode) from this counter: the PR number
+      # on a pull request, the commit count of the ref on master and release branches. Re-running a commit or
+      # pushing to the same PR keeps the same window; the next PR or merge moves to the next one.
+      - name: ci/select-specs
+        id: select
+        if: inputs.max_specs != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          COMMIT_SHA: ${{ inputs.commit_sha }}
+          SERVER_DEPLOY: ${{ inputs.server_deploy }}
+          INCLUDE_SPECS: ${{ inputs.include_specs }}
+          PLAYWRIGHT_PROJECT: ${{ inputs.playwright_project }}
+          REPORT_TYPE: ${{ inputs.report_type }}
+          MAX_SPECS: ${{ inputs.max_specs }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PR_NUMBER" ]; then
+            index=$(printf '%s' "$PR_NUMBER" | tr -cd '0-9')
+          else
+            index=$(git rev-list --count "$COMMIT_SHA")
+          fi
+          echo "index=${index}" >> "$GITHUB_OUTPUT"
+          {
+            echo "include<<EOF"
+          # The subpath specs are the point of the subpath run, so they are never rotated out.
+          if [ "$SERVER_DEPLOY" = "subpath" ]; then
+            echo "specs/functional/subpath/**"
+          fi
+          # Globs the caller always wants queued (the unlicensed lane lists specs/functional/unlicensed/**, so the repo-wide spec list
+          # Test System IO builds is cut down to that folder). They count against the cap, so the caller sizes max_specs.
+          if [ -n "$INCLUDE_SPECS" ]; then
+            printf '%s\n' "$INCLUDE_SPECS"
+          fi
+          # Specs the change adds, renames or modifies always run, so new and edited coverage is not rotated out of its own run.
+          # A pull request takes them from the base repository's API (so a fork's own code does not decide them; a failed request
+          # stops the step); a merge to master or a release branch takes them from the merged commit against its first parent, which
+          # holds the whole PR when it was squashed or merged. A release cut has no merged commit to diff, so it only rotates.
+          # Added or renamed specs come first. The unlicensed lane runs only its own folder, so it never takes any. Elsewhere they take
+          # at most a quarter of the cap: a change that touches hundreds of specs (a migration) would otherwise fill the whole cap and
+          # stop the rotation. The first ones in that order are taken, and the rest still come through the rotation.
+          if [ "$PLAYWRIGHT_PROJECT" != "unlicensed" ]; then
+            changed=""
+            if [ -n "$PR_NUMBER" ]; then
+              files=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
+                --jq '.[] | select(.filename | startswith("e2e-tests/specs/") and endswith(".spec.ts")) | "\(.status) \(.filename | sub("^e2e-tests/"; ""))"')
+              changed=$( { printf '%s\n' "$files" | awk '$1 == "added" || $1 == "renamed" {print $2}' | sort
+                           printf '%s\n' "$files" | awk '$1 == "modified" || $1 == "changed" {print $2}' | sort; } )
+            elif [ "$REPORT_TYPE" != "RELEASE_CUT" ] && git rev-parse --verify --quiet "${COMMIT_SHA}^" > /dev/null; then
+              changed=$( { for filter in AR M; do
+                             git diff --name-only --diff-filter="$filter" -M "${COMMIT_SHA}^" "$COMMIT_SHA" -- 'e2e-tests/specs/*.spec.ts' | sed 's|^e2e-tests/||' | sort
+                           done; } )
+            fi
+            limit=$(( MAX_SPECS / 4 ))
+            total=$(printf '%s\n' "$changed" | grep -c . || true)
+            if [ "$total" -gt "$limit" ]; then
+              echo "::notice::The change touches ${total} specs; only the first ${limit} are always included, the rest come through the rotation."
+            fi
+            printf '%s\n' "$changed" | head -n "$limit"
+          fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: ci/dispatch-begin
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-begin@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-system-io PR #175 (playwright-sort-*, select-*)
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -282,15 +364,29 @@ jobs:
           total-reports-expected: ${{ inputs.workers }}
           retest-on-fail: ${{ inputs.retest_on_fail }}
           playwright-project: ${{ inputs.playwright_project }}
+          playwright-dir: e2e-tests
           github-token: ${{ secrets.GITHUB_TOKEN }}
           commit-status-context: ${{ inputs.context_name }}
           post-pending-commit-status: "false"
+          # Tag order, not past durations, decides the queue.
+          duration-base-branch: ""
+          # First: specs on a shared service (the Elasticsearch bulk index, compliance export, Elasticsearch, LDAP), before anything else
+          # changes the server. Last, least disruptive first: later tags dispatch after earlier ones, so the specs that can do the most
+          # damage if a restore fails (server-wide settings, plugin removal, the license) run last. No spec may carry both kinds.
+          playwright-sort-first: "@bulk_index,@compliance_export,@elasticsearch,@ldap_group,@ldap"
+          playwright-sort-last: "@plugins_uninstall,@mfa,@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
+          # Specs the lane's project can never run are not registered at all, so they cannot show up as skipped. The unlicensed lane's
+          # other specs are already cut by include_specs and the cap. (An empty string is falsy in an expression, so each case is non-empty.)
+          playwright-exclude-specs: ${{ inputs.playwright_project == 'subpath' && 'specs/functional/unlicensed/**' || inputs.playwright_project == 'unlicensed' && 'specs/functional/subpath/**' || 'specs/functional/subpath/**,specs/functional/unlicensed/**' }}
+          playwright-max-specs: ${{ inputs.max_specs }}
+          playwright-select-index: ${{ steps.select.outputs.index }}
+          playwright-include-specs: ${{ steps.select.outputs.include }}
           image-tag: ${{ inputs.server_image_tag }}
           image-aliases: ${{ inputs.server_image_aliases }}
 
   workers:
     name: dispatch-run-playwright-${{ inputs.server_edition }}-${{ inputs.playwright_project }}-${{ matrix.worker_index }}
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # The step below times out first, so a slow worker fails at its step and uploads what it ran. A worker
     # this limit cancels (a runner that stopped answering) is still reported: see lane-result.
     timeout-minutes: 35
@@ -304,7 +400,8 @@ jobs:
         worker_index: ${{ fromJSON(needs.prepare-run.outputs.workers-matrix) }}
     env:
       COMPOSITE_IDENTITY: ${{ needs.prepare-run.outputs.composite-identity-json }}
-      MM_LICENSE: "${{ secrets.MM_LICENSE }}"
+      # An unlicensed lane never sees a license, even if a caller passes the secret by mistake.
+      MM_LICENSE: "${{ inputs.server_license == 'none' && '' || secrets.MM_LICENSE }}"
       TEST: playwright
       BRANCH: "${{ inputs.branch }}"
       BUILD_ID: "${{ inputs.build_id }}"
@@ -326,6 +423,8 @@ jobs:
       # runner is ephemeral, so nothing needs Ryuk's cleanup.
       TESTCONTAINERS_RYUK_DISABLED: "true"
       PW_SERVER_DEPLOY: "${{ inputs.server_deploy }}"
+      # 'none': Testcontainers boots the enterprise image without a license (MM_LICENSE empty, Entry flag off).
+      PW_SERVER_LICENSE: "${{ inputs.server_license }}"
     steps:
       - name: ci/checkout-actions
         # Sparse-checkout just .github/actions from the triggering ref (master)
@@ -357,13 +456,13 @@ jobs:
         uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: |
-            e2e-tests/playwright/node_modules
-            e2e-tests/playwright/lib/dist
-            e2e-tests/playwright/lib/node_modules
-          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json', 'e2e-tests/playwright/lib/src/**', 'e2e-tests/playwright/lib/package.json', 'e2e-tests/playwright/lib/rollup.config.js', 'e2e-tests/playwright/lib/tsconfig.json') }}
+            e2e-tests/node_modules
+            e2e-tests/lib/dist
+            e2e-tests/lib/node_modules
+          key: e2e-playwright-deps-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json', 'e2e-tests/lib/src/**', 'e2e-tests/lib/package.json', 'e2e-tests/lib/rollup.config.js', 'e2e-tests/lib/tsconfig.json') }}
       - name: ci/install-playwright-deps-on-miss
         if: steps.restore-playwright-deps.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
         run: npm ci
@@ -372,13 +471,13 @@ jobs:
         uses: actions/cache/restore@cdf6c1fa76f9f475f3d7449005a359c84ca0f306 # v5.0.3
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/playwright/package-lock.json') }}
+          key: playwright-browsers-${{ runner.os }}-${{ hashFiles('e2e-tests/package-lock.json') }}
       - name: ci/install-playwright-browser
         # The browser cache holds chromium only (prep-deps). Chromium is installed when the restore missed; the
         # firefox project's browser, with its system packages, on every run, beside chromium for the `setup` project
         # (playwright skips a browser already installed).
         if: inputs.playwright_project == 'firefox' || steps.restore-playwright-browsers.outputs.cache-hit != 'true'
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         env:
           PLAYWRIGHT_PROJECT: ${{ inputs.playwright_project }}
         run: |
@@ -391,11 +490,11 @@ jobs:
       # `setup` project so per-spec dispatches can pass --no-deps and skip plugin-load +
       # server-deployment checks. node_modules, lib/dist, and chromium are all restored from cache.
       - name: ci/prepare-playwright
-        working-directory: e2e-tests/playwright
+        working-directory: e2e-tests
         run: npx playwright test --project=setup
       - name: ci/dispatch-run
         timeout-minutes: 25
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-run@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-run@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: same commit as dispatch-begin (PR #175); replace with its merge commit
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -406,6 +505,7 @@ jobs:
           gh-job-name: dispatch-run-playwright-${{ inputs.server_edition }}-${{ inputs.playwright_project }}-${{ matrix.worker_index }}
           playwright-retries: ${{ inputs.playwright_retries }}
           playwright-project: ${{ inputs.playwright_project }}
+          playwright-dir: e2e-tests
           # Stop taking specs after 20 minutes and kill a spec still running then, so the worker always
           # uploads what it ran before the step's 25-minute timeout (TSIO dispatch-run's deadline-minutes).
           deadline-minutes: "20"
@@ -415,16 +515,16 @@ jobs:
         continue-on-error: true
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
-          name: playwright-full-${{ inputs.server_edition }}-debug-${{ matrix.worker_index }}
+          name: playwright-${{ inputs.server_edition }}-${{ inputs.playwright_project }}-debug-${{ matrix.worker_index }}
           path: |
-            e2e-tests/playwright/logs/
-            e2e-tests/playwright/results/
+            e2e-tests/logs/
+            e2e-tests/results/
             worker-artifacts/
           retention-days: 5
           if-no-files-found: ignore
 
   report:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     needs: [prepare-run, dispatch-begin, workers]
     if: always()
     permissions:
@@ -445,7 +545,7 @@ jobs:
         if: always()
         id: summary
         continue-on-error: true
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-summary@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-summary@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: same commit as dispatch-begin (PR #175); replace with its merge commit
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           composite-identity: ${{ needs.prepare-run.outputs.composite-identity-json }}
@@ -481,11 +581,11 @@ jobs:
       summary_ok: ${{ needs.report.outputs.summary_ok == 'true' }}
       description: ${{ needs.report.outputs.commit_status_description }}
       report_url: ${{ needs.report.outputs.report_url }}
-      test_root: e2e-tests/playwright/specs
+      test_root: e2e-tests/specs
       # Master runs the subpath suite only when subpath code changes, so it has almost no history:
       # judge it against the same edition's standard lane (same tests and server build).
       history_lane: ${{ inputs.server_deploy != '' && format('playwright-full-{0}', inputs.server_edition || 'enterprise') || '' }}
-      support_paths: e2e-tests/playwright/lib
+      support_paths: e2e-tests/lib
       enable_reporting: ${{ inputs.enable_reporting }}
       webhook_payload: ${{ needs.report.outputs.webhook_payload }}
     secrets:

@@ -328,7 +328,3 @@ jobs:
       - name: ci/build
         run: |
           npm run build
-
-  # run-performance-bechmarks:
-  #   uses: ./.github/workflows/performance-benchmarks.yml
-  #   needs: build

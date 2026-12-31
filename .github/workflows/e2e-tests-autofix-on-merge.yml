@@ -35,7 +35,7 @@ jobs:
     if: >-
       github.event.workflow_run.head_branch == 'master' &&
       github.event.workflow_run.conclusion != 'cancelled' && vars.E2E_ENABLE_AUTOFIX != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # A workflow_run job gets read-only caches by default, so the record step could not save
     # the ledger of sent requests and the next run would send them again. Safe only while this
     # job checks out and runs no pull-request code.
@@ -53,10 +53,10 @@ jobs:
           gh-run-id: ${{ github.event.workflow_run.id }}
           gh-run-attempt: ${{ github.event.workflow_run.run_attempt }}
           branch: ${{ env.TRUNK }}
-          # Playwright only: the agent's instructions reproduce Playwright specs, not Cypress.
+          # Playwright only: the agent's instructions reproduce Playwright specs.
           suites: >-
-            [{"name": "playwright-full-enterprise-master", "test_root": "e2e-tests/playwright/specs"},
-             {"name": "playwright-full-fips-master", "test_root": "e2e-tests/playwright/specs"}]
+            [{"name": "playwright-full-enterprise-master", "test_root": "e2e-tests/specs"},
+             {"name": "playwright-fips-master", "test_root": "e2e-tests/specs"}]
           github-token: ${{ github.token }}
           label: e2e-autofix
           extra-labels: AI/babysit,AI/ConflictsBabysit

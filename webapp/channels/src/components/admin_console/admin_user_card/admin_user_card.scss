@@ -9,7 +9,7 @@
     flex-direction: column;
 
     // Avoid overflow:hidden on the card root — the footer tertiary action
-    // (Manage User Settings) uses margin-left:auto and Cypress treats overflow
+    // (Manage User Settings) uses margin-left:auto and test tools treat overflow
     // clipping as "not visible". Clip radius on header/footer instead.
     border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
     border-radius: var(--radius-m);

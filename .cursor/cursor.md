@@ -134,7 +134,7 @@ Cross-repo changes:
 
 - Backend workspace setup is handled by `cd server && make setup-go-work`; never run `go mod tidy` directly.
 - Webapp dependencies are installed with `cd webapp && make node_modules`.
-- Playwright dependencies are installed with `cd e2e-tests/playwright && npm ci`.
+- Playwright dependencies are installed with `cd e2e-tests && npm ci`.
 - For full Playwright compose flows, use the existing `e2e-tests` Makefile and scripts. Docker Compose is available in the Cloud Agent image.
 
 ### Playwright rolling-upgrade tests
@@ -143,10 +143,10 @@ Rolling-upgrade coverage lives in its own CI pipeline (`e2e-tests-playwright-rol
 not in `e2e-tests-playwright-template.yml`. Locally, only the harness runs, and `upgrade-to` adopts
 the stack `upgrade-from` created, so Testcontainers reuse must be on
 (`echo testcontainers.reuse.enable=true >> ~/.testcontainers.properties`; see
-`e2e-tests/playwright/lib/README.md`):
+`e2e-tests/lib/README.md`):
 
 ```bash
-cd e2e-tests/playwright
+cd e2e-tests
 npm run testcontainers:down
 MM_LICENSE='<your-license-key>' PW_UPGRADE_FROM_SERVER_IMAGE=mattermostdevelopment/mattermost-enterprise-edition:release-11.9 npm run test:upgrade:from
 SERVER_IMAGE=mattermostdevelopment/mattermost-enterprise-edition:master npm run test:upgrade:to

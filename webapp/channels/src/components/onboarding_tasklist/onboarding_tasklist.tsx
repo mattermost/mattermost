@@ -255,7 +255,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
                     setTrigger(element);
                 }}
                 open={open}
-                data-cy='onboarding-task-list-action-button'
+                data-testid='onboarding-task-list-action-button'
                 aria-label={formatMessage({id: 'onboardingTask.checklist.start_onboarding_process', defaultMessage: 'Start the onboarding process.'})}
             >
                 {open ? <CloseIcon size={20}/> : <PlaylistCheckIcon size={20}/>}

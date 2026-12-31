@@ -132,8 +132,8 @@ reviews:
     - path: "e2e-tests/**"
       instructions: |
         Playwright runs one worker per server and CI parallelizes across servers (see
-        e2e-tests/playwright/AGENTS.md). Do not flag test isolation or worker races as
-        cross-test interference. Follow e2e-tests/playwright/AGENTS.md for whether tests
+        e2e-tests/AGENTS.md). Do not flag test isolation or worker races as
+        cross-test interference. Follow e2e-tests/AGENTS.md for whether tests
         must restore server config they change. Do not comment on formatting. Focus on flaky waits,
         missing assertions, and tests that can pass without exercising the feature.
         Test helpers and setup code do not need production-grade validation: do not ask for
@@ -141,9 +141,6 @@ reviews:
         helper deliberately catches errors while fetching an optional resource. Credentials
         for generated test users (including in storage-state file names) are test data, not
         secrets.
-
-    - path: "e2e-tests/playwright/**"
-      instructions: |
         `locator.filter({hasText: name})` is the accepted way to find rows, cards and options
         for uniquely named test data; do not suggest exact text or new `data-testid`
         attributes for it. Where a page object asserts identity or result order, exact
