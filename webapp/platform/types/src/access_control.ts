@@ -74,6 +74,7 @@ export function autoAddModeForToggle(enabled: boolean): AccessControlAutoAddMode
  */
 export type AccessControlPolicyRuleMetadata = {
     auto_add?: AccessControlAutoAddMode | '';
+    values?: Record<string, any>;
 };
 
 export type AccessControlPolicyRule = {
@@ -81,8 +82,8 @@ export type AccessControlPolicyRule = {
     expression: string;
 
     /**
-     * Only meaningful on the membership rule. See
-     * {@link AccessControlPolicyRuleMetadata} for the tri-state semantics.
+     * Per-rule settings that do not participate in CEL evaluation, such as
+     * `auto_add` on membership rules or `values` on `system_setting` rules.
      */
     metadata?: AccessControlPolicyRuleMetadata;
 
