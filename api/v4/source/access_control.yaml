@@ -22,6 +22,16 @@
 
         Without `manage_system`, a caller can't save rules they don't satisfy
         themselves, or change a policy's `imports`, `scope` or `scope_id`.
+        For permission rules on a `team` policy, the check is by team role:
+        after the save, a team admin must still have `channel_read_access`
+        and `channel_management_access` in the team.
+
+        A `team` policy can hold permission rules next to its membership
+        rule. Each one needs a unique `name` and a team `role`; the server
+        then saves the policy as `v0.4`. A team whose policy holds only
+        permission rules isn't membership-governed. When the team is
+        archived, the policy keeps its permission rules and drops the
+        membership rule and imports.
       operationId: CreateAccessControlPolicy
       parameters:
         - name: team_id
@@ -66,7 +76,9 @@
           description: >
             A `permission` policy while permission policies are disabled, or a
             `channel` policy with permission rules while channel permission
-            policies are disabled.
+            policies are disabled, or a `team` policy that adds or changes
+            permission rules while team permission policies are disabled.
+            Removing them is still allowed.
           content:
             application/json:
               schema:
@@ -241,7 +253,8 @@
         on the team in `team_id` (a `channel_id`, if given, must be in that
         team), or `manage_channel_access_rules` on the channel in
         `channel_id`. Without `manage_system`, only members of the channel in
-        `channel_id` (or, without one, the team in `team_id`) can be simulated.
+        `channel_id` (or, without one, the team in `team_id`) can be simulated,
+        and a `team` draft's `id` must be the team in `team_id`.
       operationId: SimulateAccessControlPolicyForUsers
       requestBody:
         required: true

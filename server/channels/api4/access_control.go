@@ -45,6 +45,64 @@ func preserveSystemManagedFields(c *Context, policy *model.AccessControlPolicy) 
 	return nil
 }
 
+// teamPermissionRulesAddedOrChanged reports whether a team policy save adds a permission
+// rule or changes one the stored policy holds. Removing rules is not a change, so a
+// rollback of TeamPermissionPolicies can still be cleaned up. Rules pair by name, as the
+// masking merge pairs them, and a rule submitted back with the caller's masked view of
+// its stored expression counts as unchanged.
+func teamPermissionRulesAddedOrChanged(c *Context, policy *model.AccessControlPolicy) (bool, *model.AppError) {
+	if !policy.HasPermissionRuleAction() {
+		return false, nil
+	}
+
+	stored, appErr := c.App.GetAccessControlPolicy(c.AppContext, policy.ID)
+	if appErr != nil {
+		if appErr.StatusCode == http.StatusNotFound {
+			return true, nil
+		}
+		return false, appErr
+	}
+
+	storedByName := make(map[string]model.AccessControlPolicyRule, len(stored.Rules))
+	for _, rule := range stored.Rules {
+		if rule.Name != "" {
+			storedByName[rule.Name] = rule
+		}
+	}
+
+	maskedByName := map[string]string{}
+	if shouldRedactExpressions(c) {
+		masked := &model.AccessControlPolicy{ID: stored.ID, Type: stored.Type, Rules: slices.Clone(stored.Rules)}
+		c.App.MaskPolicyExpressions(c.AppContext, masked, sessionCallerID(c))
+		for _, rule := range masked.Rules {
+			if rule.Name != "" {
+				maskedByName[rule.Name] = rule.Expression
+			}
+		}
+	}
+
+	for _, rule := range policy.Rules {
+		if !slices.ContainsFunc(rule.Actions, model.IsPermissionAction) {
+			continue
+		}
+		prev, ok := storedByName[rule.Name]
+		if !ok || rule.Role != prev.Role || !sameActions(rule.Actions, prev.Actions) {
+			return true, nil
+		}
+		if rule.Expression != prev.Expression && rule.Expression != maskedByName[rule.Name] {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func sameActions(a, b []string) bool {
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
+}
+
 // requirePolicyChannelManagementAccess gates channel-scoped policy administration on the
 // channel's own channel_management_access policy, so a channel or team admin who may not
 // manage the channel can no longer add, edit, read or delete its membership and permission
@@ -265,9 +323,13 @@ func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 				c.SetPermissionError(model.PermissionManageTeamAccessRules)
 				return
 			}
-			// Hard-block a team admin from saving rules that would lock themselves
-			// out of their own team.
+			// Hard-block a team admin from saving a membership rule that would lock
+			// them out of their own team. Permission rules get the app's role-aware
+			// lockout check instead: a rule for another team role never applies to them.
 			for _, rule := range policy.Rules {
+				if slices.ContainsFunc(rule.Actions, model.IsPermissionAction) {
+					continue
+				}
 				if appErr := c.App.ValidateTeamAdminSelfInclusion(c.AppContext, c.AppContext.Session().UserId, rule.Expression); appErr != nil {
 					c.Err = appErr
 					return
@@ -276,6 +338,20 @@ func createAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 
 			if appErr := preserveSystemManagedFields(c, &policy); appErr != nil {
 				c.Err = appErr
+				return
+			}
+		}
+
+		// System admins included: with the flag off, team permission rules can be
+		// removed but not added or changed.
+		if !c.App.Config().FeatureFlags.IsTeamPermissionPoliciesEnabled() {
+			changed, appErr := teamPermissionRulesAddedOrChanged(c, &policy)
+			if appErr != nil {
+				c.Err = appErr
+				return
+			}
+			if changed {
+				c.Err = model.NewAppError("createAccessControlPolicy", "api.access_control_policy.team_permission_policies.feature_disabled", nil, "", http.StatusNotImplemented)
 				return
 			}
 		}
@@ -764,6 +840,13 @@ func simulatePolicyForUsers(c *Context, w http.ResponseWriter, r *http.Request) 
 
 	hasSystemPermission, ok := authorizeSimulatePolicy(c, params.ChannelID, params.TeamID)
 	if !ok {
+		return
+	}
+
+	// A team admin is authorized for params.TeamID only, so a team draft must
+	// be that team's policy: otherwise its stored rules would be merged in.
+	if !hasSystemPermission && params.Policy.Type == model.AccessControlPolicyTypeTeam && params.Policy.ID != params.TeamID {
+		c.SetPermissionError(model.PermissionManageTeamAccessRules)
 		return
 	}
 

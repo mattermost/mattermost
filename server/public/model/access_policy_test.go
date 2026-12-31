@@ -2230,3 +2230,182 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 		require.Nil(t, policy.accessPolicyVersionV0_4())
 	})
 }
+
+func TestAccessControlPolicyTeamPermissionRules(t *testing.T) {
+	rule := func(name, role string, actions ...string) AccessControlPolicyRule {
+		return AccessControlPolicyRule{
+			Name:       name,
+			Role:       role,
+			Actions:    actions,
+			Expression: `user.attributes.Clearance == "Secret"`,
+		}
+	}
+	membership := AccessControlPolicyRule{
+		Actions:    []string{AccessControlPolicyActionMembership},
+		Expression: `user.attributes.Program == "ALPHA"`,
+	}
+	policy := func(typ string, rules ...AccessControlPolicyRule) *AccessControlPolicy {
+		return &AccessControlPolicy{
+			ID:      NewId(),
+			Type:    typ,
+			Version: AccessControlPolicyVersionV0_4,
+			Rules:   rules,
+		}
+	}
+
+	t.Run("team_user rule next to the membership rule is valid", func(t *testing.T) {
+		p := policy(AccessControlPolicyTypeTeam, membership, rule("Channel posting", TeamUserRoleId, AccessControlPolicyActionChannelWriteAccess))
+		require.Nil(t, p.IsValid())
+	})
+
+	t.Run("every team role and channel permission action is valid", func(t *testing.T) {
+		for _, role := range []string{TeamGuestRoleId, TeamUserRoleId, TeamAdminRoleId, AccessControlPolicyRoleSystemBot} {
+			for action := range allowedTeamPermissionActionsV0_4 {
+				p := policy(AccessControlPolicyTypeTeam, rule("Rule", role, action))
+				require.Nil(t, p.IsValid(), "role %s action %s", role, action)
+			}
+		}
+	})
+
+	t.Run("system_bot with download files or channel write access is valid", func(t *testing.T) {
+		p := policy(AccessControlPolicyTypeTeam,
+			rule("Bot downloads", AccessControlPolicyRoleSystemBot, AccessControlPolicyActionDownloadFileAttachment),
+			rule("Bot posting", AccessControlPolicyRoleSystemBot, AccessControlPolicyActionChannelWriteAccess),
+		)
+		require.Nil(t, p.IsValid())
+	})
+
+	t.Run("channel role on a team policy is invalid", func(t *testing.T) {
+		appErr := policy(AccessControlPolicyTypeTeam, rule("Rule", ChannelUserRoleId, AccessControlPolicyActionChannelReadAccess)).IsValid()
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.access_policy.is_valid.rule_role.app_error", appErr.Id)
+	})
+
+	t.Run("system role on a team policy is invalid", func(t *testing.T) {
+		appErr := policy(AccessControlPolicyTypeTeam, rule("Rule", SystemUserRoleId, AccessControlPolicyActionChannelReadAccess)).IsValid()
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.access_policy.is_valid.rule_role.app_error", appErr.Id)
+	})
+
+	t.Run("team role on a channel policy is invalid", func(t *testing.T) {
+		for _, role := range []string{TeamUserRoleId, AccessControlPolicyRoleSystemBot} {
+			appErr := policy(AccessControlPolicyTypeChannel, rule("Rule", role, AccessControlPolicyActionChannelReadAccess)).IsValid()
+			require.NotNil(t, appErr, role)
+			require.Equal(t, "model.access_policy.is_valid.rule_role.app_error", appErr.Id)
+		}
+	})
+
+	t.Run("missing name is invalid", func(t *testing.T) {
+		appErr := policy(AccessControlPolicyTypeTeam, rule("  ", TeamUserRoleId, AccessControlPolicyActionChannelWriteAccess)).IsValid()
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.access_policy.is_valid.rule_name.app_error", appErr.Id)
+	})
+
+	t.Run("duplicate names are invalid", func(t *testing.T) {
+		appErr := policy(AccessControlPolicyTypeTeam,
+			rule("Posting", TeamUserRoleId, AccessControlPolicyActionChannelWriteAccess),
+			rule("Posting ", TeamGuestRoleId, AccessControlPolicyActionChannelWriteAccess),
+		).IsValid()
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.access_policy.is_valid.rule_name_unique.app_error", appErr.Id)
+	})
+
+	t.Run("membership and a permission action in one rule is invalid", func(t *testing.T) {
+		appErr := policy(AccessControlPolicyTypeTeam, rule("Mixed", TeamUserRoleId, AccessControlPolicyActionMembership, AccessControlPolicyActionChannelWriteAccess)).IsValid()
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.access_policy.is_valid.actions.membership_combined.app_error", appErr.Id)
+	})
+
+	t.Run("an action outside the six is invalid", func(t *testing.T) {
+		for _, action := range []string{"*", "create_post", "dm_read_access"} {
+			appErr := policy(AccessControlPolicyTypeTeam, rule("Rule", TeamUserRoleId, action)).IsValid()
+			require.NotNil(t, appErr, action)
+		}
+	})
+
+	t.Run("permission rules stay rejected on parent policies", func(t *testing.T) {
+		p := policy(AccessControlPolicyTypeParent, rule("Rule", TeamUserRoleId, AccessControlPolicyActionChannelReadAccess))
+		p.Name = "Parent"
+		appErr := p.IsValid()
+		require.NotNil(t, appErr)
+		require.Equal(t, "model.access_policy.is_valid.actions.permission_type.app_error", appErr.Id)
+	})
+}
+
+func TestAccessControlPolicyPermissionRowScope(t *testing.T) {
+	permissionRow := func(version, role string) *AccessControlPolicy {
+		return &AccessControlPolicy{
+			ID:      NewId(),
+			Type:    AccessControlPolicyTypePermission,
+			Name:    "Uploads",
+			Version: version,
+			Roles:   []string{role},
+			Rules: []AccessControlPolicyRule{{
+				Actions:    []string{AccessControlPolicyActionUploadFileAttachment},
+				Expression: `user.attributes.Clearance == "Secret"`,
+			}},
+		}
+	}
+
+	for _, version := range []string{AccessControlPolicyVersionV0_3, AccessControlPolicyVersionV0_4} {
+		t.Run(version+" permission row with a team scope is invalid", func(t *testing.T) {
+			p := permissionRow(version, SystemUserRoleId)
+			p.Scope = AccessControlPolicyScopeTeam
+			p.ScopeID = NewId()
+			appErr := p.IsValid()
+			require.NotNil(t, appErr)
+			require.Equal(t, "model.access_policy.is_valid.permission_scope.app_error", appErr.Id)
+		})
+
+		t.Run(version+" permission row with a team role is invalid", func(t *testing.T) {
+			for _, role := range []string{TeamUserRoleId, TeamAdminRoleId, TeamGuestRoleId} {
+				appErr := permissionRow(version, role).IsValid()
+				require.NotNil(t, appErr, role)
+				require.Equal(t, "model.access_policy.is_valid.permission_team_role.app_error", appErr.Id)
+			}
+		})
+	}
+
+	// v0.4 permission rows can't carry permission actions at all, so only v0.3
+	// has a valid shape to compare against.
+	t.Run("v0.3 unscoped permission rows with system roles are valid", func(t *testing.T) {
+		for _, role := range permissionPolicyAllowedRoles {
+			require.Nil(t, permissionRow(AccessControlPolicyVersionV0_3, role).IsValid(), role)
+		}
+	})
+
+	t.Run("team-scoped parent policies are unaffected", func(t *testing.T) {
+		p := &AccessControlPolicy{
+			ID:      NewId(),
+			Type:    AccessControlPolicyTypeParent,
+			Name:    "Team parent",
+			Version: AccessControlPolicyVersionV0_3,
+			Scope:   AccessControlPolicyScopeTeam,
+			ScopeID: NewId(),
+			Rules:   []AccessControlPolicyRule{{Actions: []string{AccessControlPolicyActionMembership}, Expression: "true"}},
+		}
+		require.Nil(t, p.IsValid())
+	})
+}
+
+func TestTeamPermissionRoleChain(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		role  string
+		isBot bool
+		want  []string
+	}{
+		{"team admin", TeamAdminRoleId, false, []string{TeamAdminRoleId, TeamUserRoleId}},
+		{"team member", TeamUserRoleId, false, []string{TeamUserRoleId}},
+		{"team guest", TeamGuestRoleId, false, []string{TeamGuestRoleId}},
+		{"bot member", TeamUserRoleId, true, []string{AccessControlPolicyRoleSystemBot, TeamUserRoleId}},
+		{"bot team admin", TeamAdminRoleId, true, []string{AccessControlPolicyRoleSystemBot, TeamAdminRoleId, TeamUserRoleId}},
+		{"non-member bot", "", true, []string{AccessControlPolicyRoleSystemBot}},
+		{"non-member user", "", false, []string{}},
+		{"unknown role", "custom_team_role", false, []string{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, TeamPermissionRoleChain(tc.role, tc.isBot))
+		})
+	}
+}

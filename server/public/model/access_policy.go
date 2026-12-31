@@ -124,6 +124,47 @@ var allowedChannelRolesV0_4 = map[string]bool{
 	ChannelAdminRoleId: true,
 }
 
+// allowedTeamRolesV0_4 is the set of roles a permission rule on a v0.4 team
+// policy may target. system_bot is team-only: channel rules have no bot role.
+var allowedTeamRolesV0_4 = map[string]bool{
+	TeamGuestRoleId:                  true,
+	TeamUserRoleId:                   true,
+	TeamAdminRoleId:                  true,
+	AccessControlPolicyRoleSystemBot: true,
+}
+
+// allowedTeamPermissionActionsV0_4 is the set of permission actions a team
+// policy may carry. It is kept apart from allowedPermissionActionsV0_4 so that
+// actions which only apply to direct and group messages stay system-only.
+var allowedTeamPermissionActionsV0_4 = map[string]bool{
+	AccessControlPolicyActionUploadFileAttachment:    true,
+	AccessControlPolicyActionDownloadFileAttachment:  true,
+	AccessControlPolicyActionChannelReadAccess:       true,
+	AccessControlPolicyActionChannelWriteAccess:      true,
+	AccessControlPolicyActionChannelManagementAccess: true,
+	AccessControlPolicyActionCreateBurnOnReadPost:    true,
+}
+
+// TeamPermissionRoleChain returns the team roles a subject's team permission
+// rules are looked up under, most specific first. The first role on the chain
+// with a rule for an action decides. A bot tries the Bot accounts role before
+// its team role; a non-member (empty role) has only that, or nothing.
+func TeamPermissionRoleChain(role string, isBot bool) []string {
+	chain := []string{}
+	if isBot {
+		chain = append(chain, AccessControlPolicyRoleSystemBot)
+	}
+	switch role {
+	case TeamAdminRoleId:
+		chain = append(chain, TeamAdminRoleId, TeamUserRoleId)
+	case TeamUserRoleId:
+		chain = append(chain, TeamUserRoleId)
+	case TeamGuestRoleId:
+		chain = append(chain, TeamGuestRoleId)
+	}
+	return chain
+}
+
 // allowedPermissionActionsV0_4 is the set of non-membership actions that may
 // appear on a v0.4 channel resource policy rule. Each such rule must carry a
 // channel-scoped role.
@@ -687,6 +728,21 @@ func validatePermissionPolicyRoles(roles []string) *AppError {
 	return nil
 }
 
+// validatePermissionPolicyScope rejects a system permission policy that names a
+// team: nothing reads the scope or a team role on a permission row, so such a row
+// would silently apply server-wide. Team restrictions belong on the team policy.
+func (p *AccessControlPolicy) validatePermissionPolicyScope() *AppError {
+	if p.Scope != "" || p.ScopeID != "" {
+		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.permission_scope.app_error", nil, "a permission policy must not carry a scope", 400)
+	}
+	for _, role := range p.Roles {
+		if strings.HasPrefix(role, "team_") {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.permission_team_role.app_error", nil, fmt.Sprintf("a permission policy must not target a team role: %q", role), 400)
+		}
+	}
+	return nil
+}
+
 func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 	if !slices.Contains([]string{AccessControlPolicyTypeParent, AccessControlPolicyTypeChannel, AccessControlPolicyTypePermission, AccessControlPolicyTypeTeam}, p.Type) {
 		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.type.app_error", nil, "", 400)
@@ -735,6 +791,9 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		if err := validatePermissionPolicyRoles(p.Roles); err != nil {
 			return err
 		}
+		if err := p.validatePermissionPolicyScope(); err != nil {
+			return err
+		}
 
 		if len(p.Imports) > 0 {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.imports.app_error", nil, "", 400)
@@ -756,10 +815,10 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_3() *AppError {
 		// The channel-access actions only make sense where the policy resolves to a
 		// channel: a system permission policy, or a channel resource policy. On a
 		// parent or team policy the rule would be stored under the unscoped rule key
-		// and evaluated for the wrong subjects. v0.4 already rejects every
-		// permission action outside channel policies; v0.3 has no such check,
-		// and tightening it for the channel-access actions alone avoids changing how
-		// existing file-action policies validate.
+		// and evaluated for the wrong subjects. v0.4 rejects every permission action
+		// outside channel and team policies, where each rule carries a role; v0.3
+		// has no such check, and tightening it for the channel-access actions alone
+		// avoids changing how existing file-action policies validate.
 		if slices.Contains(rule.Actions, AccessControlPolicyActionChannelReadAccess) &&
 			p.Type != AccessControlPolicyTypePermission && p.Type != AccessControlPolicyTypeChannel {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.channel_read_access_type.app_error", nil, fmt.Sprintf("channel_read_access is not allowed on %s policies", p.Type), 400)
@@ -818,12 +877,15 @@ func (r *AccessControlPolicyRule) validateRuleContract() *AppError {
 //
 // Constraints layered on top of v0.3:
 //   - Permission action rules MUST carry a non-empty Name (unique within the
-//     policy) and a Role in {channel_guest, channel_user, channel_admin}.
+//     policy) and a Role: {channel_guest, channel_user, channel_admin} on a
+//     channel policy, {team_guest, team_user, team_admin, system_bot} on a team
+//     policy. A team policy accepts only the channel permission actions.
 //   - Membership rules MUST NOT carry a Role and MUST be alone in their rule
 //     entry (cannot be combined with permission actions).
-//   - Permission action rules are only allowed on `channel` policy types.
-//     `parent` and system `permission` policy types remain membership-only at
-//     v0.4 (multi-action support there is a follow-up iteration).
+//   - Permission action rules are only allowed on `channel` and `team` policy
+//     types. `parent` and system `permission` policy types remain
+//     membership-only at v0.4 (multi-action support there is a follow-up
+//     iteration).
 func (p *AccessControlPolicy) accessPolicyVersionV0_4() *AppError {
 	if !slices.Contains([]string{AccessControlPolicyTypeParent, AccessControlPolicyTypeChannel, AccessControlPolicyTypePermission, AccessControlPolicyTypeTeam}, p.Type) {
 		return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.type.app_error", nil, "", 400)
@@ -868,6 +930,9 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_4() *AppError {
 		if err := validatePermissionPolicyRoles(p.Roles); err != nil {
 			return err
 		}
+		if err := p.validatePermissionPolicyScope(); err != nil {
+			return err
+		}
 		if len(p.Imports) > 0 {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.imports.app_error", nil, "", 400)
 		}
@@ -898,9 +963,17 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_4() *AppError {
 			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.membership_combined.app_error", nil, "membership cannot be combined with other actions in the same rule", 400)
 		}
 
-		// Permission rules are only allowed on channel-type policies in v0.4.
-		if hasPermission && p.Type != AccessControlPolicyTypeChannel {
-			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.permission_type.app_error", nil, "permission action rules are only allowed on channel policies", 400)
+		// Permission rules are only allowed on channel and team policies in v0.4.
+		isTeam := p.Type == AccessControlPolicyTypeTeam
+		if hasPermission && p.Type != AccessControlPolicyTypeChannel && !isTeam {
+			return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.permission_type.app_error", nil, "permission action rules are only allowed on channel and team policies", 400)
+		}
+		if hasPermission && isTeam {
+			for _, action := range rule.Actions {
+				if !allowedTeamPermissionActionsV0_4[action] {
+					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.team_permission_action.app_error", nil, fmt.Sprintf("action not allowed on a team policy: %s", action), 400)
+				}
+			}
 		}
 
 		// Permission rules require a Name (unique within policy) and a Role.
@@ -913,7 +986,11 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_4() *AppError {
 			if n == "" || len(n) > MaxPolicyNameLength {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_name.app_error", nil, "permission rules require a non-empty name within the policy max length", 400)
 			}
-			if !allowedChannelRolesV0_4[rule.Role] {
+			if isTeam {
+				if !allowedTeamRolesV0_4[rule.Role] {
+					return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_role.app_error", nil, fmt.Sprintf("invalid team role: %q", rule.Role), 400)
+				}
+			} else if !allowedChannelRolesV0_4[rule.Role] {
 				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.rule_role.app_error", nil, fmt.Sprintf("invalid channel role: %q", rule.Role), 400)
 			}
 			if _, exists := seenNames[n]; exists {

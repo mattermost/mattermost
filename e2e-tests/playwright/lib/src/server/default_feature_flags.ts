@@ -54,6 +54,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     SamlResponseXMLLimits: 'true',
     SessionAttributes: 'true',
     TeamMembershipAccessControl: 'true',
+    TeamPermissionPolicies: 'false',
     TestBoolFeature: 'false',
     TestFeature: 'off',
     WebSocketFrameLimits: 'true',

@@ -430,6 +430,10 @@ const (
 	// sibling_saved chip because at that scope the other rule IS
 	// relevant context for the verdict).
 	PolicySimulationBlameSourceNoApplicableRule = "no_applicable_rule"
+	// PolicySimulationBlameSourceTeamGovernedDeny means the team's policy has
+	// a rule for the action, but none on the subject's team role chain, so
+	// the subject is denied. Emitted only by team-lane simulation.
+	PolicySimulationBlameSourceTeamGovernedDeny = "governed_no_role"
 )
 
 // PolicySimulationBlameOutcome enumerates the per-blame verdict the

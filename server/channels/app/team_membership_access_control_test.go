@@ -487,6 +487,44 @@ func TestAssignAccessControlPolicyToTeams(t *testing.T) {
 		mockACS.AssertExpectations(t)
 	})
 
+	t.Run("assigning to a team with permission rules keeps them at v0.4", func(t *testing.T) {
+		team := th.CreateTeam(t)
+
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		t.Cleanup(func() { th.App.Srv().ch.AccessControl = nil })
+
+		existing := &model.AccessControlPolicy{
+			ID:       team.Id,
+			Type:     model.AccessControlPolicyTypeTeam,
+			Name:     team.Name,
+			Revision: 1,
+			Version:  model.AccessControlPolicyVersionV0_4,
+			Rules: []model.AccessControlPolicyRule{
+				{
+					Name:       "Members posting",
+					Actions:    []string{model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionChannelReadAccess, model.AccessControlPolicyActionChannelManagementAccess},
+					Expression: "true",
+					Role:       model.TeamUserRoleId,
+				},
+			},
+		}
+		mockACS.On("GetPolicy", th.Context, parentID).Return(parentPolicy, nil)
+		mockACS.On("GetPolicy", th.Context, team.Id).Return(existing, nil)
+
+		var saved *model.AccessControlPolicy
+		mockACS.On("SavePolicy", th.Context, mock.AnythingOfType("*model.AccessControlPolicy")).
+			Run(func(args mock.Arguments) { saved = args.Get(1).(*model.AccessControlPolicy) }).
+			Return(existing, nil)
+
+		_, appErr := th.App.AssignAccessControlPolicyToTeams(th.Context, parentID, []string{team.Id})
+		require.Nil(t, appErr)
+		require.Equal(t, model.AccessControlPolicyVersionV0_4, saved.Version)
+		require.Contains(t, saved.Imports, parentID)
+		require.Len(t, saved.Rules, 1)
+		require.ElementsMatch(t, []string{model.AccessControlPolicyActionChannelWriteAccess, model.AccessControlPolicyActionChannelReadAccess, model.AccessControlPolicyActionChannelManagementAccess}, saved.Rules[0].Actions)
+	})
+
 	// Auto-add lives on the team-child's membership rule. Assigning a policy must
 	// not turn it on by itself — the child is seeded from the parent's setting, so
 	// a parent that doesn't auto-add leaves the child's off (the sync still

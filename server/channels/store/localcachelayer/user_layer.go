@@ -368,12 +368,13 @@ func isEmptyOptions(options *model.UserGetOptions) bool {
 }
 
 // PromoteGuestToUser and DemoteUserToGuest rewrite the scheme flags of every channel
-// membership the user has, so the cached membership roles are dropped.
+// and team membership the user has, so the cached membership roles are dropped.
 func (s *LocalCacheUserStore) PromoteGuestToUser(rctx request.CTX, userID string) error {
 	if err := s.UserStore.PromoteGuestToUser(rctx, userID); err != nil {
 		return err
 	}
 	s.rootStore.channel.clearChannelMemberRoles()
+	s.rootStore.team.clearTeamMemberRoles()
 	return nil
 }
 
@@ -383,5 +384,6 @@ func (s *LocalCacheUserStore) DemoteUserToGuest(rctx request.CTX, userID string)
 		return nil, err
 	}
 	s.rootStore.channel.clearChannelMemberRoles()
+	s.rootStore.team.clearTeamMemberRoles()
 	return user, nil
 }

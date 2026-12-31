@@ -187,6 +187,24 @@ func TestFeatureFlagsPermissionPoliciesDependencies(t *testing.T) {
 	})
 }
 
+func TestIsTeamPermissionPoliciesEnabled(t *testing.T) {
+	var defaults FeatureFlags
+	defaults.SetDefaults()
+	require.False(t, defaults.IsTeamPermissionPoliciesEnabled(), "off by default")
+
+	for _, tc := range []struct {
+		umbrella, team, want bool
+	}{
+		{false, false, false},
+		{false, true, false},
+		{true, false, false},
+		{true, true, true},
+	} {
+		f := FeatureFlags{PermissionPolicies: tc.umbrella, TeamPermissionPolicies: tc.team}
+		require.Equal(t, tc.want, f.IsTeamPermissionPoliciesEnabled(), "PermissionPolicies=%v TeamPermissionPolicies=%v", tc.umbrella, tc.team)
+	}
+}
+
 // TestFeatureFlagsChannelAttributesRequiredEnabled pins down the
 // ChannelAttributesRequired flag contract.
 func TestFeatureFlagsChannelAttributesRequiredEnabled(t *testing.T) {
