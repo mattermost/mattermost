@@ -6,9 +6,7 @@ import type {LdapUser, PlaywrightExtended, SystemConsolePage} from '@mattermost/
 
 import {runLdapSyncAndWait} from '../saml/ldap_sync_wait';
 
-import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from './ldap_group_helpers';
-
-const tags = ['@enterprise', '@ldap', '@channels'];
+import {createLinkedLdapGroup, provisionLdapUser, requireLdapGroups} from './ldap_group_helpers';
 
 restoreConfigSectionsAfterEach(['GuestAccountsSettings']);
 
@@ -49,7 +47,7 @@ async function loginAsLdapUser(pw: PlaywrightExtended, user: LdapUser) {
  * @precondition
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort.
  */
-test('MM-T1422 LDAP Guest Filter', {tag: tags}, async ({pw}) => {
+test('MM-T1422 LDAP Guest Filter', {tag: ['@enterprise', '@ldap', '@channels']}, async ({pw}) => {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
     const {adminClient, adminUser} = await pw.initSetup();
@@ -97,43 +95,47 @@ test('MM-T1422 LDAP Guest Filter', {tag: tags}, async ({pw}) => {
  * @precondition
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort.
  */
-test('MM-T1424 LDAP Guest Filter behavior when Guest Access is disabled', {tag: tags}, async ({pw}) => {
-    await pw.ensureLicense();
-    await pw.skipIfNoLicense();
-    const {adminClient, adminUser} = await pw.initSetup();
-    await pw.ensureOpenldap();
-    await adminClient.patchConfig({GuestAccountsSettings: {Enable: true}});
+test(
+    'MM-T1424 LDAP Guest Filter behavior when Guest Access is disabled',
+    {tag: ['@enterprise', '@ldap', '@channels']},
+    async ({pw}) => {
+        await pw.ensureLicense();
+        await pw.skipIfNoLicense();
+        const {adminClient, adminUser} = await pw.initSetup();
+        await pw.ensureOpenldap();
+        await adminClient.patchConfig({GuestAccountsSettings: {Enable: true}});
 
-    const {ldapUser: user1} = await provisionLdapUser(pw, 'ldapguest');
-    const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
+        const {ldapUser: user1} = await provisionLdapUser(pw, 'ldapguest');
+        const {systemConsolePage: adminConsole} = await pw.testBrowser.login(adminUser);
 
-    // # Set the guest filter to the LDAP user while Guest Access is enabled
-    const guestFilter = await openLdapFilters(adminConsole);
-    await guestFilter.fill(`(uid=${user1.username})`);
-    await adminConsole.save();
+        // # Set the guest filter to the LDAP user while Guest Access is enabled
+        const guestFilter = await openLdapFilters(adminConsole);
+        await guestFilter.fill(`(uid=${user1.username})`);
+        await adminConsole.save();
 
-    // # Turn off Guest Access
-    await setGuestAccess(adminConsole, false);
+        // # Turn off Guest Access
+        await setGuestAccess(adminConsole, false);
 
-    // # Go to the LDAP settings page
-    const disabledGuestFilter = await openLdapFilters(adminConsole);
+        // # Go to the LDAP settings page
+        const disabledGuestFilter = await openLdapFilters(adminConsole);
 
-    // * Verify the guest filter is disabled
-    await expect(disabledGuestFilter).toBeDisabled();
+        // * Verify the guest filter is disabled
+        await expect(disabledGuestFilter).toBeDisabled();
 
-    // # Go to the SAML settings page
-    await adminConsole.samlSettings.goto();
+        // # Go to the SAML settings page
+        await adminConsole.samlSettings.goto();
 
-    // * Verify the SAML guest attribute is disabled
-    await expect(adminConsole.header.title).toContainText('SAML 2.0');
-    await expect(adminConsole.samlSettings.guestAttributeInput).toBeDisabled();
+        // * Verify the SAML guest attribute is disabled
+        await expect(adminConsole.header.title).toContainText('SAML 2.0');
+        await expect(adminConsole.samlSettings.guestAttributeInput).toBeDisabled();
 
-    // # Log in again as the LDAP user
-    await loginAsLdapUser(pw, user1);
+        // # Log in again as the LDAP user
+        await loginAsLdapUser(pw, user1);
 
-    // * Verify the user is not a guest
-    await expect(pw.selectTeamPage.createNewTeamLink).toBeVisible();
-});
+        // * Verify the user is not a guest
+        await expect(pw.selectTeamPage.createNewTeamLink).toBeVisible();
+    },
+);
 
 /**
  * @objective Verify the Invite Guests option is not offered to members of a team synced with an LDAP group.
@@ -142,34 +144,38 @@ test('MM-T1424 LDAP Guest Filter behavior when Guest Access is disabled', {tag: 
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('MM-T1427 Prevent Invite Guest for LDAP Group Synced Teams', {tag: ldapGroupTags}, async ({pw}) => {
-    await requireLdapGroups(pw);
-    const {adminClient} = await pw.initSetup();
-    await adminClient.patchConfig({GuestAccountsSettings: {Enable: true}});
+test(
+    'MM-T1427 Prevent Invite Guest for LDAP Group Synced Teams',
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
+    async ({pw}) => {
+        await requireLdapGroups(pw);
+        const {adminClient} = await pw.initSetup();
+        await adminClient.patchConfig({GuestAccountsSettings: {Enable: true}});
 
-    // # Create an LDAP user in an LDAP group, and link the group
-    const {ldapUser, profile} = await provisionLdapUser(pw, 'ldapboard');
-    const {group} = await createLinkedLdapGroup(pw, adminClient, [ldapUser.username], 'board');
+        // # Create an LDAP user in an LDAP group, and link the group
+        const {ldapUser, profile} = await provisionLdapUser(pw, 'ldapboard');
+        const {group} = await createLinkedLdapGroup(pw, adminClient, [ldapUser.username], 'board');
 
-    // # Create a team synced with the group and sync the directory so the user becomes a member
-    const team = await pw.createNewTeam(adminClient);
-    await adminClient.linkGroupSyncable(group.id, team.id, 'team', {auto_add: true});
-    await adminClient.patchTeam({id: team.id, group_constrained: true});
-    await runLdapSyncAndWait(adminClient);
-    await expect(async () => {
-        const member = await adminClient.getTeamMember(team.id, profile.id);
-        expect(member.team_id).toBe(team.id);
-    }).toPass();
+        // # Create a team synced with the group and sync the directory so the user becomes a member
+        const team = await pw.createNewTeam(adminClient);
+        await adminClient.linkGroupSyncable(group.id, team.id, 'team', {auto_add: true});
+        await adminClient.patchTeam({id: team.id, group_constrained: true});
+        await runLdapSyncAndWait(adminClient);
+        await expect(async () => {
+            const member = await adminClient.getTeamMember(team.id, profile.id);
+            expect(member.team_id).toBe(team.id);
+        }).toPass();
 
-    // # Log in as the group member and open the team's invite dialog
-    const {channelsPage} = await pw.testBrowser.login(profile);
-    await channelsPage.goto(team.name, 'town-square');
-    await channelsPage.toBeVisible();
-    await channelsPage.sidebarLeft.teamMenuButton.click();
-    await channelsPage.teamMenu.clickInvitePeople();
-    const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
-    await inviteModal.toBeVisible();
+        // # Log in as the group member and open the team's invite dialog
+        const {channelsPage} = await pw.testBrowser.login(profile);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+        await channelsPage.sidebarLeft.teamMenuButton.click();
+        await channelsPage.teamMenu.clickInvitePeople();
+        const inviteModal = await channelsPage.getInvitePeopleModal(team.display_name);
+        await inviteModal.toBeVisible();
 
-    // * Verify the option to invite guests is not offered
-    await expect(inviteModal.inviteGuestLink).toHaveCount(0);
-});
+        // * Verify the option to invite guests is not offered
+        await expect(inviteModal.inviteGuestLink).toHaveCount(0);
+    },
+);

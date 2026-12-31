@@ -6,7 +6,7 @@ import {expect} from '@playwright/test';
 
 import UserAttributesSync from './user_attributes_sync';
 
-import {saveSettingButton, saveErrorMessage} from '@/ui/components/system_console/base_components';
+import {saveSettingButton, saveErrorMessage, waitForSaveSettled} from '@/ui/components/system_console/base_components';
 
 /**
  * System Console -> Authentication -> AD/LDAP
@@ -56,9 +56,8 @@ export default class AdLdap {
         await this.saveButton.click();
     }
 
-    /** Waits for the save to finish: the Save button is disabled again and the request has gone through. */
+    /** Waits for the save to finish: the Save button no longer reads "Saving" and the request has gone through. */
     async expectSaveComplete() {
-        await expect(this.saveButton).toBeDisabled();
-        await this.container.page().waitForLoadState('networkidle');
+        await waitForSaveSettled(this.saveButton);
     }
 }

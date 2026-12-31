@@ -41,7 +41,7 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
     /**
      * @objective Verify the Marketplace shows an error when it cannot reach the marketplace server.
      */
-    test('render an error bar', {tag: '@marketplace'}, async ({pw}) => {
+    test('render an error bar', {tag: ['@marketplace', '@plugins_uninstall']}, async ({pw}) => {
         // # Open the Marketplace with an unreachable marketplace URL
         const {channelsPage, restore} = await openMarketplace(pw);
 
@@ -59,7 +59,7 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
      * The streamlined Marketplace no longer has a search box, so this reopens the modal, which
      * refetches the listing, instead of filtering for "jira".
      */
-    test('show an error bar on failing to filter', {tag: '@marketplace'}, async ({pw}) => {
+    test('show an error bar on failing to filter', {tag: ['@marketplace', '@plugins_uninstall']}, async ({pw}) => {
         const {channelsPage, restore} = await openMarketplace(pw);
 
         try {
@@ -81,7 +81,7 @@ test.describe('Plugin Marketplace with an invalid marketplace URL', () => {
     /**
      * @objective Verify an installed plugin is listed with a Configure link alongside the connection error.
      */
-    test('display installed plugins and error bar', {tag: '@marketplace'}, async ({pw}) => {
+    test('display installed plugins and error bar', {tag: ['@marketplace', '@plugins_uninstall']}, async ({pw}) => {
         const {adminClient, channelsPage, restore} = await openMarketplace(pw);
 
         try {

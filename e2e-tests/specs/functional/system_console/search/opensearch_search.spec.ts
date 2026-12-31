@@ -14,16 +14,20 @@ import {postAndFindMessage} from './search_helpers';
  * An OpenSearch cluster reachable at the configured ElasticsearchSettings.ConnectionURL, with
  * Backend set to "opensearch", and a server license that includes Elasticsearch.
  */
-test('finds a newly posted message through OpenSearch search', {tag: '@opensearch'}, async ({pw}) => {
-    // Ensure prerequisites
-    await pw.ensureLicense();
-    await pw.skipIfNoLicense();
-    await pw.ensureOpensearch();
+test(
+    'finds a newly posted message through OpenSearch search',
+    {tag: ['@opensearch', '@elasticsearch']},
+    async ({pw}) => {
+        // Ensure prerequisites
+        await pw.ensureLicense();
+        await pw.skipIfNoLicense();
+        await pw.ensureOpensearch();
 
-    const {adminClient, userClient, team} = await pw.initSetup();
-    await adminClient.purgeElasticsearchIndexes();
+        const {adminClient, userClient, team} = await pw.initSetup();
+        await adminClient.purgeElasticsearchIndexes();
 
-    // # Post a message with a unique term, then search for it via the search API
-    // * Verify the search API returns exactly the post containing the unique term
-    await postAndFindMessage(pw, userClient, team.id, {fromSearchEngine: true});
-});
+        // # Post a message with a unique term, then search for it via the search API
+        // * Verify the search API returns exactly the post containing the unique term
+        await postAndFindMessage(pw, userClient, team.id, {fromSearchEngine: true});
+    },
+);

@@ -6,8 +6,6 @@ import {test, restoreConfigSectionsAfterEach} from '@mattermost/playwright-lib';
 import {verifyExtendedSession, verifyNotExtendedSession} from './session_db';
 
 const sessionLengthInHours = 1;
-const tags = ['@enterprise', '@extend_session', '@ldap'];
-
 test.describe('Extended Session Length - LDAP login', () => {
     restoreConfigSectionsAfterEach(['ServiceSettings']);
 
@@ -24,7 +22,7 @@ test.describe('Extended Session Length - LDAP login', () => {
      */
     test(
         'MM-T4046_1 LDAP user session should have extended due to user activity when enabled',
-        {tag: tags},
+        {tag: ['@enterprise', '@extend_session', '@ldap']},
         async ({pw}) => {
             const {adminClient, team} = await pw.initSetup();
             await pw.ensureOpenldap();
@@ -72,7 +70,7 @@ test.describe('Extended Session Length - LDAP login', () => {
      */
     test(
         'MM-T4046_2 LDAP user session should not extend even with user activity when disabled',
-        {tag: tags},
+        {tag: ['@enterprise', '@extend_session', '@ldap']},
         async ({pw}) => {
             const {adminClient, team} = await pw.initSetup();
             await pw.ensureOpenldap();

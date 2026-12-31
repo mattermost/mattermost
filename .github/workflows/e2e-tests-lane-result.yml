@@ -218,10 +218,12 @@ jobs:
         # it to change.
         if: ${{ !cancelled() && inputs.composite_identity_json != '' && steps.result.outputs.state != 'success' }}
         continue-on-error: true
-        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-triage@025f45327d8739b72fea5464bc6f5104bf02da62 # main # actions/e2e-test-triage
+        uses: mattermost/mattermost-test-automation-toolkit/actions/e2e-test-triage@307a98e93160cbf274db52482239b51c549f67b4 # TODO-ON-MERGE: replace with the merge commit of mattermost-test-automation-toolkit PR #62 (report-url) # actions/e2e-test-triage
         with:
           composite-identity: ${{ inputs.composite_identity_json }}
           status-context: ${{ inputs.context_name }}
+          # Triage rewrites the lane's status text, and the lane keeps the report link it was published with.
+          report-url: ${{ inputs.report_url }}
           # Only the PR lanes listed in e2e-status-lanes.json share an aggregate. Other
           # editions and trunk contexts get an empty value here and use the action's
           # default per-lane triage check.

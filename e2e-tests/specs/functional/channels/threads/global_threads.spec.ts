@@ -97,7 +97,7 @@ test('MM-T4379 Display: Click to open threads', {tag: '@collapsed_reply_threads'
  * @objective Verify deleting the root post of a followed thread removes the thread from the threads list.
  */
 test('MM-T4445 CRT - Delete root post', {tag: '@collapsed_reply_threads'}, async ({pw}) => {
-    // Cypress expected the thread to linger as "(message deleted)" until a reload; the webapp now drops it right away.
+    // The webapp drops the thread right away instead of leaving it as "(message deleted)" until a reload.
     const {userClient, rootPost, user2, channel, channelsPage, threadsPage} = await setup(pw);
 
     // * Verify the thread footer does not exist
@@ -132,7 +132,7 @@ test('MM-T4445 CRT - Delete root post', {tag: '@collapsed_reply_threads'}, async
  * @objective Verify deleting the only reply of a followed thread removes the thread from the threads list.
  */
 test('MM-T4446 CRT - Delete single reply post on a thread', {tag: '@collapsed_reply_threads'}, async ({pw}) => {
-    // Cypress expected the thread to stay in the list until a reload; the webapp now drops a thread left with no replies.
+    // The webapp drops a thread left with no replies instead of keeping it in the list until a reload.
     const {userClient, user1, rootPost, channel, channelsPage, threadsPage} = await setup(pw);
 
     // * Verify the thread footer does not exist

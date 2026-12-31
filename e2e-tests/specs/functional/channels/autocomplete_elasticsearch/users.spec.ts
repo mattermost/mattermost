@@ -7,7 +7,7 @@ import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 import {createSearchData, randomLetters} from '../autocomplete/helpers';
 import type {SearchData} from '../autocomplete/helpers';
 
-import {elasticsearchAutocompleteTags, requireElasticsearch} from './helpers';
+import {requireElasticsearch} from './helpers';
 
 const prefix = randomLetters(3);
 
@@ -30,35 +30,39 @@ async function setup(pw: PlaywrightExtended) {
  * @precondition
  * A licensed server with an Elasticsearch cluster reachable at ElasticsearchSettings.ConnectionURL.
  */
-test('MM-T3863 Users in correct in/out of channel sections', {tag: elasticsearchAutocompleteTags}, async ({pw}) => {
-    const {adminClient, channelsPage, team, users} = await setup(pw);
-    const {thor, loki} = users;
+test(
+    'MM-T3863 Users in correct in/out of channel sections',
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
+    async ({pw}) => {
+        const {adminClient, channelsPage, team, users} = await setup(pw);
+        const {thor, loki} = users;
 
-    // # Create a channel and add only Thor to it
-    const channel = await adminClient.createChannel(
-        pw.random.channel({teamId: team.id, name: 'new-channel', displayName: 'new-channel', unique: true}),
-    );
-    const thorProfile = await adminClient.getUserByUsername(thor.username);
-    await adminClient.addToChannel(thorProfile.id, channel.id);
-    await channelsPage.goto(team.name, channel.name);
-    await channelsPage.toBeVisible();
+        // # Create a channel and add only Thor to it
+        const channel = await adminClient.createChannel(
+            pw.random.channel({teamId: team.id, name: 'new-channel', displayName: 'new-channel', unique: true}),
+        );
+        const thorProfile = await adminClient.getUserByUsername(thor.username);
+        await adminClient.addToChannel(thorProfile.id, channel.id);
+        await channelsPage.goto(team.name, channel.name);
+        await channelsPage.toBeVisible();
 
-    // # Start an @mention that returns both users, which share a last name
-    const {postCreate} = channelsPage.centerView;
-    await expect(async () => {
-        await postCreate.input.fill('');
-        await postCreate.input.fill(`@${prefix}odinson`);
+        // # Start an @mention that returns both users, which share a last name
+        const {postCreate} = channelsPage.centerView;
+        await expect(async () => {
+            await postCreate.input.fill('');
+            await postCreate.input.fill(`@${prefix}odinson`);
 
-        // * Verify Thor is listed as a channel member
-        await expect(postCreate.mentionSuggestion(thor.username, 'Channel Members')).toBeVisible({timeout: 5000});
+            // * Verify Thor is listed as a channel member
+            await expect(postCreate.mentionSuggestion(thor.username, 'Channel Members')).toBeVisible({timeout: 5000});
 
-        // * Verify Loki is suggested, but not as a channel member
-        await expect(postCreate.mentionSuggestion(loki.username)).toBeVisible({
-            timeout: 2000,
-        });
-    }).toPass({timeout: 60 * 1000});
-    await expect(postCreate.mentionSuggestion(loki.username, 'Channel Members')).toHaveCount(0);
-});
+            // * Verify Loki is suggested, but not as a channel member
+            await expect(postCreate.mentionSuggestion(loki.username)).toBeVisible({
+                timeout: 2000,
+            });
+        }).toPass({timeout: 60 * 1000});
+        await expect(postCreate.mentionSuggestion(loki.username, 'Channel Members')).toHaveCount(0);
+    },
+);
 
 /**
  * @objective Verify a direct message can be opened with a user who is not on the team or in the DM sidebar when user
@@ -69,7 +73,7 @@ test('MM-T3863 Users in correct in/out of channel sections', {tag: elasticsearch
  */
 test(
     'MM-T2518 DM can be opened with a user not on your team or in your DM channel sidebar',
-    {tag: elasticsearchAutocompleteTags},
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
     async ({pw}) => {
         const {channelsPage, team, users} = await setup(pw);
         const {thor} = users;

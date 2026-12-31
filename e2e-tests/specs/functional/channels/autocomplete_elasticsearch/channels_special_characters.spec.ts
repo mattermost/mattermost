@@ -5,7 +5,7 @@ import {test} from '@mattermost/playwright-lib';
 
 import {searchAndVerifyChannel} from '../autocomplete/helpers';
 
-import {elasticsearchAutocompleteTags, requireElasticsearch} from './helpers';
+import {requireElasticsearch} from './helpers';
 
 const channelNames = [
     {id: 'MM-T2517_1', description: 'dot', displayName: 'hello.there'},
@@ -24,7 +24,7 @@ for (const {id, description, displayName} of channelNames) {
      */
     test(
         `${id} Channels with ${description} returned in autocomplete suggestions`,
-        {tag: elasticsearchAutocompleteTags},
+        {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
         async ({pw}) => {
             await requireElasticsearch(pw);
             const {adminClient, user, team} = await pw.initSetup();

@@ -220,6 +220,8 @@ class StatusPublicationContract(unittest.TestCase):
         self.assertEqual(result['with']['target-url'], '${{ inputs.report_url }}')
         triage = step(lane, 'ci/e2e-triage')
         self.assertEqual(result['with']['use-staging'], triage['with']['use-staging'])
+        # Triage rewrites the lane status: it keeps the report link that the publication set.
+        self.assertEqual(triage['with']['report-url'], result['with']['target-url'])
         # Triage enforces on every red lane, also one red outside its tests: assert-results lets such a lane
         # pass only on an orchestration-based verdict (see test_result_assertion_cannot_clear_upstream_or_report_failures).
         self.assertNotIn('inputs.execution_success', triage['with']['mode'])
@@ -592,7 +594,8 @@ class ServerImageCheck(unittest.TestCase):
             minutes = int(check['env']['POLL_MINUTES'])
             clock = [0] + [30 * i for i in range(1, len(codes))] + [minutes * 60]
             (state / 'clock').write_text('\n'.join(map(str, clock)) + '\n')
-            pop = lambda name: f'v=$(head -n1 {state / name}); sed -i 1d {state / name}; '
+            # Drops the first line without `sed -i`, whose argument differs between GNU and BSD sed
+            pop = lambda name: f'v=$(head -n1 {state / name}); tail -n +2 {state / name} > {state / name}.next; mv {state / name}.next {state / name}; '
             curl = ('case "$*" in *token\\?*) echo \'{"token":"t"}\';; '
                     f'*) echo "${{@: -1}}" >> {state / "urls"}; {pop("codes")}'
                     '[ "$v" = 000 ] && { printf 000; exit 7; }; printf "$v";; esac')
@@ -889,10 +892,10 @@ class UnlicensedLane(unittest.TestCase):
         self.assertIn("grep -qE '^e2e-tests/specs/functional/unlicensed/'", script)
 
     def test_context_is_the_listed_pr_lane(self):
-        """The PR context is exactly e2e-test/playwright/unlicensed-enterprise; other pipelines add their suffix."""
-        self.assertEqual(build_context('playwright', 'enterprise', '', 'PR', 'unlicensed'), 'e2e-test/playwright/unlicensed-enterprise')
-        self.assertEqual(build_context('playwright', 'enterprise', '', 'MASTER', 'unlicensed'), 'e2e-test/playwright/unlicensed-enterprise/master')
-        self.assertIn('e2e-test/playwright/unlicensed-enterprise', json.loads((GITHUB / 'e2e-status-lanes.json').read_text())['lanes'])
+        """The PR context is exactly e2e-test/playwright/enterprise/unlicensed; other pipelines add their suffix."""
+        self.assertEqual(build_context('playwright', 'enterprise', '', 'PR', 'unlicensed'), 'e2e-test/playwright/enterprise/unlicensed')
+        self.assertEqual(build_context('playwright', 'enterprise', '', 'MASTER', 'unlicensed'), 'e2e-test/playwright/enterprise/master/unlicensed')
+        self.assertIn('e2e-test/playwright/enterprise/unlicensed', json.loads((GITHUB / 'e2e-status-lanes.json').read_text())['lanes'])
 
 
 class LaneListSingleSource(unittest.TestCase):
@@ -1068,7 +1071,7 @@ class ExplicitWritersCoverEveryPrLane(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(contexts, config['lanes'])
                 self.assertIn('e2e-test/playwright/enterprise/subpath', contexts)
-                self.assertIn('e2e-test/playwright/unlicensed-enterprise', contexts)
+                self.assertIn('e2e-test/playwright/enterprise/unlicensed', contexts)
 
     def test_reader_runs_before_the_writer_uses_its_output(self):
         """The reader runs before the writer uses its output."""

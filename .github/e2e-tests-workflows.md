@@ -143,24 +143,30 @@ themselves at `max_specs: "100"` on 10 workers, and Test System IO's `dispatch-b
   is the PR number on a pull request and `git rev-list --count <sha>` on master and release branches (the `ci/select-specs`
   step in the template). Re-running a commit or pushing to the same PR keeps the same window. Every rolling-upgrade
   from-version of one run uses the same window.
-- **Always included.** Specs a PR adds or renames (read from the base repository's API) and, for the subpath run, the
-  `specs/functional/subpath/` specs. They count against the 100. The unlicensed run passes `include_specs`
+- **Always included.** Specs the change adds, renames or modifies, so new and edited coverage is not rotated out of its own
+  run: on a PR they come from the base repository's API, and on a merge to master or a release branch from the merged commit
+  against its first parent (the whole PR when it was squashed or merged). A release cut has no merged commit to diff, so it
+  only rotates. Added or renamed specs come first and at most a quarter of the cap (25) is taken, the rest come through the
+  rotation. For the subpath run the `specs/functional/subpath/` specs are always included too. They count against the 100. The unlicensed run passes `include_specs`
   (`specs/functional/unlicensed/**`) with a cap equal to that folder's spec count, so it queues only those specs.
-- **Order.** `duration-base-branch` is off. Specs that change a server-wide setting that could lock the admin out or
-  break later specs, or that remove the license, carry a tag for that kind of change and dispatch last
-  (`playwright-sort-last`), one group per tag in list order, least disruptive first: `@domain_restriction`,
-  `@email_verification_required`, `@signin_restriction`, `@mfa_enforcement`, `@restrict_system_admin`, `@license_removal`. The action reads
-  literal tag strings, so specs write the tag, not a constant. A capped run can leave them out unless the window
-  picks them. Each of those tests also has its settings restored after it, pass or fail (`e2e-tests/lib/README.md`).
-  The Elasticsearch bulk index (`@bulk_index`) dispatches first (`playwright-sort-first`): it indexes all data on the
-  server, so it runs fastest while the database is still small.
+- **Order.** `duration-base-branch` is off; tags decide the queue, and the action reads literal tag strings (`{tag: ['@ldap']}`),
+  so specs write the tag, not a constant. A capped run can leave tagged specs out unless the window picks them.
+  - **First** (`playwright-sort-first`), one group per tag in list order: `@bulk_index` (the Elasticsearch bulk index covers
+    all data on the server), `@compliance_export`, `@elasticsearch`, `@ldap_group`, `@ldap`. These work against a shared
+    service (Elasticsearch, LDAP, the export jobs), so they run before anything else changes the server.
+  - **Last** (`playwright-sort-last`), least disruptive first: `@plugins_uninstall`, `@mfa`, `@domain_restriction`,
+    `@email_verification_required`, `@signin_restriction`, `@mfa_enforcement`, `@restrict_system_admin`, `@license_removal`.
+    They change a server-wide setting that could lock the admin out or break later specs, or remove a plugin or the
+    license, so each kind has its own tag. Each of those tests also has its settings restored after it, pass or fail
+    (`e2e-tests/lib/README.md`).
+  - A spec may not carry a first and a last tag: `dispatch-begin` fails the run when one does.
 - **Excluded specs.** `dispatch-begin` lists every spec file of the repo, whatever the project, so the template passes
   `playwright-exclude-specs`: the enterprise and FIPS runs and rolling upgrades drop `specs/functional/subpath/**` and
   `specs/functional/unlicensed/**`, and the subpath run drops `specs/functional/unlicensed/**`. Those specs are never
   registered, so they cannot show up as skipped, and they do not count against `max_specs`. The unlicensed lane keeps its
   own folder through `include_specs` and the cap.
-- **Pin.** `dispatch-begin` is pinned to a commit of mattermost-test-system-io PR #175 (`TODO-ON-MERGE` in the template
-  and the rolling-upgrades template): replace it with the merge commit when that PR merges.
+- **Report link.** A failed lane keeps its test-system-io report as the status link: `e2e-tests-lane-result.yml` passes
+  it to the triage step as `report-url`, so triage changes the status text and not its link.
 
 ### Unlicensed lane
 
@@ -183,8 +189,8 @@ in their own lane.
 - **Queue.** Test System IO's `dispatch-begin` lists every spec file of the repo whatever the project. The template's
   `select-specs` step passes `include_specs` as `playwright-include-specs`; included specs are always kept and consume the
   cap, so a cap equal to their number leaves exactly the unlicensed specs in the queue.
-- **Context.** `e2e-test/playwright/unlicensed-enterprise` on a PR (listed in `e2e-status-lanes.json`);
-  `…/master`, `…/release` and `…/release-cut` are appended on those pipelines, as for the other lanes. Test System IO's lane
+- **Context.** `e2e-test/playwright/enterprise/unlicensed` on a PR (listed in `e2e-status-lanes.json`);
+  `…/master`, `…/release` and `…/release-cut` go before `/unlicensed` on those pipelines (`enterprise/master/unlicensed`), as the suffix does for subpath. Test System IO's lane
   name is `playwright-unlicensed-enterprise`.
 - **When it runs.**
 
@@ -394,7 +400,7 @@ gh workflow run e2e-tests-on-release.yml \
 
 **Context name:** `e2e-test/<phase>|<edition>`
 
-Where `<phase>` is `playwright-full` for the one lane that runs the whole suite (`playwright-full/enterprise`) and `playwright` for every lane that runs a slice or a variant of it: `playwright/fips` (a capped slice on the FIPS image), `playwright/enterprise/subpath`, `playwright/{edition}/upgrade-from-<label>` and `playwright/unlicensed-enterprise`. Master, release and release-cut runs append `/master`, `/release` or `/release-cut` as before.
+Where `<phase>` is `playwright-full` for the one lane that runs the whole suite (`playwright-full/enterprise`) and `playwright` for every lane that runs a slice or a variant of it: `playwright/fips` (a capped slice on the FIPS image), `playwright/enterprise/subpath`, `playwright/{edition}/upgrade-from-<label>` and `playwright/enterprise/unlicensed`. Master, release and release-cut runs append `/master`, `/release` or `/release-cut` before the variant (`playwright/enterprise/master/unlicensed`).
 
 **Description format:**
 - All passed: `100% passed (<count>), <specs> specs, image_tag:<tag>[ (<aliases>)]`
@@ -632,9 +638,9 @@ refreshes the aggregate only for a context in that list.
 | `e2e-test/playwright-full/enterprise` (PR) | template claim and lane result; skip path | yes |
 | `e2e-test/playwright/enterprise/subpath` (PR) | playwright template with `server_deploy: subpath` | yes, when `should_run_subpath` (set by `.github/scripts/e2e-subpath-relevant.sh`: subpath code and specs, the webapp build (webpack pin, config, root.html) and the server Dockerfile) |
 | `e2e-test/playwright/fips` (PR) | template claim and lane result; skip path | yes, when `should_run_fips`: the branch name contains `fips`, `go.mod` or the FIPS Dockerfiles change, or the **run_fips** input is set on a manual dispatch |
-| `e2e-test/playwright/unlicensed-enterprise` (PR) | wrapper with `playwright_project: unlicensed`, called by `e2e-tests-playwright-unlicensed.yml` | yes, when `unlicensed_relevant` (the PR changes `e2e-tests/specs/functional/unlicensed/`) or the lane is run by hand |
+| `e2e-test/playwright/enterprise/unlicensed` (PR) | wrapper with `playwright_project: unlicensed`, called by `e2e-tests-playwright-unlicensed.yml` | yes, when `unlicensed_relevant` (the PR changes `e2e-tests/specs/functional/unlicensed/`) or the lane is run by hand |
 | `e2e-test/playwright/{edition}/upgrade-from-<label>` | rolling-upgrades template: claimed by prepare-run, resolved by the lane result | no. Labels come from the upgrade matrix, so a static list cannot cover them; override-status finds them by pattern. Each lane gets its own triage check (PR runs pass `ANTHROPIC_API_KEY`; merge and release callers omit it) |
-| `…/master`, `…/release`, `…/release-cut` and their `/subpath` variants (`…/master/subpath`) and the unlicensed lane's (`e2e-test/playwright/unlicensed-enterprise/master`) | on-merge and on-release callers | no. Each lane gets its own triage check and writes only its own status |
+| `…/master`, `…/release`, `…/release-cut` and their `/subpath` variants (`…/master/subpath`) and the unlicensed lane's (`e2e-test/playwright/enterprise/master/unlicensed`) | on-merge and on-release callers | no. Each lane gets its own triage check and writes only its own status |
 
 A suffixed context never equals a listed lane, so it never claims or refreshes the aggregate. A
 listed lane that did not run is ignored by the summary. `override-status` and **E2E Tests/verified**

@@ -12,7 +12,7 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
     async function openMarketplace(pw: PlaywrightExtended) {
         const {adminClient, adminUser, team} = await pw.initSetup();
 
-        // # Enable Plugin Marketplace, disable the remote marketplace and prepackaged plugins so no plugins are loaded
+        // # Enable Plugin Marketplace and disable the remote marketplace and automatic prepackaged plugins
         const restore = await patchConfigWithRestore(adminClient, {
             PluginSettings: {
                 Enable: true,
@@ -39,11 +39,12 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
     }
 
     /**
-     * @objective Verify the Marketplace lists no installable plugins and shows no error when the remote marketplace is disabled.
+     * @objective Verify the Marketplace lists only the plugins the server already has (prepackaged or installed) and shows no
+     * error when the remote marketplace is disabled.
      */
-    test('not display any plugins and no error bar', {tag: '@marketplace'}, async ({pw}) => {
+    test('not display any plugins and no error bar', {tag: ['@marketplace', '@plugins_uninstall']}, async ({pw}) => {
         // # Open the Marketplace with the remote marketplace disabled
-        const {channelsPage, restore} = await openMarketplace(pw);
+        const {adminClient, channelsPage, restore} = await openMarketplace(pw);
 
         try {
             const marketplace = channelsPage.marketplaceModal;
@@ -51,10 +52,9 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
             // # Wait for the listing request to settle so a late plugin row or error bar would already be shown
             await channelsPage.page.waitForLoadState('networkidle');
 
-            // * Verify no plugins are offered for install
-            await expect(marketplace.installButtons).toHaveCount(0, {
-                timeout: 20000,
-            });
+            // * Verify no remote plugin is listed: the server always offers its prepackaged plugins, so the list matches what the server holds locally
+            const localPlugins = await adminClient.getMarketplacePlugins('', true);
+            await expect(marketplace.pluginRows).toHaveCount(localPlugins.length, {timeout: 20000});
 
             // * Verify no error is shown
             await expect(marketplace.text(errorMessage)).toHaveCount(0);
@@ -66,7 +66,7 @@ test.describe('Plugin Marketplace with the remote marketplace disabled', () => {
     /**
      * @objective Verify a locally installed plugin is listed with a Configure link and no error is shown.
      */
-    test('MM-T1979 display installed plugins', {tag: '@marketplace'}, async ({pw}) => {
+    test('MM-T1979 display installed plugins', {tag: ['@marketplace', '@plugins_uninstall']}, async ({pw}) => {
         const {adminClient, channelsPage, restore} = await openMarketplace(pw);
 
         try {

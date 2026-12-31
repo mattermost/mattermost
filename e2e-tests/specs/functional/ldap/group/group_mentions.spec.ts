@@ -5,7 +5,7 @@ import {duration, expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
 import {runLdapSyncAndWait} from '../../saml/ldap_sync_wait';
-import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
+import {createLinkedLdapGroup, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     await requireLdapGroups(pw);
@@ -155,42 +155,46 @@ async function assertGroupMentionDisabled(
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('Can enable and disable group mentions with a custom name for a group', {tag: ldapGroupTags}, async ({pw}) => {
-    const {adminClient, adminUser, boardUser, ldapUser, team, group} = await setup(pw);
-    const groupName = `board_test_case_${Date.now()}`;
-    const admin = await pw.testBrowser.login(adminUser);
-    const member = await pw.testBrowser.login(boardUser);
+test(
+    'Can enable and disable group mentions with a custom name for a group',
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
+    async ({pw}) => {
+        const {adminClient, adminUser, boardUser, ldapUser, team, group} = await setup(pw);
+        const groupName = `board_test_case_${Date.now()}`;
+        const admin = await pw.testBrowser.login(adminUser);
+        const member = await pw.testBrowser.login(boardUser);
 
-    // # As admin, open the group page and enable group mentions
-    await openGroupPage(admin.systemConsolePage, group.id, ldapUser.email);
-    const {groupDetail} = admin.systemConsolePage;
-    const mentionSwitch = groupDetail.allowReferenceSwitch.input;
-    // The switch input is hidden behind its track, so it is toggled from the keyboard instead of by a click
-    await expect(mentionSwitch).not.toBeChecked();
-    await mentionSwitch.press('Space');
-    await expect(mentionSwitch).toBeChecked();
+        // # As admin, open the group page and enable group mentions
+        await openGroupPage(admin.systemConsolePage, group.id, ldapUser.email);
+        const {groupDetail} = admin.systemConsolePage;
+        const mentionSwitch = groupDetail.allowReferenceSwitch.input;
+        // The switch input is hidden behind its track, so it is toggled from the keyboard instead of by a click
+        await expect(mentionSwitch).not.toBeChecked();
+        await mentionSwitch.press('Space');
+        await expect(mentionSwitch).toBeChecked();
 
-    // # Give the group a custom name different from its display name, and save
-    await groupDetail.mentionNameInput.fill(groupName);
-    await saveConfig(admin.systemConsolePage);
-    await expectGroupReference(adminClient, group.id, true);
+        // # Give the group a custom name different from its display name, and save
+        await groupDetail.mentionNameInput.fill(groupName);
+        await saveConfig(admin.systemConsolePage);
+        await expectGroupReference(adminClient, group.id, true);
 
-    // * Verify the mention works, since the group is enabled and a sysadmin may always mention it
-    await assertGroupMentionEnabled(admin.channelsPage, member.channelsPage, team.name, groupName);
+        // * Verify the mention works, since the group is enabled and a sysadmin may always mention it
+        await assertGroupMentionEnabled(admin.channelsPage, member.channelsPage, team.name, groupName);
 
-    // # As admin, open the group page and disable group mentions
-    await openGroupPage(admin.systemConsolePage, group.id, ldapUser.email);
+        // # As admin, open the group page and disable group mentions
+        await openGroupPage(admin.systemConsolePage, group.id, ldapUser.email);
 
-    // * The saved setting is shown before the switch is turned off
-    await expect(mentionSwitch).toBeChecked();
-    await mentionSwitch.press('Space');
-    await expect(mentionSwitch).not.toBeChecked();
-    await saveConfig(admin.systemConsolePage);
-    await expectGroupReference(adminClient, group.id, false);
+        // * The saved setting is shown before the switch is turned off
+        await expect(mentionSwitch).toBeChecked();
+        await mentionSwitch.press('Space');
+        await expect(mentionSwitch).not.toBeChecked();
+        await saveConfig(admin.systemConsolePage);
+        await expectGroupReference(adminClient, group.id, false);
 
-    // * Verify the mention does nothing since the group is disabled, even though the sysadmin may mention groups
-    await assertGroupMentionDisabled(admin.channelsPage, member.channelsPage, team.name, groupName);
-});
+        // * Verify the mention does nothing since the group is disabled, even though the sysadmin may mention groups
+        await assertGroupMentionDisabled(admin.channelsPage, member.channelsPage, team.name, groupName);
+    },
+);
 
 /**
  * @objective Verify a regular user can only mention a group while the use_group_mentions permission is granted.
@@ -201,7 +205,7 @@ test('Can enable and disable group mentions with a custom name for a group', {ta
  */
 test(
     'Can restrict users from mentioning a group through the use_group_mentions permission',
-    {tag: ldapGroupTags},
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
     async ({pw}) => {
         const {adminClient, user, boardUser, team, group} = await setup(pw);
         const groupName = `board_test_case_${Date.now()}`;

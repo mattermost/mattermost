@@ -3,7 +3,7 @@
   "lanes": [
     "e2e-test/playwright-full/enterprise",
     "e2e-test/playwright/enterprise/subpath",
-    "e2e-test/playwright/unlicensed-enterprise",
+    "e2e-test/playwright/enterprise/unlicensed",
     "e2e-test/playwright/fips"
   ]
 }

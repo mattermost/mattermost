@@ -25,7 +25,7 @@ import type {ModalData} from 'types/actions';
 
 import './feature_discovery.scss';
 
-// Compass ButtonProps omits data-* keys that Cypress selectors still rely on.
+// Compass ButtonProps omits data-* keys that test selectors still rely on.
 type PanelButtonProps = ButtonProps & {
     'data-testid'?: string;
 };

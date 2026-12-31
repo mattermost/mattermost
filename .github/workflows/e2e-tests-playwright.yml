@@ -198,7 +198,7 @@ jobs:
           echo "context_suffix=${SUFFIX}" >> $GITHUB_OUTPUT
           if [ "${INPUT_PLAYWRIGHT_PROJECT}" = "unlicensed" ]; then
             # The unlicensed lane (specs/functional/unlicensed on a server without a license) is not a slice of the full suite.
-            echo "context_name=e2e-test/playwright/unlicensed-${EDITION:-enterprise}${SUFFIX}" >> $GITHUB_OUTPUT
+            echo "context_name=e2e-test/playwright/${EDITION:-enterprise}${SUFFIX}/unlicensed" >> $GITHUB_OUTPUT
           elif [ -n "${INPUT_MAX_SPECS}" ] || [ "${INPUT_SERVER_DEPLOY}" = "subpath" ]; then
             # Only the uncapped enterprise lane runs the whole suite. A capped lane (FIPS) or a variant (subpath)
             # runs a slice, so it does not carry the "full" name.

@@ -8,8 +8,6 @@ import type {UserProfile} from '@mattermost/types/users';
 import {test} from '@mattermost/playwright-lib';
 import type {LdapUser, PlaywrightExtended} from '@mattermost/playwright-lib';
 
-export const ldapGroupTags = ['@enterprise', '@ldap', '@ldap_group'];
-
 /** Skips unless the server is licensed for LDAP groups, then points it at the OpenLDAP container. */
 export async function requireLdapGroups(pw: PlaywrightExtended) {
     await pw.ensureLicense();

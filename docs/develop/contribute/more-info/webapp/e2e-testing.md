@@ -39,7 +39,7 @@ Don't forget to check your coding styles! See the [Web app workflow](/developers
 
 ### Unlicensed specs
 
-The licensed suite always runs against a licensed server. A spec that must see a server with no license goes in `e2e-tests/specs/functional/unlicensed/` and runs under the `unlicensed` Playwright project, which boots the enterprise image without a license. In CI it runs as its own lane (`e2e-test/playwright/unlicensed-enterprise`): on every merge to `master` and release branches and on every release cut, and on a pull request when it changes the files in that folder. To run it locally, from `e2e-tests`:
+The licensed suite always runs against a licensed server. A spec that must see a server with no license goes in `e2e-tests/specs/functional/unlicensed/` and runs under the `unlicensed` Playwright project, which boots the enterprise image without a license. In CI it runs as its own lane (`e2e-test/playwright/enterprise/unlicensed`): on every merge to `master` and release branches and on every release cut, and on a pull request when it changes the files in that folder. To run it locally, from `e2e-tests`:
 
 ```sh
 PW_SERVER_LICENSE=none PW_USE_TESTCONTAINERS=true npx playwright test --project=unlicensed

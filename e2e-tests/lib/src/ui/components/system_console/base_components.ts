@@ -35,6 +35,11 @@ export function saveChangesPanelError(scope: Page | Locator): Locator {
 export async function saveAndWaitForSettled(button: Locator) {
     await expect(button).toBeEnabled();
     await button.click();
+    await waitForSaveSettled(button);
+}
+
+/** Waits for a console save that was already started to finish, so the page may be reloaded. */
+export async function waitForSaveSettled(button: Locator) {
     await expect(button).toBeDisabled();
 
     // The button is disabled while it still reads "Saving", so the save only ends once that label is gone

@@ -6,7 +6,7 @@ import type {Client4} from '@mattermost/client';
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-import {ldapGroupTags, requireLdapGroups} from '../ldap_group_helpers';
+import {requireLdapGroups} from '../ldap_group_helpers';
 
 const PAGE_SIZE = 10;
 
@@ -37,7 +37,7 @@ async function createFillerChannels(pw: PlaywrightExtended, adminClient: Client4
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('Search channels loads with no search text', {tag: ldapGroupTags}, async ({pw}) => {
+test('Search channels loads with no search text', {tag: ['@enterprise', '@ldap', '@ldap_group']}, async ({pw}) => {
     const {channelsList} = await setup(pw);
 
     // * Verify the search input loads empty
@@ -52,7 +52,7 @@ test('Search channels loads with no search text', {tag: ldapGroupTags}, async ({
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('Search channels returns results', {tag: ldapGroupTags}, async ({pw}) => {
+test('Search channels returns results', {tag: ['@enterprise', '@ldap', '@ldap_group']}, async ({pw}) => {
     const {adminClient, channelsList, team} = await setup(pw);
 
     // # Create a channel and search for it
@@ -71,7 +71,7 @@ test('Search channels returns results', {tag: ldapGroupTags}, async ({pw}) => {
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('Search channels results are paginated', {tag: ldapGroupTags}, async ({pw}) => {
+test('Search channels results are paginated', {tag: ['@enterprise', '@ldap', '@ldap_group']}, async ({pw}) => {
     const {adminClient, channelsList, team} = await setup(pw);
 
     // # Create enough channels with a common name prefix to get two pages of results
@@ -103,26 +103,30 @@ test('Search channels results are paginated', {tag: ldapGroupTags}, async ({pw})
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('Search channels clears the results when "x" is clicked', {tag: ldapGroupTags}, async ({pw}) => {
-    const {adminClient, channelsList, team} = await setup(pw);
-    await createFillerChannels(pw, adminClient, team.id);
+test(
+    'Search channels clears the results when "x" is clicked',
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
+    async ({pw}) => {
+        const {adminClient, channelsList, team} = await setup(pw);
+        await createFillerChannels(pw, adminClient, team.id);
 
-    // # Create a channel and search for it
-    const displayName = pw.random.id();
-    await adminClient.createChannel(pw.random.channel({teamId: team.id, name: 'channel-search', displayName}));
-    await channelsList.search(displayName);
+        // # Create a channel and search for it
+        const displayName = pw.random.id();
+        await adminClient.createChannel(pw.random.channel({teamId: team.id, name: 'channel-search', displayName}));
+        await channelsList.search(displayName);
 
-    // * Verify the list shows only the search result
-    await expect(channelsList.channelNames).toHaveCount(1);
+        // * Verify the list shows only the search result
+        await expect(channelsList.channelNames).toHaveCount(1);
 
-    // # Click the x in the search input
-    await channelsList.clearSearchButton.click();
+        // # Click the x in the search input
+        await channelsList.clearSearchButton.click();
 
-    // * Verify the search input is cleared and the default list is back
-    await expect(channelsList.searchInput).toBeVisible();
-    await expect(channelsList.searchInput).toHaveValue('');
-    await expect(channelsList.channelNames).toHaveCount(PAGE_SIZE);
-});
+        // * Verify the search input is cleared and the default list is back
+        await expect(channelsList.searchInput).toBeVisible();
+        await expect(channelsList.searchInput).toHaveValue('');
+        await expect(channelsList.channelNames).toHaveCount(PAGE_SIZE);
+    },
+);
 
 /**
  * @objective Verify deleting the search text resets channel list search results.
@@ -133,7 +137,7 @@ test('Search channels clears the results when "x" is clicked', {tag: ldapGroupTa
  */
 test(
     'Search channels clears the results when the search term is deleted with backspace',
-    {tag: ldapGroupTags},
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
     async ({pw}) => {
         const {adminClient, channelsList, team} = await setup(pw);
         await createFillerChannels(pw, adminClient, team.id);

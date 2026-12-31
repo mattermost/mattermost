@@ -11,7 +11,7 @@ import {testPlugin} from './helpers';
  */
 test(
     'MM-T1649 Greater than 15 plugin buttons collapse to one icon in top nav',
-    {tag: ['@channels', '@plugins']},
+    {tag: ['@channels', '@plugins', '@plugins_uninstall']},
     async ({pw}) => {
         const {adminClient, team, user} = await pw.initSetup();
         await pw.ensureDemoPlugin({activate: false});

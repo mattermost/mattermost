@@ -4,7 +4,7 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
-import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
+import {createLinkedLdapGroup, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
 
 async function setup(pw: PlaywrightExtended) {
     await requireLdapGroups(pw);
@@ -81,40 +81,48 @@ async function openChannelFromList(systemConsolePage: SystemConsolePage, channel
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('System Admin can map roles to groups from Team Configuration screen', {tag: ldapGroupTags}, async ({pw}) => {
-    const {systemConsolePage, team, board} = await setup(pw);
-    const teamName = team.display_name; // the teams list keys its Edit link by display name
+test(
+    'System Admin can map roles to groups from Team Configuration screen',
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
+    async ({pw}) => {
+        const {systemConsolePage, team, board} = await setup(pw);
+        const teamName = team.display_name; // the teams list keys its Edit link by display name
 
-    // # Go to the team configuration page and add the group
-    await openTeamFromList(systemConsolePage, team.display_name);
-    await systemConsolePage.teamChannelConfiguration.addGroup('team', board.name);
+        // # Go to the team configuration page and add the group
+        await openTeamFromList(systemConsolePage, team.display_name);
+        await systemConsolePage.teamChannelConfiguration.addGroup('team', board.name);
 
-    // # Change the role from Member to Team Admin, save and open the team again
-    await changeRole(systemConsolePage, 'team', 'Member', 'Team Admin');
-    await saveAndNavigateBackTo(systemConsolePage, 'teams', team.id, team.display_name, teamName);
+        // # Change the role from Member to Team Admin, save and open the team again
+        await changeRole(systemConsolePage, 'team', 'Member', 'Team Admin');
+        await saveAndNavigateBackTo(systemConsolePage, 'teams', team.id, team.display_name, teamName);
 
-    // # Change the role from Team Admin to Member, save and open the team again
-    await changeRole(systemConsolePage, 'team', 'Team Admin', 'Member');
-    await saveAndNavigateBackTo(systemConsolePage, 'teams', team.id, team.display_name, teamName);
+        // # Change the role from Team Admin to Member, save and open the team again
+        await changeRole(systemConsolePage, 'team', 'Team Admin', 'Member');
+        await saveAndNavigateBackTo(systemConsolePage, 'teams', team.id, team.display_name, teamName);
 
-    // * Verify the role shows as Member
-    await expect(systemConsolePage.teamChannelConfiguration.groupRole('team')).toHaveText('Member');
+        // * Verify the role shows as Member
+        await expect(systemConsolePage.teamChannelConfiguration.groupRole('team')).toHaveText('Member');
 
-    // # Remove the group
-    const config = systemConsolePage.teamChannelConfiguration;
-    await config.groupRow(board.name).scrollIntoViewIfNeeded();
-    await expect(config.groupName(board.name)).toHaveText(board.name);
-    await config.removeGroupLink(board.name).click();
+        // # Remove the group
+        const config = systemConsolePage.teamChannelConfiguration;
+        await config.groupRow(board.name).scrollIntoViewIfNeeded();
+        await expect(config.groupName(board.name)).toHaveText(board.name);
+        await config.removeGroupLink(board.name).click();
 
-    // * Verify the group was removed
-    await expect(systemConsolePage.teamChannelConfiguration.groupsListBody).toContainText('No groups specified yet');
+        // * Verify the group was removed
+        await expect(systemConsolePage.teamChannelConfiguration.groupsListBody).toContainText(
+            'No groups specified yet',
+        );
 
-    // # Save and open the team again
-    await saveAndNavigateBackTo(systemConsolePage, 'teams', team.id, team.display_name, teamName);
+        // # Save and open the team again
+        await saveAndNavigateBackTo(systemConsolePage, 'teams', team.id, team.display_name, teamName);
 
-    // * Verify the group is still removed
-    await expect(systemConsolePage.teamChannelConfiguration.groupsListBody).toContainText('No groups specified yet');
-});
+        // * Verify the group is still removed
+        await expect(systemConsolePage.teamChannelConfiguration.groupsListBody).toContainText(
+            'No groups specified yet',
+        );
+    },
+);
 
 /**
  * @objective Verify a role changed on the Team Configuration screen is saved and shown after reopening the team.
@@ -125,7 +133,7 @@ test('System Admin can map roles to groups from Team Configuration screen', {tag
  */
 test(
     'Add a group and change the role and then save and ensure the role was updated on team configuration page',
-    {tag: ldapGroupTags},
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
     async ({pw}) => {
         const {systemConsolePage, team, board} = await setup(pw);
 
@@ -149,24 +157,28 @@ test(
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('System Admin can map roles to groups from Channel Configuration screen', {tag: ldapGroupTags}, async ({pw}) => {
-    const {systemConsolePage, channel, board} = await setup(pw);
+test(
+    'System Admin can map roles to groups from Channel Configuration screen',
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
+    async ({pw}) => {
+        const {systemConsolePage, channel, board} = await setup(pw);
 
-    // # Go to the channel configuration page and add the group
-    await openChannelFromList(systemConsolePage, channel.name, channel.display_name);
-    await systemConsolePage.teamChannelConfiguration.addGroup('channel', board.name);
+        // # Go to the channel configuration page and add the group
+        await openChannelFromList(systemConsolePage, channel.name, channel.display_name);
+        await systemConsolePage.teamChannelConfiguration.addGroup('channel', board.name);
 
-    // # Change the role from Member to Channel Admin, save and open the channel again
-    await changeRole(systemConsolePage, 'channel', 'Member', 'Channel Admin');
-    await saveAndNavigateBackTo(systemConsolePage, 'channels', channel.id, channel.display_name, channel.name);
+        // # Change the role from Member to Channel Admin, save and open the channel again
+        await changeRole(systemConsolePage, 'channel', 'Member', 'Channel Admin');
+        await saveAndNavigateBackTo(systemConsolePage, 'channels', channel.id, channel.display_name, channel.name);
 
-    // # Change the role from Channel Admin to Member, save and open the channel again
-    await changeRole(systemConsolePage, 'channel', 'Channel Admin', 'Member');
-    await saveAndNavigateBackTo(systemConsolePage, 'channels', channel.id, channel.display_name, channel.name);
+        // # Change the role from Channel Admin to Member, save and open the channel again
+        await changeRole(systemConsolePage, 'channel', 'Channel Admin', 'Member');
+        await saveAndNavigateBackTo(systemConsolePage, 'channels', channel.id, channel.display_name, channel.name);
 
-    // * Verify the role shows as Member
-    await expect(systemConsolePage.teamChannelConfiguration.groupRole('channel')).toHaveText('Member');
-});
+        // * Verify the role shows as Member
+        await expect(systemConsolePage.teamChannelConfiguration.groupRole('channel')).toHaveText('Member');
+    },
+);
 
 /**
  * @objective Verify a role changed on the Channel Configuration screen is saved and shown after reopening the
@@ -178,7 +190,7 @@ test('System Admin can map roles to groups from Channel Configuration screen', {
  */
 test(
     'Add a group and change the role and then save and ensure the role was updated on channel configuration page',
-    {tag: ldapGroupTags},
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
     async ({pw}) => {
         const {systemConsolePage, channel, board} = await setup(pw);
 

@@ -3,9 +3,7 @@
 
 import {test} from '@mattermost/playwright-lib';
 
-import {doInitialExport, editLastPost, exportUntilMessagesCount, setupComplianceExport} from './compliance_helpers';
-
-const tags = ['@system_console', '@enterprise', '@compliance_export'];
+import {doInitialExport, editLastPost, exportAndExpectMessagesCount, setupComplianceExport} from './compliance_helpers';
 
 test.describe('Compliance Export - edited posts', () => {
     let restoreConfig: (() => Promise<void>) | undefined;
@@ -20,7 +18,7 @@ test.describe('Compliance Export - edited posts', () => {
      */
     test(
         'MM-T1177_1 - Compliance export should include updated posts after editing multiple times, exporting multiple times',
-        {tag: tags},
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
@@ -34,7 +32,7 @@ test.describe('Compliance Export - edited posts', () => {
 
             // # Go to the compliance page and export
             // * 3 messages are exported
-            await exportUntilMessagesCount(complianceExport, 3);
+            await exportAndExpectMessagesCount(complianceExport, 3);
         },
     );
 
@@ -43,7 +41,7 @@ test.describe('Compliance Export - edited posts', () => {
      */
     test(
         'MM-T1177_2 - Compliance export should include updated posts after editing multiple times, exporting multiple times',
-        {tag: tags},
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
@@ -57,7 +55,7 @@ test.describe('Compliance Export - edited posts', () => {
 
             // # Go to the compliance page and export
             // * 3 messages are exported
-            await exportUntilMessagesCount(complianceExport, 3);
+            await exportAndExpectMessagesCount(complianceExport, 3);
         },
     );
 
@@ -66,7 +64,7 @@ test.describe('Compliance Export - edited posts', () => {
      */
     test(
         'MM-T1177_3 - Compliance export should include updated posts after editing multiple times, exporting multiple times',
-        {tag: tags},
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
@@ -80,7 +78,7 @@ test.describe('Compliance Export - edited posts', () => {
             // # Edit the previously exported post and export again
             await editLastPost(adminClient, townSquare.id, 'This is Edit Three');
             // * 2 messages are exported
-            await exportUntilMessagesCount(complianceExport, 2);
+            await exportAndExpectMessagesCount(complianceExport, 2);
         },
     );
 
@@ -89,7 +87,7 @@ test.describe('Compliance Export - edited posts', () => {
      */
     test(
         'MM-T1177_4 - Compliance export should include updated posts after editing multiple times, exporting multiple times',
-        {tag: tags},
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
@@ -104,7 +102,7 @@ test.describe('Compliance Export - edited posts', () => {
             await editLastPost(adminClient, townSquare.id, 'This is Edit Three');
             await adminClient.createPost({channel_id: townSquare.id, message: 'This is the post'});
             // * 3 messages are exported
-            await exportUntilMessagesCount(complianceExport, 3);
+            await exportAndExpectMessagesCount(complianceExport, 3);
         },
     );
 
@@ -113,7 +111,7 @@ test.describe('Compliance Export - edited posts', () => {
      */
     test(
         'MM-T1177_5 - Compliance export should include updated posts after editing multiple times, exporting multiple times',
-        {tag: tags},
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
         async ({pw}) => {
             const setup = await setupComplianceExport(pw);
             restoreConfig = setup.restoreConfig;
@@ -127,7 +125,7 @@ test.describe('Compliance Export - edited posts', () => {
 
             // # Go to the compliance page and export
             // * 3 messages are exported
-            await exportUntilMessagesCount(complianceExport, 3);
+            await exportAndExpectMessagesCount(complianceExport, 3);
         },
     );
 });

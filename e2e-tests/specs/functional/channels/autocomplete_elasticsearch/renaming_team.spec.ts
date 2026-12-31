@@ -6,7 +6,7 @@ import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {searchAndVerifyChannel, searchAndVerifyUser} from '../autocomplete/helpers';
 
-import {elasticsearchAutocompleteTags, requireElasticsearch} from './helpers';
+import {requireElasticsearch} from './helpers';
 
 /**
  * @objective Verify renaming a team does not affect user and channel autocomplete suggestions when they are
@@ -43,7 +43,7 @@ test.describe('Autocomplete with Elasticsearch - Renaming Team', () => {
 
     test(
         'MM-T2514_1 Renaming a Team does not affect user autocomplete suggestions',
-        {tag: elasticsearchAutocompleteTags},
+        {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
         async ({pw}) => {
             const {channelsPage, user} = await setup(pw);
 
@@ -54,7 +54,7 @@ test.describe('Autocomplete with Elasticsearch - Renaming Team', () => {
 
     test(
         'MM-T2514_2 Renaming a Team does not affect channel autocomplete suggestions',
-        {tag: elasticsearchAutocompleteTags},
+        {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
         async ({pw}) => {
             const {channelsPage, channel} = await setup(pw);
 

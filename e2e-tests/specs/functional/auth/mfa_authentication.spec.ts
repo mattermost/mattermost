@@ -46,10 +46,8 @@ test(
             await expect(page).toHaveURL(/mfa\/setup/);
             const mfaSetupPage = new MfaSetupPage(page);
             await expect(mfaSetupPage.secretText).toHaveText(/^Secret: [A-Z2-7]+$/);
-            const secret = await mfaSetupPage.getSecret();
+            const {secret, code: setupCode} = await mfaSetupPage.completeSetup(generateTotp);
             expect(secret).toBeTruthy();
-            const setupCode = generateTotp(secret);
-            await mfaSetupPage.confirmWithCode(setupCode);
 
             // # Log out and log in again with the credentials
             await adminClient.revokeAllSessionsForUser(user.id);

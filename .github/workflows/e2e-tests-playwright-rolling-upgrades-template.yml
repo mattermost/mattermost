@@ -283,6 +283,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ inputs.pr_number }}
           COMMIT_SHA: ${{ inputs.commit_sha }}
+          REPORT_TYPE: ${{ inputs.report_type }}
           MAX_SPECS: ${{ inputs.max_specs }}
         run: |
           set -euo pipefail
@@ -294,20 +295,30 @@ jobs:
           echo "index=${index}" >> "$GITHUB_OUTPUT"
           {
             echo "include<<EOF"
-          # Specs a pull request adds or renames always run, so new coverage is not rotated out of its own PR.
-          # Taken from the base repository's API, so a fork's own code does not decide them; a failed request stops the step.
-          # They take at most a quarter of the cap: a PR that adds hundreds of specs (a migration) would otherwise fill the whole
-          # cap and stop the rotation. The first ones in path order are taken, and the rest still come through the rotation.
+          # Specs the change adds, renames or modifies always run, so new and edited coverage is not rotated out of its own run.
+          # A pull request takes them from the base repository's API (so a fork's own code does not decide them; a failed request
+          # stops the step); a merge to master or a release branch takes them from the merged commit against its first parent, which
+          # holds the whole PR when it was squashed or merged. A release cut has no merged commit to diff, so it only rotates.
+          # Added or renamed specs come first. They take at most a quarter of the cap: a change that touches hundreds of specs
+          # (a migration) would otherwise fill the whole cap and stop the rotation. The first ones in that order are taken, and the
+          # rest still come through the rotation.
+          changed=""
           if [ -n "$PR_NUMBER" ]; then
-            added=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
-              --jq '.[] | select(.status == "added" or .status == "renamed") | .filename | select(startswith("e2e-tests/specs/") and endswith(".spec.ts")) | sub("^e2e-tests/"; "")' | sort)
-            limit=$(( MAX_SPECS / 4 ))
-            total=$(printf '%s\n' "$added" | grep -c . || true)
-            if [ "$total" -gt "$limit" ]; then
-              echo "::notice::The PR adds ${total} specs; only the first ${limit} are always included, the rest come through the rotation."
-            fi
-            printf '%s\n' "$added" | head -n "$limit"
+            files=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate \
+              --jq '.[] | select(.filename | startswith("e2e-tests/specs/") and endswith(".spec.ts")) | "\(.status) \(.filename | sub("^e2e-tests/"; ""))"')
+            changed=$( { printf '%s\n' "$files" | awk '$1 == "added" || $1 == "renamed" {print $2}' | sort
+                         printf '%s\n' "$files" | awk '$1 == "modified" || $1 == "changed" {print $2}' | sort; } )
+          elif [ "$REPORT_TYPE" != "RELEASE_CUT" ] && git rev-parse --verify --quiet "${COMMIT_SHA}^" > /dev/null; then
+            changed=$( { for filter in AR M; do
+                           git diff --name-only --diff-filter="$filter" -M "${COMMIT_SHA}^" "$COMMIT_SHA" -- 'e2e-tests/specs/*.spec.ts' | sed 's|^e2e-tests/||' | sort
+                         done; } )
           fi
+          limit=$(( MAX_SPECS / 4 ))
+          total=$(printf '%s\n' "$changed" | grep -c . || true)
+          if [ "$total" -gt "$limit" ]; then
+            echo "::notice::The change touches ${total} specs; only the first ${limit} are always included, the rest come through the rotation."
+          fi
+          printf '%s\n' "$changed" | head -n "$limit"
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -325,11 +336,11 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           commit-status-context: ${{ inputs.context_name }}
           post-pending-commit-status: "false"
-          # Tag order, not past durations, decides the queue: specs that remove the server license go last.
+          # Tag order, not past durations, decides the queue.
           duration-base-branch: ""
           # Least disruptive first: later tags dispatch after earlier ones, so the specs that can do the most damage if a
-          # restore fails run last.
-          playwright-sort-last: "@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
+          # restore fails (server-wide settings, plugin removal, the license) run last.
+          playwright-sort-last: "@plugins_uninstall,@mfa,@domain_restriction,@email_verification_required,@signin_restriction,@mfa_enforcement,@restrict_system_admin,@license_removal"
           # The subpath and unlicensed specs have their own lanes and projects; they are not registered here at all.
           playwright-exclude-specs: specs/functional/subpath/**,specs/functional/unlicensed/**
           playwright-max-specs: ${{ inputs.max_specs }}
@@ -444,7 +455,7 @@ jobs:
       # Skipped automatically when the harness above failed, since a server that did not survive
       # its own upgrade has nothing useful to say about the suite.
       - name: ci/dispatch-run
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-run@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-dispatch-run@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: same commit as dispatch-begin (PR #175); replace with its merge commit
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           framework: playwright
@@ -496,7 +507,7 @@ jobs:
         if: always()
         id: summary
         continue-on-error: true
-        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-summary@c31c00f723b0b1c3e1d6b45a50b938d5afae729f # 2026-11-09 (#132)
+        uses: mattermost/mattermost-test-system-io/.github/actions/test-system-io-summary@3a8b91277747f1b470680c4e3a39aa78bd747681 # TODO-ON-MERGE: same commit as dispatch-begin (PR #175); replace with its merge commit
         with:
           use-staging: ${{ vars.E2E_USE_STAGING_TEST_IO_URL != 'false' }}
           composite-identity: ${{ needs.prepare-run.outputs.composite-identity-json }}

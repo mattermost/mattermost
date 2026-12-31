@@ -24,7 +24,7 @@ async function setup(pw: PlaywrightExtended) {
 /**
  * @objective Verify the labels and help texts of the Guest Access settings screen.
  */
-test('Verify Guest Access Screen', {tag: '@guest_account'}, async ({pw}) => {
+test('Verify Guest Access Screen', {tag: ['@guest_account', '@mfa']}, async ({pw}) => {
     const {adminClient, systemConsolePage} = await setup(pw);
     const guestAccess = systemConsolePage.guestAccess;
     await systemConsolePage.gotoGuestAccess();
@@ -56,7 +56,7 @@ test('Verify Guest Access Screen', {tag: '@guest_account'}, async ({pw}) => {
 /**
  * @objective Verify the confirmation modal shown when disabling Guest Access and that guests can no longer be invited afterwards.
  */
-test('MM-T1410 Confirmation Modal when Guest Access is disabled', {tag: '@guest_account'}, async ({pw}) => {
+test('MM-T1410 Confirmation Modal when Guest Access is disabled', {tag: ['@guest_account', '@mfa']}, async ({pw}) => {
     const {team, systemConsolePage, channelsPage} = await setup(pw);
     const guestAccess = systemConsolePage.guestAccess;
 

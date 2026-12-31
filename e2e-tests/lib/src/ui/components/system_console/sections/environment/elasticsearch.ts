@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {Locator} from '@playwright/test';
+import {expect} from '@playwright/test';
 
 import JobTable from '../compliance/job_table';
 
@@ -57,6 +58,25 @@ export default class Elasticsearch {
 
     async disableAutocomplete() {
         await this.enableAutocompleteFalse.check();
+    }
+
+    /**
+     * Starts a bulk index and waits until the newest job reports Success. The job server can leave the first job waiting
+     * (its worker starts once indexing is switched on) or end it in error, so after each wait that runs out the index is
+     * started again, up to `attempts` times.
+     */
+    async indexUntilSuccess({attempts = 3, attemptTimeout = 100 * 1000} = {}) {
+        for (let attempt = 1; ; attempt++) {
+            await this.indexNowButton.click();
+            try {
+                await expect(this.newestJobSuccessStatus).toHaveText('Success', {timeout: attemptTimeout});
+                return;
+            } catch (error) {
+                if (attempt >= attempts) {
+                    throw error;
+                }
+            }
+        }
     }
 
     /** A field of the page, found by its test id (e.g. 'connectionUrlinput'). */

@@ -6,7 +6,7 @@ import {test} from '@mattermost/playwright-lib';
 import {randomLetters} from '../autocomplete/helpers';
 import type {SearchUser} from '../autocomplete/helpers';
 
-import {createTownSquareOpener, elasticsearchAutocompleteTags, expectUsersInChannelSwitcher} from './helpers';
+import {createTownSquareOpener, expectUsersInChannelSwitcher} from './helpers';
 
 const prefix = randomLetters(3);
 
@@ -99,7 +99,7 @@ test.describe('Autocomplete with Elasticsearch - search for user in channel swit
              */
             test(
                 `${testCase.id} ${group.name}: ${testCase.title}`,
-                {tag: elasticsearchAutocompleteTags},
+                {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
                 async ({pw}) => {
                     const {channelsPage, users} = await openTownSquareAsAdmin(pw);
                     const expected: SearchUser[] = testCase.expected.map((key) => users[key]);

@@ -117,7 +117,7 @@ jobs:
             echo "::notice::No specs under e2e-tests/specs/functional/unlicensed at ${COMMIT_SHA}; the unlicensed lane is skipped."
           fi
 
-  # Same wrapper as the other lanes: it derives the context (e2e-test/playwright/unlicensed-enterprise, plus the
+  # Same wrapper as the other lanes: it derives the context (e2e-test/playwright/enterprise/unlicensed, plus the
   # /master, /release or /release-cut suffix on those pipelines) and calls the Playwright template.
   playwright-unlicensed:
     needs: plan

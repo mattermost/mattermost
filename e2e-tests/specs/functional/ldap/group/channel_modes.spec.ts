@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {ldapGroupTags, requireLdapGroups} from '../ldap_group_helpers';
+import {requireLdapGroups} from '../ldap_group_helpers';
 
 /**
  * @objective Verify a system admin can change a channel's privacy with the toggle on the Channel Configuration page.
@@ -14,7 +14,7 @@ import {ldapGroupTags, requireLdapGroups} from '../ldap_group_helpers';
  */
 test(
     'MM-T4003_1 Verify that System Admin can change channel privacy using toggle',
-    {tag: ldapGroupTags},
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
     async ({pw}) => {
         await requireLdapGroups(pw);
         const {adminClient, adminUser, team} = await pw.initSetup();
@@ -28,7 +28,7 @@ test(
         // # Make the channel private
         await systemConsolePage.gotoChannelConfiguration(channel.id);
         await expect(config.channelProfile).toContainText(channel.display_name);
-        await config.pressPrivacyButton('private');
+        await config.pressChannelPrivacyToggle('private');
         await systemConsolePage.saveButton.click();
         await systemConsolePage.confirmModal.confirmButton.click();
 
@@ -38,7 +38,7 @@ test(
         // # Make the channel public again
         await systemConsolePage.gotoChannelConfiguration(channel.id);
         await expect(config.channelProfile).toContainText(channel.display_name);
-        await config.pressPrivacyButton('public');
+        await config.pressChannelPrivacyToggle('public');
         await systemConsolePage.saveButton.click();
         await systemConsolePage.confirmModal.confirmButton.click();
 
@@ -56,7 +56,7 @@ test(
  */
 test(
     "MM-T4003_2 Verify that resetting sync toggle doesn't alter channel privacy toggle",
-    {tag: ldapGroupTags},
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
     async ({pw}) => {
         await requireLdapGroups(pw);
         const {adminClient, adminUser, team} = await pw.initSetup();
@@ -79,7 +79,7 @@ test(
         await expect(config.publicButton).toHaveAttribute('aria-pressed', 'true');
 
         // # Make the channel private, then turn group sync on and off
-        await config.pressPrivacyButton('private');
+        await config.pressChannelPrivacyToggle('private');
         await config.toggleSyncGroupMembers();
         await config.toggleSyncGroupMembers();
 
@@ -97,23 +97,27 @@ test(
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('MM-T4003_3 Verify that toggles are disabled for default channel', {tag: ldapGroupTags}, async ({pw}) => {
-    await requireLdapGroups(pw);
-    const {adminClient, adminUser, team} = await pw.initSetup();
-    const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
-    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-    const {teamChannelConfiguration: config} = systemConsolePage;
+test(
+    'MM-T4003_3 Verify that toggles are disabled for default channel',
+    {tag: ['@enterprise', '@ldap', '@ldap_group']},
+    async ({pw}) => {
+        await requireLdapGroups(pw);
+        const {adminClient, adminUser, team} = await pw.initSetup();
+        const townSquare = await adminClient.getChannelByName(team.id, 'town-square');
+        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+        const {teamChannelConfiguration: config} = systemConsolePage;
 
-    // # Open the channel configuration page of the default channel
-    await systemConsolePage.gotoChannelConfiguration(townSquare.id);
-    await expect(config.channelProfile).toContainText('Town Square');
+        // # Open the channel configuration page of the default channel
+        await systemConsolePage.gotoChannelConfiguration(townSquare.id);
+        await expect(config.channelProfile).toContainText('Town Square');
 
-    // * Verify the toggles are disabled
-    await config.channelManage.scrollIntoViewIfNeeded();
-    await expect(config.channelManage).toBeVisible();
-    await expect(config.syncGroupLabel).toBeVisible();
-    await expect(config.manageSyncGroupSwitch).toBeDisabled();
-    await expect(config.manageAllowAllToggleLabel).toBeVisible();
-    await expect(config.managePublicButton).toBeDisabled();
-    await expect(config.managePrivateButton).toBeDisabled();
-});
+        // * Verify the toggles are disabled
+        await config.channelManage.scrollIntoViewIfNeeded();
+        await expect(config.channelManage).toBeVisible();
+        await expect(config.syncGroupLabel).toBeVisible();
+        await expect(config.manageSyncGroupSwitch).toBeDisabled();
+        await expect(config.manageAllowAllToggleLabel).toBeVisible();
+        await expect(config.managePublicButton).toBeDisabled();
+        await expect(config.managePrivateButton).toBeDisabled();
+    },
+);

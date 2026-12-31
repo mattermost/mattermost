@@ -71,10 +71,9 @@ test(
             // * The guest is forced to configure MFA while creating the account
             await expect(page).toHaveURL(/mfa\/setup/);
             const mfaSetupPage = new MfaSetupPage(page);
-            const secret = await mfaSetupPage.getSecret();
 
             // # Complete the MFA setup
-            await mfaSetupPage.confirmWithCode(generateTotp(secret));
+            await mfaSetupPage.completeSetup(generateTotp);
 
             // * The guest lands in the app
             await new ChannelsPage(page).sidebarLeft.toBeVisible();

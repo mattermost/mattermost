@@ -3,7 +3,7 @@
 
 import {expect, test} from '@mattermost/playwright-lib';
 
-import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
+import {createLinkedLdapGroup, provisionLdapUser, requireLdapGroups} from '../ldap_group_helpers';
 
 /**
  * @objective Verify the team admin and channel admin roles can be set on the teams and channels a group is linked to,
@@ -13,7 +13,7 @@ import {createLinkedLdapGroup, ldapGroupTags, provisionLdapUser, requireLdapGrou
  * An LDAP directory reachable at the configured LdapSettings.LdapServer/LdapPort and a license that includes LDAP
  * groups.
  */
-test('MM-T2668 Team admin role can be set and saved', {tag: ldapGroupTags}, async ({pw}) => {
+test('MM-T2668 Team admin role can be set and saved', {tag: ['@enterprise', '@ldap', '@ldap_group']}, async ({pw}) => {
     await requireLdapGroups(pw);
     const {adminClient, adminUser, team} = await pw.initSetup();
     const channel = await adminClient.createChannel(

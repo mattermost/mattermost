@@ -5,7 +5,7 @@ import {test} from '@mattermost/playwright-lib';
 
 import {searchAndVerifyChannel, searchAndVerifyUser} from '../autocomplete/helpers';
 
-import {elasticsearchAutocompleteTags, requireElasticsearch} from './helpers';
+import {requireElasticsearch} from './helpers';
 
 /**
  * @objective Verify renaming a user is reflected in the @mention autocomplete when it is backed by Elasticsearch.
@@ -15,7 +15,7 @@ import {elasticsearchAutocompleteTags, requireElasticsearch} from './helpers';
  */
 test(
     'MM-T2512 Change is reflected in the search when renaming a user',
-    {tag: elasticsearchAutocompleteTags},
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
     async ({pw}) => {
         await requireElasticsearch(pw);
         const {adminClient, adminUser, user, team} = await pw.initSetup();
@@ -47,7 +47,7 @@ test(
  */
 test(
     'MM-T2513 Change is reflected in the search when renaming a channel',
-    {tag: elasticsearchAutocompleteTags},
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete']},
     async ({pw}) => {
         await requireElasticsearch(pw);
         const {adminClient, user, team} = await pw.initSetup();

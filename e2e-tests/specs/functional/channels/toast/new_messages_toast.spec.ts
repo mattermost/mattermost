@@ -9,7 +9,8 @@ import {waitForUnreadPosts} from './toast_helpers';
  * @objective Verify a channel with unread posts shows a new-messages toast that leaves after jumping to the latest post.
  */
 test('MM-T1784 new messages toast offers jump to recent messages', {tag: '@toast'}, async ({pw}) => {
-    const count = 30;
+    // Enough posts to push the unread line out of view on a tall window, where 30 short posts still fit
+    const count = 60;
     const token = pw.random.id();
 
     // # Open a channel once so it is read, then leave it

@@ -110,7 +110,7 @@ export default class SettingsSidebar extends React.PureComponent<Props> {
         // Focus the target tab button directly
         const targetButton = this.buttonRefs.get(targetTab.name);
         if (targetButton) {
-            // Use direct focus instead of a11yFocus to ensure Cypress tests can detect the focus change
+            // Use direct focus instead of a11yFocus to ensure tests can detect the focus change
             targetButton.focus();
         }
     };

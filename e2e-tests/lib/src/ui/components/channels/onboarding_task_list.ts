@@ -16,8 +16,7 @@ export default class OnboardingTaskList {
     constructor(container: Locator) {
         this.container = container;
 
-        // The webapp marks the button with a data-cy attribute only.
-        this.actionButton = container.locator('[data-cy=onboarding-task-list-action-button]');
+        this.actionButton = container.getByTestId('onboarding-task-list-action-button');
         this.closeIcon = this.actionButton.locator('i.icon-close');
     }
 

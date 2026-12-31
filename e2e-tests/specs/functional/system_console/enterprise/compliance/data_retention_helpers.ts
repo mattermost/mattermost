@@ -100,9 +100,7 @@ export async function runDataRetentionAndVerifyPostDeleted(
 ) {
     const {dataRetention} = systemConsolePage;
     await dataRetention.goto();
-    const previousRow = await dataRetention.jobTable.newestRowText();
-    await dataRetention.runDeletionJobButton.click();
-    await dataRetention.jobTable.expectNewestSucceeded(previousRow, FOUR_MINUTES);
+    await dataRetention.jobTable.runAndWaitForSuccess(() => dataRetention.runDeletionJobButton.click(), FOUR_MINUTES);
 
     // * The old post is gone and only one post remains
     await channelsPage.goto(team.name, channel.name);

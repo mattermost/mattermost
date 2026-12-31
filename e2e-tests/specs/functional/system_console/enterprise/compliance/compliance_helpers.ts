@@ -17,7 +17,7 @@ import {
     makeTokenClient,
     patchConfigWithRestore,
 } from '@mattermost/playwright-lib';
-import type {ComplianceExport, PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
+import type {ComplianceExport, ExportFormat, PlaywrightExtended, SystemConsolePage} from '@mattermost/playwright-lib';
 
 export const EXPORT_IMAGE = 'mattermost-icon_128x128.png';
 
@@ -27,42 +27,35 @@ export async function expectExportedMessagesCount(
     count: number,
 ) {
     const message = count === 1 ? '1 message exported.' : `${count} messages exported.`;
-    await expect(complianceExport.jobTable.cells(firstRow).nth(4)).toHaveText(message);
+    await expect(complianceExport.jobTable.cells(firstRow).nth(4)).toHaveText(message, {timeout: 30000});
 }
 
 /**
- * Opens the compliance page, runs an export and verifies the newest job holds the given number of messages. A job that
- * starts right after a post was created or edited can finish with no messages, and exports are incremental, so only
- * a job that exported nothing is repeated; any other count is checked as it is. The details of a finished job appear
- * a moment after its status, so they are awaited before they are read.
+ * Opens the compliance page, runs one export and verifies the newest job holds the given number of messages. The
+ * details of a finished job appear a moment after its status, so they are awaited before they are compared.
  */
-export async function exportUntilMessagesCount(complianceExport: ComplianceExport, count: number) {
+export async function exportAndExpectMessagesCount(complianceExport: ComplianceExport, count: number) {
     await complianceExport.goto();
-    let firstRow = complianceExport.jobTable.firstRow;
-    await expect(async () => {
-        firstRow = await complianceExport.runExport();
-        const details = complianceExport.jobTable.cells(firstRow).nth(4);
-        await expect(details).toHaveText(/^\d+ messages? exported\.$/, {timeout: 30000});
-        await expect(details).not.toHaveText('0 messages exported.', {timeout: 1000});
-    }).toPass({timeout: 5 * 60 * 1000});
+    const firstRow = await complianceExport.runExport();
     await expectExportedMessagesCount(complianceExport, firstRow, count);
 }
 
 /**
- * Common setup of the compliance export specs: licensed server, CSV export with downloads enabled,
- * a team, a user and a logged-in admin that did an initial export so later exports only hold new posts.
+ * Common setup of the compliance export specs: licensed server, the export enabled in the given format with downloads
+ * on, a team, a user and a logged-in admin. The settings are patched through the config API, so the returned
+ * `restoreConfig` puts back everything the spec changed, including the enabled switch.
  */
 export async function setupComplianceExport(
     pw: PlaywrightExtended,
-    extraConfig: Record<string, Record<string, unknown>> = {},
+    {format = 'csv', config = {}}: {format?: ExportFormat; config?: Record<string, Record<string, unknown>>} = {},
 ) {
     await pw.ensureLicense();
     await pw.skipIfNoLicense();
 
     const {adminClient, adminUser, user, team} = await pw.initSetup();
     const restoreConfig = await patchConfigWithRestore(adminClient, {
-        MessageExportSettings: {ExportFormat: 'csv', DownloadExportResults: true},
-        ...extraConfig,
+        MessageExportSettings: {EnableExport: true, ExportFormat: format, DownloadExportResults: true},
+        ...config,
     });
 
     try {
@@ -86,11 +79,10 @@ export async function setupComplianceExport(
     }
 }
 
-/** Posts a message so there is something to export, then enables the export and runs it once. */
+/** Posts a message so there is something to export, then runs the export once so later exports only hold new posts. */
 export async function doInitialExport(complianceExport: ComplianceExport, adminClient: Client4, channelId: string) {
     await adminClient.createPost({channel_id: channelId, message: 'hello'});
     await complianceExport.goto();
-    await complianceExport.enable();
     await complianceExport.runExport();
 }
 
@@ -110,16 +102,27 @@ export async function postImage(adminClient: Client4, channelId: string) {
     });
 }
 
-/** Edits the newest post of the channel. */
-export async function editLastPost(adminClient: Client4, channelId: string, message: string) {
-    const posts = await adminClient.getPosts(channelId, 0, 1);
-    await adminClient.patchPost({id: posts.order[0], message});
+/**
+ * The newest post a user wrote in the channel. System posts (a late "joined the channel" message, say) are skipped:
+ * they are never exported, so editing or deleting one would leave an export with nothing new.
+ */
+async function newestUserPostId(adminClient: Client4, channelId: string) {
+    const posts = await adminClient.getPosts(channelId, 0, 20);
+    const id = posts.order.find((postId) => !posts.posts[postId].type);
+    if (!id) {
+        throw new Error(`Channel ${channelId} has no post written by a user`);
+    }
+    return id;
 }
 
-/** Deletes the newest post of the channel. */
+/** Edits the newest user post of the channel. */
+export async function editLastPost(adminClient: Client4, channelId: string, message: string) {
+    await adminClient.patchPost({id: await newestUserPostId(adminClient, channelId), message});
+}
+
+/** Deletes the newest user post of the channel. */
 export async function deleteLastPost(adminClient: Client4, channelId: string) {
-    const posts = await adminClient.getPosts(channelId, 0, 1);
-    await adminClient.deletePost(posts.order[0]);
+    await adminClient.deletePost(await newestUserPostId(adminClient, channelId));
 }
 
 function findFiles(folder: string, pattern: RegExp): string[] {

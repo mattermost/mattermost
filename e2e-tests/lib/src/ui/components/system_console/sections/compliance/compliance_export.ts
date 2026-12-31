@@ -8,7 +8,6 @@ import JobTable from './job_table';
 
 import {saveSettingButton} from '@/ui/components/system_console/base_components';
 
-const FIVE_MINUTES = 5 * 60 * 1000;
 const TWO_MINUTES = 2 * 60 * 1000;
 
 export type ExportFormat = 'csv' | 'actiance';
@@ -68,33 +67,28 @@ export default class ComplianceExport {
         await expect(this.saveButton).toHaveText('Save');
     }
 
-    /** Runs a compliance export job and waits until it finished successfully. Returns the newest job row. */
+    /**
+     * Runs a compliance export job and waits until it finished successfully. Returns the newest job row.
+     * The job starts when the job scheduler next polls, which takes a few seconds.
+     */
     async runExport() {
-        const previousRow = await this.jobTable.newestRowText();
-        await this.runJobButton.click();
-        await this.jobTable.expectNewestSucceeded(previousRow, FIVE_MINUTES);
-        return this.jobTable.firstRow;
+        return this.jobTable.runAndWaitForSuccess(() => this.runJobButton.click(), TWO_MINUTES);
     }
 
     /**
-     * Runs the export until the newest job has a file to download. A job that started right after a post
-     * was created can finish with no messages; exports are incremental, so the next job picks the post up.
+     * Runs one export and waits for its download link. A job exports every post changed since the previous job
+     * ended up to the moment it started, so a post made before this call is always in this job; running the export
+     * again would find nothing new and never produce a file.
      */
-    async runExportUntilFileAvailable() {
-        let firstRow = this.jobTable.firstRow;
-        await expect(async () => {
-            firstRow = await this.runExport();
-            await expect(this.jobTable.downloadLink(firstRow)).toBeVisible({timeout: 2000});
-        }).toPass({timeout: FIVE_MINUTES});
+    async runExportAndWaitForFile() {
+        const firstRow = await this.runExport();
+        await expect(this.jobTable.downloadLink(firstRow)).toBeVisible({timeout: 30000});
         return firstRow;
     }
 
-    /** Opens the compliance page, optionally enables the export in the format, and runs it. */
-    async gotoAndExport(format?: ExportFormat) {
+    /** Opens the compliance page and runs an export. */
+    async gotoAndExport() {
         await this.goto();
-        if (format) {
-            await this.enable(format);
-        }
         return this.runExport();
     }
 

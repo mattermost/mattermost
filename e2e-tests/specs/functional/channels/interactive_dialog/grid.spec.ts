@@ -176,9 +176,10 @@ test(
         // # Type a whole number into a cell of the first row (decimals are truncated by number inputs)
         await modal.gridCellInput(0).fill('12');
 
-        // # Toggle the refresh-enabled add-row field (a click, since the refresh resets it and a check would not see it change)
+        // # Toggle the refresh-enabled add-row field by its label (a click, since the refresh resets it and a check would not see
+        // it change; the label click waits for the dialog to settle, which a forced click on the hidden input does not)
         const refreshed = waitForDialogSubmitApi(page);
-        await modal.field('Add an order').rawCheckboxInputs.click({force: true});
+        await modal.field('Add an order').choiceLabels.click();
         expect((await refreshed).status()).toBe(200);
 
         // * The modal stays open on the same dialog and the table grew by one row

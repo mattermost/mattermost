@@ -27,7 +27,7 @@ test.describe('Plugin remains enabled when upgraded', () => {
      */
     test(
         'MM-T40 Plugin remains enabled when upgraded',
-        {tag: ['@channels', '@system_console', '@plugins']},
+        {tag: ['@channels', '@system_console', '@plugins', '@plugins_uninstall']},
         async ({pw}) => {
             test.setTimeout(10 * 60 * 1000);
             const {adminClient, adminUser} = await pw.initSetup();
@@ -102,36 +102,40 @@ test.describe('Plugin remains enabled when upgraded', () => {
     /**
      * @objective Verify a plugin removed while enabled is reinstalled as installed but disabled.
      */
-    test('MM-T39 Disable Plugin on Removal', {tag: ['@channels', '@system_console', '@plugins']}, async ({pw}) => {
-        test.setTimeout(10 * 60 * 1000);
-        const {adminClient, adminUser} = await pw.initSetup();
-        const {id: pluginId, url: pluginUrl} = demoPlugin;
+    test(
+        'MM-T39 Disable Plugin on Removal',
+        {tag: ['@channels', '@system_console', '@plugins', '@plugins_uninstall']},
+        async ({pw}) => {
+            test.setTimeout(10 * 60 * 1000);
+            const {adminClient, adminUser} = await pw.initSetup();
+            const {id: pluginId, url: pluginUrl} = demoPlugin;
 
-        // # Install the demo plugin, enable it and open Plugin Management
-        await adminClient.installPluginFromUrl(pluginUrl, true);
-        await adminClient.enablePlugin(pluginId);
-        const {systemConsolePage} = await pw.testBrowser.login(adminUser);
-        await systemConsolePage.gotoPluginManagement();
-        const {pluginManagement} = systemConsolePage;
+            // # Install the demo plugin, enable it and open Plugin Management
+            await adminClient.installPluginFromUrl(pluginUrl, true);
+            await adminClient.enablePlugin(pluginId);
+            const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+            await systemConsolePage.gotoPluginManagement();
+            const {pluginManagement} = systemConsolePage;
 
-        // * The plugin is active and running
-        await expectPluginStatus(adminClient, pluginId, {isActive: true});
-        await expect(pluginManagement.runningMessage(pluginId)).toBeVisible({timeout: 120_000});
+            // * The plugin is active and running
+            await expectPluginStatus(adminClient, pluginId, {isActive: true});
+            await expect(pluginManagement.runningMessage(pluginId)).toBeVisible({timeout: 120_000});
 
-        // # Remove the demo plugin
-        await adminClient.removePlugin(pluginId);
-        await expectPluginStatus(adminClient, pluginId, {isInstalled: false});
-        await systemConsolePage.reload();
+            // # Remove the demo plugin
+            await adminClient.removePlugin(pluginId);
+            await expectPluginStatus(adminClient, pluginId, {isInstalled: false});
+            await systemConsolePage.reload();
 
-        // * The plugin is gone from the list
-        await expect(pluginManagement.pluginRow(pluginId)).toHaveCount(0);
+            // * The plugin is gone from the list
+            await expect(pluginManagement.pluginRow(pluginId)).toHaveCount(0);
 
-        // # Install the demo plugin again
-        await adminClient.installPluginFromUrl(pluginUrl, true);
-        await expectPluginStatus(adminClient, pluginId, {isInstalled: true, isActive: false});
-        await systemConsolePage.reload();
+            // # Install the demo plugin again
+            await adminClient.installPluginFromUrl(pluginUrl, true);
+            await expectPluginStatus(adminClient, pluginId, {isInstalled: true, isActive: false});
+            await systemConsolePage.reload();
 
-        // * The plugin is installed but disabled
-        await expect(pluginManagement.notEnabledMessage(pluginId)).toBeVisible({timeout: 120_000});
-    });
+            // * The plugin is installed but disabled
+            await expect(pluginManagement.notEnabledMessage(pluginId)).toBeVisible({timeout: 120_000});
+        },
+    );
 });

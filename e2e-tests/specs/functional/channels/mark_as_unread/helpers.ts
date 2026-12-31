@@ -87,6 +87,9 @@ export async function markAsUnreadFromMenu(channelsPage: ChannelsPage, postId: s
         await post.container.scrollIntoViewIfNeeded();
         await post.hover();
         await post.postMenu.dotMenuButton.click({timeout: 3000});
+
+        // The menu opens under the pointer, and resting on its "Remind" item opens that submenu, which hides the menu itself
+        await channelsPage.page.mouse.move(0, 0);
         await expect(channelsPage.postDotMenu.markAsUnreadMenuItem).toBeVisible({timeout: 5000});
     }).toPass({timeout: 30000});
 

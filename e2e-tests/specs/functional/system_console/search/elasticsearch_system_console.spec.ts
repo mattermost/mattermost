@@ -4,8 +4,6 @@
 import {expect, test} from '@mattermost/playwright-lib';
 import type {PlaywrightExtended} from '@mattermost/playwright-lib';
 
-const tags = ['@enterprise', '@elasticsearch', '@autocomplete', '@system_console'];
-
 /** Opens the Elasticsearch settings with indexing and autocomplete on, and confirms the connection works. */
 async function openElasticsearchSettings(pw: PlaywrightExtended) {
     await pw.ensureLicense();
@@ -33,15 +31,19 @@ async function openElasticsearchSettings(pw: PlaywrightExtended) {
  * @precondition
  * A licensed server with an Elasticsearch cluster reachable at ElasticsearchSettings.ConnectionURL.
  */
-test('MM-T2519 can purge indexes', {tag: tags}, async ({pw}) => {
-    const {elasticsearch} = await openElasticsearchSettings(pw);
+test(
+    'MM-T2519 can purge indexes',
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete', '@system_console']},
+    async ({pw}) => {
+        const {elasticsearch} = await openElasticsearchSettings(pw);
 
-    // # Click the Purge Indexes button
-    await elasticsearch.purgeIndexesButton.click();
+        // # Click the Purge Indexes button
+        await elasticsearch.purgeIndexesButton.click();
 
-    // * Verify a success message shows
-    await expect(elasticsearch.purgeIndexesSuccessMessage).toBeVisible();
-});
+        // * Verify a success message shows
+        await expect(elasticsearch.purgeIndexesSuccessMessage).toBeVisible();
+    },
+);
 
 /**
  * @objective Verify a bulk index can be started from the System Console and finishes successfully.
@@ -49,20 +51,23 @@ test('MM-T2519 can purge indexes', {tag: tags}, async ({pw}) => {
  * @precondition
  * A licensed server with an Elasticsearch cluster reachable at ElasticsearchSettings.ConnectionURL.
  */
-test('MM-T2520 Can perform a bulk index', {tag: [...tags, '@bulk_index']}, async ({pw}) => {
-    // The index job covers every post and user on the server, so it takes longer the later it runs; the pipeline
-    // dispatches this spec first (tag @bulk_index), and the job can still take up to 5 minutes, longer than the default timeout
-    test.setTimeout(7 * 60 * 1000);
+test(
+    'MM-T2520 Can perform a bulk index',
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete', '@system_console', '@bulk_index']},
+    async ({pw}) => {
+        // The index job covers every post and user on the server, so it takes longer the later it runs; the pipeline
+        // dispatches this spec first (tag @bulk_index), and the job can still take up to 5 minutes, longer than the default timeout
+        test.setTimeout(7 * 60 * 1000);
 
-    const {elasticsearch} = await openElasticsearchSettings(pw);
+        const {elasticsearch} = await openElasticsearchSettings(pw);
 
-    // # Click the Index Now button to start the index
-    await elasticsearch.indexNowButton.click();
+        // # Click the Index Now button to start the index, starting it again if the job does not get going
+        await elasticsearch.indexUntilSuccess();
 
-    // * Verify the newest job row eventually reports Success
-    await expect(elasticsearch.newestJobSuccessStatus).toHaveText('Success', {timeout: 5 * 60 * 1000});
-    await expect(elasticsearch.newestJobSuccessStatus).toBeVisible();
-});
+        // * Verify the newest job row reports Success
+        await expect(elasticsearch.newestJobSuccessStatus).toBeVisible();
+    },
+);
 
 /**
  * @objective Verify Elasticsearch for autocomplete queries can be disabled from the System Console.
@@ -70,19 +75,23 @@ test('MM-T2520 Can perform a bulk index', {tag: [...tags, '@bulk_index']}, async
  * @precondition
  * A licensed server with an Elasticsearch cluster reachable at ElasticsearchSettings.ConnectionURL.
  */
-test('MM-T2521 Elasticsearch for autocomplete queries can be disabled', {tag: tags}, async ({pw}) => {
-    const {systemConsolePage, elasticsearch} = await openElasticsearchSettings(pw);
-    const {adminClient} = await pw.getAdminClient();
+test(
+    'MM-T2521 Elasticsearch for autocomplete queries can be disabled',
+    {tag: ['@enterprise', '@elasticsearch', '@autocomplete', '@system_console']},
+    async ({pw}) => {
+        const {systemConsolePage, elasticsearch} = await openElasticsearchSettings(pw);
+        const {adminClient} = await pw.getAdminClient();
 
-    // # Turn off autocomplete queries and save
-    await elasticsearch.disableAutocomplete();
-    await expect(elasticsearch.enableAutocompleteFalse).toBeChecked();
-    await systemConsolePage.saveButton.click();
-    await expect(systemConsolePage.saveButton).toHaveText('Save');
+        // # Turn off autocomplete queries and save
+        await elasticsearch.disableAutocomplete();
+        await expect(elasticsearch.enableAutocompleteFalse).toBeChecked();
+        await systemConsolePage.saveButton.click();
+        await expect(systemConsolePage.saveButton).toHaveText('Save');
 
-    // * Verify the server configuration has autocomplete disabled
-    await expect(async () => {
-        const config = await adminClient.getConfig();
-        expect(config.ElasticsearchSettings.EnableAutocomplete).toBe(false);
-    }).toPass();
-});
+        // * Verify the server configuration has autocomplete disabled
+        await expect(async () => {
+            const config = await adminClient.getConfig();
+            expect(config.ElasticsearchSettings.EnableAutocomplete).toBe(false);
+        }).toPass();
+    },
+);

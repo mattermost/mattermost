@@ -70,7 +70,7 @@ const HeaderIconWrapper = (props: Props) => {
 
     const ariaLabelText = ariaLabelOverride ?? tooltipText;
 
-    // IconButton does not expose a count element id; set it for legacy Cypress selectors.
+    // IconButton does not expose a count element id; set it for legacy test selectors.
     useLayoutEffect(() => {
         if (!buttonRef.current || count === undefined || !countId) {
             return;

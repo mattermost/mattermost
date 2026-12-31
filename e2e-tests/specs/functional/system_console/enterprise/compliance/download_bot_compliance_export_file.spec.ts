@@ -1,14 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {expect, getRandomId, test, type PlaywrightExtended} from '@mattermost/playwright-lib';
+import {expect, getRandomId, test, type ExportFormat, type PlaywrightExtended} from '@mattermost/playwright-lib';
 
 import {createPostWithToken, downloadAndUnzipExportFile, setupComplianceExport} from './compliance_helpers';
 
-const tags = ['@system_console', '@enterprise', '@compliance_export'];
-
-async function setupBot(pw: PlaywrightExtended) {
-    const setup = await setupComplianceExport(pw, {ServiceSettings: {EnforceMultifactorAuthentication: false}});
+async function setupBot(pw: PlaywrightExtended, format: ExportFormat) {
+    const setup = await setupComplianceExport(pw, {
+        format,
+        config: {ServiceSettings: {EnforceMultifactorAuthentication: false}},
+    });
     const {adminClient, team, user, complianceExport} = setup;
 
     try {
@@ -26,8 +27,8 @@ async function setupBot(pw: PlaywrightExtended) {
             throw new Error('Expected a token secret from createUserAccessToken');
         }
 
-        // # Enable the CSV export and do an initial export
-        await complianceExport.gotoAndExport('csv');
+        // # Do an initial export, so later exports only hold new posts
+        await complianceExport.gotoAndExport();
 
         return {...setup, bot, channel, token};
     } catch (error) {
@@ -47,65 +48,72 @@ test.describe('Compliance Export - bot posts', () => {
     /**
      * @objective Verify the CSV export identifies a message posted by a bot with the bot user type.
      */
-    test('MM-T1175_1 - UserType identifies that the message is posted by a bot', {tag: tags}, async ({pw}) => {
-        const setup = await setupBot(pw);
-        restoreConfig = setup.restoreConfig;
-        const {channelsPage, systemConsolePage, complianceExport, bot, channel, token, team} = setup;
-        const message = `This is CSV bot message from ${bot.display_name} at ${Date.now()}`;
+    test(
+        'MM-T1175_1 - UserType identifies that the message is posted by a bot',
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
+        async ({pw}) => {
+            const setup = await setupBot(pw, 'csv');
+            restoreConfig = setup.restoreConfig;
+            const {channelsPage, systemConsolePage, complianceExport, bot, channel, token, team} = setup;
+            const message = `This is CSV bot message from ${bot.display_name} at ${Date.now()}`;
 
-        // # Post a message as the bot and verify it is visible
-        await createPostWithToken(token, {
-            channel_id: channel.id,
-            message,
-            props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
-        });
-        await channelsPage.goto(team.name, channel.name);
-        await expect(channelsPage.messageWithText(message)).toBeVisible();
+            // # Post a message as the bot and verify it is visible
+            await createPostWithToken(token, {
+                channel_id: channel.id,
+                message,
+                props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
+            });
+            await channelsPage.goto(team.name, channel.name);
+            await expect(channelsPage.messageWithText(message)).toBeVisible();
 
-        // # Run the export and download it
-        await complianceExport.goto();
-        const firstRow = await complianceExport.runExportUntilFileAvailable();
-        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
+            // # Run the export and download it
+            await complianceExport.goto();
+            const firstRow = await complianceExport.runExportAndWaitForFile();
+            const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
-        try {
-            // * The export marks the message as posted by a bot
-            expect(exported.readFile('posts.csv')).toContain(`${message},message,bot`);
-        } finally {
-            exported.cleanup();
-        }
-    });
+            try {
+                // * The export marks the message as posted by a bot
+                expect(exported.readFile('posts.csv')).toContain(`${message},message,bot`);
+            } finally {
+                exported.cleanup();
+            }
+        },
+    );
 
     /**
      * @objective Verify the Actiance XML export identifies a message posted by a bot with the bot user type.
      */
-    test('MM-T1175_2 - UserType identifies that the message is posted by a bot', {tag: tags}, async ({pw}) => {
-        const setup = await setupBot(pw);
-        restoreConfig = setup.restoreConfig;
-        const {channelsPage, systemConsolePage, complianceExport, bot, channel, token, team} = setup;
-        const message = `This is XML bot message from ${bot.display_name} at ${Date.now()}`;
+    test(
+        'MM-T1175_2 - UserType identifies that the message is posted by a bot',
+        {tag: ['@system_console', '@enterprise', '@compliance_export']},
+        async ({pw}) => {
+            const setup = await setupBot(pw, 'actiance');
+            restoreConfig = setup.restoreConfig;
+            const {channelsPage, systemConsolePage, complianceExport, bot, channel, token, team} = setup;
+            const message = `This is XML bot message from ${bot.display_name} at ${Date.now()}`;
 
-        // # Post a message as the bot and verify it is visible
-        await createPostWithToken(token, {
-            channel_id: channel.id,
-            message,
-            props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
-        });
-        await channelsPage.goto(team.name, channel.name);
-        await expect(channelsPage.messageWithText(message)).toBeVisible();
+            // # Post a message as the bot and verify it is visible
+            await createPostWithToken(token, {
+                channel_id: channel.id,
+                message,
+                props: {attachments: [{pretext: 'Look some text', text: 'This is text'}]},
+            });
+            await channelsPage.goto(team.name, channel.name);
+            await expect(channelsPage.messageWithText(message)).toBeVisible();
 
-        // # Enable the Actiance export, run it and download it
-        await complianceExport.goto();
-        await complianceExport.enable('actiance');
-        const firstRow = await complianceExport.runExportUntilFileAvailable();
-        const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
+            // # Run the export and download it
+            await complianceExport.goto();
+            const firstRow = await complianceExport.runExportAndWaitForFile();
+            const exported = await downloadAndUnzipExportFile(systemConsolePage, firstRow);
 
-        try {
-            // * The export has the message and marks it as posted by a bot
-            const xml = exported.readFile('actiance_export.xml');
-            expect(xml).toContain(message);
-            expect(xml).toContain('<UserType>bot</UserType>');
-        } finally {
-            exported.cleanup();
-        }
-    });
+            try {
+                // * The export has the message and marks it as posted by a bot
+                const xml = exported.readFile('actiance_export.xml');
+                expect(xml).toContain(message);
+                expect(xml).toContain('<UserType>bot</UserType>');
+            } finally {
+                exported.cleanup();
+            }
+        },
+    );
 });

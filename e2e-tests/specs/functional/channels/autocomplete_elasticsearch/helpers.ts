@@ -10,8 +10,6 @@ import type {ChannelsPage, PlaywrightClient4, PlaywrightExtended} from '@matterm
 import {INDEXING_TIMEOUT, createSearchData, searchForChannel, verifyAtMentionSuggestion} from '../autocomplete/helpers';
 import type {SearchData, SearchUser} from '../autocomplete/helpers';
 
-export const elasticsearchAutocompleteTags = ['@enterprise', '@elasticsearch', '@autocomplete'];
-
 /**
  * Requires a licensed server running Elasticsearch, and points the server at it. It also lengthens the test timeout,
  * since each wait for indexing can take up to INDEXING_TIMEOUT and a test waits for it more than once.

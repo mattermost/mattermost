@@ -121,11 +121,6 @@ export default class TeamChannelConfiguration {
         await this.syncGroupSwitch.input.click({force: true});
     }
 
-    /** Presses the Public or Private button once. */
-    async pressPrivacyButton(privacy: 'public' | 'private') {
-        await (privacy === 'public' ? this.publicButton : this.privateButton).click({force: true});
-    }
-
     /**
      * Presses the Public or Private button until the page keeps the change.
      * The page loads the channel and its groups after it renders and resets the form when that finishes, which undoes a
