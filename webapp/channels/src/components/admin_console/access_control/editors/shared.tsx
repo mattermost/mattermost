@@ -174,11 +174,19 @@ export function isMultiselectOperator(op: string): boolean {
     return op === OperatorLabel.HAS_ANY_OF || op === OperatorLabel.HAS_ALL_OF;
 }
 
+// The field whose options a graph attribute draws on: the template it links to,
+// or itself when it is the source. Two graph attributes can be compared exactly
+// when these match, which also admits the pair where one links directly to the
+// other. That is looser than the shared-template rule the other option-based
+// types use, and it is the rule the server applies when the rule is saved.
+export const graphOptionOwner = (field: UserPropertyField): string => field.linked_field_id || field.id;
+
 // The four hierarchy predicates, exclusive to attributes of type 'graph'. Each
-// is a member call taking one argument: a list of option names, or the accessed
-// channel's graph attribute. No OPERATOR_CONFIG entry can describe that — its
-// shapes each take a single literal or none at all — so the predicates are
-// deliberately absent from it and every site that would consult it asks here.
+// is a member call taking one argument: a list of option names, the accessed
+// channel's graph attribute, or the other person's. No OPERATOR_CONFIG entry can
+// describe that — its shapes each take a single literal or none at all — so the
+// predicates are deliberately absent from it and every site that would consult
+// it asks here.
 export function isGraphOperator(op: string): boolean {
     return op === OperatorLabel.COVERS_ALL ||
         op === OperatorLabel.COVERS_ANY ||
@@ -366,8 +374,25 @@ const RESOURCE_SELECTOR = String.raw`resource\.attributes\.\w+`;
 // selector (comparing the user attribute to the accessed channel's). >= / <=
 // precede > / < in the alternation so the two-char forms match before the
 // one-char ones.
+// A custom attribute of a person: the requesting user's (including session
+// attributes) or, in a direct and group message policy, the other participant's
+// (context.other_user). Built-in attributes are the single-segment forms below.
+const PERSON_ATTRIBUTE = String.raw`(?:user\.(?:attributes|session)|context\.other_user\.attributes)\.\w+`;
+
+// Either person's attribute, custom or built-in, as one side of a
+// user-vs-recipient comparison.
+const PERSON_SELECTOR = String.raw`(?:user|context\.other_user)\.(?:attributes\.)?\w+`;
+
 const SIMPLE_CONDITION_PATTERNS: RegExp[] = [
     new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\s*(==|!=|>=|<=|>|<)\s*(?:${CEL_STRING}|${RESOURCE_SELECTOR})$`),
+    new RegExp(String.raw`^context\.other_user\.attributes\.\w+\s*(==|!=|>=|<=|>|<)\s*${CEL_STRING}$`),
+
+    // A user attribute compared with the recipient's, or the other way round:
+    // is / is not / the ranked comparisons, "is one of" a multiselect, and the
+    // list and hierarchy calls.
+    new RegExp(String.raw`^${PERSON_SELECTOR}\s*(==|!=|>=|<=|>|<)\s*${PERSON_SELECTOR}$`),
+    new RegExp(String.raw`^${PERSON_SELECTOR}\s+in\s+${PERSON_SELECTOR}$`),
+    new RegExp(String.raw`^${PERSON_SELECTOR}\.(?:hasAnyOf|hasAllOf|coversAll|coversAny|withinAll|withinAny)\(${PERSON_SELECTOR}\)$`),
 
     // List-vs-list against the accessed channel's attribute, stored verbatim
     // as a member call: the receiver is the user's multiselect attribute, or a
@@ -381,13 +406,13 @@ const SIMPLE_CONDITION_PATTERNS: RegExp[] = [
     // graph attribute. Only the custom-profile namespace, since a session
     // attribute is never a graph field. Exact membership against literal options is
     // the `in` form below; against a channel attribute it is the member call above.
-    new RegExp(String.raw`^user\.attributes\.\w+\.(?:coversAll|coversAny|withinAll|withinAny)\((?:${CEL_STRING_LIST}|${RESOURCE_SELECTOR})\)$`),
+    new RegExp(String.raw`^(?:user|context\.other_user)\.attributes\.\w+\.(?:coversAll|coversAny|withinAll|withinAny)\((?:${CEL_STRING_LIST}|${RESOURCE_SELECTOR})\)$`),
 
-    new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\s+in\s+${CEL_STRING_LIST}$`),
-    new RegExp(String.raw`^((${CEL_STRING_LIST})|${CEL_STRING})\s+in\s+user\.(?:attributes|session)\.\w+$`),
-    new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\.startsWith\(${CEL_STRING}.*?\)$`),
-    new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\.endsWith\(${CEL_STRING}.*?\)$`),
-    new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\.contains\(${CEL_STRING}.*?\)$`),
+    new RegExp(String.raw`^${PERSON_ATTRIBUTE}\s+in\s+${CEL_STRING_LIST}$`),
+    new RegExp(String.raw`^((${CEL_STRING_LIST})|${CEL_STRING})\s+in\s+${PERSON_ATTRIBUTE}$`),
+    new RegExp(String.raw`^${PERSON_ATTRIBUTE}\.startsWith\(${CEL_STRING}.*?\)$`),
+    new RegExp(String.raw`^${PERSON_ATTRIBUTE}\.endsWith\(${CEL_STRING}.*?\)$`),
+    new RegExp(String.raw`^${PERSON_ATTRIBUTE}\.contains\(${CEL_STRING}.*?\)$`),
     new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\.inCIDR\(${CEL_STRING}.*?\)$`),
     new RegExp(String.raw`^user\.(?:attributes|session)\.\w+\.version(?:EQ|GT|GTE|LT|LTE)\(${CEL_STRING}.*?\)$`),
 
@@ -396,15 +421,15 @@ const SIMPLE_CONDITION_PATTERNS: RegExp[] = [
     // equality for verified/isbot, string operators for email, and
     // youngerThanDays for createat. These cannot collide with the
     // two-segment custom-profile-attribute forms above.
-    new RegExp(String.raw`^user\.(verified|isbot)\s*(==|!=)\s*(true|false)$`),
-    new RegExp(String.raw`^user\.email\s*(==|!=)\s*${CEL_STRING}$`),
-    new RegExp(String.raw`^user\.email\s+in\s+${CEL_STRING_LIST}$`),
-    new RegExp(String.raw`^((${CEL_STRING_LIST})|${CEL_STRING})\s+in\s+user\.email$`),
-    new RegExp(String.raw`^user\.email\.(startsWith|endsWith|contains)\(${CEL_STRING}.*?\)$`),
-    new RegExp(String.raw`^user\.createat\.youngerThanDays\(\d+\)$`),
+    new RegExp(String.raw`^(?:user|context\.other_user)\.(verified|isbot)\s*(==|!=)\s*(true|false)$`),
+    new RegExp(String.raw`^(?:user|context\.other_user)\.email\s*(==|!=)\s*${CEL_STRING}$`),
+    new RegExp(String.raw`^(?:user|context\.other_user)\.email\s+in\s+${CEL_STRING_LIST}$`),
+    new RegExp(String.raw`^((${CEL_STRING_LIST})|${CEL_STRING})\s+in\s+(?:user|context\.other_user)\.email$`),
+    new RegExp(String.raw`^(?:user|context\.other_user)\.email\.(startsWith|endsWith|contains)\(${CEL_STRING}.*?\)$`),
+    new RegExp(String.raw`^(?:user|context\.other_user)\.createat\.youngerThanDays\(\d+\)$`),
 ];
 
-const MULTISELECT_GROUP_PART = new RegExp(String.raw`^${CEL_STRING}\s+in\s+user\.(?:attributes|session)\.\w+$`);
+const MULTISELECT_GROUP_PART = new RegExp(String.raw`^${CEL_STRING}\s+in\s+${PERSON_ATTRIBUTE}$`);
 
 export function isSimpleCondition(s: string): boolean {
     const trimmed = s.trim();

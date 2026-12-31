@@ -161,13 +161,10 @@ func (ss *SqlStore) getTableOptions() (map[string]map[string]string, error) {
 		}
 
 		// Parse option in format key=value
-		parts := strings.SplitN(optionValue, "=", 2)
-		if len(parts) != 2 {
+		key, value, found := strings.Cut(optionValue, "=")
+		if !found {
 			continue
 		}
-
-		key := parts[0]
-		value := parts[1]
 
 		// Initialize the options map for this table if needed
 		if _, ok := tableOptions[tableName]; !ok {

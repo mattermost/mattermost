@@ -16,6 +16,8 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Group} from '@mattermost/types/groups';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
+import {canStartDmGm, isDmGmReadDenied, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {getStatusForUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
@@ -134,9 +136,9 @@ const GroupMemberList = (props: Props) => {
         }
         setCurrentDMLoading(user.id);
         actions.openDirectChannelToUserId(user.id).then((result: ActionResult) => {
+            setCurrentDMLoading(undefined);
             if (!result.error) {
                 actions.closeRightHandSide();
-                setCurrentDMLoading(undefined);
                 hide?.();
                 history.push(`${teamUrl}/messages/@${user.username}`);
             }
@@ -158,9 +160,29 @@ const GroupMemberList = (props: Props) => {
     const Item = ({index, style}: ListChildComponentProps) => {
         const status = useSelector((state: GlobalState) => getStatusForUserId(state, members[index]?.user?.id) || UserStatuses.OFFLINE);
         const statusBadgeProps = getStatusBadgeProps(status, formatMessage, 'sm');
+        const dmGmReadDenied = useSelector(isDmGmReadDenied);
 
-        // Remove explicit height provided by VariableSizeList
-        style.height = undefined;
+        // Messaging a member the user has no DM with yet starts a conversation.
+        // A rule about the member decides too, once known: a refused click caches it.
+        const memberId = members[index]?.user?.id ?? '';
+        const startDenied = useSelector((state: GlobalState) => !hasDirectChannelWithUser(state, memberId) && !canStartDmGm(state, [memberId]));
+        const startDeniedForUser = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, [memberId]));
+        let sendMessageTitle = formatMessage({id: 'group_member_list.sendMessageTooltip', defaultMessage: 'Send message'});
+        if (startDeniedForUser) {
+            sendMessageTitle = formatMessage({
+                id: 'user_profile.send.dm.start_denied_for_user',
+                defaultMessage: 'You can\'t start a conversation with this person',
+            });
+        } else if (startDenied) {
+            sendMessageTitle = formatMessage({
+                id: 'user_profile.send.dm.start_denied',
+                defaultMessage: 'You can\'t start new direct messages',
+            });
+        }
+
+        // Remove explicit height provided by VariableSizeList. React freezes a style object once it has
+        // been rendered, and VariableSizeList reuses its style objects, so copy it instead of mutating it.
+        const itemStyle = {...style, height: undefined};
 
         if (isUserLoaded(index)) {
             const user = members[index].user;
@@ -169,9 +191,9 @@ const GroupMemberList = (props: Props) => {
             return (
                 <UserListItem
                     className='group-member-list_item'
-                    first={index === 0}
-                    last={index === group.member_count - 1}
-                    style={style}
+                    $first={index === 0}
+                    $last={index === group.member_count - 1}
+                    style={itemStyle}
                     key={user.id}
                     role='listitem'
                 >
@@ -200,32 +222,35 @@ const GroupMemberList = (props: Props) => {
                             <Gap className='group-member-list_gap'/>
                         </UserButton>
                     </ProfilePopover>
-                    <DMContainer className='group-member-list_dm-button'>
-                        <WithTooltip
-                            title={formatMessage({id: 'group_member_list.sendMessageTooltip', defaultMessage: 'Send message'})}
-                        >
-                            <DMButton
-                                className='btn btn-icon btn-xs'
-                                aria-label={formatMessage(
-                                    {id: 'group_member_list.sendMessageButton', defaultMessage: 'Send message to {user}'},
-                                    {user: name})}
-                                onClick={() => showDirectChannel(user)}
+                    {!dmGmReadDenied && (
+                        <DMContainer className='group-member-list_dm-button'>
+                            <WithTooltip
+                                title={sendMessageTitle}
                             >
-                                <i
-                                    className='icon icon-send'
-                                />
-                            </DMButton>
-                        </WithTooltip>
-                    </DMContainer>
+                                <DMButton
+                                    className='btn btn-icon btn-xs'
+                                    aria-label={formatMessage(
+                                        {id: 'group_member_list.sendMessageButton', defaultMessage: 'Send message to {user}'},
+                                        {user: name})}
+                                    aria-disabled={startDenied || undefined}
+                                    onClick={startDenied ? undefined : () => showDirectChannel(user)}
+                                >
+                                    <i
+                                        className='icon icon-send'
+                                    />
+                                </DMButton>
+                            </WithTooltip>
+                        </DMContainer>
+                    )}
                 </UserListItem>
             );
         }
 
         return (
             <LoadingItem
-                style={style}
-                first={index === 0}
-                last={index === members.length}
+                style={itemStyle}
+                $first={index === 0}
+                $last={index === members.length}
             >
                 <LoadingSpinner/>
             </LoadingItem>
@@ -324,12 +349,12 @@ const UserList = styled.div`
     position: relative;
 `;
 
-const UserListItem = styled.div<{first?: boolean; last?: boolean}>`
-    ${(props) => props.first && css `
+const UserListItem = styled.div<{$first?: boolean; $last?: boolean}>`
+    ${(props) => props.$first && css `
         margin-top: ${MARGIN}px;
     `}
 
-    ${(props) => props.last && css `
+    ${(props) => props.$last && css `
         margin-bottom: ${MARGIN}px;
     `}
 
@@ -403,12 +428,12 @@ const DMButton = styled.button`
     }
 `;
 
-const LoadingItem = styled.div<{first?: boolean; last?: boolean}>`
-    ${(props) => props.first && css `
+const LoadingItem = styled.div<{$first?: boolean; $last?: boolean}>`
+    ${(props) => props.$first && css `
         padding-top: ${MARGIN}px;
     `}
 
-    ${(props) => props.last && css `
+    ${(props) => props.$last && css `
         padding-bottom: ${MARGIN}px;
     `}
 

@@ -8,9 +8,13 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {PolicyHierarchicalValues} from 'components/property_fields/hierarchical_value_menu';
 
-import {channelAttributeMenuItems} from './channel_attribute_target';
+import {targetMenuItems} from './channel_attribute_target';
+import type {TargetSection} from './channel_attribute_target';
 import MaskedChip from './masked_chip';
+import {rowTarget} from './value_selector_menu';
 import type {TableRow} from './value_selector_menu';
+
+import type {TargetParty} from '../recipient';
 
 export type GraphValueCellProps = {
     field: UserPropertyField;
@@ -19,8 +23,8 @@ export type GraphValueCellProps = {
 
     updateValues: (values: string[]) => void;
     placeholder?: string;
-    channelFields?: UserPropertyField[];
-    onSelectTarget?: (name: string) => void;
+    targetSections?: TargetSection[];
+    onSelectTarget?: (party: TargetParty, field: UserPropertyField) => void;
     rowIndex?: number;
 };
 
@@ -30,7 +34,7 @@ export default function GraphValueCell({
     disabled,
     updateValues,
     placeholder,
-    channelFields = [],
+    targetSections = [],
     onSelectTarget,
     rowIndex = 0,
 }: GraphValueCellProps) {
@@ -56,7 +60,7 @@ export default function GraphValueCell({
             placeholder={placeholder}
             className='values-editor'
             trailingChips={row.hasMaskedValues ? <MaskedChip/> : undefined}
-            extraMenuItems={onSelectTarget ? channelAttributeMenuItems(channelFields, row.targetAttribute, onSelectTarget, formatMessage) : undefined}
+            extraMenuItems={onSelectTarget ? targetMenuItems(targetSections, rowTarget(row), onSelectTarget, formatMessage) : undefined}
         />
     );
 }

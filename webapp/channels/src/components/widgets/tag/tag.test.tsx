@@ -23,6 +23,23 @@ describe('components/widgets/tag/Tag', () => {
         expect(tag).toHaveClass('Tag', 'Tag--xs', 'test');
     });
 
+    test('should render the 18px size with its own class and a 10px icon', () => {
+        const {container} = render(
+            <Tag
+                text={'Test text'}
+                icon={'alert-circle-outline'}
+                size='xs-plus'
+            />,
+        );
+
+        const tag = screen.getByText('Test text').parentElement;
+        expect(tag).toHaveClass('Tag', 'Tag--xs-plus');
+        expect(tag).not.toHaveClass('Tag--xs');
+
+        const icon = container.querySelector('svg');
+        expect(icon).toHaveAttribute('width', '10');
+    });
+
     test('should render tag with icon', () => {
         const {container} = render(
             <Tag

@@ -331,8 +331,8 @@ type ChannelStore interface {
 	// GetTeamMembersForChannel for every channel of that team. A team without members
 	// is absent from the map.
 	GetTeamMembersForTeams(rctx request.CTX, teamIDs []string) (map[string][]string, error)
-	GetMembersForUserWithPagination(userID string, page, perPage int) (model.ChannelMembersWithTeamData, error)
-	GetMembersForUserWithCursorPagination(userId string, perPage int, fromChanneID string) (model.ChannelMembersWithTeamData, error)
+	GetMembersForUserWithPagination(userID string, page, perPage int, excludeDirectAndGroup bool) (model.ChannelMembersWithTeamData, error)
+	GetMembersForUserWithCursorPagination(userId string, perPage int, fromChanneID string, excludeDirectAndGroup bool) (model.ChannelMembersWithTeamData, error)
 	Autocomplete(rctx request.CTX, userID, term string, includeDeleted, isGuest bool) (model.ChannelListWithTeamData, error)
 	AutocompleteInTeam(rctx request.CTX, teamID, userID, term string, includeDeleted, isGuest bool) (model.ChannelList, error)
 	AutocompleteInTeamFiltered(rctx request.CTX, teamID, userID, term string, includeDeleted, isGuest, privateOnly, excludeGroupConstrained bool) (model.ChannelList, error)
@@ -439,7 +439,7 @@ type ThreadStore interface {
 	GetTeamsUnreadForUser(userID string, teamIDs []string, includeUrgentMentionCount bool, excludeChannelIDs []string) (map[string]*model.TeamUnread, error)
 
 	MarkAllAsRead(userID string, threadIds []string) error
-	MarkAllAsReadByTeam(userID, teamID string) error
+	MarkAllAsReadByTeam(userID, teamID string, excludeDirect bool) error
 	MarkAllAsReadByChannels(userID string, channelIDs []string) error
 	MarkAsRead(userID, threadID string, timestamp int64) error
 
@@ -471,8 +471,8 @@ type PostStore interface {
 	PermanentDeleteByUser(rctx request.CTX, userID string) error
 	PermanentDeleteByChannel(rctx request.CTX, channelID string) error
 	GetPosts(rctx request.CTX, options model.GetPostsOptions, allowFromCache bool, sanitizeOptions map[string]bool) (*model.PostList, error)
-	GetFlaggedPosts(userID string, offset int, limit int) (*model.PostList, error)
-	GetFlaggedPostsForTeam(userID, teamID string, offset int, limit int) (*model.PostList, error)
+	GetFlaggedPosts(userID string, offset int, limit int, excludeDirectAndGroup bool) (*model.PostList, error)
+	GetFlaggedPostsForTeam(userID, teamID string, offset int, limit int, excludeDirectAndGroup bool) (*model.PostList, error)
 	GetFlaggedPostsForChannel(userID, channelID string, offset int, limit int) (*model.PostList, error)
 	GetPostsBefore(rctx request.CTX, options model.GetPostsOptions, sanitizeOptions map[string]bool) (*model.PostList, error)
 	GetPostsAfter(rctx request.CTX, options model.GetPostsOptions, sanitizeOptions map[string]bool) (*model.PostList, error)
@@ -584,7 +584,7 @@ type UserStore interface {
 	PermanentDelete(rctx request.CTX, userID string) error
 	AnalyticsActiveCount(timestamp int64, options model.UserCountOptions) (int64, error)
 	AnalyticsActiveCountForPeriod(startTime int64, endTime int64, options model.UserCountOptions) (int32, error)
-	GetUnreadCount(userID string, isCRTEnabled bool) (int64, error)
+	GetUnreadCount(userID string, isCRTEnabled, excludeDirectAndGroup bool) (int64, error)
 	GetUnreadCountForChannel(userID string, channelID string) (int64, error)
 	GetAnyUnreadPostCountForChannel(userID string, channelID string) (int64, error)
 	GetRecentlyActiveUsersForTeam(teamID string, offset, limit int, viewRestrictions *model.ViewUsersRestrictions) ([]*model.User, error)
@@ -645,6 +645,7 @@ type SessionStore interface {
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
 	GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error)
 	GetSessionsByLoginMethod(loginMethod string) ([]*model.Session, error)
+	GetSessionsByPasskeyId(userID, passkeyID string) ([]*model.Session, error)
 	GetSessionsExpired(thresholdMillis int64, mobileOnly bool, unnotifiedOnly bool) ([]*model.Session, error)
 	// GetScopedSessions returns every unexpired session that carries a scope.
 	GetScopedSessions(rctx request.CTX) ([]*model.Session, error)
@@ -1238,7 +1239,7 @@ type DraftStore interface {
 	Get(userID, channelID, rootID string, includeDeleted bool) (*model.Draft, error)
 	Delete(userID, channelID, rootID string) error
 	DeleteDraftsAssociatedWithPost(channelID, rootID string) error
-	GetDraftsForUser(userID, teamID string) ([]*model.Draft, error)
+	GetDraftsForUser(userID, teamID string, excludeDirectAndGroup bool) ([]*model.Draft, error)
 	GetLastCreateAtAndUserIdValuesForEmptyDraftsMigration(createAt int64, userID string) (int64, string, error)
 	DeleteEmptyDraftsByCreateAtAndUserId(createAt int64, userID string) error
 	DeleteOrphanDraftsByCreateAtAndUserId(createAt int64, userID string) error
@@ -1763,9 +1764,16 @@ type PasskeyStore interface {
 	// UpdateUsage sets the sign count and last-used time only if the stored sign count is still
 	// prevSignCount, so a cloned authenticator racing the real one cannot both succeed; otherwise ErrNotFound.
 	UpdateUsage(id string, prevSignCount, signCount, lastUsedAt int64) error
+	// UpdateName renames the passkey only if userID owns it; otherwise ErrNotFound.
+	UpdateName(userID, passkeyID, name string) error
 	// Delete removes the passkey only if userID owns it; otherwise ErrNotFound.
 	Delete(userID, passkeyID string) error
 	PermanentDeleteByUser(userID string) error
+	// GetCoverage counts the users who could add a passkey and those of them with none.
+	GetCoverage() (*model.PasskeyCoverage, error)
+	// GetCoveragePage returns up to limit of the users GetCoverage counts, ordered by username and
+	// starting after afterUsername ("" for the first page), with their passkey count and last use.
+	GetCoveragePage(afterUsername string, limit int) ([]*model.PasskeyCoverageRow, error)
 }
 
 type ScheduledRecapStore interface {

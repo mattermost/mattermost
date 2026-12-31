@@ -164,10 +164,12 @@ function DesktopNotificationSoundsSettings({
                             checked={isIncomingCallSoundChecked}
                             onChange={handleChangeForIncomginCallSoundCheckbox}
                         >
-                            <FormattedMessage
-                                id='user.settings.notifications.desktopNotificationSound.incomingCallSound'
-                                defaultMessage='Incoming call sound'
-                            />
+                            <span id='incomingCallSoundLabel'>
+                                <FormattedMessage
+                                    id='user.settings.notifications.desktopNotificationSound.incomingCallSound'
+                                    defaultMessage='Incoming call sound'
+                                />
+                            </span>
                         </Checkbox>
                         <ReactSelect
                             id='incomingCallSoundNotificationSelect'
@@ -185,6 +187,7 @@ function DesktopNotificationSoundsSettings({
                             })}
                             value={getValueOfIncomingCallSoundsSelect(callsNotificationSound)}
                             onChange={handleChangeForIncomingCallSoundSelect}
+                            aria-labelledby='incomingCallSoundLabel'
                             getOptionLabel={(option) => getOptionLabel(option, intl)}
 
                         />

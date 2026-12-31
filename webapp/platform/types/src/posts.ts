@@ -133,6 +133,7 @@ export type EntityCard = {
         geojson?: unknown;
     };
     instant?: number;
+    instant_end?: number;
 };
 
 export type Post = {

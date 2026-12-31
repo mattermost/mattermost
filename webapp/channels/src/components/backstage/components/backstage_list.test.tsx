@@ -68,6 +68,28 @@ describe('components/backstage/components/BackstageList', () => {
         expect(screen.getByTestId('empty-illustration')).toBeInTheDocument();
     });
 
+    describe('search shortcut', () => {
+        it('focuses the search field and selects its text on Ctrl+Shift+F', async () => {
+            renderWithContext(<BackstageList {...baseProps}/>);
+            const search = screen.getByRole<HTMLInputElement>('searchbox');
+            await userEvent.type(search, 'zzz');
+            search.blur();
+
+            await userEvent.keyboard('{Control>}{Shift>}f{/Shift}{/Control}');
+
+            expect(search).toHaveFocus();
+            expect([search.selectionStart, search.selectionEnd]).toEqual([0, 3]);
+        });
+
+        it('leaves plain Ctrl+F to the browser', async () => {
+            renderWithContext(<BackstageList {...baseProps}/>);
+
+            await userEvent.keyboard('{Control>}f{/Control}');
+
+            expect(screen.getByRole('searchbox')).not.toHaveFocus();
+        });
+    });
+
     describe('footer', () => {
         const items = [
             <Item

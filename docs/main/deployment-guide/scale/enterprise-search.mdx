@@ -160,6 +160,14 @@ Yes. Turn off Elasticsearch indexing before a large bulk permanent deletion of c
 
 Yes. Every time you choose to remove old data (purge), you must follow it up with a bulk index operation to repopulate them with new data. When you purge (delete) indices, you are removing the existing data from Elasticsearch. After purging, if you want to repopulate the indices with fresh data, you perform a bulk index operation to rebuild the indices efficiently. The bulk API allows for indexing, deleting, or updating multiple documents in a single request, which is faster and more efficient than processing documents one by one.
 
+### Why do searches for @username still return messages that don't mention the user?
+
+From Mattermost v12.4, a search for `@username` on Elasticsearch or OpenSearch, including **Recent mentions**, returns only messages that @mention that name. Before v12.4, it also returned messages that contained the name without the `@`, or a word with the same stem. For example, a search for `@job` returned "two jobs failed".
+
+Messages indexed before the upgrade keep the earlier behavior until they're indexed again. To make `@username` searches exact for older messages, run a [bulk index](/administration-guide/configure/environment-configuration-settings#bulk-indexing) of all posts.
+
+When the server starts, Mattermost adds the fields that @mention search uses to your existing post indexes. If it can't update an index, the search engine doesn't start, and search falls back to the database unless `SqlSettings.DisableDatabaseSearch` is `true`, in which case searches return no results. The server log shows `Search engine watcher: Start() failed, will retry` with an error that begins `Failed to add the mention search fields to the existing`. Make sure every post index accepts mapping updates, then restart Mattermost. If the error reports a mapping conflict, delete the post indexes on the cluster, restart Mattermost, and rebuild them with a bulk index.
+
 ## Required Permissions For Mattermost Service Account
 
 In "least privilege" environments you may need to further constrain the service account permissions to limit the access your Elasticsearch or AWS OpenSearch service account has.

@@ -40,6 +40,7 @@ import {
     getTeammateNameDisplaySetting,
     isCollapsedThreadsEnabled,
 } from 'mattermost-redux/selectors/entities/preferences';
+import {canStartDmGm, isDmGmReadDeniedWith} from 'mattermost-redux/selectors/entities/render_permissions';
 import {
     getMyPermissionsByChannel,
     getMyPermissionsByTeam,
@@ -62,6 +63,7 @@ import {
     completeDirectGroupInfo,
     filterChannelsMatchingTerm,
     getChannelByName as getChannelByNameHelper,
+    getDirectChannelName,
     getUserIdFromChannelName,
     isChannelMuted,
     isDefault,
@@ -149,6 +151,51 @@ export const getDirectChannelsSet: (state: GlobalState) => Set<string> = createS
     },
 );
 
+// Lets a caller find whether a DM with a user exists without scanning every channel.
+export const getDirectChannelNamesSet: (state: GlobalState) => Set<string> = createSelector(
+    'getDirectChannelNamesSet',
+    getAllChannels,
+    getDirectChannelsSet,
+    (channels: IDMappedObjects<Channel>, channelSet: Set<string>): Set<string> => {
+        const names = new Set<string>();
+        channelSet.forEach((id) => {
+            names.add(channels[id].name);
+        });
+        return names;
+    },
+);
+
+export function hasDirectChannelWithUser(state: GlobalState, userId: string): boolean {
+    return getDirectChannelNamesSet(state).has(getDirectChannelName(getCurrentUserId(state), userId));
+}
+
+// Whether the user may open the DM (one other user) or GM (several) with these users, the current
+// user aside. While starting one is blocked, that is only an existing conversation the user can read.
+export function canOpenDmOrGmWithUsers(state: GlobalState, userIds: string[]): boolean {
+    if (canStartDmGm(state, userIds)) {
+        return true;
+    }
+
+    if (isDmGmReadDeniedWith(state, userIds)) {
+        return false;
+    }
+
+    if (userIds.length === 1) {
+        return hasDirectChannelWithUser(state, userIds[0]);
+    }
+
+    // The profiles of a GM leave out the current user.
+    return getChannelsWithUserProfiles(state).some((channel) => (
+        channel.profiles.length === userIds.length &&
+        userIds.every((userId) => channel.profiles.some((profile) => profile.id === userId))
+    ));
+}
+
+// Covers both DMs and GMs.
+export function hasDirectOrGroupChannels(state: GlobalState): boolean {
+    return getDirectChannelsSet(state).size > 0;
+}
+
 export function getChannelMembersInChannels(state: GlobalState): RelationOneToOne<Channel, Record<string, ChannelMembership>> {
     return state.entities.channels.membersInChannel;
 }
@@ -201,6 +248,32 @@ export function makeGetChannel(): (state: GlobalState, id: string) => Channel | 
 // display_name for DM/GM channels.
 export function getChannel(state: GlobalState, id: string): Channel | undefined {
     return getAllChannels(state)[id];
+}
+
+function isSameChannelIgnoringLastPostAt(a: Channel, b: Channel): boolean {
+    const keys = Object.keys(a) as Array<keyof Channel>;
+    if (keys.length !== Object.keys(b).length) {
+        return false;
+    }
+
+    return keys.every((key) => key === 'last_post_at' || key === 'last_root_post_at' || a[key] === b[key]);
+}
+
+// makeGetChannelIgnoringLastPostAt returns a selector like getChannel, except that it keeps returning the same object
+// while only last_post_at and last_root_post_at change. Those change with every new post in the channel, so the
+// returned channel can have stale values for them, but components that don't use them won't re-render on every post.
+export function makeGetChannelIgnoringLastPostAt(): (state: GlobalState, id: string) => Channel | undefined {
+    let lastChannel: Channel | undefined;
+
+    return (state: GlobalState, id: string) => {
+        const channel = getChannel(state, id);
+        if (channel && lastChannel && channel !== lastChannel && isSameChannelIgnoringLastPostAt(channel, lastChannel)) {
+            return lastChannel;
+        }
+
+        lastChannel = channel;
+        return channel;
+    };
 }
 
 // getDirectChannel returns a direct channel channel as it exists in the store filling in any additional details such as the

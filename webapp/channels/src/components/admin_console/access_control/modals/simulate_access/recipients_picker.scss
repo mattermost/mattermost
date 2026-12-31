@@ -1,0 +1,106 @@
+.RecipientsPicker {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    margin-top: 12px;
+    gap: 6px;
+
+    &__label {
+        display: flex;
+        flex-direction: column;
+        font-size: 14px;
+        font-weight: 600;
+        gap: 2px;
+    }
+
+    &__hint {
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    &__field {
+        display: flex;
+        min-height: 36px;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 4px 8px;
+        border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+        border-radius: var(--radius-s);
+        gap: 4px;
+
+        &:focus-within {
+            border-color: var(--button-bg);
+        }
+    }
+
+    &__chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 4px 2px 8px;
+        border-radius: var(--radius-pill);
+        background: rgba(var(--center-channel-color-rgb), 0.08);
+        font-size: 12px;
+        gap: 2px;
+    }
+
+    &__remove {
+        display: inline-flex;
+        padding: 2px;
+        border: none;
+        border-radius: 50%;
+        background: none;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(var(--center-channel-color-rgb), 0.16);
+        }
+    }
+
+    &__input {
+        min-width: 160px;
+        flex: 1;
+        border: none;
+        background: none;
+        font-size: 14px;
+        outline: none;
+    }
+
+    &__results {
+        position: absolute;
+        z-index: 10;
+        top: 100%;
+        right: 0;
+        left: 0;
+        max-height: 240px;
+        padding: 4px 0;
+        border-radius: var(--radius-s);
+        margin: 4px 0 0;
+        background: var(--center-channel-bg);
+        box-shadow: var(--elevation-4);
+        list-style: none;
+        overflow-y: auto;
+    }
+
+    &__option {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        padding: 6px 16px;
+        border: none;
+        background: none;
+        font-size: 14px;
+        gap: 6px;
+        text-align: left;
+
+        &:hover,
+        &:focus-visible {
+            background: rgba(var(--center-channel-color-rgb), 0.08);
+        }
+    }
+
+    &__username {
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+    }
+}

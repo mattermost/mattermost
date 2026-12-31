@@ -35,6 +35,9 @@ type SearchParams struct {
 	// True if this search doesn't originate from a "current user".
 	SearchWithoutUserId bool   `json:"search_without_user_id,omitempty"`
 	Modifier            string `json:"modifier"`
+	// ExcludeDirectAndGroupChannels leaves direct and group messages out, for a
+	// searcher denied reading them. The server sets it; clients can't.
+	ExcludeDirectAndGroupChannels bool `json:"-"`
 
 	// ScopedChannels restricts the search to the channels of a session scope
 	// instead of the user's memberships. Only the server sets it.
@@ -215,8 +218,13 @@ func parseSearchFlags(input []string) ([]searchWord, []flag) {
 				exclude = true
 			}
 			// trim off surrounding punctuation (note that we leave trailing asterisks to allow wildcards)
-			word = searchTermPuncStart.ReplaceAllString(word, "")
-			word = searchTermPuncEnd.ReplaceAllString(word, "")
+			leadingPunc := searchTermPuncStart.FindString(word)
+			word = searchTermPuncEnd.ReplaceAllString(word[len(leadingPunc):], "")
+
+			// keep one @ in front of a name so that search engines can match it as an @mention
+			if strings.HasSuffix(leadingPunc, "@") && word != "" && word[0] != '#' && word[0] != '"' {
+				word = "@" + word
+			}
 
 			// and remove extra pound #s
 			word = hashtagStart.ReplaceAllString(word, "#")

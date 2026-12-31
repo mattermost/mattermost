@@ -9,7 +9,7 @@ Synopsis
 ~~~~~~~~
 
 
-Sign out every user whose session was started by signing in with a passkey.
+Log out every user whose session was started by logging in with a passkey.
 Sessions started any other way are not affected. Their passkeys are kept.
 
 ::
@@ -28,7 +28,7 @@ Options
 
 ::
 
-      --confirm[=true|false]   Confirm you really want to sign out every user who signed in with a passkey
+      --confirm[=true|false]   Confirm you really want to log out every user who logged in with a passkey
   -h, --help[=true|false]      help for revoke-passkey-sessions
 
 Options inherited from parent commands

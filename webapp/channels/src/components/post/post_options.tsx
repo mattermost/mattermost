@@ -129,7 +129,9 @@ const PostOptions = (props: Props): JSX.Element => {
     const isPostDeleted = post && post.state === Posts.POST_DELETED;
     const hoverLocal = props.hover || showEmojiPicker || showDotMenu || showActionsMenu || showPluginMenu;
     const isBurnOnReadPost = props.isBurnOnReadPost || false;
-    const showCommentIcon = !isBurnOnReadPost && (isFromAutoResponder || (!systemMessage && (isMobileView ||
+
+    // canReply is false while a policy denies writing in the channel, as in search results.
+    const showCommentIcon = !isBurnOnReadPost && props.canReply !== false && (isFromAutoResponder || (!systemMessage && (isMobileView ||
             hoverLocal || (!post.root_id && Boolean(props.hasReplies)) ||
             props.isFirstReply) && props.location === Locations.CENTER));
     const commentIconExtraClass = isMobileView ? '' : 'pull-right';

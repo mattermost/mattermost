@@ -120,6 +120,18 @@ export function buildCELSchemas(userAttributes: CELUserAttribute[]): Record<stri
     return schemas;
 }
 
+// Adds the context.other_user.* root: the other participant of a direct or group
+// message, with the user's custom and built-in attributes but no session ones.
+export function addRecipientSchemas(schemas: Record<string, string[]>, recipientAttributes: CELUserAttribute[]): void {
+    const userSchemas = buildCELSchemas(recipientAttributes.filter((attr) => attr.objectType !== SESSION_ATTRIBUTES_OBJECT_TYPE));
+    schemas.context = ['other_user'];
+    schemas['context.other_user'] = userSchemas.user;
+    schemas['context.other_user.attributes'] = userSchemas['user.attributes'];
+    if (userSchemas['user.createat']) {
+        schemas['context.other_user.createat'] = userSchemas['user.createat'];
+    }
+}
+
 /** Optional overrides for the editor's network calls, used by plugins consuming window.Components.AccessControlCELEditor. */
 export interface CELEditorActions {
 
@@ -152,6 +164,13 @@ export interface CELEditorProps {
     resourceAttributes?: Array<{
         attribute: string;
     }>;
+
+    /**
+     * The recipient's attributes, exposed as the context.other_user.*
+     * autocomplete root. Only a direct and group message permission policy can
+     * read the other participant; omitted elsewhere, which offers no root.
+     */
+    recipientAttributes?: CELUserAttribute[];
 
     /**
      * When provided, the built-in expression-only TestResultsModal is
@@ -191,6 +210,7 @@ function CELEditor({
     disabled = false,
     userAttributes,
     resourceAttributes = [],
+    recipientAttributes,
     onTestClick,
     testButtonDisabled = false,
     testButtonTooltip,
@@ -220,6 +240,10 @@ function CELEditor({
         const validName = (attr: string) => !attr.includes(' ') && attr.trim() !== '';
         schemas.resource = ['attributes'];
         schemas['resource.attributes'] = resourceAttributes.map((attr) => attr.attribute).filter(validName);
+    }
+
+    if (recipientAttributes) {
+        addRecipientSchemas(schemas, recipientAttributes);
     }
 
     const injectedCheckExpression = actions?.checkExpression;

@@ -575,6 +575,159 @@ func TestSyncMessageErrChannelNotSharedResponse(t *testing.T) {
 	assert.Equal(t, "Test Remote", systemPost.GetProps()[model.PostPropsSharedChannelWorkspaceName])
 }
 
+func TestSharedChannelSyncPostEditAttachesFiles(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupSharedChannels(t).InitBasic(t)
+
+	ss := th.App.Srv().Store()
+	service, ok := th.App.Srv().GetSharedChannelSyncService().(*sharedchannel.Service)
+	require.True(t, ok)
+
+	testServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		writeOKResponse(w)
+	}))
+	defer testServer.Close()
+
+	rc, err := ss.RemoteCluster().Save(&model.RemoteCluster{
+		RemoteId:    model.NewId(),
+		Name:        "file-edit-remote",
+		SiteURL:     testServer.URL,
+		CreateAt:    model.GetMillis(),
+		LastPingAt:  model.GetMillis(),
+		Token:       model.NewId(),
+		CreatorId:   th.BasicUser.Id,
+		RemoteToken: model.NewId(),
+	})
+	require.NoError(t, err)
+
+	channel := th.CreateChannel(t, th.BasicTeam)
+	_, err = th.App.ShareChannel(th.Context, &model.SharedChannel{
+		ChannelId: channel.Id,
+		TeamId:    th.BasicTeam.Id,
+		Home:      true,
+		ShareName: "file-edit-sync",
+		CreatorId: th.BasicUser.Id,
+	})
+	require.NoError(t, err)
+	_, err = ss.SharedChannel().SaveRemote(&model.SharedChannelRemote{
+		Id:                model.NewId(),
+		ChannelId:         channel.Id,
+		CreatorId:         th.BasicUser.Id,
+		RemoteId:          rc.RemoteId,
+		IsInviteAccepted:  true,
+		IsInviteConfirmed: true,
+	})
+	require.NoError(t, err)
+
+	remoteUserID := model.NewId()
+	remoteUser := &model.User{
+		Id:       remoteUserID,
+		Username: "remote" + remoteUserID[:8],
+		Email:    "remote" + remoteUserID[:8] + "@example.com",
+		Roles:    model.SystemUserRoleId,
+	}
+
+	receive := func(t *testing.T, syncMsg *model.SyncMsg) {
+		t.Helper()
+		payload, jsonErr := syncMsg.ToJSON()
+		require.NoError(t, jsonErr)
+
+		response := &remotecluster.Response{}
+		require.NoError(t, service.OnReceiveSyncMessageForTesting(model.RemoteClusterMsg{
+			Topic:   sharedchannel.TopicSync,
+			Payload: payload,
+		}, rc, response))
+
+		var syncResp model.SyncResponse
+		require.NoError(t, json.Unmarshal(response.Payload, &syncResp))
+		require.Empty(t, syncResp.UserErrors)
+		require.Empty(t, syncResp.PostErrors)
+	}
+
+	// Mirrors the remote's upload: the file is saved unattached, created by the
+	// uploading user and tagged with the remote that sent it.
+	upload := func(t *testing.T, userID, remoteID string) *model.FileInfo {
+		t.Helper()
+		data := []byte("attachment added by edit")
+		us, appErr := th.App.CreateUploadSession(th.Context, &model.UploadSession{
+			Id:        model.NewId(),
+			Type:      model.UploadTypeAttachment,
+			UserId:    userID,
+			ChannelId: channel.Id,
+			Filename:  "edit.txt",
+			FileSize:  int64(len(data)),
+			RemoteId:  remoteID,
+		})
+		require.Nil(t, appErr)
+		info, appErr := th.App.UploadData(th.Context, us, bytes.NewReader(data))
+		require.Nil(t, appErr)
+		require.Empty(t, info.PostId)
+		return info
+	}
+
+	createRemotePost := func(t *testing.T) *model.Post {
+		t.Helper()
+		now := model.GetMillis()
+		post := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: channel.Id,
+			UserId:    remoteUserID,
+			Message:   "original",
+			CreateAt:  now,
+			UpdateAt:  now,
+		}
+		syncMsg := model.NewSyncMsg(channel.Id)
+		syncMsg.Users = map[string]*model.User{remoteUserID: remoteUser.DeepCopy()}
+		syncMsg.Posts = []*model.Post{post.Clone()}
+		receive(t, syncMsg)
+		return post
+	}
+
+	editRemotePost := func(t *testing.T, post *model.Post, userID string, fileIDs ...string) {
+		t.Helper()
+		edited := post.Clone()
+		edited.UserId = userID
+		edited.Message = "edited with a file"
+		edited.FileIds = fileIDs
+		edited.EditAt = model.GetMillis()
+		edited.UpdateAt = edited.EditAt
+		syncMsg := model.NewSyncMsg(channel.Id)
+		syncMsg.Posts = []*model.Post{edited}
+		receive(t, syncMsg)
+	}
+
+	t.Run("file added by a remote edit is attached to the post", func(t *testing.T) {
+		post := createRemotePost(t)
+		info := upload(t, remoteUserID, rc.RemoteId)
+
+		editRemotePost(t, post, remoteUserID, info.Id)
+
+		saved, appErr := th.App.GetSinglePost(th.Context, post.Id, false)
+		require.Nil(t, appErr)
+		assert.Equal(t, "edited with a file", saved.Message)
+		assert.Equal(t, model.StringArray{info.Id}, saved.FileIds)
+
+		savedInfo, appErr := th.App.GetFileInfo(th.Context, info.Id)
+		require.Nil(t, appErr)
+		assert.Equal(t, post.Id, savedInfo.PostId)
+	})
+
+	t.Run("a remote edit cannot attach a local user's file by claiming that user", func(t *testing.T) {
+		post := createRemotePost(t)
+		localInfo := upload(t, th.BasicUser.Id, "")
+
+		editRemotePost(t, post, th.BasicUser.Id, localInfo.Id)
+
+		saved, appErr := th.App.GetSinglePost(th.Context, post.Id, false)
+		require.Nil(t, appErr)
+		assert.Empty(t, saved.FileIds)
+
+		savedInfo, appErr := th.App.GetFileInfo(th.Context, localInfo.Id)
+		require.Nil(t, appErr)
+		assert.Empty(t, savedInfo.PostId)
+	})
+}
+
 type handlerRecordingCluster struct {
 	testlib.FakeClusterInterface
 	handlers map[model.ClusterEvent]einterfaces.ClusterMessageHandler

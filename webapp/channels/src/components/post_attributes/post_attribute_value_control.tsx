@@ -12,6 +12,7 @@ import {getPropertyFieldLabel, getPropertyFieldOptions, isPropertyValueSet} from
 import {UserSelector} from 'components/admin_console/content_flagging/user_multiselector/user_multiselector';
 import * as Menu from 'components/menu';
 
+import {chipColorStyle, getPostAttributeChipColors} from 'utils/post_attribute_chip_colors';
 import {resolveOption} from 'utils/property_options';
 
 import PostAttributeText from './post_attribute_text';
@@ -281,6 +282,11 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
             {options.map((option) => {
                 const checked = isSelected(option);
 
+                // The same helper the option's chip uses, so the swatch and the
+                // chip agree on what counts as a colour. An option the chip
+                // draws neutral gets no swatch, and its row is as it was.
+                const swatchStyle = chipColorStyle(getPostAttributeChipColors(option.color));
+
                 return (
                     <Menu.Item
                         key={option.id}
@@ -295,6 +301,13 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
                         role={isMulti ? 'menuitemcheckbox' : 'menuitemradio'}
                         aria-checked={checked}
                         forceCloseOnSelect={!isMulti}
+                        leadingElement={swatchStyle ? (
+                            <span
+                                className='PostAttributeOptionSwatch'
+                                style={swatchStyle}
+                                aria-hidden='true'
+                            />
+                        ) : undefined}
                         labels={<span>{option.name}</span>}
                         trailingElements={checked ? <CheckIcon size={16}/> : undefined}
                         onClick={() => handlePick(option)}

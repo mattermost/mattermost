@@ -289,19 +289,21 @@ func getPostsForChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	afterPost := r.URL.Query().Get("after")
+	query := r.URL.Query()
+
+	afterPost := query.Get("after")
 	if afterPost != "" && !model.IsValidId(afterPost) {
 		c.SetInvalidParam("after")
 		return
 	}
 
-	beforePost := r.URL.Query().Get("before")
+	beforePost := query.Get("before")
 	if beforePost != "" && !model.IsValidId(beforePost) {
 		c.SetInvalidParam("before")
 		return
 	}
 
-	sinceString := r.URL.Query().Get("since")
+	sinceString := query.Get("since")
 	var since int64
 	var parseError error
 	if sinceString != "" {
@@ -311,10 +313,10 @@ func getPostsForChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	skipFetchThreads, _ := strconv.ParseBool(r.URL.Query().Get("skipFetchThreads"))
-	collapsedThreads, _ := strconv.ParseBool(r.URL.Query().Get("collapsedThreads"))
-	collapsedThreadsExtended, _ := strconv.ParseBool(r.URL.Query().Get("collapsedThreadsExtended"))
-	includeDeleted, _ := strconv.ParseBool(r.URL.Query().Get("include_deleted"))
+	skipFetchThreads, _ := web.ParseBoolParam(query.Get("skipFetchThreads"))
+	collapsedThreads, _ := web.ParseBoolParam(query.Get("collapsedThreads"))
+	collapsedThreadsExtended, _ := web.ParseBoolParam(query.Get("collapsedThreadsExtended"))
+	includeDeleted, _ := web.ParseBoolParam(query.Get("include_deleted"))
 	channelId := c.Params.ChannelId
 	page := c.Params.Page
 	perPage := c.Params.PerPage

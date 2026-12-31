@@ -1060,6 +1060,20 @@
         border-top: variables.$border-gray;
     }
 
+    .manage-roles-modal__system-role {
+        display: flex;
+        gap: 16px;
+
+        // Compass Radio defaults to width: 100%, which stacks options vertically.
+        > label {
+            width: auto;
+        }
+    }
+
+    .manage-roles-modal__checkbox {
+        margin: 10px 0;
+    }
+
     .manage-teams__info {
         overflow: hidden;
         flex: 1;

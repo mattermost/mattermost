@@ -217,6 +217,17 @@ func (es *ElasticsearchInterfaceImpl) Start(ctx context.Context) *model.AppError
 		return model.NewAppError("Elasticsearch.start", "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError).Wrap(wrapElasticsearchTemplateError(err))
 	}
 
+	// Post indexes created before the mentions mappings joined the template don't
+	// have them. Without them, newly indexed posts would map mentions dynamically as
+	// analyzed text, which can't be changed later without a reindex, so stop here.
+	_, err = es.client.API.Indices.PutMapping(*es.Platform.Config().ElasticsearchSettings.IndexPrefix + common.IndexBasePosts + "*").
+		AllowNoIndices(true).
+		Properties(common.PostMentionsProperties()).
+		Do(ctx)
+	if err != nil {
+		return model.NewAppError("Elasticsearch.start", "ent.elasticsearch.start.post_mappings_update_failed", map[string]any{"Backend": model.ElasticsearchSettingsESBackend}, "", http.StatusInternalServerError).Wrap(wrapElasticsearchTemplateError(err))
+	}
+
 	// Set up channels index template.
 	_, err = es.client.API.Indices.PutIndexTemplate(*es.Platform.Config().ElasticsearchSettings.IndexPrefix + common.IndexBaseChannels).
 		Request(common.GetChannelTemplate(es.Platform.Config())).
@@ -594,26 +605,43 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 				notTermQueries = append(notTermQueries, query)
 			}
 		} else {
-			if params.Terms != "" {
-				elements := []types.Query{
+			messageElements := func(terms string) []types.Query {
+				return []types.Query{
 					{
 						SimpleQueryString: &types.SimpleQueryStringQuery{
-							Query:           params.Terms,
-							Fields:          es.getFieldVariants("message", params.Terms),
+							Query:           terms,
+							Fields:          es.getFieldVariants("message", terms),
 							DefaultOperator: &termOperator,
 						},
 					}, {
 						SimpleQueryString: &types.SimpleQueryStringQuery{
-							Query:           params.Terms,
-							Fields:          es.getFieldVariants("attachments", params.Terms),
+							Query:           terms,
+							Fields:          es.getFieldVariants("attachments", terms),
 							DefaultOperator: &termOperator,
-						},
-					}, {
-						Term: map[string]types.TermQuery{
-							"urls": {Value: strings.ToLower(params.Terms), CaseInsensitive: new(true)},
 						},
 					},
 				}
+			}
+			messageQuery := func(terms string) types.Query {
+				return types.Query{Bool: &types.BoolQuery{Should: messageElements(terms)}}
+			}
+			textElements := func(terms string) []types.Query {
+				return append(messageElements(terms), types.Query{
+					Term: map[string]types.TermQuery{
+						"urls": {Value: strings.ToLower(terms), CaseInsensitive: new(true)},
+					},
+				})
+			}
+
+			mentionTerms, terms := common.SplitMentionTerms(params.Terms)
+			for _, term := range mentionTerms {
+				query := common.MentionQuery(term, messageQuery)
+				termQueries = append(termQueries, query)
+				highlightQueries = append(highlightQueries, query)
+			}
+
+			if terms != "" {
+				elements := textElements(terms)
 				query := types.Query{
 					Bool: &types.BoolQuery{Should: append([]types.Query(nil), elements...)},
 				}
@@ -621,7 +649,7 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 				termQueries = append(termQueries, query)
 
 				hashtagTerms := []string{}
-				for term := range strings.SplitSeq(params.Terms, " ") {
+				for term := range strings.SplitSeq(terms, " ") {
 					hashtagTerms = append(hashtagTerms, "#"+term)
 				}
 
@@ -639,30 +667,13 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 				highlightQueries = append(highlightQueries, highlightQuery)
 			}
 
-			if params.ExcludedTerms != "" {
-				query := types.Query{
-					Bool: &types.BoolQuery{Should: []types.Query{
-						{
-							SimpleQueryString: &types.SimpleQueryStringQuery{
-								Query:           params.ExcludedTerms,
-								Fields:          es.getFieldVariants("message", params.ExcludedTerms),
-								DefaultOperator: &termOperator,
-							},
-						}, {
-							SimpleQueryString: &types.SimpleQueryStringQuery{
-								Query:           params.ExcludedTerms,
-								Fields:          es.getFieldVariants("attachments", params.ExcludedTerms),
-								DefaultOperator: &termOperator,
-							},
-						}, {
-							Term: map[string]types.TermQuery{
-								"urls": {Value: strings.ToLower(params.ExcludedTerms), CaseInsensitive: new(true)},
-							},
-						},
-					}},
-				}
+			excludedMentionTerms, excludedTerms := common.SplitMentionTerms(params.ExcludedTerms)
+			for _, term := range excludedMentionTerms {
+				notTermQueries = append(notTermQueries, common.MentionQuery(term, messageQuery))
+			}
 
-				notTermQueries = append(notTermQueries, query)
+			if excludedTerms != "" {
+				notTermQueries = append(notTermQueries, types.Query{Bool: &types.BoolQuery{Should: textElements(excludedTerms)}})
 			}
 		}
 	}
@@ -1850,6 +1861,10 @@ func (es *ElasticsearchInterfaceImpl) SearchFiles(channels model.ChannelList, se
 	var termQueries, notTermQueries []types.Query
 	var filters, notFilters []types.Query
 	for i, params := range searchParams {
+		// File search has no mentions, so @job matches files the way job does.
+		params.Terms = common.TrimMentionPrefixes(params.Terms)
+		params.ExcludedTerms = common.TrimMentionPrefixes(params.ExcludedTerms)
+
 		newTerms := []string{}
 		for term := range strings.SplitSeq(params.Terms, " ") {
 			if searchengine.EmailRegex.MatchString(term) {

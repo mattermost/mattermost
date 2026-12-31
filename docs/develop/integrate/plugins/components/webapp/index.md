@@ -17,6 +17,12 @@ Register your own React components to be added to the channel header, sidebars, 
 
 For example, the [Mattermost Zoom Plugin](https://github.com/mattermost/mattermost-plugin-zoom) registers a button in the channel header to trigger a Zoom call and post a link to the call in the current channel.
 
+#### Add a calling service
+
+A plugin that starts calls can register with [registerCallButtonAction](/developers/integrate/reference/webapp#registerCallButtonAction). Every calling plugin shares the call button and its **Call options** menu in the channel header and the user's profile popover, so register there instead of adding your own channel header button. Mattermost draws your plugin's row in that menu from the icon and label you pass, and runs `startCallAction` when a user selects it.
+
+The arguments were renamed in Mattermost v12.3: `button`, `dropdownButton`, `action` and `phoneAction` became `icon`, `labels`, `startCallAction` and `startPhoneCallAction`. The old names are still accepted. To support servers before v12.3, pass the arguments positionally, since those servers read an object with keys they don't recognize as positional arguments. The SDK reference lists every argument, including the ones Mattermost reads only from Mattermost Calls (`startPhoneCallAction`, `getCallLink` and `callSettingsAction`).
+
 #### Add new root components
 
 Register your own React components alongside other root components like the sidebars and modals. This enables whole new interactions that aren't constrained by the set of existing components. This API is geared towards power and flexibility, but may require fine tuning with future Mattermost releases.

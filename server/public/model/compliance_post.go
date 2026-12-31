@@ -4,7 +4,7 @@
 package model
 
 import (
-	"regexp"
+	"strings"
 	"time"
 )
 
@@ -68,8 +68,11 @@ func CompliancePostHeader() []string {
 	}
 }
 
+// cleanComplianceStrings guards against CSV formula injection. Only leading ASCII
+// whitespace is skipped before checking for a formula prefix.
 func cleanComplianceStrings(in string) string {
-	if matched, _ := regexp.MatchString("^\\s*(=|\\+|\\-)", in); matched {
+	trimmed := strings.TrimLeft(in, " \t\n\f\r")
+	if trimmed != "" && (trimmed[0] == '=' || trimmed[0] == '+' || trimmed[0] == '-') {
 		return "'" + in
 	}
 	return in

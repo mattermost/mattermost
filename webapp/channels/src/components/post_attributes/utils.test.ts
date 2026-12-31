@@ -5,9 +5,10 @@ import {renderHook} from '@testing-library/react';
 
 import type {FieldType, PropertyField, PropertyValue} from '@mattermost/types/properties';
 
-import type {PostAttribute} from './utils';
 import {
-    allocateChipBudget,
+    MAX_VISIBLE_CHIPS,
+    MIN_CHIP_WIDTH,
+    fitChips,
     hasChipContent,
     hasPostAttributeContent,
     hasValueControl,
@@ -67,10 +68,6 @@ function makeValue(value: unknown, fieldId = 'field_1'): PropertyValue<unknown> 
         created_by: 'user_1',
         updated_by: 'user_1',
     };
-}
-
-function visible(field: PropertyField, value: unknown): PostAttribute {
-    return {field, value: makeValue(value, field.id)};
 }
 
 describe('hasChipContent', () => {
@@ -259,98 +256,86 @@ describe('isFieldValueVisible', () => {
     });
 });
 
-describe('allocateChipBudget', () => {
-    it('shows the first attributes up to the budget and counts the rest as overflow', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-            visible(makeField({id: 'c'}), 'Execution'),
-        ];
+describe('fitChips', () => {
+    // Every chip 50px wide, the "+N" badge 30px, a 4px gap.
+    const measurements = (chips: number[] = [50, 50, 50]) => ({chips, overflow: 30, gap: 4});
 
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
+    it('shows at most three chips however much room there is, and counts the rest as overflow', () => {
+        expect(MAX_VISIBLE_CHIPS).toBe(3);
+        expect(fitChips(5, measurements(), 10000)).toEqual({count: 3, overflow: 2});
+    });
 
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(overflow).toBe(1);
+    it('shows every chip, and no badge, when they all fit', () => {
+        // 3 x 50 + 2 x 4 = 158. Nothing is hidden, so nothing is reserved for the badge.
+        expect(fitChips(3, measurements(), 158)).toEqual({count: 3, overflow: 0});
+        expect(fitChips(2, measurements([50, 50]), 104)).toEqual({count: 2, overflow: 0});
+    });
+
+    it('shows fewer chips when they do not fit, keeping room for the badge', () => {
+        // Three chips need 158 and nothing hidden; with a fourth attribute the badge
+        // needs 4 + 30 more, so 158 no longer holds three. Two chips and the badge
+        // are 50 + 4 + 50 + 4 + 30 = 138.
+        expect(fitChips(4, measurements(), 158)).toEqual({count: 2, overflow: 2});
+        expect(fitChips(4, measurements(), 138)).toEqual({count: 2, overflow: 2});
+        expect(fitChips(4, measurements(), 137)).toEqual({count: 1, overflow: 3});
+    });
+
+    it('reserves the badge only when something is hidden', () => {
+        // Exactly the three chips' width: fits for a three-attribute post, not for a
+        // four-attribute one.
+        expect(fitChips(3, measurements(), 158).overflow).toBe(0);
+        expect(fitChips(4, measurements(), 158).overflow).toBeGreaterThan(0);
+    });
+
+    it('keeps the order: a later chip never takes the place of an earlier one that does not fit', () => {
+        // The second chip is the wide one; the narrow third does not jump ahead of it.
+        expect(fitChips(3, measurements([50, 200, 20]), 150)).toEqual({count: 1, overflow: 2});
     });
 
     // One chip per attribute, so a multi-valued field spends one slot and its
-    // values are not counted into `+N`.
-    it('counts attributes, not values: a five-value multiselect among four attributes at a budget of 2 overflows 2', () => {
-        const five = Array.from({length: 5}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
-        const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect', attrs: {options: five}}), five.map((option) => option.id)),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-            visible(makeField({id: 'c'}), 'RESTRICTED'),
-            visible(makeField({id: 'd'}), 'Execution'),
-        ];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(overflow).toBe(2);
+    // values are not counted into the badge. The widths and the total are in
+    // attributes.
+    it('counts attributes, not values: four attributes with room for two leave an overflow of 2', () => {
+        expect(fitChips(4, measurements(), 140)).toEqual({count: 2, overflow: 2});
     });
 
-    it('a post with three attributes, the first a five-value multiselect, overflows 1 at a budget of 2', () => {
-        const five = Array.from({length: 5}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
-        const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect', attrs: {options: five}}), five.map((option) => option.id)),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-            visible(makeField({id: 'c'}), 'RESTRICTED'),
-        ];
-
-        expect(allocateChipBudget(attributes, 2).overflow).toBe(1);
+    it('shows a single chip that is wider than the whole line, for the chip\'s own maximum width to cut down', () => {
+        expect(fitChips(1, measurements([500]), 100)).toEqual({count: 1, overflow: 0});
     });
 
-    it('a multiuser with five users is one attribute in the overflow', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-            visible(makeField({id: 'reviewers', type: 'multiuser'}), ['u1', 'u2', 'u3', 'u4', 'u5']),
-        ];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 2);
-
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a', 'b']);
-        expect(overflow).toBe(1);
+    it('shows one chip and the badge when the first is too wide for both but the line leaves it the minimum', () => {
+        // 500px chip, 30px badge, 4px gap: 100 - 34 = 66px for the chip.
+        expect(fitChips(3, measurements([500, 50, 50]), 100)).toEqual({count: 1, overflow: 2});
     });
 
-    it('shows nothing and overflows everything when the budget is zero', () => {
-        const attributes = [visible(makeField({id: 'a'}), 'SECRET')];
+    it('shows only the badge when the line is smaller than the badge plus a minimum chip', () => {
+        const available = 30 + 4 + (MIN_CHIP_WIDTH - 1);
 
-        expect(allocateChipBudget(attributes, 0)).toEqual({shown: [], overflow: 1});
+        expect(fitChips(3, measurements([500, 50, 50]), available)).toEqual({count: 0, overflow: 3});
+        expect(fitChips(3, measurements([500, 50, 50]), available + 1)).toEqual({count: 1, overflow: 2});
     });
 
-    it('treats a negative budget as zero', () => {
-        const attributes = [visible(makeField({id: 'a'}), 'SECRET'), visible(makeField({id: 'b'}), 'INTERNAL')];
-
-        expect(allocateChipBudget(attributes, -3)).toEqual({shown: [], overflow: 2});
+    // Nothing to measure against, as in a test environment with no layout or an
+    // element that is not displayed: the line must not hide everything.
+    it.each([0, -10])('treats a width of %d as unmeasured and shows as many chips as the cap allows', (width) => {
+        expect(fitChips(5, measurements(), width)).toEqual({count: 3, overflow: 2});
+        expect(fitChips(2, measurements([50, 50]), width)).toEqual({count: 2, overflow: 0});
     });
 
-    it('has no overflow when everything fits, or when the budget exceeds the list', () => {
-        const attributes = [visible(makeField({id: 'a'}), 'SECRET')];
-
-        const {shown, overflow} = allocateChipBudget(attributes, 5);
-
-        expect(shown).toHaveLength(1);
-        expect(overflow).toBe(0);
+    it('handles chips measured at zero width', () => {
+        expect(fitChips(4, {chips: [0, 0, 0], overflow: 0, gap: 0}, 10)).toEqual({count: 3, overflow: 1});
     });
 
-    it('shows nothing for an empty list', () => {
-        expect(allocateChipBudget([], 2)).toEqual({shown: [], overflow: 0});
+    it('shows nothing for no attributes, and has no overflow', () => {
+        expect(fitChips(0, measurements([]), 300)).toEqual({count: 0, overflow: 0});
     });
 
-    // The row keeps the field order: a later attribute never takes the place of
-    // an earlier one.
-    it('keeps the order of the attributes', () => {
-        const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect'}), ['SECRET', 'INTERNAL']),
-            visible(makeField({id: 'b'}), 'Execution'),
-        ];
+    it('never shows more chips than were measured', () => {
+        expect(fitChips(5, measurements([50]), 10000)).toEqual({count: 1, overflow: 4});
+    });
 
-        const {shown, overflow} = allocateChipBudget(attributes, 1);
-
-        expect(shown.map((entry) => entry.field.id)).toEqual(['a']);
-        expect(overflow).toBe(1);
+    it('takes the cap from the caller', () => {
+        expect(fitChips(5, measurements(), 10000, 2)).toEqual({count: 2, overflow: 3});
     });
 });
 
