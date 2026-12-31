@@ -32,6 +32,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	eMocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/mattermost/mattermost/server/v8/platform/services/imageproxy"
+	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 )
 
@@ -3447,6 +3448,8 @@ func TestSearchPostsForUser(t *testing.T) {
 
 		assert.Nil(t, err)
 		assert.Equal(t, []string{}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.False(t, *results.HasNext)
 		assert.True(t, allPostHaveMembership)
 	})
 
@@ -3464,7 +3467,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		}
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, nil)
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, searchengine.SearchPageInfo{HasNext: true}, nil)
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
 		es.On("IsHealthy").Return(true)
@@ -3478,6 +3481,8 @@ func TestSearchPostsForUser(t *testing.T) {
 
 		assert.Nil(t, err)
 		assert.Equal(t, resultsPage, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.True(t, *results.HasNext, "the engine's hasNext must reach the caller")
 		assert.True(t, allPostHaveMembership)
 		es.AssertExpectations(t)
 	})
@@ -3493,7 +3498,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		}
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, nil)
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(resultsPage, nil, searchengine.SearchPageInfo{Truncated: true}, nil)
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
 		es.On("IsHealthy").Return(true)
@@ -3507,6 +3512,7 @@ func TestSearchPostsForUser(t *testing.T) {
 
 		assert.Nil(t, err)
 		assert.Equal(t, resultsPage, results.Order)
+		assert.True(t, results.Truncated, "the engine's truncated must reach the caller")
 		assert.True(t, allPostHaveMembership)
 		es.AssertExpectations(t)
 	})
@@ -3518,7 +3524,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		page := 0
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, &model.AppError{})
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, searchengine.SearchPageInfo{}, &model.AppError{})
 		es.On("GetName").Return("mock")
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)
@@ -3552,7 +3558,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		page := 1
 
 		es := &mocks.SearchEngineInterface{}
-		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, &model.AppError{})
+		es.On("SearchPosts", mock.Anything, mock.Anything, page, perPage).Return(nil, nil, searchengine.SearchPageInfo{}, &model.AppError{})
 		es.On("GetName").Return("mock")
 		es.On("Start").Return(nil).Maybe()
 		es.On("IsActive").Return(true)

@@ -99,7 +99,7 @@ func TestContentSearchIncludesHiddenChannels(t *testing.T) {
 	t.Run("post search", func(t *testing.T) {
 		layer, channelStore, es := setupHiddenChannelSearchLayer(t)
 		channelStore.On("GetChannels", teamID, userID, includesHidden).Return(model.ChannelList{}, nil)
-		es.On("SearchPosts", model.ChannelList{}, params, 0, 20).Return([]string{}, model.PostSearchMatches{}, nil)
+		es.On("SearchPosts", model.ChannelList{}, params, 0, 20).Return([]string{}, model.PostSearchMatches{}, searchengine.SearchPageInfo{}, nil)
 
 		_, err := layer.Post().SearchPostsForUser(request.TestContext(t), params, userID, teamID, 0, 20)
 		require.NoError(t, err)
@@ -110,7 +110,7 @@ func TestContentSearchIncludesHiddenChannels(t *testing.T) {
 	t.Run("file search", func(t *testing.T) {
 		layer, channelStore, es := setupHiddenChannelSearchLayer(t)
 		channelStore.On("GetChannels", teamID, userID, includesHidden).Return(model.ChannelList{}, nil)
-		es.On("SearchFiles", model.ChannelList{}, params, 0, 20).Return([]string{}, nil)
+		es.On("SearchFiles", model.ChannelList{}, params, 0, 20).Return([]string{}, searchengine.SearchPageInfo{}, nil)
 
 		_, err := layer.FileInfo().Search(request.TestContext(t), params, userID, teamID, 0, 20)
 		require.NoError(t, err)

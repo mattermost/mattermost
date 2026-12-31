@@ -304,11 +304,11 @@ func TestPostStoreErrorClassificationCreateUpdateDelete(t *testing.T) {
 		reset()
 		inner := model.NewAppError("Search", "app.post.search.inner", nil, "", http.StatusTeapot)
 		postMock.On("SearchPostsForUser", mock.Anything, mock.Anything, mock.Anything, mock.Anything, 0, 10).Return(nil, inner).Once()
-		_, _, _, err := th.App.searchPostsForUserPage(th.Context, nil, model.NewId(), "", 0, 10)
+		_, _, err := th.App.searchPostsForUserPage(th.Context, nil, model.NewId(), "", 0, 10)
 		assert.Same(t, inner, err)
 
 		postMock.On("SearchPostsForUser", mock.Anything, mock.Anything, mock.Anything, mock.Anything, 0, 10).Return(nil, plain).Once()
-		_, _, _, err = th.App.searchPostsForUserPage(th.Context, nil, model.NewId(), "", 0, 10)
+		_, _, err = th.App.searchPostsForUserPage(th.Context, nil, model.NewId(), "", 0, 10)
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.post.search.app_error", appErr.Id)

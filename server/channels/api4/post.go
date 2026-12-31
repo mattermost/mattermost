@@ -1073,6 +1073,23 @@ func searchPostsInAllTeams(c *Context, w http.ResponseWriter, r *http.Request) {
 	searchPosts(c, w, r, "")
 }
 
+// searchPaging reads the page and per_page of a search request the way query-string
+// paging is read: a missing or negative page is the first page, a missing or
+// non-positive per_page is the default, and per_page is capped at the maximum.
+func searchPaging(params model.SearchParameter) (page, perPage int) {
+	page = web.PageDefault
+	if params.Page != nil && *params.Page > 0 {
+		page = *params.Page
+	}
+
+	perPage = web.PerPageDefault
+	if params.PerPage != nil && *params.PerPage > 0 {
+		perPage = min(*params.PerPage, web.PerPageMaximum)
+	}
+
+	return page, perPage
+}
+
 func searchPosts(c *Context, w http.ResponseWriter, r *http.Request, teamId string) {
 	var params model.SearchParameter
 	if jsonErr := json.NewDecoder(r.Body).Decode(&params); jsonErr != nil {
@@ -1096,15 +1113,7 @@ func searchPosts(c *Context, w http.ResponseWriter, r *http.Request, teamId stri
 		isOrSearch = *params.IsOrSearch
 	}
 
-	page := 0
-	if params.Page != nil {
-		page = *params.Page
-	}
-
-	perPage := 60
-	if params.PerPage != nil {
-		perPage = *params.PerPage
-	}
+	page, perPage := searchPaging(params)
 
 	includeDeletedChannels := false
 	if params.IncludeDeletedChannels != nil {
@@ -1145,7 +1154,10 @@ func searchPosts(c *Context, w http.ResponseWriter, r *http.Request, teamId stri
 		}
 	}
 
-	results = model.MakePostSearchResults(clientPostList, results.Matches)
+	// Copy the results and swap the list, so every other field carries over.
+	clientResults := *results
+	clientResults.PostList = clientPostList
+	results = &clientResults
 	model.AddEventParameterAuditableToAuditRec(auditRec, "search_results", results)
 	auditRec.Success()
 

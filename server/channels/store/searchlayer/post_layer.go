@@ -157,13 +157,15 @@ func (s SearchPostStore) searchPostsForUserByEngine(engine searchengine.SearchEn
 		return nil, err2
 	}
 
-	postIds, matches, err := engine.SearchPosts(userChannels, paramsList, page, perPage)
+	postIds, matches, pageInfo, err := engine.SearchPosts(userChannels, paramsList, page, perPage)
 	if err != nil {
 		return nil, err
 	}
 
 	// Get the posts
 	postList := model.NewPostList()
+	postList.HasNext = model.NewPointer(pageInfo.HasNext)
+	postList.Truncated = pageInfo.Truncated
 	if len(postIds) > 0 {
 		posts, err := s.PostStore.GetPostsByIds(postIds)
 		if err != nil {

@@ -1454,63 +1454,66 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 
 	// If the processed search params are empty, return empty search results.
 	if len(finalParamsList) == 0 {
-		return model.NewFileInfoList(), true, nil
+		emptyList := model.NewFileInfoList()
+		emptyList.HasNext = model.NewPointer(false)
+		return emptyList, true, nil
 	}
 
-	fileInfoSearchResults, rawLen, allFilesHaveMembership, err := a.searchFilesInTeamForUserPage(rctx, finalParamsList, userId, teamId, page, perPage)
+	fileInfoSearchResults, allFilesHaveMembership, err := a.searchFilesInTeamForUserPage(rctx, finalParamsList, userId, teamId, page, perPage)
 	if err != nil {
 		return nil, false, model.AsAppError(err)
 	}
 
-	if !a.ChannelAccessEnforcementActive() {
-		return fileInfoSearchResults, allFilesHaveMembership, nil
-	}
-
-	// Additive top-up, for the same reason as the post-search equivalent: the database
-	// search path ignores perPage, so trimming the page back to it would lose rows.
-	for range putils.FetchUntilMaxRounds {
-		if len(fileInfoSearchResults.Order) >= perPage || rawLen < perPage {
-			return fileInfoSearchResults, allFilesHaveMembership, nil
+	// Additive top-up while the store says it has more, for the same reason as the
+	// post-search equivalent: the database search path ignores perPage, so trimming
+	// the page back to it would lose rows.
+	topUp := a.ChannelAccessEnforcementActive()
+	for round := 0; topUp && len(fileInfoSearchResults.Order) < perPage && model.SafeDereference(fileInfoSearchResults.HasNext); round++ {
+		if round == putils.FetchUntilMaxRounds {
+			rctx.Logger().Warn("Gave up filling a page of file search results; the policy denies most of what this query returns",
+				mlog.String("user_id", userId),
+				mlog.Int("rounds", putils.FetchUntilMaxRounds),
+			)
+			break
 		}
 
 		page++
-		next, nextRawLen, nextAllHaveMembership, nextErr := a.searchFilesInTeamForUserPage(rctx, finalParamsList, userId, teamId, page, perPage)
+		next, nextAllHaveMembership, nextErr := a.searchFilesInTeamForUserPage(rctx, finalParamsList, userId, teamId, page, perPage)
 		if nextErr != nil {
 			return nil, false, model.AsAppError(nextErr)
 		}
 
 		fileInfoSearchResults.Extend(next)
+		// HasNext describes the last page fetched; Truncated sticks once any page was.
+		fileInfoSearchResults.HasNext = next.HasNext
+		fileInfoSearchResults.Truncated = fileInfoSearchResults.Truncated || next.Truncated
 		allFilesHaveMembership = allFilesHaveMembership && nextAllHaveMembership
-		rawLen = nextRawLen
 	}
 
-	rctx.Logger().Warn("Gave up filling a page of file search results; the policy denies most of what this query returns",
-		mlog.String("user_id", userId),
-		mlog.Int("rounds", putils.FetchUntilMaxRounds),
-	)
+	// Only the search engines page; a store that did not say otherwise has no next page.
+	if fileInfoSearchResults.HasNext == nil {
+		fileInfoSearchResults.HasNext = model.NewPointer(false)
+	}
 
 	return fileInfoSearchResults, allFilesHaveMembership, nil
 }
 
-// searchFilesInTeamForUserPage runs one store page through the filters. rawLen is the
-// number of files the store returned before any filtering.
-func (a *App) searchFilesInTeamForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userId, teamId string, page, perPage int) (results *model.FileInfoList, rawLen int, allFilesHaveMembership bool, err error) {
+// searchFilesInTeamForUserPage runs one store page through the filters.
+func (a *App) searchFilesInTeamForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userId, teamId string, page, perPage int) (results *model.FileInfoList, allFilesHaveMembership bool, err error) {
 	fileInfoSearchResults, nErr := a.Srv().Store().FileInfo().Search(rctx, finalParamsList, userId, teamId, page, perPage)
 	if nErr != nil {
 		if nAppErr, ok := errors.AsType[*model.AppError](nErr); ok {
-			return nil, 0, false, nAppErr
+			return nil, false, nAppErr
 		}
-		return nil, 0, false, model.NewAppError("SearchFilesInTeamForUser", "app.post.search.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+		return nil, false, model.NewAppError("SearchFilesInTeamForUser", "app.post.search.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 	}
-
-	rawLen = len(fileInfoSearchResults.Order)
 
 	allFilesHaveMembership, appErr := a.FilterFilesByChannelPermissions(rctx, fileInfoSearchResults, userId)
 	if appErr != nil {
-		return nil, 0, false, appErr
+		return nil, false, appErr
 	}
 
-	return fileInfoSearchResults, rawLen, allFilesHaveMembership, nil
+	return fileInfoSearchResults, allFilesHaveMembership, nil
 }
 
 func (a *App) FilterFilesByChannelPermissions(rctx request.CTX, fileList *model.FileInfoList, userID string) (bool, *model.AppError) {

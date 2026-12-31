@@ -142,6 +142,7 @@ func (a *App) PreparePostListForClient(rctx request.CTX, originalList *model.Pos
 		NextPostId:                originalList.NextPostId,
 		PrevPostId:                originalList.PrevPostId,
 		HasNext:                   originalList.HasNext,
+		Truncated:                 originalList.Truncated,
 		FirstInaccessiblePostTime: originalList.FirstInaccessiblePostTime,
 	}
 

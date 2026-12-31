@@ -471,7 +471,9 @@
                 per_page:
                   type: integer
                   default: 60
-                  description: The number of posts per page. (Only works with Elasticsearch)
+                  maximum: 200
+                  description: The number of files per page, up to 200. A missing, zero
+                    or negative value uses the default. (Only works with Elasticsearch)
         description: The search terms and logic to use in the search.
         required: true
       responses:
@@ -539,7 +541,9 @@
                 per_page:
                   type: integer
                   default: 60
-                  description: The number of posts per page. (Only works with Elasticsearch)
+                  maximum: 200
+                  description: The number of files per page, up to 200. A missing, zero
+                    or negative value uses the default. (Only works with Elasticsearch)
         description: The search terms and logic to use in the search.
         required: true
       responses:

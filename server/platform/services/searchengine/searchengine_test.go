@@ -1,26 +1,27 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-package searchengine
+package searchengine_test
 
 import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine"
 	"github.com/mattermost/mattermost/server/v8/platform/services/searchengine/mocks"
 	"github.com/stretchr/testify/assert"
 )
 
 func TestActiveEngine(t *testing.T) {
-	newBroker := func(disableDatabaseSearch bool) *Broker {
+	newBroker := func(disableDatabaseSearch bool) *searchengine.Broker {
 		cfg := &model.Config{}
 		cfg.SetDefaults()
 		cfg.SqlSettings.DisableDatabaseSearch = new(disableDatabaseSearch)
 
-		return NewBroker(cfg)
+		return searchengine.NewBroker(cfg)
 	}
 
-	getESEngine := func(isActive bool, isHealthy bool) SearchEngineInterface {
+	getESEngine := func(isActive bool, isHealthy bool) searchengine.SearchEngineInterface {
 		esMock := &mocks.SearchEngineInterface{}
 		esMock.On("IsActive").Return(isActive)
 		esMock.On("IsHealthy").Return(isHealthy)
@@ -61,7 +62,7 @@ func TestActiveEngine(t *testing.T) {
 					// Default to database, since DisableDatabaseSearch is false
 					if isActive && isHealthy {
 						assert.Equal(t, "elasticsearch", b.ActiveEngine())
-						assert.Equal(t, []SearchEngineInterface{b.ElasticsearchEngine}, engines, "active healthy engine should appear in active engines")
+						assert.Equal(t, []searchengine.SearchEngineInterface{b.ElasticsearchEngine}, engines, "active healthy engine should appear in active engines")
 					} else {
 						assert.Equal(t, "database", b.ActiveEngine())
 						assert.Empty(t, engines, "inactive or unhealthy engines should not appear in active engines")
