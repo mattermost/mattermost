@@ -550,20 +550,20 @@ func (s *SqlPostStore) Overwrite(rctx request.CTX, post *model.Post) (*model.Pos
 	return posts[0], nil
 }
 
-func (s *SqlPostStore) GetFlaggedPosts(userId string, offset int, limit int) (*model.PostList, error) {
-	return s.getFlaggedPosts(userId, "", "", offset, limit)
+func (s *SqlPostStore) GetFlaggedPosts(userId string, offset int, limit int, excludeDirectAndGroup bool) (*model.PostList, error) {
+	return s.getFlaggedPosts(userId, "", "", offset, limit, excludeDirectAndGroup)
 }
 
-func (s *SqlPostStore) GetFlaggedPostsForTeam(userId, teamId string, offset int, limit int) (*model.PostList, error) {
-	return s.getFlaggedPosts(userId, "", teamId, offset, limit)
+func (s *SqlPostStore) GetFlaggedPostsForTeam(userId, teamId string, offset int, limit int, excludeDirectAndGroup bool) (*model.PostList, error) {
+	return s.getFlaggedPosts(userId, "", teamId, offset, limit, excludeDirectAndGroup)
 }
 
 func (s *SqlPostStore) GetFlaggedPostsForChannel(userId, channelId string, offset int, limit int) (*model.PostList, error) {
-	return s.getFlaggedPosts(userId, channelId, "", offset, limit)
+	return s.getFlaggedPosts(userId, channelId, "", offset, limit, false)
 }
 
 // TODO: convert to squirrel HW
-func (s *SqlPostStore) getFlaggedPosts(userId, channelId, teamId string, offset int, limit int) (*model.PostList, error) {
+func (s *SqlPostStore) getFlaggedPosts(userId, channelId, teamId string, offset int, limit int, excludeDirectAndGroup bool) (*model.PostList, error) {
 	pl := model.NewPostList()
 
 	postColumnsA := strings.Join(postSliceColumnsWithName("A"), ", ")
@@ -604,6 +604,7 @@ func (s *SqlPostStore) getFlaggedPosts(userId, channelId, teamId string, offset 
 					WHERE UserId = ?
 				)
 				TEAM_FILTER
+				TYPE_FILTER
             ORDER BY CreateAt DESC
             LIMIT ? OFFSET ?`
 
@@ -617,6 +618,12 @@ func (s *SqlPostStore) getFlaggedPosts(userId, channelId, teamId string, offset 
 
 	teamClause, queryParams = s.buildFlaggedPostTeamFilterClause(teamId, queryParams)
 	query = strings.Replace(query, "TEAM_FILTER", teamClause, 1)
+
+	typeClause := ""
+	if excludeDirectAndGroup {
+		typeClause = "AND B.Type NOT IN ('D', 'G')"
+	}
+	query = strings.Replace(query, "TYPE_FILTER", typeClause, 1)
 
 	queryParams = append(queryParams, limit, offset)
 
@@ -637,7 +644,7 @@ func (s *SqlPostStore) buildFlaggedPostTeamFilterClause(teamId string, queryPara
 		return "", queryParams
 	}
 
-	return "AND B.TeamId = ? OR B.TeamId = ''", append(queryParams, teamId)
+	return "AND (B.TeamId = ? OR B.TeamId = '')", append(queryParams, teamId)
 }
 
 func (s *SqlPostStore) buildFlaggedPostChannelFilterClause(channelId string, queryParams []any) (string, []any) {
@@ -2473,6 +2480,10 @@ func (s *SqlPostStore) search(logger mlog.LoggerIFace, teamId string, userId str
 			inQuery = inQuery.Where("Channels.DeleteAt = 0")
 		}
 
+		if params.ExcludeDirectAndGroupChannels {
+			inQuery = inQuery.Where(sq.NotEq{"Channels.Type": []model.ChannelType{model.ChannelTypeDirect, model.ChannelTypeGroup}})
+		}
+
 		if !params.SearchWithoutUserId {
 			inQuery = inQuery.Where("ChannelMembers.UserId = ?", userId)
 		}
@@ -3642,8 +3653,13 @@ func (s *SqlPostStore) GetPostReminderMetadata(postID string) (*store.PostRemind
 	JOIN Channels c ON p.ChannelId=c.Id
 	LEFT JOIN Teams t ON c.TeamId=t.Id
 	JOIN Users u ON p.UserId=u.Id
-	AND p.Id=?`, postID)
+	AND p.Id=?
+	AND p.DeleteAt=0`, postID)
+
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, store.NewErrNotFound("Post", postID)
+		}
 		return nil, errors.Wrapf(err, "failed to get post reminder metadata: postId %s", postID)
 	}
 

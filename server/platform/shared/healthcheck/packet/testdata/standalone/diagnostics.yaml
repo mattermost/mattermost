@@ -13,6 +13,10 @@ server:
   # Machine
   os: linux
   architecture: amd64
+  os_release:
+    id: ubuntu
+    version_id: "24.04"
+    pretty_name: Ubuntu 24.04.3 LTS
   hostname: mm.example.com
   installation_type: docker
   # Capacity (hardware → effective quota)

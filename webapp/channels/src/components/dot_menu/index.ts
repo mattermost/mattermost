@@ -10,11 +10,13 @@ import type {Post} from '@mattermost/types/posts';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {setThreadFollow} from 'mattermost-redux/actions/threads';
+import {General} from 'mattermost-redux/constants';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense, getConfig, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {getBool, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {makeGetPostAttributeFields} from 'mattermost-redux/selectors/entities/properties';
+import {isDmGmWriteDenied} from 'mattermost-redux/selectors/entities/render_permissions';
 import {isChannelWriteDenied} from 'mattermost-redux/selectors/entities/roles';
 import {
     getCurrentTeamId,
@@ -41,6 +43,7 @@ import {quoteTextFromPost} from 'actions/views/drafts';
 import {openModal, closeModal} from 'actions/views/modals';
 import {isBurnOnReadPost, isThisPostBurnOnReadPost, shouldDisplayConcealedPlaceholder} from 'selectors/burn_on_read_posts';
 import {canQuoteFromPost} from 'selectors/drafts';
+import {makeGetAbsoluteTeamURL} from 'selectors/urls';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {canEditPostAttributeValue, getCurrentUserSystemRoles, isChannelPropertyAdmin} from 'components/post_attributes/permissions';
@@ -52,7 +55,6 @@ import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 import * as PostUtils from 'utils/post_utils';
 import {matchUserMentionTriggersWithMessageMentions} from 'utils/post_utils';
 import {allAtMentions} from 'utils/text_formatting';
-import {getSiteURL} from 'utils/url';
 
 import type {GlobalState} from 'types/store';
 
@@ -63,9 +65,10 @@ type Props = {
     location?: ComponentProps<typeof DotMenu>['location'];
 };
 
-function makeMapStateToProps() {
+export function makeMapStateToProps() {
     const getThreadOrSynthetic = makeGetThreadOrSynthetic();
     const getPostAttributeFields = makeGetPostAttributeFields();
+    const getTeamUrl = makeGetAbsoluteTeamURL();
 
     return function mapStateToProps(state: GlobalState, ownProps: Props) {
         const {post} = ownProps;
@@ -76,7 +79,7 @@ function makeMapStateToProps() {
         const channel = getChannel(state, post.channel_id);
         const currentTeam = getCurrentTeam(state);
         const team = channel ? getTeam(state, channel.team_id) : undefined;
-        const teamUrl = `${getSiteURL()}/${team?.name || currentTeam?.name}`;
+        const teamUrl = getTeamUrl(state, team?.name || currentTeam?.name);
         const isMilitaryTime = getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, false);
 
         const systemMessage = isSystemMessage(post);
@@ -149,6 +152,11 @@ function makeMapStateToProps() {
             );
         }
 
+        // A conversation post can only be forwarded back into its own conversation, and the
+        // forward modal doesn't check write permission for that.
+        const isConversation = channel?.type === General.DM_CHANNEL || channel?.type === General.GM_CHANNEL;
+        const forwardDenied = isConversation && isDmGmWriteDenied(state, channel?.id);
+
         return {
             channelIsArchived: isArchivedChannel(channel),
             components: state.plugins.components,
@@ -167,7 +175,7 @@ function makeMapStateToProps() {
             timezone: getCurrentTimezone(state),
             isMilitaryTime,
             canReply: !systemMessage && !isBoRPost && ownProps.location === Locations.CENTER && !isChannelWriteDenied(state, post.channel_id),
-            canForward: !systemMessage && !isBoRPost,
+            canForward: !systemMessage && !isBoRPost && !forwardDenied,
             canFollowThread: !systemMessage && !isBoRPost && collapsedThreads && (
                 !ownProps.location ||
                 ownProps.location === Locations.CENTER ||

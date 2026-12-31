@@ -462,8 +462,8 @@ func (a *App) revokeScopedSessions(rctx request.CTX, match func(*model.SessionSc
 		if !match(scope) {
 			continue
 		}
-		if appErr := a.RevokeSession(rctx, session); appErr != nil {
-			errs = append(errs, appErr)
+		if err := a.RevokeSession(rctx, session); err != nil {
+			errs = append(errs, err)
 			continue
 		}
 		revoked++

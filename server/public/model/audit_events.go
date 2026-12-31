@@ -3,6 +3,12 @@
 
 package model
 
+// Plugin Event Bus
+const (
+	AuditEventPluginEventBusActOnBehalf    = "pluginEventBusActOnBehalf"    // a plugin started an event bus chain on behalf of a user
+	AuditEventPluginEventBusActionOnBehalf = "pluginEventBusActionOnBehalf" // a plugin had another plugin run an action as a user: the chain's origin user, or one it was granted to act as
+)
+
 // Access Control & Security
 const (
 	AuditEventApplyIPFilters            = "applyIPFilters"            // apply IP address filtering

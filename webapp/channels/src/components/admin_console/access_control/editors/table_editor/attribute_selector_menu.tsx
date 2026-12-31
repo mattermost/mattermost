@@ -32,6 +32,9 @@ import * as Menu from 'components/menu';
 
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
+import {SelectedTargetLabel} from './selected_target_label';
+
+import type {Party} from '../recipient';
 import {hasControlledAttributeValues} from '../shared';
 
 import './selector_menus.scss';
@@ -91,12 +94,25 @@ interface AttributeSelectorProps {
      *  outside this subset keeps its label. Defaults to availableAttributes. */
     selectableAttributes?: UserPropertyField[];
     disabled: boolean;
-    onChange: (attributeId: string) => void;
+    onChange: (attributeId: string, party: Party) => void;
     menuId: string;
     buttonId: string;
     autoOpen?: boolean;
     onMenuOpened?: () => void;
     enableUserManagedAttributes: boolean;
+
+    /** Whose attribute the row reads: the user's (default) or the recipient's. */
+    currentParty?: Party;
+
+    /** The recipient's attributes, offered in a "Recipient" submenu. Undefined
+     *  hides the submenu: only direct and group message policies can read the
+     *  other participant. */
+    recipientAttributes?: UserPropertyField[];
+
+    /** Why recipient attributes can't be picked here (for example the policy
+     *  grants a channel permission). Shows the submenu entry disabled, with the
+     *  reason. */
+    recipientUnavailableReason?: string;
 }
 
 // A CPA attribute and a session attribute can share the same name, so the
@@ -105,7 +121,7 @@ const matchesSelection = (attr: UserPropertyField, name: string, objectType?: st
     return attr.name === name && (attr.object_type || 'user') === (objectType || 'user');
 };
 
-const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes}: AttributeSelectorProps) => {
+const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes, currentParty = 'user', recipientAttributes, recipientUnavailableReason}: AttributeSelectorProps) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
     const prevAutoOpen = useRef(false);
@@ -114,15 +130,21 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         setFilter(e.target.value);
     }, []); // setFilter is stable
 
-    const options = useMemo(() => {
+    const matchesFilter = useCallback((attr: UserPropertyField) => {
         const q = filter.toLowerCase();
-        return (selectableAttributes ?? availableAttributes).filter((attr) => {
-            return (
-                attr.name.toLowerCase().includes(q) ||
-                getUserPropertyFieldLabel(attr).toLowerCase().includes(q)
-            );
-        });
-    }, [selectableAttributes, availableAttributes, filter]);
+        return (
+            attr.name.toLowerCase().includes(q) ||
+            getUserPropertyFieldLabel(attr).toLowerCase().includes(q)
+        );
+    }, [filter]);
+
+    const options = useMemo(() => {
+        return (selectableAttributes ?? availableAttributes).filter(matchesFilter);
+    }, [selectableAttributes, availableAttributes, matchesFilter]);
+
+    const recipientOptions = useMemo(() => {
+        return (recipientAttributes ?? []).filter(matchesFilter);
+    }, [recipientAttributes, matchesFilter]);
 
     // Native (built-in) attributes and custom profile attributes are shown in
     // separate sections; session attributes get their own section below both.
@@ -142,8 +164,8 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         return {nativeOptions: native, customOptions: custom, sessionOptions: session};
     }, [options]);
 
-    const handleAttributeChange = React.useCallback((attributeId: string) => {
-        onChange(attributeId);
+    const handleAttributeChange = React.useCallback((attributeId: string, party: Party) => {
+        onChange(attributeId, party);
         setFilter(''); // Reset filter after selection
     }, [onChange]); // setFilter is stable, onChange is a dependency
 
@@ -157,6 +179,10 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
     } else {
         selectedAttributeLabel = currentAttribute || formatMessage({id: 'admin.access_control.table_editor.selector.select_attribute', defaultMessage: 'Select attribute'});
     }
+    const isRecipientRow = currentParty === 'recipient' && Boolean(currentAttribute);
+    if (isRecipientRow) {
+        selectedAttributeLabel = formatMessage({id: 'admin.access_control.table_editor.selector.recipient_attribute_label', defaultMessage: 'Recipient: {name}'}, {name: selectedAttributeLabel});
+    }
 
     useEffect(() => {
         if (autoOpen && !prevAutoOpen.current) {
@@ -169,7 +195,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         prevAutoOpen.current = autoOpen;
     }, [autoOpen, buttonId, onMenuOpened]);
 
-    const renderOption = (option: UserPropertyField) => {
+    const renderOption = (option: UserPropertyField, party: Party = 'user') => {
         const {name} = option;
         const displayName = option.attrs?.display_name;
 
@@ -178,7 +204,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         const hasSpaces = name.includes(' ');
         const isSessionAttribute = isSessionAttributeField(option);
         const isNative = option.attrs?.native;
-        const isSelected = matchesSelection(option, currentAttribute, currentAttributeObjectType);
+        const isSelected = party === currentParty && matchesSelection(option, currentAttribute, currentAttributeObjectType);
         const isSynced = isPropertyFieldSynced(option);
         const allowed = isSessionAttribute || isNative || hasControlledAttributeValues(option) || enableUserManagedAttributes;
 
@@ -186,12 +212,12 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
 
         const menuItem = (
             <Menu.Item
-                id={`attribute-${option.id}`}
+                id={party === 'recipient' ? `recipient-attribute-${option.id}` : `attribute-${option.id}`}
                 key={option.id}
                 role='menuitemradio'
                 forceCloseOnSelect={true}
                 aria-checked={isSelected}
-                onClick={hasSpaces ? undefined : () => handleAttributeChange(option.id)}
+                onClick={hasSpaces ? undefined : () => handleAttributeChange(option.id, party)}
                 labels={
                     displayName ? (
                         <AttributeLabel
@@ -291,6 +317,8 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         return menuItem;
     };
 
+    const recipientLabel = formatMessage({id: 'admin.access_control.table_editor.selector.recipient', defaultMessage: 'Recipient'});
+
     return (
         <Menu.Container
             menuButton={{
@@ -298,7 +326,18 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                 class: classNames('btn btn-transparent field-selector-menu-button', {
                     disabled,
                 }),
-                children: (
+                children: isRecipientRow ? (
+
+                    // The same chip the value side uses for a person's attribute, so a recipient
+                    // reads as a reference to someone else rather than the user's own attribute.
+                    <WithTooltip title={selectedAttributeLabel}>
+                        <SelectedTargetLabel
+                            party='recipient'
+                            field={selectedAttributeObject}
+                            fallbackName={currentAttribute}
+                        />
+                    </WithTooltip>
+                ) : (
                     <>
                         <AttributeIcon attribute={selectedAttributeObject}/>
                         <WithTooltip title={selectedAttributeLabel}>
@@ -329,14 +368,14 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                     {formatMessage({id: 'admin.access_control.table_editor.selector.native_attributes', defaultMessage: 'Built-in attributes'})}
                 </Menu.Title>
             )}
-            {nativeOptions.map(renderOption)}
+            {nativeOptions.map((option) => renderOption(option))}
             {nativeOptions.length > 0 && customOptions.length > 0 && <Menu.Separator/>}
             {customOptions.length > 0 && (
                 <Menu.Title role='presentation'>
                     {formatMessage({id: 'admin.access_control.table_editor.selector.custom_attributes', defaultMessage: 'Custom attributes'})}
                 </Menu.Title>
             )}
-            {customOptions.map(renderOption)}
+            {customOptions.map((option) => renderOption(option))}
             {(nativeOptions.length + customOptions.length) > 0 && sessionOptions.length > 0 && (
                 <Menu.Separator/>
             )}
@@ -348,7 +387,30 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                     })}
                 </Menu.Title>
             )}
-            {sessionOptions.map(renderOption)}
+            {sessionOptions.map((option) => renderOption(option))}
+            {recipientAttributes && options.length > 0 && <Menu.Separator/>}
+            {recipientAttributes && recipientUnavailableReason && (
+                <Menu.Item
+                    id='attribute-recipient-unavailable'
+                    disabled={true}
+                    labels={
+                        <>
+                            <span>{recipientLabel}</span>
+                            <span>{recipientUnavailableReason}</span>
+                        </>
+                    }
+                />
+            )}
+            {recipientAttributes && !recipientUnavailableReason && recipientOptions.length > 0 && (
+                <Menu.SubMenu
+                    id='attribute-recipient'
+                    menuId={`${menuId}-recipient`}
+                    menuAriaLabel={recipientLabel}
+                    labels={<span>{recipientLabel}</span>}
+                >
+                    {recipientOptions.map((option) => renderOption(option, 'recipient'))}
+                </Menu.SubMenu>
+            )}
         </Menu.Container>
     );
 };

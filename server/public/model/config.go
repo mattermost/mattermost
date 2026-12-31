@@ -288,6 +288,13 @@ const (
 	PluginSettingsOldMarketplaceURL         = "https://marketplace.integrations.mattermost.com"
 	PluginSettingsDefaultHookTimeoutSeconds = 30
 
+	PluginSettingsDefaultEventBusMaxQueueSize = 1000
+	PluginSettingsDefaultEventBusMaxWorkers   = 8
+	PluginSettingsDefaultEventBusRootRate     = 10
+	PluginSettingsDefaultEventBusRootBurst    = 50
+
+	EventBusActOnBehalfAllPlugins = "*"
+
 	ComplianceExportDirectoryFormat                = "compliance-export-2006-01-02-15h04m"
 	ComplianceExportPath                           = "export"
 	ComplianceExportPathCLI                        = "cli"
@@ -1657,6 +1664,8 @@ func (s *IntuneSettings) SetDefaults() {
 	}
 }
 
+var intuneUUIDRegex = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 func (s *IntuneSettings) IsValid() *AppError {
 	if s.Enable == nil || !*s.Enable {
 		return nil // Disabled, no validation needed
@@ -1668,8 +1677,7 @@ func (s *IntuneSettings) IsValid() *AppError {
 	}
 
 	// Validate TenantId format (UUID)
-	uuidRegex := regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	if !uuidRegex.MatchString(*s.TenantId) {
+	if !intuneUUIDRegex.MatchString(*s.TenantId) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.intune_tenant_id_format.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -1679,7 +1687,7 @@ func (s *IntuneSettings) IsValid() *AppError {
 	}
 
 	// Validate ClientId format (UUID)
-	if !uuidRegex.MatchString(*s.ClientId) {
+	if !intuneUUIDRegex.MatchString(*s.ClientId) {
 		return NewAppError("Config.IsValid", "model.config.is_valid.intune_client_id_format.app_error", nil, "", http.StatusBadRequest)
 	}
 
@@ -3877,6 +3885,18 @@ type PluginSettings struct {
 	// RestrictUnauthenticatedWebappPlugins limits the webapp plugins exposed to clients without a
 	// session to those whose manifest sets webapp.pre_auth.
 	RestrictUnauthenticatedWebappPlugins *bool `access:"plugins,write_restrictable,cloud_restrictable"`
+	// EventBusActOnBehalfPluginIds lists the plugins allowed to start event bus chains on behalf of
+	// a user, whose identity the chain's action calls may then use, and to call actions as any
+	// active user. EventBusActOnBehalfAllPlugins grants this to every plugin, including ones
+	// installed later.
+	EventBusActOnBehalfPluginIds []string `access:"plugins,write_restrictable,cloud_restrictable"` // telemetry: none
+	// EventBusMaxQueueSize and EventBusMaxWorkers cap what a plugin may request for its event queue.
+	EventBusMaxQueueSize *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	EventBusMaxWorkers   *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	// EventBusRootRate and EventBusRootBurst limit how many new chains per second each plugin may
+	// start, by emitting or calling an action without a cause.
+	EventBusRootRate  *int `access:"plugins,write_restrictable,cloud_restrictable"`
+	EventBusRootBurst *int `access:"plugins,write_restrictable,cloud_restrictable"`
 }
 
 func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
@@ -3969,6 +3989,46 @@ func (s *PluginSettings) SetDefaults(ls LogSettings, ms MetricsSettings) {
 	if s.RestrictUnauthenticatedWebappPlugins == nil {
 		s.RestrictUnauthenticatedWebappPlugins = new(true)
 	}
+
+	if s.EventBusActOnBehalfPluginIds == nil {
+		s.EventBusActOnBehalfPluginIds = []string{}
+	}
+
+	if s.EventBusMaxQueueSize == nil {
+		s.EventBusMaxQueueSize = new(PluginSettingsDefaultEventBusMaxQueueSize)
+	}
+
+	if s.EventBusMaxWorkers == nil {
+		s.EventBusMaxWorkers = new(PluginSettingsDefaultEventBusMaxWorkers)
+	}
+
+	if s.EventBusRootRate == nil {
+		s.EventBusRootRate = new(PluginSettingsDefaultEventBusRootRate)
+	}
+
+	if s.EventBusRootBurst == nil {
+		s.EventBusRootBurst = new(PluginSettingsDefaultEventBusRootBurst)
+	}
+}
+
+func (s *PluginSettings) isValid() *AppError {
+	if *s.EventBusMaxQueueSize < 1 || *s.EventBusMaxQueueSize > SubscriptionQueueSizeMax {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_max_queue_size.app_error", map[string]any{"Max": SubscriptionQueueSizeMax}, "", http.StatusBadRequest)
+	}
+
+	if *s.EventBusMaxWorkers < 1 || *s.EventBusMaxWorkers > SubscriptionWorkersMax {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_max_workers.app_error", map[string]any{"Max": SubscriptionWorkersMax}, "", http.StatusBadRequest)
+	}
+
+	if *s.EventBusRootRate < 1 {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_root_rate.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if *s.EventBusRootBurst < 1 {
+		return NewAppError("Config.IsValid", "model.config.is_valid.plugin_event_bus_root_burst.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	return nil
 }
 
 // Sanitize cleans up the plugin settings by removing any sensitive information.
@@ -4640,6 +4700,10 @@ func (o *Config) IsValid() *AppError {
 	}
 
 	if appErr := o.MetricsSettings.isValid(); appErr != nil {
+		return appErr
+	}
+
+	if appErr := o.PluginSettings.isValid(); appErr != nil {
 		return appErr
 	}
 
@@ -5797,12 +5861,12 @@ func (s *MessageExportSettings) isValid() *AppError {
 	return nil
 }
 
+var validCustomURLSchemeRegex = regexp.MustCompile(`(?i)^\s*[A-Za-z][A-Za-z0-9.+-]*\s*$`)
+
 func (s *DisplaySettings) isValid() *AppError {
 	if len(s.CustomURLSchemes) != 0 {
-		validProtocolPattern := regexp.MustCompile(`(?i)^\s*[A-Za-z][A-Za-z0-9.+-]*\s*$`)
-
 		for _, scheme := range s.CustomURLSchemes {
-			if !validProtocolPattern.MatchString(scheme) {
+			if !validCustomURLSchemeRegex.MatchString(scheme) {
 				return NewAppError(
 					"Config.IsValid",
 					"model.config.is_valid.display.custom_url_schemes.app_error",

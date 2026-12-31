@@ -1,7 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import memoizeOne from 'memoize-one';
 import React from 'react';
+import {shallowEqual} from 'react-redux';
 import AutoSizer from 'react-virtualized-auto-sizer';
 
 import EventEmitter from 'mattermost-redux/utils/event_emitter';
@@ -21,7 +23,7 @@ import Pluggable from 'plugins/pluggable';
 import Constants, {PostListRowListIds, EventTypes, PostRequestTypes} from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
 import {isChannelPopoutWindow} from 'utils/popouts/popout_windows';
-import {getPreviousPostId, getLatestPostId} from 'utils/post_utils';
+import {getLatestPostId} from 'utils/post_utils';
 import * as Utils from 'utils/utils';
 
 import LatestPostReader from './latest_post_reader';
@@ -126,6 +128,9 @@ type Props = {
         toggleShouldStartFromBottomWhenUnread: () => void;
     };
 };
+
+type RowProps = Pick<Props, 'focusedPostId' | 'loadingNewerPosts' | 'loadingOlderPosts' | 'channelId' | 'isChannelAutotranslated'> &
+    Pick<Props['actions'], 'loadOlderPosts' | 'loadNewerPosts'>;
 
 type State = {
     isScrolling: boolean;
@@ -331,12 +336,25 @@ export default class PostList extends React.PureComponent<Props, State> {
         });
     };
 
-    renderRow = ({data, itemId}: DynamicVirtualizedChildProps) => {
-        const index = data.indexOf(itemId);
+    // Rows only re-render when the row renderer changes, so it's made from everything renderRow uses besides the child props.
+    makeRowRenderer = memoizeOne(
+        (rowProps: RowProps) => (childProps: DynamicVirtualizedChildProps) => this.renderRow(childProps, rowProps),
+        ([rowProps], [lastRowProps]) => shallowEqual(rowProps, lastRowProps),
+    );
+
+    getRowRenderer = () => this.makeRowRenderer({
+        focusedPostId: this.props.focusedPostId,
+        loadingNewerPosts: this.props.loadingNewerPosts,
+        loadingOlderPosts: this.props.loadingOlderPosts,
+        channelId: this.props.channelId,
+        isChannelAutotranslated: this.props.isChannelAutotranslated,
+        loadOlderPosts: this.props.actions.loadOlderPosts,
+        loadNewerPosts: this.props.actions.loadNewerPosts,
+    });
+
+    renderRow = ({itemId, previousItemId, nextItemId, previousPostId}: DynamicVirtualizedChildProps, rowProps: RowProps) => {
         let className = '';
         const basePaddingClass = 'post-row__padding';
-        const previousItemId = (index !== -1 && index < data.length - 1) ? data[index + 1] : '';
-        const nextItemId = (index > 0 && index < data.length) ? data[index - 1] : '';
 
         if (isDateLine(nextItemId) || isStartOfNewMessages(nextItemId)) {
             className += basePaddingClass + ' bottom';
@@ -351,22 +369,22 @@ export default class PostList extends React.PureComponent<Props, State> {
         }
 
         // Since the first in the list is the latest message
-        const isLastPost = itemId === this.state.postListIds[0];
+        const isLastPost = !nextItemId;
 
         return (
             <div className={className}>
                 <PostListRow
                     listId={itemId}
-                    previousListId={getPreviousPostId(data, index)}
-                    shouldHighlight={itemId === this.props.focusedPostId}
-                    loadOlderPosts={this.props.actions.loadOlderPosts}
-                    loadNewerPosts={this.props.actions.loadNewerPosts}
+                    previousListId={previousPostId}
+                    shouldHighlight={itemId === rowProps.focusedPostId}
+                    loadOlderPosts={rowProps.loadOlderPosts}
+                    loadNewerPosts={rowProps.loadNewerPosts}
                     togglePostMenu={this.togglePostMenu}
                     isLastPost={isLastPost}
-                    loadingNewerPosts={this.props.loadingNewerPosts}
-                    loadingOlderPosts={this.props.loadingOlderPosts}
-                    channelId={this.props.channelId}
-                    isChannelAutotranslated={this.props.isChannelAutotranslated}
+                    loadingNewerPosts={rowProps.loadingNewerPosts}
+                    loadingOlderPosts={rowProps.loadingOlderPosts}
+                    channelId={rowProps.channelId}
+                    isChannelAutotranslated={rowProps.isChannelAutotranslated}
                 />
             </div>
         );
@@ -730,7 +748,7 @@ export default class PostList extends React.PureComponent<Props, State> {
                                             onItemsRendered={this.onItemsRendered}
                                             scrollToFailed={this.scrollToFailed}
                                         >
-                                            {this.renderRow}
+                                            {this.getRowRenderer()}
                                         </DynamicVirtualizedList>
                                     </>
                                 )}

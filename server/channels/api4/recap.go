@@ -168,7 +168,7 @@ func getRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -203,7 +203,7 @@ func getRecaps(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	recaps, err := c.App.GetRecapsForUser(c.AppContext, c.Params.Page, c.Params.PerPage)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -236,7 +236,7 @@ func markRecapAsRead(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -249,7 +249,7 @@ func markRecapAsRead(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	updatedRecap, err := c.App.MarkRecapAsRead(c.AppContext, recap)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -275,7 +275,7 @@ func markRecapsAsViewed(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	ids, err := c.App.MarkRecapsAsViewed(c.AppContext)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -307,7 +307,7 @@ func regenerateRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -327,9 +327,9 @@ func regenerateRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec.AddEventPriorState(recap)
 
-	updatedRecap, err := c.App.RegenerateRecap(c.AppContext, c.AppContext.Session().UserId, recap)
-	if err != nil {
-		c.Err = err
+	updatedRecap, appErr := c.App.RegenerateRecap(c.AppContext, c.AppContext.Session().UserId, recap)
+	if appErr != nil {
+		c.Err = appErr
 		return
 	}
 
@@ -360,7 +360,7 @@ func deleteRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
 	if err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 
@@ -372,7 +372,7 @@ func deleteRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(recap)
 
 	if err := c.App.DeleteRecap(c.AppContext, c.Params.RecapId); err != nil {
-		c.Err = err
+		c.SetError(err)
 		return
 	}
 

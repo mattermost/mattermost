@@ -209,14 +209,16 @@ func (a *App) DoLogin(rctx request.CTX, w http.ResponseWriter, r *http.Request, 
 
 	if opts.DeviceId != "" {
 		if err := a.RevokeOtherSessionsForDeviceId(rctx, user.Id, opts.DeviceId, ""); err != nil {
-			err.StatusCode = http.StatusInternalServerError
-			return nil, err
+			appErr := model.AsAppError(err)
+			appErr.StatusCode = http.StatusInternalServerError
+			return nil, appErr
 		}
 	}
 	if opts.VoIPDeviceId != "" {
 		if err := a.RevokeOtherSessionsForVoIPDeviceId(rctx, user.Id, opts.VoIPDeviceId, ""); err != nil {
-			err.StatusCode = http.StatusInternalServerError
-			return nil, err
+			appErr := model.AsAppError(err)
+			appErr.StatusCode = http.StatusInternalServerError
+			return nil, appErr
 		}
 	}
 

@@ -12,8 +12,24 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
+	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 )
+
+// recordStatusCacheMetrics records the hits and misses of one bulk status
+// cache read as one update per counter instead of one per user. A zero total
+// is skipped, matching the per-key counting it replaces.
+func recordStatusCacheMetrics(metrics einterfaces.MetricsInterface, cacheName string, hits, misses int) {
+	if metrics == nil {
+		return
+	}
+	if hits > 0 {
+		metrics.AddMemCacheHitCounter(cacheName, float64(hits))
+	}
+	if misses > 0 {
+		metrics.AddMemCacheMissCounter(cacheName, float64(misses))
+	}
+}
 
 func (ps *PlatformService) AddStatusCacheSkipClusterSend(status *model.Status) {
 	if err := ps.statusCache.SetWithDefaultExpiry(status.UserId, status); err != nil {
@@ -86,15 +102,13 @@ func (ps *PlatformService) GetStatusesByIds(userIDs []string) (map[string]any, *
 	toPass := allocateCacheTargets[*model.Status](len(userIDs))
 	// First, we do a GetMulti to get all the status objects.
 	errs := ps.statusCache.GetMulti(userIDs, toPass)
+	hits := 0
 	for i, err := range errs {
 		if err != nil {
 			if err != cache.ErrKeyNotFound {
 				ps.logger.Warn("Error in GetStatusesByIds: ", mlog.Err(err))
 			}
 			missingUserIds = append(missingUserIds, userIDs[i])
-			if metrics != nil {
-				metrics.IncrementMemCacheMissCounter(ps.statusCache.Name())
-			}
 		} else {
 			// If we get a hit, we need to cast it back to the right type.
 			gotStatus := *(toPass[i].(**model.Status))
@@ -103,11 +117,10 @@ func (ps *PlatformService) GetStatusesByIds(userIDs []string) (map[string]any, *
 				continue
 			}
 			statusMap[userIDs[i]] = gotStatus.Status
-			if metrics != nil {
-				metrics.IncrementMemCacheHitCounter(ps.statusCache.Name())
-			}
+			hits++
 		}
 	}
+	recordStatusCacheMetrics(metrics, ps.statusCache.Name(), hits, len(missingUserIds))
 
 	if len(missingUserIds) > 0 {
 		// For cache misses, we fill them back from the DB.
@@ -145,15 +158,13 @@ func (ps *PlatformService) GetUserStatusesByIds(userIDs []string) ([]*model.Stat
 	toPass := allocateCacheTargets[*model.Status](len(userIDs))
 	// First, we do a GetMulti to get all the status objects.
 	errs := ps.statusCache.GetMulti(userIDs, toPass)
+	hits := 0
 	for i, err := range errs {
 		if err != nil {
 			if err != cache.ErrKeyNotFound {
 				ps.logger.Warn("Error in GetUserStatusesByIds: ", mlog.Err(err))
 			}
 			missingUserIds = append(missingUserIds, userIDs[i])
-			if metrics != nil {
-				metrics.IncrementMemCacheMissCounter(ps.statusCache.Name())
-			}
 		} else {
 			// If we get a hit, we need to cast it back to the right type.
 			gotStatus := *(toPass[i].(**model.Status))
@@ -162,11 +173,10 @@ func (ps *PlatformService) GetUserStatusesByIds(userIDs []string) ([]*model.Stat
 				continue
 			}
 			statusMap = append(statusMap, gotStatus)
-			if metrics != nil {
-				metrics.IncrementMemCacheHitCounter(ps.statusCache.Name())
-			}
+			hits++
 		}
 	}
+	recordStatusCacheMetrics(metrics, ps.statusCache.Name(), hits, len(missingUserIds))
 
 	if len(missingUserIds) > 0 {
 		// For cache misses, we fill them back from the DB.

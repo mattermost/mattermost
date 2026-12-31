@@ -944,7 +944,7 @@ func (a *App) CompleteSwitchWithOAuth(rctx request.CTX, service string, userData
 	}
 
 	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return nil, err
+		return nil, model.AsAppError(err)
 	}
 
 	if _, nErr := a.Srv().Store().User().UpdateAuthData(user.Id, service, ssoUser.AuthData, ssoUser.Email, true); nErr != nil {
@@ -1302,7 +1302,7 @@ func (a *App) SwitchOAuthToEmail(rctx request.CTX, email, password, requesterId 
 	})
 
 	if err := a.RevokeAllSessions(rctx, requesterId); err != nil {
-		return "", err
+		return "", model.AsAppError(err)
 	}
 
 	return "/login?extra=signin_change", nil

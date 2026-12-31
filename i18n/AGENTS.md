@@ -34,8 +34,9 @@ A run translates what `en.json` says, into every locale at once, so a defect in
 the English is multiplied by the number of locales. Three things come first.
 
 1. **Every key has a description.** CI fails a pull request that adds a key
-   to either `en.json` without one, and `find_empty_descriptions.mjs` lists
-   the older keys that still have none. Say where the string appears and what
+   to either `en.json` without one, or changes a key's English and leaves it
+   without one, and `find_empty_descriptions.mjs` lists the older keys that
+   still have none. Say where the string appears and what
    the variables refer to, not what the English says. Find the actual call
    site rather than paraphrasing; it is the only point in the process where
    somebody reads every new string next to the code that shows it. Two rules
@@ -48,6 +49,17 @@ the English is multiplied by the number of locales. Three things come first.
    - **When you resolve an ambiguity, put the answer in the description.** The
      description is read by every locale's translator; a question you answer
      once there is a question nobody re-derives.
+   - **Changing a string's English empties its description; write it again.**
+     `npm run i18n-extract` and `make i18n-extract` empty the description when
+     the English changes by more than case, punctuation or whitespace, since
+     it was written for the old English. Reuse the old text only if it still
+     fits the new string. On the server, extraction compares with the merge
+     base, so it empties a reused description again each time it runs: write
+     descriptions after extracting.
+   - **Renaming a page, setting or label means searching the descriptions for
+     the old name**, not only the strings. A description that names the old
+     page is wrong even on a key whose English did not change, and nothing
+     empties it.
 
    A listed key may carry a `suggested` description: that of a key `en.json`
    dropped with identical English of more than one word, probably the same

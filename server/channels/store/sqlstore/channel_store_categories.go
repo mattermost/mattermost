@@ -778,7 +778,7 @@ func (s SqlChannelStore) UpdateSidebarCategories(userId, teamId string, categori
 			for _, channelID := range category.Channels {
 				// This breaks the PreferenceStore abstraction, but it should be safe to assume that everything is a SQL
 				// store in this package.
-				if err = s.Preference().(*SqlPreferenceStore).save(transaction, &model.Preference{
+				if err = s.Preference().(*SqlPreferenceStore).saveTx(transaction, &model.Preference{
 					Name:     channelID,
 					UserId:   userId,
 					Category: model.PreferenceCategoryFavoriteChannel,

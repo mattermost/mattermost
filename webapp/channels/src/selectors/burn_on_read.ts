@@ -1,12 +1,17 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Channel} from '@mattermost/types/channels';
 import type {ClientLicense} from '@mattermost/types/config';
+import type {UserProfile} from '@mattermost/types/users';
 
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
+import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
+import {getCurrentUser, getUser} from 'mattermost-redux/selectors/entities/users';
+import {getDirectChannelName, getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
@@ -51,3 +56,46 @@ export const hasSeenBurnOnReadTourTip = (state: GlobalState): boolean => {
     const value = getInt(state, BURN_ON_READ_TOUR_TIP_PREFERENCE, currentUserId, 0);
     return value === 1;
 };
+
+/**
+ * Channel rules for showing burn-on-read controls (and the tour tip that anchors to them).
+ * Fail-closed when channel or current user is missing. Blocks self-DMs, DMs with bots,
+ * and shared channels.
+ */
+export function isBurnOnReadAllowedForChannel(
+    channel: Channel | undefined,
+    currentUser: UserProfile | undefined,
+    otherUser: UserProfile | null | undefined,
+): boolean {
+    if (!channel || !currentUser) {
+        return false;
+    }
+
+    if (isDirectChannel(channel)) {
+        const selfDMName = getDirectChannelName(currentUser.id, currentUser.id);
+        if (channel.name === selfDMName) {
+            return false;
+        }
+
+        if (otherUser?.is_bot) {
+            return false;
+        }
+    }
+
+    if (channel.shared) {
+        return false;
+    }
+
+    return true;
+}
+
+export function isBurnOnReadAllowedInChannel(state: GlobalState, channelId: string): boolean {
+    const channel = getChannel(state, channelId);
+    const currentUser = getCurrentUser(state);
+    let otherUser: UserProfile | null | undefined;
+    if (channel && currentUser && isDirectChannel(channel)) {
+        const otherUserId = getUserIdFromChannelName(currentUser.id, channel.name);
+        otherUser = getUser(state, otherUserId);
+    }
+    return isBurnOnReadAllowedForChannel(channel, currentUser, otherUser);
+}

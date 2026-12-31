@@ -300,6 +300,9 @@ func (a *App) GetProductNotices(rctx request.CTX, userID, teamID string, client 
 
 // UpdateViewedProductNotices is called from the frontend to mark a set of notices as 'viewed' by user
 func (a *App) UpdateViewedProductNotices(userID string, noticeIds []string) *model.AppError {
+	if len(noticeIds) > model.MaxProductNoticeViewIDs {
+		return model.NewAppError("UpdateViewedProductNotices", "api.system.update_viewed_notices.too_many_ids.app_error", map[string]any{"MaxLength": model.MaxProductNoticeViewIDs}, "", http.StatusBadRequest)
+	}
 	if err := a.Srv().Store().ProductNotices().View(userID, noticeIds); err != nil {
 		return model.NewAppError("UpdateViewedProductNotices", "api.system.update_viewed_notices.failed", nil, "", http.StatusBadRequest).Wrap(err)
 	}

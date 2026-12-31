@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import type {MutableRefObject} from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 
 import {useDebounce} from 'hooks/useDebounce';
 import {useLatest} from 'hooks/useLatest';
@@ -132,13 +132,13 @@ export function useBookmarksOverflow(order: string[]) {
         return () => registerItemRef('__container', null);
     }, [containerEl, registerItemRef]);
 
-    // Recalculate on order changes and initial mount.
+    // Recalculate on order changes and initial mount before paint, so new
+    // bookmarks never render against a split computed for another order.
     // During active reorder this is blocked by isPausedRef; the pending
     // recalc fires when the pause releases.
-    useEffect(() => {
-        debouncedCalculateOverflow();
-        return () => debouncedCalculateOverflow.cancel();
-    }, [order, debouncedCalculateOverflow]);
+    useLayoutEffect(() => {
+        calculateOverflow();
+    }, [order, calculateOverflow]);
 
     const [visibleItems, overflowItems] = useMemo(() => partitionAt(order, overflowStartIndex), [order, overflowStartIndex]);
 

@@ -72,7 +72,7 @@
   {
     "id": "api.access_control_policy.channel_permission_actions.feature_disabled",
     "translation": "Channel permission actions feature is not enabled.",
-    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) while that feature is not enabled on the server."
+    "description": "API error for admins saving an access control policy that uses a channel permission action (such as channel read access) or a direct and group message action while that feature is not enabled on the server."
   },
   {
     "id": "api.access_control_policy.channel_permission_policies.feature_disabled",
@@ -680,6 +680,36 @@
     "description": "API error when a join request targets a shared channel (a channel connected across servers), which does not support discoverable join requests."
   },
   {
+    "id": "api.channel.dm_gm_read_access.abac_denied.app_error",
+    "translation": "You do not currently have access to direct and group messages.",
+    "description": "API error (403) when a permission policy denies the user the Read Direct and Group Messages action, so they cannot open or read a direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_read_access.recipient_denied.app_error",
+    "translation": "You can't read messages in this conversation because of the people in it.",
+    "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Read Direct and Group Messages action, so the user cannot open or read that particular conversation."
+  },
+  {
+    "id": "api.channel.dm_gm_start.abac_denied.app_error",
+    "translation": "You can't start new direct or group messages.",
+    "description": "API error (403) when a permission policy denies the user the Start Direct and Group Messages action, so they cannot create a new direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_start.recipient_denied.app_error",
+    "translation": "You can't start a conversation with these people.",
+    "description": "API error (403) when a permission policy rule about the other people in a new direct or group message denies the Start Direct and Group Messages action, so the user cannot create a conversation with those particular people."
+  },
+  {
+    "id": "api.channel.dm_gm_write_access.abac_denied.app_error",
+    "translation": "You do not have permission to send direct or group messages.",
+    "description": "API error (403) when a permission policy denies the user the Write Direct and Group Messages action, so they cannot post in, react in or change the content of a direct or group message."
+  },
+  {
+    "id": "api.channel.dm_gm_write_access.recipient_denied.app_error",
+    "translation": "You can't send messages to the people in this conversation.",
+    "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Write Direct and Group Messages action, so the user cannot post in, react in or change the content of that particular conversation."
+  },
+  {
     "id": "api.channel.get_channel.flagged_post_mismatch.app_error",
     "translation": "Channel ID does not match the channel ID of the flagged post.",
     "description": "API error in the content-flagging (post review) flow when the channel ID in the request differs from the flagged post's channel."
@@ -688,6 +718,11 @@
     "id": "api.channel.get_channel_moderations.license.error",
     "translation": "Your license does not support channel moderation",
     "description": "API error when reading channel moderation settings without a license that includes channel moderation."
+  },
+  {
+    "id": "api.channel.gm_to_channel_conversion.member_read_denied.app_error",
+    "translation": "A permission policy keeps some members of this group message from reading it, so it can't be converted to a channel.",
+    "description": "API error when converting a group message to a private channel is refused because a direct and group message Read permission policy denies at least one of its members."
   },
   {
     "id": "api.channel.gm_to_channel_conversion.not_allowed_for_user.request_error",
@@ -1794,6 +1829,11 @@
     "id": "api.command_me.hint",
     "translation": "[message]",
     "description": "Autocomplete argument hint for the /me slash command; [message] is a placeholder for the text to post; keep the brackets."
+  },
+  {
+    "id": "api.command_me.message.app_error",
+    "translation": "A message must be provided with the /me command.",
+    "description": "Error shown when /me is run without any text argument; '/me' is the literal command and should stay untranslated."
   },
   {
     "id": "api.command_me.name",
@@ -5001,6 +5041,11 @@
     "id": "api.system.update_viewed_notices.failed",
     "translation": "Updating viewed notices failed",
     "description": "Internal/log error when recording that a user has viewed in-product notices fails."
+  },
+  {
+    "id": "api.system.update_viewed_notices.too_many_ids.app_error",
+    "translation": "The number of notice IDs received has exceeded the maximum size of {{.MaxLength}}.",
+    "description": "API error when a request marks too many in-product notices as viewed at once; {{.MaxLength}} is the maximum number of notice IDs allowed per request."
   },
   {
     "id": "api.team.access_control.added.system_message",
@@ -10666,6 +10711,11 @@
     "description": "Generic API error shown to system admins when saving an attribute-based access control policy fails."
   },
   {
+    "id": "app.pap.save_policy.dm_gm_resource_attributes",
+    "translation": "Rules for direct and group messages can't use channel attributes. Remove the channel attributes from this rule before saving.",
+    "description": "API error (400) shown to a system admin saving a permission policy whose rule for the Start, Read or Write Direct and Group Messages actions references channel (resource) attributes. These actions are evaluated without a channel, so such a rule is refused."
+  },
+  {
     "id": "app.pap.save_policy.forbidden",
     "translation": "You do not have permission to make this change to the policy.",
     "description": "API error when an admin tries to make a change to an access control policy they are not permitted to make."
@@ -15878,19 +15928,39 @@
     "description": "Health dashboard finding title when developer mode is on; 'ServiceSettings.EnableDeveloper' is a config setting path and should not be translated."
   },
   {
+    "id": "health.rule.env_os_support_ending.message",
+    "translation": "The server runs on `{{.distro}}`, which Mattermost {{.version}} and later do not support.",
+    "description": "Health dashboard finding detail when the server's Linux distribution version is supported by the Mattermost release it runs but not by a later release; {{.distro}} is the distribution's name from /etc/os-release, such as Rocky Linux 8.10 (Green Obsidian), and {{.version}} is the first Mattermost release line that drops it, such as 12.0. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
+    "id": "health.rule.env_os_support_ending.remediation",
+    "translation": "Move the server to a supported Linux version before you upgrade Mattermost.",
+    "description": "Health dashboard fix-it step for a server whose Linux distribution version a later Mattermost release no longer supports."
+  },
+  {
+    "id": "health.rule.env_os_support_ending.title",
+    "translation": "Server operating system loses support in a later Mattermost release",
+    "description": "Health dashboard finding title when the Mattermost release the server runs supports its Linux distribution version, but a later release does not."
+  },
+  {
     "id": "health.rule.env_unsupported_os.message",
     "translation": "The server runs on `{{.os}}`. Mattermost supports Linux for production; other operating systems are suitable for development only.",
     "description": "Health dashboard finding detail when the server does not run on Linux; {{.os}} is the operating system name reported by Go, such as windows or darwin. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
   },
   {
+    "id": "health.rule.env_unsupported_os.message.below_minimum",
+    "translation": "The server runs on `{{.distro}}`, which is older than the oldest supported version, {{.minimum}}.",
+    "description": "Health dashboard finding detail when the server runs on a version of a Linux distribution that is older than the oldest version its running Mattermost release supports; {{.distro}} is the distribution's name from /etc/os-release, such as Rocky Linux 8.10 (Green Obsidian), and {{.minimum}} is the oldest supported version of it, such as 9. Text between backticks is shown as code: keep each backtick pair, and don't translate the text between them."
+  },
+  {
     "id": "health.rule.env_unsupported_os.remediation",
-    "translation": "Move the server to a supported Linux distribution.",
-    "description": "Health dashboard fix-it step for a server running on an operating system other than Linux."
+    "translation": "Move the server to a supported Linux distribution and version.",
+    "description": "Health dashboard fix-it step for a server running on an operating system other than Linux, or on a Linux distribution version that the Mattermost release it runs does not support."
   },
   {
     "id": "health.rule.env_unsupported_os.title",
-    "translation": "Server is not running on Linux",
-    "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux."
+    "translation": "Server runs on an unsupported operating system",
+    "description": "Health dashboard finding title when the Mattermost server runs on an operating system other than Linux, or on a Linux distribution version that the Mattermost release it runs does not support."
   },
   {
     "id": "health.rule.es_cjk_plugins_missing.message",
@@ -17468,6 +17538,11 @@
     "description": "Validation error when an access control decision request asks about more actions than are allowed in one call."
   },
   {
+    "id": "model.access_control_decision.is_valid.context.app_error",
+    "translation": "Invalid decision context.",
+    "description": "Validation error when an access control decision request names whom the user would act with in a way that isn't allowed: on a resource other than permissions, with both or neither of users and a conversation, with too many users, or with malformed ids."
+  },
+  {
     "id": "model.access_control_decision.is_valid.resource_id.app_error",
     "translation": "Invalid resource id.",
     "description": "Validation error when an access control decision request carries a malformed resource id."
@@ -17509,13 +17584,13 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Channel access actions on a permission policy can only apply to the Members, Guest users, System administrators or Bot accounts role.",
-    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, but whose role is a custom role. Such a policy would never apply, because channel access is evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Members', 'Guest users', 'System administrators' and 'Bot accounts' are the labels the System Console permission policy editor shows in its role menu for the system_user, system_guest, system_admin and system_bot roles; translate them as those labels are translated."
+    "translation": "Channel access and direct and group message actions on a permission policy can only apply to the Members, Guest users, System administrators or Bot accounts role.",
+    "description": "Validation error when saving a system permission policy whose rules use the Channel Read Access, Channel Write Access or Manage Channel action, or a direct and group message action (start, read or write), but whose role is a custom role. Such a policy would never apply, because these actions are evaluated against the user's built-in system role, or for a bot account against the Bot accounts policy role first. 'Members', 'Guest users', 'System administrators' and 'Bot accounts' are the labels the System Console permission policy editor shows in its role menu for the system_user, system_guest, system_admin and system_bot roles; translate them as those labels are translated."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
-    "translation": "A channel access rule on a permission policy can't specify its own role. The policy's role applies.",
-    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access or Manage Channel rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
+    "translation": "A channel access or direct and group message rule on a permission policy can't specify its own role. The policy's role applies.",
+    "description": "Validation error when saving a system permission policy with a Channel Read Access, Channel Write Access, Manage Channel or direct and group message rule that sets its own role, as channel policy rules do. The role of a permission policy is set on the policy, not on each rule."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_management_access_type.app_error",
@@ -17531,6 +17606,11 @@
     "id": "model.access_policy.is_valid.actions.channel_write_access_type.app_error",
     "translation": "The Channel Write Access action is only allowed on permission and channel policies.",
     "description": "Validation error when saving an access policy that uses the Channel Write Access action on a policy type other than a permission policy or a channel policy. 'Channel Write Access' is the name of the action in the System Console."
+  },
+  {
+    "id": "model.access_policy.is_valid.actions.dm_gm_type.app_error",
+    "translation": "The direct and group message actions are only allowed on system permission policies.",
+    "description": "Validation error when an access control policy rule uses the Start, Read or Write Direct and Group Messages action on a channel, parent or team policy instead of a system permission policy."
   },
   {
     "id": "model.access_policy.is_valid.actions.membership_combined.app_error",
@@ -19059,6 +19139,26 @@
     "id": "model.config.is_valid.persistent_notifications_recipients.app_error",
     "translation": "Invalid maximum number of recipients for persistent notifications. Must be a positive number.",
     "description": "Config validation error shown to system admins for the setting limiting how many recipients a persistent notification post can have."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_max_queue_size.app_error",
+    "translation": "Invalid maximum event queue size for plugins. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins for the setting capping how many plugin event bus deliveries a plugin may have pending. {{.Max}} is a number."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_max_workers.app_error",
+    "translation": "Invalid maximum number of event workers for plugins. Must be between 1 and {{.Max}}.",
+    "description": "Config validation error shown to system admins for the setting capping how many plugin event bus deliveries a plugin may handle at once. {{.Max}} is a number."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_root_burst.app_error",
+    "translation": "Invalid burst of new event chains for plugins. Must be a positive number.",
+    "description": "Config validation error shown to system admins for the setting limiting how many plugin event bus chains a plugin may start at once."
+  },
+  {
+    "id": "model.config.is_valid.plugin_event_bus_root_rate.app_error",
+    "translation": "Invalid rate of new event chains for plugins. Must be a positive number.",
+    "description": "Config validation error shown to system admins for the setting limiting how many plugin event bus chains a plugin may start per second."
   },
   {
     "id": "model.config.is_valid.port.app_error",

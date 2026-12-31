@@ -489,18 +489,34 @@ export function sanitizeHtml(text: string): string {
     return output;
 }
 
-// Copied from our fork of commonmark.js
+const MAX_EMAIL_LOCAL_PART_LENGTH = 64;
+const MAX_EMAIL_DOMAIN_LENGTH = 253;
+
+// Adapted from our fork of commonmark.js. An unquoted local part may not follow a character that could itself
+// belong to a local part, so each run of such characters is scanned from its start only, keeping matching linear.
 // eslint-disable-next-line no-useless-escape
-const emailRegex = /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+")@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+const emailRegex = /(?:(^|[^\p{L}\d])("[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+"@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))|(^|[^\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~.]|(?<![\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~])\.)([\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}])))/gu;
+
+function isWithinEmailLengthLimits(email: string): boolean {
+    const at = email.lastIndexOf('@');
+    return Array.from(email.slice(0, at)).length <= MAX_EMAIL_LOCAL_PART_LENGTH &&
+        email.length - at - 1 <= MAX_EMAIL_DOMAIN_LENGTH;
+}
 
 // Convert emails into tokens
 function autolinkEmails(text: string, tokens: Tokens) {
     function replaceEmailWithToken(
         fullMatch: string,
-        ...args: Array<string | number>
+        quotedPrefix: string | undefined,
+        quotedEmail: string | undefined,
+        unquotedPrefix: string | undefined,
+        unquotedEmail: string | undefined,
     ) {
-        const prefix = args[0] as string;
-        const email = args[1] as string;
+        const prefix = quotedPrefix ?? unquotedPrefix ?? '';
+        const email = quotedEmail ?? unquotedEmail ?? '';
+        if (!isWithinEmailLengthLimits(email)) {
+            return fullMatch;
+        }
 
         const index = tokens.size;
         const alias = `$MM_EMAIL${index}$`;
@@ -565,7 +581,7 @@ export function autolinkChannelMentions(
     team?: Team,
 ) {
     function channelMentionExists(c: string) {
-        return Object.hasOwn(channelNamesMap, c);
+        return c.length <= Constants.MAX_CHANNELNAME_LENGTH && Object.hasOwn(channelNamesMap, c);
     }
     function addToken(channelName: string, teamName: string, mention: string, displayName: string) {
         const index = tokens.size;
@@ -621,9 +637,13 @@ export function autolinkChannelMentions(
         // Not an exact match, attempt to truncate any punctuation to see if we can find a channel
         const originalChannelName = channelNameLower;
 
-        for (let c = channelNameLower.length; c > 0; c--) {
-            if (punctuationRegex.test(channelNameLower[c - 1])) {
-                channelNameLower = channelNameLower.substring(0, c - 1);
+        for (let c = originalChannelName.length; c > 0; c--) {
+            if (punctuationRegex.test(originalChannelName[c - 1])) {
+                if (c - 1 > Constants.MAX_CHANNELNAME_LENGTH) {
+                    continue;
+                }
+
+                channelNameLower = originalChannelName.substring(0, c - 1);
 
                 if (channelMentionExists(channelNameLower)) {
                     const suffix = originalChannelName.substr(c - 1);

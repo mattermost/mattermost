@@ -26,11 +26,13 @@ test('Unread messages toast disappears when scrolled to the bottom', {tag: '@toa
 
     // # Read the channel, leave it, then receive a page of messages
     const {channelsPage, page} = await pw.testBrowser.login(user);
+    await useWideViewport(page);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
     await channelsPage.sidebarLeft.goToItem('off-topic');
     await channelsPage.toBeVisible();
-    const posts = await seedPosts(otherClient, channel.id, 30, token);
+    // Tall bodies so 30 unreads cannot all fit; otherwise atBottom stays true and no toast mounts.
+    const posts = await seedPosts(otherClient, channel.id, 30, token, 'unread line '.repeat(6));
     await waitForPostsInClient(page, posts);
 
     // # Open the channel
@@ -172,7 +174,9 @@ test('New message line moves down when newer messages arrive while scrolled up',
     const {channelsPage, page} = await pw.testBrowser.login(user);
     await channelsPage.goto(team.name, channel.name);
     await channelsPage.toBeVisible();
-    await seedPosts(otherClient, channel.id, 30, `${token}-old`);
+    // Tall bodies so 30 posts overflow; scrollPostListSlightlyUp needs distance-from-bottom > 100.
+    await seedPosts(otherClient, channel.id, 30, `${token}-old`, 'unread line '.repeat(6));
+    await expect(channelsPage.centerView.postViews.getByText(`${token}-old-29`)).toBeVisible();
     await scrollPostListToBottom(page);
     await scrollPostListSlightlyUp(page);
     await otherClient.createPost({channel_id: channel.id, message: first});

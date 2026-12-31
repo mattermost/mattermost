@@ -361,7 +361,12 @@ func (api *PluginAPI) DeletePreferencesForUser(userID string, preferences []mode
 }
 
 func (api *PluginAPI) GetSession(sessionID string) (*model.Session, *model.AppError) {
-	return api.app.GetSessionById(api.ctx, sessionID)
+	session, err := api.app.GetSessionById(api.ctx, sessionID)
+	if err != nil {
+		return nil, model.AsAppError(err)
+	}
+
+	return session, nil
 }
 
 func (api *PluginAPI) CreateSession(session *model.Session) (*model.Session, *model.AppError) {
@@ -394,7 +399,11 @@ func (api *PluginAPI) ExtendSessionExpiry(sessionID string, expiresAt int64) *mo
 }
 
 func (api *PluginAPI) RevokeSession(sessionID string) *model.AppError {
-	return api.app.RevokeSessionById(api.ctx, sessionID)
+	if err := api.app.RevokeSessionById(api.ctx, sessionID); err != nil {
+		return model.AsAppError(err)
+	}
+
+	return nil
 }
 
 func (api *PluginAPI) CreateUserAccessToken(token *model.UserAccessToken) (*model.UserAccessToken, *model.AppError) {
@@ -407,7 +416,11 @@ func (api *PluginAPI) RevokeUserAccessToken(tokenID string) *model.AppError {
 		return err
 	}
 
-	return api.app.RevokeUserAccessToken(api.ctx, accessToken)
+	if err := api.app.RevokeUserAccessToken(api.ctx, accessToken); err != nil {
+		return model.AsAppError(err)
+	}
+
+	return nil
 }
 
 func (api *PluginAPI) UpdateUser(user *model.User) (*model.User, *model.AppError) {
@@ -1303,8 +1316,8 @@ func (api *PluginAPI) resolveValidSession(sessionID string) *model.Session {
 		return nil
 	}
 
-	session, appErr := api.app.GetSessionById(api.ctx, sessionID)
-	if appErr != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
+	session, err := api.app.GetSessionById(api.ctx, sessionID)
+	if err != nil || session == nil || session.Id != sessionID || session.IsValid() != nil || session.IsExpired() || session.Token == "" {
 		return nil
 	}
 

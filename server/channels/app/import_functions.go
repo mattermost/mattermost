@@ -963,7 +963,7 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 				// of silently skipping it because the auth data already
 				// matches the target.
 				if appErr := a.RevokeAllSessions(rctx, user.Id); appErr != nil {
-					return appErr
+					return model.AsAppError(appErr)
 				}
 				a.InvalidateCacheForUser(user.Id)
 
@@ -1350,7 +1350,7 @@ func (a *App) importBot(rctx request.CTX, data *imports.BotImportData, dryRun bo
 			// branch and re-attempts revocation instead of silently
 			// skipping it because the bot record already exists.
 			if err := a.RevokeAllSessions(rctx, existingUser.Id); err != nil {
-				return err
+				return model.AsAppError(err)
 			}
 			a.InvalidateCacheForUser(existingUser.Id)
 

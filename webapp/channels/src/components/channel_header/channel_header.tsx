@@ -23,7 +23,6 @@ import PopoutButton from 'components/popout_button';
 import Timestamp from 'components/timestamp';
 import Tag from 'components/widgets/tag/tag';
 
-import CallButton from 'plugins/call_button';
 import ChannelHeaderPlug from 'plugins/channel_header_plug';
 import Pluggable from 'plugins/pluggable';
 import type {KindMessages} from 'utils/channel_kind';
@@ -38,6 +37,7 @@ import type {WrappedComponentProps} from 'utils/inject_intl';
 import {canPopout, getPopoutChannelTitle, isChannelPopoutWindow, popoutChannel} from 'utils/popouts/popout_windows';
 import {isEmptyObject} from 'utils/utils';
 
+import ChannelHeaderCallMenuWrapper from './channel_header_call_menu_wrapper';
 import ChannelHeaderText from './channel_header_text';
 import ChannelHeaderTitle from './channel_header_title';
 import ChannelInfoButton from './channel_info_button';
@@ -440,7 +440,7 @@ class ChannelHeader extends React.PureComponent<Props> {
                         channel={channel}
                         channelMember={channelMember}
                     />
-                    <CallButton/>
+                    <ChannelHeaderCallMenuWrapper/>
                     {canPopout() && !isChannelPopoutWindow() && (
                         <PopoutButton
                             className='channel-header__icon channel-header__icon--small'

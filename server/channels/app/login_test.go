@@ -585,10 +585,10 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 
 		// Prior session matching the VoIP token must be gone; the new one stays.
 		_, getErr := th.App.GetSessionById(th.Context, prior.Id)
-		require.NotNil(t, getErr, "prior session with the same VoIP token must be revoked")
+		require.Error(t, getErr, "prior session with the same VoIP token must be revoked")
 
 		fresh, getErr := th.App.GetSessionById(th.Context, session.Id)
-		require.Nil(t, getErr)
+		require.NoError(t, getErr)
 		require.NotNil(t, fresh)
 	})
 
@@ -619,9 +619,9 @@ func TestDoLoginVoIPDeviceId(t *testing.T) {
 		assert.Equal(t, voIPToken, session.VoIPDeviceId)
 
 		_, getErr := th.App.GetSessionById(th.Context, priorStandard.Id)
-		require.NotNil(t, getErr, "prior session matched by DeviceId must be revoked")
+		require.Error(t, getErr, "prior session matched by DeviceId must be revoked")
 		_, getErr = th.App.GetSessionById(th.Context, priorVoIP.Id)
-		require.NotNil(t, getErr, "prior session matched by VoIPDeviceId must be revoked")
+		require.Error(t, getErr, "prior session matched by VoIPDeviceId must be revoked")
 	})
 }
 

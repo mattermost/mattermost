@@ -297,13 +297,12 @@
                 .post__header {
                     padding-top: 2px;
                     padding-right: 0;
+                    margin-right: 6px;
                     float: left;
 
                     .col__name {
                         position: relative;
                         z-index: 1;
-                        padding-right: 5px;
-                        margin-right: 2px;
                         font-weight: 630;
                     }
 
@@ -315,7 +314,9 @@
                         top: -34px;
                     }
 
-                    .badges-wrapper {
+                    // The wrapper has no box of its own, so its children are the
+                    // header's flex items and carry the stacking order themselves.
+                    .badges-wrapper > * {
                         z-index: 1;
                     }
                 }

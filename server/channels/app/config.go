@@ -6,6 +6,7 @@ package app
 import (
 	"crypto/ecdsa"
 	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -133,6 +134,51 @@ func (ch *Channels) ensurePostActionCookieSecret() error {
 	}
 
 	ch.postActionCookieSecret = secret.Secret
+	return nil
+}
+
+// ensurePluginEventBusCauseKey ensures that the key signing plugin event bus cause tokens exists
+// and is the same on all servers in the cluster.
+func (ch *Channels) ensurePluginEventBusCauseKey() error {
+	if ch.eventBusCauseKey.Load() != nil {
+		return nil
+	}
+
+	systems := ch.srv.Store().System()
+	load := func() ([]byte, error) {
+		value, err := systems.GetByName(model.SystemPluginEventBusCauseKey)
+		if err != nil {
+			return nil, err
+		}
+		key, err := hex.DecodeString(value.Value)
+		if err != nil || len(key) == 0 {
+			// Remove the unusable key so a new one can be saved, unless another server already replaced it.
+			if _, delErr := systems.DeleteIfValueEquals(model.SystemPluginEventBusCauseKey, value.Value); delErr != nil {
+				return nil, delErr
+			}
+			return nil, errors.New("the stored plugin event bus cause key is unusable")
+		}
+		return key, nil
+	}
+
+	key, err := load()
+	if err != nil {
+		newKey := make([]byte, 32)
+		if _, err := rand.Reader.Read(newKey); err != nil {
+			return err
+		}
+		system := &model.System{Name: model.SystemPluginEventBusCauseKey, Value: hex.EncodeToString(newKey)}
+		if err := systems.Save(system); err != nil {
+			// Another server saved a key first.
+			if key, err = load(); err != nil {
+				return err
+			}
+		} else {
+			key = newKey
+		}
+	}
+
+	ch.eventBusCauseKey.Store(&key)
 	return nil
 }
 

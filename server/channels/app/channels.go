@@ -21,10 +21,12 @@ import (
 	"github.com/mattermost/mattermost/server/public/plugin"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app/eventbus"
 	"github.com/mattermost/mattermost/server/v8/channels/app/imaging"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
+	"github.com/mattermost/mattermost/server/v8/platform/services/cache"
 	"github.com/mattermost/mattermost/server/v8/platform/services/imageproxy"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 )
@@ -54,6 +56,9 @@ type Channels struct {
 	pluginConfigListenerID        string
 	pluginLicenseListenerID       string
 	pluginClusterLeaderListenerID string
+
+	eventBus         *eventbus.Bus
+	eventBusCauseKey atomic.Pointer[[]byte]
 
 	// guardCache caches ChannelGuards rows by ChannelId -> []*store.ChannelGuard.
 	guardCache atomic.Pointer[sync.Map]
@@ -89,6 +94,13 @@ type Channels struct {
 	AccessControl    einterfaces.AccessControlServiceInterface
 	Intune           einterfaces.IntuneInterface
 
+	// dmGmConversationMembers caches each group message's member ids, which never change.
+	// See conversationOtherUserIDs.
+	dmGmConversationMembers cache.Cache
+	// dmGmSessionReferences caches whether the direct and group message rules reference
+	// session attributes. See dmGmPoliciesReferenceSessionAttributes.
+	dmGmSessionReferences atomic.Pointer[dmGmSessionReferences]
+
 	attributeViewRefreshMut   sync.Mutex
 	attributeViewRefreshLast  time.Time
 	attributeViewNeedsRefresh atomic.Bool
@@ -122,8 +134,18 @@ func NewChannels(s *Server) (*Channels, error) {
 		exportFilestore:   s.ExportFileBackend(),
 		cfgSvc:            s.Platform(),
 		interruptQuitChan: make(chan struct{}),
+		dmGmConversationMembers: cache.NewLRU(&cache.CacheOptions{
+			Name:          "dm_gm_conversation_members",
+			Size:          model.ChannelCacheSize,
+			DefaultExpiry: dmGmConversationMembersTTL,
+		}),
 	}
 	ch.guardCache.Store(&sync.Map{})
+
+	var err error
+	if ch.eventBus, err = newEventBus(ch); err != nil {
+		return nil, errors.Wrap(err, "failed to create the plugin event bus")
+	}
 
 	if s.agentsBridgeOverride != nil {
 		ch.agentsBridge = s.agentsBridgeOverride
@@ -262,6 +284,11 @@ func (ch *Channels) SetAgentsBridge(bridge AgentsBridge) {
 }
 
 func (ch *Channels) Start() error {
+	// Plugins may emit events from OnActivate, which needs the key to sign their delivery causes.
+	if err := ch.ensurePluginEventBusCauseKey(); err != nil {
+		return errors.Wrapf(err, "unable to ensure plugin event bus cause key")
+	}
+
 	// Start plugins
 	ctx := request.EmptyContext(ch.srv.Log())
 	ch.initPlugins(ctx, *ch.cfgSvc.Config().PluginSettings.Directory, *ch.cfgSvc.Config().PluginSettings.ClientDirectory)
@@ -330,6 +357,9 @@ func (ch *Channels) Start() error {
 
 func (ch *Channels) Stop() error {
 	ch.ShutDownPlugins()
+	if ch.eventBus != nil {
+		ch.eventBus.Close()
+	}
 
 	ch.dndTask.stop()
 	ch.postReminderTask.stop()
