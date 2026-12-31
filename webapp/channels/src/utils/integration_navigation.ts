@@ -4,7 +4,20 @@
 import {getHistory} from 'utils/browser_history';
 import {getSiteURL, isUrlSafe} from 'utils/url';
 
-const isSingleSlashPath = (path: string): boolean => path.startsWith('/') && !/^\/[\t\n\r]*[/\\]/.test(path);
+const PROTOCOL_RELATIVE_RE = /^\/[\t\n\r]*[/\\]/;
+
+const isSingleSlashPath = (path: string): boolean => path.startsWith('/') && !PROTOCOL_RELATIVE_RE.test(path);
+
+const hasParentTraversal = (path: string): boolean => {
+    const pathOnly = path.split(/[?#]/, 1)[0];
+    return pathOnly.split('/').some((segment) => {
+        try {
+            return decodeURIComponent(segment) === '..';
+        } catch {
+            return true;
+        }
+    });
+};
 
 /**
  * Client navigation for integration responses (slash commands, post actions, etc.)
@@ -21,7 +34,7 @@ export function applyIntegrationGotoLocation(goToLocation: string | undefined): 
     const siteURL = getSiteURL().replace(/\/$/, '');
     if (siteURL && goToLocation.startsWith(siteURL)) {
         const rest = goToLocation.substring(siteURL.length);
-        if (rest === '' || isSingleSlashPath(rest) || rest.startsWith('?') || rest.startsWith('#')) {
+        if (rest === '' || rest.startsWith('?') || rest.startsWith('#') || (isSingleSlashPath(rest) && !hasParentTraversal(rest))) {
             getHistory().push(rest || '/');
             return;
         }
