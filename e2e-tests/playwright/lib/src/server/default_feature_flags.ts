@@ -11,7 +11,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     BurnOnRead: 'true',
     CJKSearch: 'true',
     ChannelAttributes: 'true',
-    ChannelAttributesRequired: 'false',
+    ChannelAttributesRequired: 'true',
     ChannelPermissionActions: 'true',
     ChannelPermissionPolicies: 'true',
     ClassificationMarkings: 'true',
