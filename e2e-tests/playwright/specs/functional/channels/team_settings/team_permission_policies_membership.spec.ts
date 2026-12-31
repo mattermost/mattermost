@@ -23,8 +23,10 @@ import {
     getTeamPolicy,
     hasMembershipRule,
     loginClient,
+    membershipRule,
     openPermissionPoliciesTab,
     permissionRuleNames,
+    permissionRules,
     ruleRow,
     saveTeamPermissionRules,
     secretOnly,
@@ -118,14 +120,13 @@ test(
         await confirm.getByRole('button', {name: 'Save'}).click();
         await expect(confirm).not.toBeVisible({timeout: 15_000});
 
-        // * Verify the stored team policy has the membership rule and both permission rules
+        // * Verify the stored team policy has the membership rule and both permission rules unchanged
         await expect
             .poll(async () => hasMembershipRule((await getTeamPolicy(adminClient, team.id)).policy), {timeout: 15_000})
             .toBe(true);
-        expect(permissionRuleNames((await getTeamPolicy(adminClient, team.id)).policy)).toEqual([
-            'Admin posting',
-            'Channel posting',
-        ]);
+        const afterMembershipSave = (await getTeamPolicy(adminClient, team.id)).policy;
+        expect(membershipRule(afterMembershipSave)?.expression).toContain(CLEARANCE_FIELD);
+        expect(permissionRules(afterMembershipSave)).toEqual(postingRules);
 
         // # Open the Permission Policies tab
         await teamSettings.container.getByTestId('permission_policies-tab-button').click();
@@ -142,10 +143,10 @@ test(
         await tab.getByTestId('saveSetting').click();
         await expect(ruleRow(tab, 'Member posting')).toBeVisible({timeout: 15_000});
 
-        // * Verify the membership rule is still stored next to the renamed rule
+        // * Verify the membership rule is unchanged and only the edited rule's name changed
         const stored = (await getTeamPolicy(adminClient, team.id)).policy;
-        expect(hasMembershipRule(stored)).toBe(true);
-        expect(permissionRuleNames(stored)).toEqual(['Admin posting', 'Member posting']);
+        expect(membershipRule(stored)).toEqual(membershipRule(afterMembershipSave));
+        expect(permissionRules(stored)).toEqual([postingRules[0], {...postingRules[1], name: 'Member posting'}]);
     },
 );
 

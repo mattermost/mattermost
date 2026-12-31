@@ -75,6 +75,17 @@ export function permissionRuleNames(policy: any): string[] {
     return (policy?.rules ?? []).map((r: {name?: string}) => r.name).filter(Boolean);
 }
 
+/** The stored permission rules, reduced to the fields a test compares. */
+export function permissionRules(policy: any): TeamPermissionRule[] {
+    return (policy?.rules ?? [])
+        .filter((r: {name?: string}) => r.name)
+        .map(({name, role, expression, actions}: TeamPermissionRule) => ({name, role, expression, actions}));
+}
+
+export function membershipRule(policy: any): {expression: string; actions: string[]} | undefined {
+    return (policy?.rules ?? []).find((r: {actions?: string[]}) => r.actions?.includes('membership'));
+}
+
 export function hasMembershipRule(policy: any): boolean {
     return (policy?.rules ?? []).some((r: {actions?: string[]}) => r.actions?.includes('membership'));
 }
