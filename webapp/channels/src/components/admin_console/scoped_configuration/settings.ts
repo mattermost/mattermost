@@ -1,0 +1,59 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import {defineMessages} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
+
+import {roleMessages, type RoleDefinition} from '../permission_policies/roles';
+
+export type SystemSettingValueType = 'bool' | 'string' | 'number' | 'select';
+
+export interface SystemSettingSelectOption {
+    value: string;
+    label: MessageDescriptor;
+}
+
+export interface SystemSettingConfigDefinition {
+    key: string;
+    label: MessageDescriptor;
+    description: MessageDescriptor;
+    valueType: SystemSettingValueType;
+    defaultValue: string;
+    options?: SystemSettingSelectOption[];
+}
+
+export const SCOPED_CONFIGURATION_LIST_ROUTE = '/admin_console/system_attributes/scoped_configuration';
+export const SCOPED_CONFIGURATION_EDIT_ROUTE = '/admin_console/system_attributes/scoped_configuration/edit_policy';
+
+const scopedRoleMessages = defineMessages({
+    memberDescription: {
+        id: 'admin.scoped_configuration.role.system_user.description',
+        defaultMessage: 'Applies to regular members. System administrators fall back to this policy if no administrator-specific policy overrides the same setting.',
+        description: 'Description of the Members role option when configuring who a scoped configuration policy applies to',
+    },
+});
+
+export const SCOPED_CONFIGURATION_ROLES: RoleDefinition[] = [
+    {value: 'system_user', label: roleMessages.memberLabel, description: scopedRoleMessages.memberDescription},
+    {value: 'system_admin', label: roleMessages.adminLabel, description: roleMessages.adminDescription},
+    {value: 'system_guest', label: roleMessages.guestLabel, description: roleMessages.guestDescription},
+];
+
+export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [];
+
+export function getSystemSettingDefinition(key: string): SystemSettingConfigDefinition | undefined {
+    return AVAILABLE_SYSTEM_SETTINGS.find((item) => item.key === key);
+}
+
+export function stringifySystemSettingValue(raw: unknown): string | undefined {
+    if (typeof raw === 'boolean') {
+        return raw ? 'true' : 'false';
+    }
+    if (typeof raw === 'number') {
+        return String(raw);
+    }
+    if (typeof raw === 'string') {
+        return raw;
+    }
+    return undefined;
+}

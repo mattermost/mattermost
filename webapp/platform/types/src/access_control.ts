@@ -103,6 +103,9 @@ export type AccessControlPolicyRule = {
 
 export const ACCESS_CONTROL_POLICY_VERSION_V0_3 = 'v0.3';
 export const ACCESS_CONTROL_POLICY_VERSION_V0_4 = 'v0.4';
+export const ACCESS_CONTROL_POLICY_VERSION_V0_6 = 'v0.6';
+
+export const ACCESS_CONTROL_POLICY_TYPE_SYSTEM_SETTING = 'system_setting';
 
 export const ACCESS_CONTROL_ACTION_MEMBERSHIP = 'membership';
 export const ACCESS_CONTROL_ACTION_UPLOAD_FILE = 'upload_file_attachment';

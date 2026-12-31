@@ -661,5 +661,21 @@ describe('Selectors.General', () => {
             expect(Selectors.getCustomProfileAttributes(state)).toEqual([]);
         });
     });
+
+    describe('isSystemSettingPoliciesEnabled', () => {
+        test('returns true only when FeatureFlagSystemSettingPolicies is "true"', () => {
+            expect(Selectors.isSystemSettingPoliciesEnabled({
+                entities: {general: {config: {FeatureFlagSystemSettingPolicies: 'true'}}},
+            } as unknown as GlobalState)).toBe(true);
+
+            expect(Selectors.isSystemSettingPoliciesEnabled({
+                entities: {general: {config: {FeatureFlagSystemSettingPolicies: 'false'}}},
+            } as unknown as GlobalState)).toBe(false);
+
+            expect(Selectors.isSystemSettingPoliciesEnabled({
+                entities: {general: {config: {}}},
+            } as unknown as GlobalState)).toBe(false);
+        });
+    });
 });
 

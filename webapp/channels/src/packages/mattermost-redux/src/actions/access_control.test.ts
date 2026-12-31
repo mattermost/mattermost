@@ -63,4 +63,25 @@ describe('Actions.AccessControl', () => {
             expect(store.getState().entities.admin.accessControlPolicies.policy1).toBeDefined();
         });
     });
+
+    describe('searchSystemSettingPolicies', () => {
+        it('searches policies with type system_setting and stores returned policies in state', async () => {
+            const policy = {id: 'sc-policy-1', name: 'Biometrics Policy', type: 'system_setting'} as AccessControlPolicy;
+
+            nock(Client4.getBaseRoute()).
+                post('/access_control_policies/search', {
+                    term: 'Bio',
+                    type: 'system_setting',
+                    cursor: {id: 'after-id'},
+                    limit: 10,
+                }).
+                reply(200, {policies: [policy], total: 1});
+
+            const result = await store.dispatch(AccessControlActions.searchSystemSettingPolicies('Bio', 'after-id', 10));
+
+            expect(result.error).toBeUndefined();
+            expect(result.data).toEqual({policies: [policy], total: 1});
+            expect(store.getState().entities.admin.accessControlPolicies['sc-policy-1']).toEqual(policy);
+        });
+    });
 });

@@ -53,6 +53,7 @@ import PluginMetadataPanel from './plugin_metadata_panel/plugin_metadata_panel';
 import ProductionWarning from './production_warning';
 import {canViewPluginLogs, pluginLogsPath} from './server_logs/url_filters';
 import Setting from './setting';
+import SettingPolicyControl from './setting_policy_control';
 import type {AdminDefinitionConfigSchemaSection, AdminDefinitionSetting, AdminDefinitionSettingBanner, AdminDefinitionSettingDropdownOption, AdminDefinitionSubSectionSchema, ConsoleAccess} from './types';
 
 import './schema_admin_settings.scss';
@@ -704,16 +705,23 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
             value = this.state[setting.key] ?? (typeof setting.default === 'function' ? setting.default(value, this.props.config, this.state) : setting.default || '');
         }
 
-        let footer = null;
+        let validationFooter = null;
         if (setting.validate) {
             const err = setting.validate(value).error(this.props.intl);
-            footer = err ? (
+            validationFooter = err ? (
                 <FormError
                     type='backstrage'
                     error={err}
                 />
-            ) : footer;
+            ) : validationFooter;
         }
+        const policyControl = setting.policy_setting_key ? <SettingPolicyControl settingKey={setting.policy_setting_key}/> : null;
+        const footer = (validationFooter || policyControl) ? (
+            <>
+                {validationFooter}
+                {policyControl}
+            </>
+        ) : null;
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
         const helpText = this.renderHelpTextWithWarning(setting);
@@ -772,6 +780,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 id={setting.key}
                 label={label}
                 helpText={helpText}
+                footer={setting.policy_setting_key ? <SettingPolicyControl settingKey={setting.policy_setting_key}/> : null}
                 value={this.state[setting.key] ?? (setting.default || false)}
                 disabled={this.isDisabled(setting)}
                 setByEnv={isSetByEnv(setting.key, this.props.environmentConfig)}
@@ -835,6 +844,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 values={values}
                 label={label}
                 helpText={helpText}
+                footer={setting.policy_setting_key ? <SettingPolicyControl settingKey={setting.policy_setting_key}/> : null}
                 value={selectedValue}
                 disabled={this.isDisabled(setting)}
                 setByEnv={isSetByEnv(setting.key, this.props.environmentConfig)}
@@ -958,6 +968,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 values={values}
                 label={label}
                 helpText={helpText}
+                footer={setting.policy_setting_key ? <SettingPolicyControl settingKey={setting.policy_setting_key}/> : null}
                 value={this.state[setting.key] ?? defaultOption}
                 disabled={this.isDisabled(setting)}
                 setByEnv={isSetByEnv(setting.key, this.props.environmentConfig)}

@@ -90,6 +90,10 @@ export function isPermissionPoliciesEnabled(state: GlobalState): boolean {
     return getConfig(state).FeatureFlagPermissionPolicies === 'true';
 }
 
+export function isSystemSettingPoliciesEnabled(state: GlobalState): boolean {
+    return getConfig(state).FeatureFlagSystemSettingPolicies === 'true';
+}
+
 /**
  * Whether channel-scope policies may carry permission-rule actions
  * (file upload/download) — i.e. whether the Channel Settings →
