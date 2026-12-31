@@ -33,6 +33,20 @@ const keepTaskMarkerAsText = (token: MarkedToken) => {
     }
 };
 
+// The editor has no nodes for backslash escapes or raw HTML: the parser drops the
+// backslash and turns tags into formatting or nothing. Read both back as the text that
+// was posted, so editing a message saves it unchanged.
+const keepSourceAsText = (token: MarkedToken & {block?: boolean}) => {
+    if (token.type === 'escape') {
+        token.text = token.raw;
+    } else if (token.type === 'html' && token.block) {
+        const text = token.raw.trimEnd();
+        Object.assign(token, {type: 'paragraph', text, tokens: [{type: 'text', raw: text, text}]});
+    } else if (token.type === 'html') {
+        Object.assign(token, {type: 'text', text: token.raw});
+    }
+};
+
 // The parser decodes HTML entities in text, and the serializer writes text unchanged, so a
 // typed `&amp;` would come back as `&`. Encoding `&` first makes the decode a no-op and
 // keeps the message as written.
@@ -56,6 +70,7 @@ MarkdownManager.prototype.parse = function parse(markdown: string): JSONContent 
     const tokens = manager.lexer.lex(markdown);
     manager.instance.walkTokens(tokens, (token) => {
         keepTaskMarkerAsText(token);
+        keepSourceAsText(token);
         keepEntitiesAsText(token);
     });
     return {type: 'doc', content: manager.parseTokens(tokens)};

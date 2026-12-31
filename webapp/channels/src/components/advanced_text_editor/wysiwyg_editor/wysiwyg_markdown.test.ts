@@ -231,6 +231,25 @@ describe('markdown parsing', () => {
         expect(roundTrip('1. 2. &amp;')).toBe('1. 2. &amp;');
     });
 
+    it.each([
+        'Please name the file \\*final\\* and set the rating to 4\\*.',
+        'Please keep \\# 12 and \\`code\\` as plain text.',
+        'Escaped \\*\\*not bold\\*\\* end',
+        'Version 1\\.2',
+    ])('keeps backslash escapes in %s when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it.each([
+        'Please wrap the price in <span class="total">$40</span> on the checkout page.',
+        'Wrap it in <div class="box">content</div> here',
+        'Put <style>p{}</style> in head then save',
+        'Literal tag <b>html</b> end',
+        '<div class="box">content</div>',
+    ])('keeps HTML tag text in %s when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
     it('keeps task list markers as text', () => {
         expect(roundTrip('- [ ] todo\n- [x] *done*')).toBe('- [ ] todo\n- [x] *done*');
     });
