@@ -560,14 +560,16 @@ func (fs SqlFileInfoStore) PermanentDeleteByUser(rctx request.CTX, userId string
 	return rowsAffected, nil
 }
 
-// searchFilesLimit caps the rows a database file search returns.
+// searchFilesLimit caps the rows a database file search returns. Like
+// searchPostsLimit, it stays fixed whatever perPage is, and the app cuts the page
+// from the filtered result (MM-53907).
 const searchFilesLimit = 100
 
+// Search runs the file search query for the newest searchFilesLimit matches and
+// returns all of them, marked unpaged: unlike the search engines, the database
+// doesn't page, and the app filters the whole list before it cuts the page, so page
+// and perPage are unused.
 func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchParams, userId, teamId string, page, perPage int) (*model.FileInfoList, error) {
-	// Since we don't support paging for DB search, we just return nothing for later pages
-	if page > 0 {
-		return model.NewFileInfoList(), nil
-	}
 	if err := model.IsSearchParamsListValid(paramsList); err != nil {
 		return nil, err
 	}
@@ -592,7 +594,8 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			sq.NotEq{"FileInfo.PostId": ""},
 		}).
 		Where(sq.Expr("NOT EXISTS (SELECT 1 FROM TemporaryPosts WHERE TemporaryPosts.PostId = FileInfo.PostId)")).
-		OrderBy("FileInfo.CreateAt DESC").
+		// Id breaks CreateAt ties so every request keeps the same rows at the LIMIT cut.
+		OrderBy("FileInfo.CreateAt DESC", "FileInfo.Id DESC").
 		// One row past the limit tells a truncated result from one of exactly the limit.
 		Limit(searchFilesLimit + 1)
 
@@ -600,7 +603,11 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 		query = query.Where(sq.Or{sq.Eq{"C.TeamId": teamId}, sq.Eq{"C.TeamId": ""}})
 	}
 
-	for _, params := range paramsList {
+	for _, callerParams := range paramsList {
+		// Rewrite a copy: callers search again with the same params when they page, and
+		// trimMentionPrefixes is not idempotent.
+		paramsCopy := *callerParams
+		params := &paramsCopy
 		params.Terms = trimMentionPrefixes(params.Terms)
 		params.ExcludedTerms = trimMentionPrefixes(params.ExcludedTerms)
 		params.Terms = removeNonAlphaNumericUnquotedTerms(params.Terms, " ")
@@ -736,6 +743,9 @@ func (fs SqlFileInfoStore) Search(rctx request.CTX, paramsList []*model.SearchPa
 			list.AddOrder(info.Id)
 		}
 	}
+	// A search without a user can match a file once per channel member.
+	list.UniqueOrder()
+	list.MarkUnpaged()
 	list.MakeNonNil()
 	return list, nil
 }

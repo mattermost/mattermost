@@ -1464,9 +1464,15 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 		return nil, false, model.AsAppError(err)
 	}
 
-	// Additive top-up while the store says it has more, for the same reason as the
-	// post-search equivalent: the database search path ignores perPage, so trimming
-	// the page back to it would lose rows.
+	// As for posts: a database result holds every match up to the cap and has just
+	// been filtered, so cut the page from it; an engine page is topped up instead.
+	if fileInfoSearchResults.IsUnpaged() {
+		pageFilteredFileSearchResults(fileInfoSearchResults, page, perPage)
+		return fileInfoSearchResults, allFilesHaveMembership, nil
+	}
+
+	// Top up the page of search engine results that channel_read_access just
+	// shortened while the engine says it has more, as the post-search equivalent does.
 	topUp := a.ChannelAccessEnforcementActive()
 	for round := 0; topUp && len(fileInfoSearchResults.Order) < perPage && model.SafeDereference(fileInfoSearchResults.HasNext); round++ {
 		if round == putils.FetchUntilMaxRounds {
@@ -1483,6 +1489,12 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 			return nil, false, model.AsAppError(nextErr)
 		}
 
+		// As for posts: an unpaged database fallback doesn't continue this page.
+		if next.IsUnpaged() {
+			fileInfoSearchResults.HasNext = model.NewPointer(false)
+			break
+		}
+
 		fileInfoSearchResults.Extend(next)
 		// HasNext describes the last page fetched; Truncated sticks once any page was.
 		fileInfoSearchResults.HasNext = next.HasNext
@@ -1490,7 +1502,7 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 		allFilesHaveMembership = allFilesHaveMembership && nextAllHaveMembership
 	}
 
-	// Only the search engines page; a store that did not say otherwise has no next page.
+	// A store that did not say otherwise has no next page.
 	if fileInfoSearchResults.HasNext == nil {
 		fileInfoSearchResults.HasNext = model.NewPointer(false)
 	}
@@ -1498,7 +1510,8 @@ func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId st
 	return fileInfoSearchResults, allFilesHaveMembership, nil
 }
 
-// searchFilesInTeamForUserPage runs one store page through the filters.
+// searchFilesInTeamForUserPage runs one store result through the filters: an engine
+// page, or the whole unpaged database result.
 func (a *App) searchFilesInTeamForUserPage(rctx request.CTX, finalParamsList []*model.SearchParams, userId, teamId string, page, perPage int) (results *model.FileInfoList, allFilesHaveMembership bool, err error) {
 	fileInfoSearchResults, nErr := a.Srv().Store().FileInfo().Search(rctx, finalParamsList, userId, teamId, page, perPage)
 	if nErr != nil {

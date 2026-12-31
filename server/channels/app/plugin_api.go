@@ -751,13 +751,15 @@ func (api *PluginAPI) SearchPostsInTeamForUser(teamID string, userID string, sea
 		isOrSearch = *searchParams.IsOrSearch
 	}
 
+	// Database search now pages by perPage, so a missing or non-positive value, or a
+	// negative page, would return nothing; treat them as the defaults instead.
 	page := 0
-	if searchParams.Page != nil {
+	if searchParams.Page != nil && *searchParams.Page > 0 {
 		page = *searchParams.Page
 	}
 
 	perPage := 100
-	if searchParams.PerPage != nil {
+	if searchParams.PerPage != nil && *searchParams.PerPage > 0 {
 		perPage = *searchParams.PerPage
 	}
 

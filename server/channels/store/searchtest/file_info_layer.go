@@ -4,6 +4,7 @@
 package searchtest
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -33,6 +34,21 @@ var searchFileInfoStoreTests = []searchTest{
 	{
 		Name: "Should report truncated results when database search hits its row limit",
 		Fn:   testFileInfoSearchTruncatedAtDatabaseLimit,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should return the whole database file result whatever the page",
+		Fn:   testFileInfoSearchDatabaseUnpaged,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should keep the same files at the database limit when CreateAt ties",
+		Fn:   testFileInfoSearchDatabaseLimitTies,
+		Tags: []string{EnginePostgres},
+	},
+	{
+		Name: "Should not change the caller's file search params",
+		Fn:   testFileInfoSearchLeavesParamsUnchanged,
 		Tags: []string{EnginePostgres},
 	},
 	{
@@ -1826,7 +1842,7 @@ func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelp
 	search := func(t *testing.T) *model.FileInfoList {
 		t.Helper()
 		params := &model.SearchParams{Terms: "overflow"}
-		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, databaseSearchLimit)
 		require.NoError(t, searchErr)
 		return results
 	}
@@ -1849,4 +1865,78 @@ func testFileInfoSearchTruncatedAtDatabaseLimit(t *testing.T, th *SearchTestHelp
 	require.True(t, results.Truncated, "a match past the limit was left out")
 	require.Contains(t, results.FileInfos, newest.Id)
 	require.NotContains(t, results.FileInfos, oldest.Id, "the oldest match is the one left out")
+	require.True(t, results.IsUnpaged(), "the app cuts the page")
+}
+
+func testFileInfoSearchDatabaseUnpaged(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+
+	var files []*model.FileInfo
+	for i := range 5 {
+		file, createErr := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "pager", "", "txt", "text/plain", int64(1000001+i), 0)
+		require.NoError(t, createErr)
+		files = append(files, file)
+	}
+	// A second file at an existing CreateAt sorts by id among its tie.
+	tied, err := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "pager", "", "txt", "text/plain", files[2].CreateAt, 0)
+	require.NoError(t, err)
+	middle := []string{files[2].Id, tied.Id}
+	slices.Sort(middle)
+	slices.Reverse(middle)
+	want := []string{files[4].Id, files[3].Id, middle[0], middle[1], files[1].Id, files[0].Id}
+	params := []*model.SearchParams{{Terms: "pager"}}
+
+	for _, tc := range []struct{ page, perPage int }{{0, 2}, {1, 2}, {7, 2}, {0, 0}, {-1, -1}} {
+		results, searchErr := th.Store.FileInfo().Search(th.Context, params, th.User.Id, th.Team.Id, tc.page, tc.perPage)
+		require.NoError(t, searchErr)
+		require.Equal(t, want, results.Order, "page %d perPage %d", tc.page, tc.perPage)
+		require.Len(t, results.FileInfos, len(want))
+		require.True(t, results.IsUnpaged())
+		require.Nil(t, results.HasNext, "the app sets HasNext when it cuts the page")
+		require.False(t, results.Truncated)
+	}
+}
+
+func testFileInfoSearchDatabaseLimitTies(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+
+	var ids []string
+	for range databaseSearchLimit + 1 {
+		file, createErr := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "tiecut", "", "txt", "text/plain", 1000000, 0)
+		require.NoError(t, createErr)
+		ids = append(ids, file.Id)
+	}
+	// Every file shares one CreateAt, so Id alone decides which 100 are kept.
+	slices.Sort(ids)
+	slices.Reverse(ids)
+
+	params := []*model.SearchParams{{Terms: "tiecut"}}
+	results, searchErr := th.Store.FileInfo().Search(th.Context, params, th.User.Id, th.Team.Id, 0, databaseSearchLimit)
+	require.NoError(t, searchErr)
+	require.True(t, results.Truncated)
+	require.Equal(t, ids[:databaseSearchLimit], results.Order, "the highest ids are kept, in id order")
+}
+
+func testFileInfoSearchLeavesParamsUnchanged(t *testing.T, th *SearchTestHelper) {
+	post, err := th.createPost(th.User.Id, th.ChannelBasic.Id, "files", "", model.PostTypeDefault, 0, false)
+	require.NoError(t, err)
+	defer th.deleteUserPosts(th.User.Id)
+	defer th.deleteUserFileInfos(th.User.Id)
+	file, err := th.createFileInfo(th.User.Id, post.Id, post.ChannelId, "paramcopy", "", "txt", "text/plain", 0, 0)
+	require.NoError(t, err)
+
+	params := &model.SearchParams{Terms: "@@paramcopy **", ExcludedTerms: "@@nothing"}
+	want := *params
+	for range 2 {
+		results, searchErr := th.Store.FileInfo().Search(th.Context, []*model.SearchParams{params}, th.User.Id, th.Team.Id, 0, 20)
+		require.NoError(t, searchErr)
+		require.Equal(t, []string{file.Id}, results.Order)
+		require.Equal(t, want, *params)
+	}
 }

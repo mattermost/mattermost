@@ -3312,7 +3312,7 @@ func TestSearchPostsForUser(t *testing.T) {
 		return th, posts
 	}
 
-	t.Run("should return everything as first page of posts from database", func(t *testing.T) {
+	t.Run("should return the first page of posts from database", func(t *testing.T) {
 		mainHelper.Parallel(t)
 		th, posts := setup(t, false)
 
@@ -3327,9 +3327,9 @@ func TestSearchPostsForUser(t *testing.T) {
 			posts[4].Id,
 			posts[3].Id,
 			posts[2].Id,
-			posts[1].Id,
-			posts[0].Id,
 		}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.True(t, *results.HasNext)
 		assert.True(t, allPostHaveMembership)
 	})
 
@@ -3438,16 +3438,16 @@ func TestSearchPostsForUser(t *testing.T) {
 		})
 	})
 
-	t.Run("should not return later pages of posts from database", func(t *testing.T) {
+	t.Run("should return later pages of posts from database", func(t *testing.T) {
 		mainHelper.Parallel(t)
-		th, _ := setup(t, false)
+		th, posts := setup(t, false)
 
 		page := 1
 
 		results, allPostHaveMembership, err := th.App.SearchPostsForUser(th.Context, searchTerm, th.BasicUser.Id, th.BasicTeam.Id, false, false, 0, page, perPage)
 
 		assert.Nil(t, err)
-		assert.Equal(t, []string{}, results.Order)
+		assert.Equal(t, []string{posts[1].Id, posts[0].Id}, results.Order)
 		require.NotNil(t, results.HasNext)
 		assert.False(t, *results.HasNext)
 		assert.True(t, allPostHaveMembership)
@@ -3544,16 +3544,16 @@ func TestSearchPostsForUser(t *testing.T) {
 			posts[4].Id,
 			posts[3].Id,
 			posts[2].Id,
-			posts[1].Id,
-			posts[0].Id,
 		}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.True(t, *results.HasNext)
 		assert.True(t, allPostHaveMembership)
 		es.AssertExpectations(t)
 	})
 
-	t.Run("should return nothing if ElasticSearch fails on later pages", func(t *testing.T) {
+	t.Run("should fall back to database if ElasticSearch fails on later pages", func(t *testing.T) {
 		mainHelper.Parallel(t)
-		th, _ := setup(t, true)
+		th, posts := setup(t, true)
 
 		page := 1
 
@@ -3572,7 +3572,12 @@ func TestSearchPostsForUser(t *testing.T) {
 		results, allPostHaveMembership, err := th.App.SearchPostsForUser(th.Context, searchTerm, th.BasicUser.Id, th.BasicTeam.Id, false, false, 0, page, perPage)
 
 		assert.Nil(t, err)
-		assert.Equal(t, []string{}, results.Order)
+		assert.Equal(t, []string{
+			posts[1].Id,
+			posts[0].Id,
+		}, results.Order)
+		require.NotNil(t, results.HasNext)
+		assert.False(t, *results.HasNext)
 		assert.True(t, allPostHaveMembership)
 		es.AssertExpectations(t)
 	})
