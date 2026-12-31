@@ -98,6 +98,16 @@ func (_m *MetricsInterface) IncrementAccessControlCacheInvalidation() {
 	_m.Called()
 }
 
+// IncrementAccessControlSearchIndexFallback provides a mock function with given fields: reason
+func (_m *MetricsInterface) IncrementAccessControlSearchIndexFallback(reason string) {
+	_m.Called(reason)
+}
+
+// IncrementAccessControlSearchIndexRuleApplied provides a mock function with given fields: rule
+func (_m *MetricsInterface) IncrementAccessControlSearchIndexRuleApplied(rule string) {
+	_m.Called(rule)
+}
+
 // IncrementAutoTranslateNormHash provides a mock function with given fields: result
 func (_m *MetricsInterface) IncrementAutoTranslateNormHash(result string) {
 	_m.Called(result)
@@ -706,6 +716,16 @@ func (_m *MetricsInterface) RegisterDBCollector(db *sql.DB, name string) {
 // ResetPluginEventSubscriber provides a mock function with given fields: subscriber
 func (_m *MetricsInterface) ResetPluginEventSubscriber(subscriber string) {
 	_m.Called(subscriber)
+}
+
+// SetAccessControlSearchIndexBytes provides a mock function with given fields: universe, bytes
+func (_m *MetricsInterface) SetAccessControlSearchIndexBytes(universe string, bytes float64) {
+	_m.Called(universe, bytes)
+}
+
+// SetAccessControlSearchIndexComplete provides a mock function with given fields: universe, complete
+func (_m *MetricsInterface) SetAccessControlSearchIndexComplete(universe string, complete bool) {
+	_m.Called(universe, complete)
 }
 
 // SetAutoTranslateQueueDepth provides a mock function with given fields: depth

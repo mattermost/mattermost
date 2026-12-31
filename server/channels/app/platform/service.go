@@ -64,6 +64,7 @@ type PlatformService struct {
 	sessionCache  cache.Cache
 
 	asymmetricSigningKey atomic.Pointer[ecdsa.PrivateKey]
+	searchIndexObserver  atomic.Pointer[einterfaces.AccessControlSearchIndexObserver]
 	clientConfig         atomic.Value
 	clientConfigHash     atomic.Value
 	limitedClientConfig  atomic.Value

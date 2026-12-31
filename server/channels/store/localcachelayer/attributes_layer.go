@@ -65,9 +65,13 @@ func (s *LocalCacheAttributesStore) handleClusterInvalidateUserAttributes(msg *m
 		if err := s.rootStore.userAttributesCache.Purge(); err != nil {
 			s.rootStore.logger.Warn("failed to purge user attributes cache", mlog.Err(err))
 		}
-	} else if err := s.rootStore.userAttributesCache.Remove(string(msg.Data)); err != nil {
+		s.rootStore.searchIndex.schemaChanged()
+		return
+	}
+	if err := s.rootStore.userAttributesCache.Remove(string(msg.Data)); err != nil {
 		s.rootStore.logger.Warn("failed to remove user attributes cache entry", mlog.Err(err))
 	}
+	s.rootStore.searchIndex.attributesChanged(model.PropertyFieldObjectTypeUser, string(msg.Data))
 }
 
 // GetSubject caches the user's custom-profile-attributes Subject, keyed by user ID. Every

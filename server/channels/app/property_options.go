@@ -243,7 +243,7 @@ func (a *App) deletePropertyFieldOptions(rctx request.CTX, groupID, fieldID stri
 func (a *App) propertyFieldOptionsChanged(rctx request.CTX, groupID, fieldID, connectionID string, refreshViews bool) {
 	current, dependents, err := a.Srv().propertyService.FieldWithDependents(rctx, groupID, fieldID)
 	if refreshViews && (err != nil || anyAttributeViewObjectType(append([]*model.PropertyField{current}, dependents...))) {
-		a.refreshAttributeViewsAfterOptionRemoval(rctx)
+		a.notifyAttributeSchemaChanged()
 	}
 	if err != nil {
 		// Which fields' policies went stale is unknown -- that is exactly what

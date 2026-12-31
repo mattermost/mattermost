@@ -897,6 +897,69 @@ func (s *RetryLayerAttributesStore) ClearUserPropertyValuesEpochCache() {
 
 }
 
+func (s *RetryLayerAttributesStore) CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.AttributesStore.CountUsers(rctx, opts)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID string, objectType string, since int64) (*model.AttributeChanges, error) {
+
+	tries := 0
+	for {
+		result, err := s.AttributesStore.GetAttributeChangesSince(rctx, groupID, objectType, since)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAttributesStore) GetChannelMembersPage(rctx request.CTX, channelID string, afterUserID string, limit int) ([]*model.ChannelMember, error) {
+
+	tries := 0
+	for {
+		result, err := s.AttributesStore.GetChannelMembersPage(rctx, channelID, afterUserID, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
 
 	tries := 0
@@ -939,11 +1002,74 @@ func (s *RetryLayerAttributesStore) GetSubject(rctx request.CTX, ID string, grou
 
 }
 
+func (s *RetryLayerAttributesStore) GetSubjects(rctx request.CTX, groupID string, objectType string, opts model.SubjectListOptions) ([]*model.Subject, string, error) {
+
+	tries := 0
+	for {
+		result, resultVar1, err := s.AttributesStore.GetSubjects(rctx, groupID, objectType, opts)
+		if err == nil {
+			return result, resultVar1, nil
+		}
+		if !isRepeatableError(err) {
+			return result, resultVar1, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, resultVar1, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAttributesStore) GetTeamMembersPage(rctx request.CTX, teamID string, afterUserID string, limit int) ([]*model.TeamMember, error) {
+
+	tries := 0
+	for {
+		result, err := s.AttributesStore.GetTeamMembersPage(rctx, teamID, afterUserID, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
 
 	tries := 0
 	for {
 		result, err := s.AttributesStore.GetTeamMembersToRemove(rctx, teamID, opts)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAttributesStore) GetUserNatives(rctx request.CTX, opts model.UserNativesOptions) ([]*model.UserNatives, error) {
+
+	tries := 0
+	for {
+		result, err := s.AttributesStore.GetUserNatives(rctx, opts)
 		if err == nil {
 			return result, nil
 		}
@@ -12681,6 +12807,27 @@ func (s *RetryLayerPropertyValueStore) ListValuesOutsideOptions(queries []store.
 
 }
 
+func (s *RetryLayerPropertyValueStore) PermanentDeleteForTarget(groupID string, targetType string, targetID string) error {
+
+	tries := 0
+	for {
+		err := s.PropertyValueStore.PermanentDeleteForTarget(groupID, targetType, targetID)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerPropertyValueStore) SearchPropertyValues(rctx request.CTX, opts model.PropertyValueSearchOpts) ([]*model.PropertyValue, error) {
 
 	tries := 0
@@ -15197,6 +15344,27 @@ func (s *RetryLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.S
 	tries := 0
 	for {
 		result, err := s.SessionStore.GetAllSessionsWithActiveDeviceIds()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSessionStore) GetIdentities(rctx request.CTX, ids []string) ([]*model.SessionIdentity, error) {
+
+	tries := 0
+	for {
+		result, err := s.SessionStore.GetIdentities(rctx, ids)
 		if err == nil {
 			return result, nil
 		}

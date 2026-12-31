@@ -14,7 +14,9 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -1189,7 +1191,8 @@ func TestGetUsersNotInAbacChannel(t *testing.T) {
 			mock.MatchedBy(func(opts model.SubjectSearchOptions) bool {
 				return opts.TeamID == th.BasicTeam.Id &&
 					opts.Limit == 50 &&
-					opts.Cursor.TargetID == ""
+					opts.Cursor.TargetID == "" &&
+					opts.IgnoreCount
 			})).Return([]*model.User{user1}, int64(1), nil).Once()
 
 		// Call the new ABAC-specific function with th.Context as first parameter
@@ -2240,6 +2243,44 @@ func TestPermanentDeleteUserFailureCanBeRetried(t *testing.T) {
 	require.Nil(t, th.App.PermanentDeleteUser(th.Context, user))
 	fixture.fileInfos = append(fixture.fileInfos, blocked)
 	fixture.requireFullyDeleted(t, th)
+}
+
+type valuesGoneObserver struct {
+	*recordingSearchIndexObserver
+	t        *testing.T
+	th       *TestHelper
+	userID   string
+	hintedOn atomic.Bool
+}
+
+func (o *valuesGoneObserver) ObserveAttributesChanged(objectType string, targetIDs []string) {
+	if objectType == model.PropertyFieldObjectTypeUser && slices.Contains(targetIDs, o.userID) &&
+		countRowsForUser(o.t, o.th, "PropertyValues", "TargetID", o.userID) == 0 {
+		o.hintedOn.Store(true)
+	}
+}
+
+func TestPermanentDeleteUserFailureHintsTheSearchIndex(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	user := th.CreateUser(t)
+	_, err := th.App.Srv().Store().PropertyValue().Create(&model.PropertyValue{
+		TargetID: user.Id, TargetType: model.PropertyValueTargetTypeUser, GroupID: model.NewId(), FieldID: model.NewId(), Value: json.RawMessage(`"v"`),
+	})
+	require.NoError(t, err)
+	require.NoError(t, th.App.Srv().Store().Audit().Save(&model.Audit{UserId: user.Id, Action: "test"}))
+	// The audit delete runs after the property values are gone.
+	blockWrites(t, th, "test_block_audit_delete", "DELETE", "Audits", "OLD.UserId = '"+user.Id+"'")
+
+	observer := &valuesGoneObserver{recordingSearchIndexObserver: &recordingSearchIndexObserver{}, t: t, th: th, userID: user.Id}
+	th.App.Srv().Platform().SetAccessControlSearchIndexObserver(observer)
+	t.Cleanup(func() { th.App.Srv().Platform().SetAccessControlSearchIndexObserver(nil) })
+
+	appErr := th.App.PermanentDeleteUser(th.Context, user)
+	require.NotNil(t, appErr)
+	require.Equal(t, "app.user.permanent_delete.incomplete.app_error", appErr.Id)
+	require.True(t, observer.hintedOn.Load(), "the index must reread the user once its values are gone")
 }
 
 func TestPermanentDeleteUserRemovesHalfRemovedProfileImageDirectory(t *testing.T) {

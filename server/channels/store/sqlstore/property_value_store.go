@@ -421,10 +421,14 @@ func (s *SqlPropertyValueStore) upsert(values []*model.PropertyValue, read map[s
 	return updatedValues, nil
 }
 
+// Delete soft-deletes a value. UpdateAt moves with DeleteAt, so readers of changes by UpdateAt,
+// such as the access control search index, see the deletion.
 func (s *SqlPropertyValueStore) Delete(groupID string, id string) error {
+	now := model.GetMillis()
 	builder := s.getQueryBuilder().
 		Update("PropertyValues").
-		Set("DeleteAt", model.GetMillis()).
+		Set("DeleteAt", now).
+		Set("UpdateAt", now).
 		Where(sq.Eq{"id": id})
 
 	if groupID != "" {
@@ -448,9 +452,11 @@ func (s *SqlPropertyValueStore) Delete(groupID string, id string) error {
 }
 
 func (s *SqlPropertyValueStore) DeleteForField(groupID, fieldID string) error {
+	now := model.GetMillis()
 	builder := s.getQueryBuilder().
 		Update("PropertyValues").
-		Set("DeleteAt", model.GetMillis()).
+		Set("DeleteAt", now).
+		Set("UpdateAt", now).
 		Where(sq.Eq{"FieldID": fieldID})
 
 	if groupID != "" {
@@ -751,11 +757,15 @@ func (s *SqlPropertyValueStore) deleteForTarget(groupID, targetType, targetID st
 		return store.NewErrInvalidInput("PropertyValue", "target", "type or id empty")
 	}
 
+	now := model.GetMillis()
 	builder := s.getQueryBuilder().
-		Delete("PropertyValues").
+		Update("PropertyValues").
+		Set("DeleteAt", now).
+		Set("UpdateAt", now).
 		Where(sq.Eq{
 			"TargetType": targetType,
 			"TargetID":   targetID,
+			"DeleteAt":   0,
 		})
 
 	if groupID != "" {
@@ -768,6 +778,26 @@ func (s *SqlPropertyValueStore) deleteForTarget(groupID, targetType, targetID st
 
 	if _, err := s.GetMaster().ExecBuilder(builder); err != nil {
 		return errors.Wrap(err, "property_value_delete_for_target_exec")
+	}
+
+	return nil
+}
+
+func (s *SqlPropertyValueStore) PermanentDeleteForTarget(groupID string, targetType string, targetID string) error {
+	if targetType == "" || targetID == "" {
+		return store.NewErrInvalidInput("PropertyValue", "target", "type or id empty")
+	}
+
+	builder := s.getQueryBuilder().
+		Delete("PropertyValues").
+		Where(sq.Eq{"TargetType": targetType, "TargetID": targetID})
+
+	if groupID != "" {
+		builder = builder.Where(sq.Eq{"GroupID": groupID})
+	}
+
+	if _, err := s.GetMaster().ExecBuilder(builder); err != nil {
+		return errors.Wrap(err, "property_value_permanent_delete_for_target_exec")
 	}
 
 	return nil

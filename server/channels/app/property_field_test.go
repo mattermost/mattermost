@@ -2175,7 +2175,6 @@ func TestRemovingOptionsRefreshesAttributeViews(t *testing.T) {
 			Value:      value,
 		})
 		require.NoError(t, err)
-		require.NoError(t, th.App.Srv().Store().Attributes().RefreshAttributes())
 		th.App.Srv().Store().Attributes().ClearUserAttributesCache()
 	}
 
@@ -2408,7 +2407,6 @@ func TestUpdatePropertyFieldsConflictsWithAnOptionAddedSinceItsRead(t *testing.T
 			Value:      value,
 		})
 		require.NoError(t, err)
-		require.NoError(t, ss.Attributes().RefreshAttributes())
 		ss.Attributes().ClearUserAttributesCache()
 	}})
 

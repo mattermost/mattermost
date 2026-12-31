@@ -660,6 +660,10 @@ type SessionStore interface {
 	UpdateProps(session *model.Session) error
 	AnalyticsSessionCount() (int64, error)
 	Cleanup(expiryTime int64, batchSize int64) error
+	// GetIdentities returns, for each of ids that names a session, its user, expiry and whether
+	// it can carry session attributes. It reads the master for any id the replica lacks, so a
+	// session created a moment ago is found.
+	GetIdentities(rctx request.CTX, ids []string) ([]*model.SessionIdentity, error)
 }
 
 type AuditStore interface {
@@ -1389,7 +1393,12 @@ type PropertyValueStore interface {
 	Upsert(values []*model.PropertyValue) ([]*model.PropertyValue, error)
 	Delete(groupID string, id string) error
 	DeleteForField(groupID, fieldID string) error
+	// DeleteForTarget soft-deletes a target's live values, moving UpdateAt with
+	// DeleteAt so that readers of changes by UpdateAt see the deletion.
 	DeleteForTarget(groupID string, targetType string, targetID string) error
+	// PermanentDeleteForTarget removes a target's rows in the group, or in
+	// every group when groupID is empty, soft-deleted rows included.
+	PermanentDeleteForTarget(groupID string, targetType string, targetID string) error
 	// DeleteForTargetExceptFields does what DeleteForTarget does, but leaves
 	// the rows whose field is in keepFieldIDs alone, whatever their value.
 	// Rows are kept by field, which never changes, so a row written while
@@ -1489,8 +1498,31 @@ type AccessControlPolicyStore interface {
 
 type AttributesStore interface {
 	RefreshAttributes() error
+	// GetSubject reads one target's attributes from PropertyValues, with option identifiers
+	// resolved to their live options. A value naming an option that is not live leaves its
+	// attribute out. A target with no attribute left is not found.
 	GetSubject(rctx request.CTX, ID, groupID, objectType string) (*model.Subject, error)
+	// GetSubjects reads many targets' attributes, projected as GetSubject projects one. A target
+	// with no attribute left is not returned. Without IDs it pages targets after AfterID, and
+	// returns the last target it scanned as the next AfterID, or "" once no target is left; a
+	// page can hold fewer subjects than it scanned, or none.
+	GetSubjects(rctx request.CTX, groupID, objectType string, opts model.SubjectListOptions) ([]*model.Subject, string, error)
+	// GetAttributeChangesSince reports the targets of objectType whose values were written or
+	// deleted at or after since, or All when a field or option changed since then.
+	GetAttributeChangesSince(rctx request.CTX, groupID, objectType string, since int64) (*model.AttributeChanges, error)
+	// GetUserNatives reads the native user fields access policies can reference.
+	GetUserNatives(rctx request.CTX, opts model.UserNativesOptions) ([]*model.UserNatives, error)
+	// GetChannelMembersPage returns up to limit members of a channel in user ID order after
+	// afterUserID.
+	GetChannelMembersPage(rctx request.CTX, channelID, afterUserID string, limit int) ([]*model.ChannelMember, error)
+	// GetTeamMembersPage returns up to limit active members of a team in user ID order after
+	// afterUserID.
+	GetTeamMembersPage(rctx request.CTX, teamID, afterUserID string, limit int) ([]*model.TeamMember, error)
 	SearchUsers(rctx request.CTX, opts model.SubjectSearchOptions) ([]*model.User, int64, error)
+	// CountUsers counts the users among opts.SubjectIDs, or with opts.ExcludeSubjectIDs every
+	// user but them, that pass opts' TeamID, Term and AllowInactive filters, with no limit on
+	// how many ids it takes.
+	CountUsers(rctx request.CTX, opts model.SubjectSearchOptions) (int64, error)
 	GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error)
 	// GetUserPropertyValuesEpoch returns the per-user epoch for ABAC-aware post-list ETags.
 	// Deletion-sensitive, so soft-deleting any value moves it.
