@@ -24,6 +24,11 @@ type RenderPermissionDecision struct {
 	Allowed   bool   `json:"allowed"`
 	Evaluated bool   `json:"evaluated"`
 	Reason    string `json:"reason,omitempty"`
+	// DependsOnOtherUsers is set when a rule for the action reads context.other_user
+	// and the request named no one to pair the subject with. Allowed then reflects
+	// the rest of the rule; ask again with ActionSearchRequest.Context for a
+	// specific conversation or set of users.
+	DependsOnOtherUsers bool `json:"depends_on_other_users,omitempty"`
 }
 
 // ActionSearchResultAction is the action identity inside an AuthZEN result entry.
@@ -70,6 +75,17 @@ type ActionSearchRequest struct {
 	Actions  []string             `json:"actions,omitempty"` // optional; nil/empty = discovery
 	Subject  *ActionSearchSubject `json:"subject,omitempty"` // reserved
 	Page     *ActionSearchPage    `json:"page,omitempty"`    // reserved
+	// Context names whom the subject would act with, for actions whose rules may
+	// read context.other_user. Only the system permission resource accepts it.
+	Context *ActionSearchContext `json:"context,omitempty"`
+}
+
+// ActionSearchContext narrows a direct and group message decision to the people
+// it involves: OtherUserIDs for starting a conversation with them, ChannelID for
+// writing to an existing conversation. At most one is set.
+type ActionSearchContext struct {
+	OtherUserIDs []string `json:"other_user_ids,omitempty"`
+	ChannelID    string   `json:"channel_id,omitempty"`
 }
 
 // ActionSearchResponse returns render-time ABAC decisions for the requested resource.
@@ -107,6 +123,18 @@ func (r *ActionSearchRequest) IsValid() *AppError {
 	}
 	if slices.Contains(r.Actions, "") {
 		return NewAppError("ActionSearchRequest.IsValid", "model.access_control_decision.is_valid.action_empty.app_error", nil, "", http.StatusBadRequest)
+	}
+	if r.Context != nil {
+		if r.Resource.Type != AccessControlPolicyTypePermission {
+			return NewAppError("ActionSearchRequest.IsValid", "model.access_control_decision.is_valid.context.app_error", nil, "", http.StatusBadRequest)
+		}
+		hasUsers, hasChannel := len(r.Context.OtherUserIDs) > 0, r.Context.ChannelID != ""
+		if hasUsers == hasChannel ||
+			len(r.Context.OtherUserIDs) > AccessRequestMaxOtherUsers ||
+			slices.ContainsFunc(r.Context.OtherUserIDs, func(id string) bool { return !IsValidId(id) }) ||
+			(hasChannel && !IsValidId(r.Context.ChannelID)) {
+			return NewAppError("ActionSearchRequest.IsValid", "model.access_control_decision.is_valid.context.app_error", nil, "", http.StatusBadRequest)
+		}
 	}
 	// Subject shape validation. Identity check (must match session user) is in the app layer.
 	if r.Subject != nil && !IsValidId(r.Subject.ID) {

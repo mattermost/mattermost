@@ -17,9 +17,10 @@ import type {GlobalState} from 'types/store';
  * the label of the control that starts or joins it, and why that control can't be used, if it can't. The call menu's
  * button and the mobile channel menu's row both show it. With hideWhenTestModeBlocksStart, Mattermost Calls offers
  * nothing where test mode keeps this user from starting a call, for a container such as the profile popover, whose
- * click would create the DM before Calls explains test mode.
+ * click would create the DM before Calls explains test mode. startDeniedReason, when set, is why a permission policy
+ * refuses to start the conversation a call into a DM that doesn't exist yet would create.
  */
-export default function useCall(channel?: Channel | null, dmUserId?: string, hideWhenTestModeBlocksStart = false) {
+export default function useCall(channel?: Channel | null, dmUserId?: string, hideWhenTestModeBlocksStart = false, startDeniedReason?: string) {
     const {formatMessage} = useIntl();
 
     // Where Mattermost Calls, v1 or v2, can't run, it has no call to offer.
@@ -48,8 +49,14 @@ export default function useCall(channel?: Channel | null, dmUserId?: string, hid
         });
     }
 
-    const canStartCall = Boolean(plugin?.startCallAction && !startUnavailableReason);
     const callStatus = useSelector((state: GlobalState) => getCallStatus(state, plugin, channel?.id));
+
+    // A phone call doesn't take place in the DM, so a permission policy refusing to start the DM leaves phone calls
+    // available. They are offered only with no call in the channel, as Start call is.
+    const canStartPhoneCall = Boolean(plugin?.startCallAction && !startUnavailableReason) && callStatus === 'idle';
+    startUnavailableReason = startUnavailableReason ?? startDeniedReason;
+
+    const canStartCall = Boolean(plugin?.startCallAction && !startUnavailableReason);
     const connecting = callStatus === 'starting' || callStatus === 'joining';
     const canJoin = callStatus === 'joinable' && !channel?.delete_at;
 
@@ -121,6 +128,7 @@ export default function useCall(channel?: Channel | null, dmUserId?: string, hid
         connecting,
         canJoin,
         canStartNewCall,
+        canStartPhoneCall,
         startUnavailableReason,
         unavailableReason,
         label,

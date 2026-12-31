@@ -6,6 +6,8 @@ import {
     openDirectChannelToUserId,
     openGroupChannelToUserIds,
     loadChannelsForCurrentUser,
+    READ_DENIED_FOR_USERS_ERROR,
+    START_DENIED_FOR_USERS_ERROR,
 } from 'actions/channel_actions';
 import {loadProfilesForSidebar} from 'actions/user_actions';
 
@@ -234,6 +236,75 @@ describe('Actions.Channel', () => {
         const doneActions = testStore.getActions();
         expect(doneActions).toEqual(expectedActions);
         Date.now = realDateNow;
+    });
+
+    describe('openDirectChannelToUserId while starting conversations is blocked', () => {
+        const withSessionDecision = (action: string) => ({
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                general: {...initialState.entities.general, config: {...initialState.entities.general.config, FeatureFlagPermissionPolicies: 'true'}},
+                renderPermissions: {byResource: {permission: {'': {[action]: {allowed: false, evaluated: true, generation: 1}}}}},
+            },
+        });
+
+        // Read denied with Start allowed matters most: the server would create the DM.
+        test.each(['dm_gm_start', 'dm_gm_read_access'])('returns an error without creating the DM when %s denies', async (action) => {
+            const testStore = await mockStore(withSessionDecision(action));
+
+            const result = await testStore.dispatch(openDirectChannelToUserId('testid'));
+
+            expect(result.error).toBeDefined();
+            expect(testStore.getActions()).toEqual([]);
+        });
+
+        test('still opens a DM that already exists when only Start is denied', async () => {
+            const testStore = await mockStore(withSessionDecision('dm_gm_start'));
+
+            const result = await testStore.dispatch(openDirectChannelToUserId('existingId'));
+
+            expect(result.data).toEqual(expect.objectContaining({id: 'current_user_id__existingId'}));
+        });
+
+        // The session's Read depends on the people, and a rule about them denies it.
+        const readDeniedWith = (resourceId: string) => ({
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                general: {...initialState.entities.general, config: {...initialState.entities.general.config, FeatureFlagPermissionPolicies: 'true'}},
+                renderPermissions: {byResource: {permission: {
+                    '': {dm_gm_read_access: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}},
+                    [resourceId]: {dm_gm_read_access: {allowed: false, evaluated: true, generation: 2}},
+                }}},
+            },
+        });
+
+        test('refuses to reopen a cached DM a Read rule about the person denies', async () => {
+            const testStore = await mockStore(readDeniedWith('users:existingId'));
+
+            const result = await testStore.dispatch(openDirectChannelToUserId('existingId'));
+
+            expect(result).toEqual({error: READ_DENIED_FOR_USERS_ERROR});
+            expect(testStore.getActions()).toEqual([]);
+        });
+
+        test('refuses to create a DM a Read rule about the person denies', async () => {
+            const testStore = await mockStore(readDeniedWith('users:testid'));
+
+            const result = await testStore.dispatch(openDirectChannelToUserId('testid'));
+
+            expect(result).toEqual({error: START_DENIED_FOR_USERS_ERROR});
+            expect(testStore.getActions()).toEqual([]);
+        });
+
+        test('refuses to open a GM a Read rule about its members denies', async () => {
+            const testStore = await mockStore(readDeniedWith('users:testuserid1,testuserid2'));
+
+            const result = await testStore.dispatch(openGroupChannelToUserIds(['testuserid2', 'testuserid1']));
+
+            expect(result).toEqual({error: READ_DENIED_FOR_USERS_ERROR});
+            expect(testStore.getActions()).toEqual([]);
+        });
     });
 
     test('openGroupChannelToUserIds', async () => {

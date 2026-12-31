@@ -6,5 +6,6 @@ import keyMirror from 'mattermost-redux/utils/key_mirror';
 export default keyMirror({
     RECEIVED_RENDER_DECISIONS: null,
     INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL: null,
+    INVALIDATE_DM_GM_CONTEXT_DECISIONS: null,
     CLEAR_RENDER_DECISIONS: null,
 });

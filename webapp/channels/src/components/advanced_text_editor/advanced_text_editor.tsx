@@ -8,6 +8,7 @@ import {useDispatch, useSelector} from 'react-redux';
 
 import {SquareIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
+import {ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS} from '@mattermost/types/access_control';
 import type {ServerError} from '@mattermost/types/errors';
 import type {SchedulingInfo} from '@mattermost/types/schedule_post';
 
@@ -16,6 +17,7 @@ import {Permissions} from 'mattermost-redux/constants';
 import {getChannel, makeGetChannel, getDirectChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, getFeatureFlagValue, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {get, getBool, getInt, getWysiwygEditorPreference} from 'mattermost-redux/selectors/entities/preferences';
+import {isDmGmWriteDenied} from 'mattermost-redux/selectors/entities/render_permissions';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentUserId, isCurrentUserGuestUser, getStatusForUserId, getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
 import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
@@ -43,6 +45,7 @@ import {useChannelManagementAccess} from 'components/common/hooks/useChannelMana
 import {useChannelWriteAccess} from 'components/common/hooks/useChannelWriteAccess';
 import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
 import useDidUpdate from 'components/common/hooks/useDidUpdate';
+import {useDmGmDecisionWith} from 'components/common/hooks/useDmGmDecisionWith';
 import useGetAgentsBridgeEnabled from 'components/common/hooks/useGetAgentsBridgeEnabled';
 import DeletePostModal from 'components/delete_post_modal';
 import {
@@ -288,6 +291,13 @@ const AdvancedTextEditor = ({
     });
 
     const writeAllowedByPolicy = useChannelWriteAccess(channelId);
+
+    // Already folded into canPost; read here only to name the cause in the placeholder.
+    const isConversation = channelType === Constants.DM_CHANNEL || channelType === Constants.GM_CHANNEL;
+
+    // A Write rule about the other members decides each conversation on its own.
+    useDmGmDecisionWith(ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS, isConversation ? channelId : undefined);
+    const dmGmWriteDenied = useSelector((state: GlobalState) => isConversation && isDmGmWriteDenied(state, channelId));
 
     // Fetched here, alongside the write decision, only so it is cached: the management
     // controls around the channel (members, bookmarks, header menu, Channel Settings)
@@ -1243,6 +1253,13 @@ const AdvancedTextEditor = ({
                 defaultMessage: 'Write to {channelDisplayName}',
             },
             {channelDisplayName},
+        );
+    } else if (dmGmWriteDenied) {
+        createMessage = formatMessage(
+            {
+                id: 'create_post.dm_gm_write_access_denied',
+                defaultMessage: 'You do not have permission to send direct or group messages.',
+            },
         );
     } else if (!writeAllowedByPolicy) {
         createMessage = formatMessage(

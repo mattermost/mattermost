@@ -298,3 +298,87 @@ describe('ProfilePopoverCallMenuWrapper with calling plugins', () => {
         expect(createDM).not.toHaveBeenCalled();
     });
 });
+
+describe('ProfilePopoverCallMenuWrapper under DM/GM permission policies', () => {
+    type Entry = {allowed: boolean; evaluated: boolean; generation: number; depends_on_other_users?: boolean};
+
+    // withDecisions is the state with permission policies on and these decisions cached, under the session's own id or
+    // under the other person's, with or without the DM.
+    const withDecisions = (callButtons: Array<ReturnType<typeof makeCallButton>>, hasDM: boolean, byResource: Record<string, Record<string, Entry>>) => {
+        const state = makeState({callButtons});
+        if (!hasDM) {
+            delete state.entities.channels.channels[dmChannel.id];
+            delete state.entities.channels.myMembers[dmChannel.id];
+        }
+        return {
+            ...state,
+            entities: {
+                ...state.entities,
+                general: {...state.entities.general, config: {FeatureFlagPermissionPolicies: 'true'}},
+                renderPermissions: {byResource: {permission: byResource}},
+            },
+        };
+    };
+    const decision = (allowed: boolean, extra: Partial<Entry> = {}): Entry => ({allowed, evaluated: true, generation: 1, ...extra});
+
+    const renderWrapper = (state: ReturnType<typeof withDecisions>) => renderWithContext(
+        <ProfilePopoverCallMenuWrapper
+            userId={otherUser}
+            currentUserId={currentUser}
+        />,
+        state,
+        renderOptions,
+    );
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test('renders nothing while Read is denied', () => {
+        renderWrapper(withDecisions([makeStartMenuCallButton()], true, {'': {dm_gm_read_access: decision(false)}}));
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    test('makes Start call ignore clicks and explains why when there is no DM and Start is denied, keeping phone calls', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel');
+        const callButton = makeStartMenuCallButton(true, {getCallLink: jest.fn(() => callLink)});
+        const zoom = makeCallButton(false, {id: 'zoom', pluginId: 'provider.zoom', labels: <span>{'Zoom meeting'}</span>});
+        renderWrapper(withDecisions([callButton, zoom], false, {'': {dm_gm_start: decision(false)}}));
+
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('You can\'t start new direct messages');
+        await userEvent.click(button);
+        expect(callButton.startCallAction).not.toHaveBeenCalled();
+
+        // Copy call link and other plugins would create the DM; a phone call doesn't need it.
+        await userEvent.click(screen.getByRole('button', {name: 'Call options'}));
+        expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual(['Call settings', 'Call DSN312-555-0174']);
+        expect(createDM).not.toHaveBeenCalled();
+    });
+
+    test('explains that a rule about this person refuses the conversation', async () => {
+        renderWrapper(withDecisions([makeStartMenuCallButton(false)], false, {
+            '': {dm_gm_start: decision(true, {depends_on_other_users: true})},
+            [`users:${otherUser}`]: {dm_gm_start: decision(false)},
+        }));
+
+        const button = screen.getByRole('button', {name: 'Start call'});
+        expect(button).toHaveAttribute('aria-disabled', 'true');
+        await userEvent.hover(button);
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('You can\'t start a conversation with this person');
+    });
+
+    test('still starts a call into an existing DM while Start is denied', async () => {
+        const createDM = jest.spyOn(channelActions, 'createDirectChannel');
+        const callButton = makeStartMenuCallButton(false);
+        renderWrapper(withDecisions([callButton], true, {'': {dm_gm_start: decision(false)}}));
+
+        await userEvent.click(screen.getByRole('button', {name: 'Start call'}));
+
+        await waitFor(() => expect(callButton.startCallAction).toHaveBeenCalledWith(dmChannel, channelMember));
+        expect(createDM).not.toHaveBeenCalled();
+    });
+});

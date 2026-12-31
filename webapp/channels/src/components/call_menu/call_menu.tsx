@@ -66,6 +66,13 @@ type Props = {
     hideCallsWhenTestModeBlocksStart?: boolean;
 
     /**
+     * Why a permission policy refuses to start the conversation, for a DM that doesn't exist yet. Start call shows it
+     * and ignores clicks, and the rows that would create the DM, Copy call link and other calling plugins, are left
+     * out. Phone calls stay, as they don't need the DM.
+     */
+    startDeniedReason?: string;
+
+    /**
      * Closes the container, such as the profile popover, before a call, phone call or settings row runs.
      * Not called for Copy call link, so its toast stays visible.
      */
@@ -102,14 +109,15 @@ export const CallMenu = (props: Props) => {
         connecting,
         canJoin,
         canStartNewCall,
+        canStartPhoneCall,
         startUnavailableReason,
         unavailableReason,
         label,
-    } = useCall(props.channel, props.dmUserId, props.hideCallsWhenTestModeBlocksStart);
+    } = useCall(props.channel, props.dmUserId, props.hideCallsWhenTestModeBlocksStart, props.startDeniedReason);
     const getCallLink = mattermostCallsPlugin?.getCallLink;
     const openCallSettings = mattermostCallsPlugin?.callSettingsAction;
 
-    const phones = usePhoneCall(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartNewCall);
+    const phones = usePhoneCall(props.dmUserId, Boolean(props.dmUserId && mattermostCallsPlugin?.startPhoneCallAction) && canStartPhoneCall);
 
     // Whether the last Copy call link worked, while its toast shows. Each copy gets a new id, which remounts the toast
     // so its time starts over even when the result is the same as last time.
@@ -124,7 +132,9 @@ export const CallMenu = (props: Props) => {
 
     // Only plugins whose markup has a label get a row, so the button, the chevron and "Others" count those alone.
     const {portals: pluginPortals, rows: pluginRows} = usePluginCallRows(otherCallingPlugins);
-    const pluginItems = useMemo(() => getOtherPluginItems(props.menuId, pluginRows, handleStartCall), [props.menuId, pluginRows, handleStartCall]);
+
+    // Other plugins call into the DM, so none is offered where starting it is refused.
+    const pluginItems = useMemo(() => (props.startDeniedReason ? [] : getOtherPluginItems(props.menuId, pluginRows, handleStartCall)), [props.startDeniedReason, props.menuId, pluginRows, handleStartCall]);
 
     const handleMattermostCall = useCallback(() => {
         if (mattermostCallsPlugin) {

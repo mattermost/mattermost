@@ -4,6 +4,7 @@
 import type {AnyAction} from 'redux';
 import {batchActions} from 'redux-batched-actions';
 
+import {ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, ACCESS_CONTROL_ACTION_DM_GM_START} from '@mattermost/types/access_control';
 import type {UserAutocomplete} from '@mattermost/types/autocomplete';
 import type {Channel} from '@mattermost/types/channels';
 
@@ -17,10 +18,12 @@ import {
     getChannel as loadChannel,
 } from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
+import {ensureDmGmDecisionsWith} from 'mattermost-redux/actions/render_permissions';
 import {selectTeam} from 'mattermost-redux/actions/teams';
 import {autocompleteUsers} from 'mattermost-redux/actions/users';
 import {Posts, RequestStatus} from 'mattermost-redux/constants';
 import {
+    canOpenDmOrGmWithUsers,
     getChannel,
     getChannelsNameMapInCurrentTeam,
     getCurrentChannel,
@@ -31,8 +34,10 @@ import {
     isFavoriteChannel,
     isManuallyUnread,
     getCurrentChannelId,
+    hasDirectChannelWithUser,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getMostRecentPostIdInChannel, getPost} from 'mattermost-redux/selectors/entities/posts';
+import {isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {
     getCurrentRelativeTeamUrl,
     getCurrentTeam,
@@ -45,7 +50,7 @@ import {makeAddLastViewAtToProfiles} from 'mattermost-redux/selectors/entities/u
 import {getChannelByName} from 'mattermost-redux/utils/channel_utils';
 import EventEmitter from 'mattermost-redux/utils/event_emitter';
 
-import {openDirectChannelToUserId} from 'actions/channel_actions';
+import {openDirectChannelToUserId, START_DENIED_ERROR, START_DENIED_FOR_USERS_ERROR} from 'actions/channel_actions';
 import {loadCustomStatusEmojisForPostList} from 'actions/emoji_actions';
 import {closeRightHandSide} from 'actions/views/rhs';
 import {markThreadAsRead} from 'actions/views/threads';
@@ -120,6 +125,19 @@ export function switchToChannel(channel: Channel & {userId?: string}): ActionFun
             const user = getUserByUsername(state, username);
             if (!user) {
                 return {error: true};
+            }
+
+            // A rule about the person picked is known only once asked for: without Start the server
+            // would refuse with nothing to show the user, and without Read it would create a DM
+            // the user then couldn't open.
+            const people = {other_user_ids: [user.id]};
+            const actions = hasDirectChannelWithUser(state, user.id) ? [ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS] : [ACCESS_CONTROL_ACTION_DM_GM_START, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS];
+            await dispatch(ensureDmGmDecisionsWith(actions, people));
+
+            // Unlike openDirectChannelToUserId, this also refuses an existing DM the user can't read.
+            const current = getState();
+            if (!canOpenDmOrGmWithUsers(current, people.other_user_ids)) {
+                return {error: isDmGmStartDeniedForUsers(current, people.other_user_ids) ? START_DENIED_FOR_USERS_ERROR : START_DENIED_ERROR};
             }
 
             const direct = await dispatch(openDirectChannelToUserId(user.id));

@@ -106,7 +106,7 @@ func TestChannelGetterStoreErrorClassification(t *testing.T) {
 			_, err := th.App.Srv().getChannelMemberLastViewedAt(rctx, "channel", "user")
 			return err
 		}, [2]tc{{notFound, MissingChannelMemberError, http.StatusNotFound}, {plain, "app.channel.get_member.app_error", http.StatusInternalServerError}}},
-		{"GetChannelMembersWithTeamDataForUserWithPagination", &channelMock.Mock, "GetMembersForUserWithPagination", 3, []any{nil}, func() *model.AppError {
+		{"GetChannelMembersWithTeamDataForUserWithPagination", &channelMock.Mock, "GetMembersForUserWithPagination", 4, []any{nil}, func() *model.AppError {
 			_, err := th.App.GetChannelMembersWithTeamDataForUserWithPagination(rctx, "user", &model.ChannelMemberCursor{Page: 0, PerPage: 10})
 			return err
 		}, [2]tc{{notFound, MissingChannelMemberError, http.StatusNotFound}, {plain, "app.channel.get_members.app_error", http.StatusInternalServerError}}},

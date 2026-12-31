@@ -13,8 +13,12 @@ import * as Menu from 'components/menu';
 
 import Constants from 'utils/constants';
 
-import {channelAttributeMenuItems, SelectedChannelAttributeLabel} from './channel_attribute_target';
+import {findTargetField, hasTargets, targetMenuItems} from './channel_attribute_target';
+import type {RowTarget, TargetSection} from './channel_attribute_target';
 import MaskedChip from './masked_chip';
+import {SelectedTargetLabel} from './selected_target_label';
+
+import type {TargetParty} from '../recipient';
 
 import './selector_menus.scss';
 
@@ -27,8 +31,8 @@ const SingleValueSelector = ({
     allowCreateValue = false,
     placeholder,
     hasMaskedValues = false,
-    channelFields = [],
-    targetAttribute,
+    targetSections = [],
+    target,
     onSelectTarget,
 }: {
     value: string;
@@ -38,9 +42,9 @@ const SingleValueSelector = ({
     allowCreateValue?: boolean;
     placeholder?: string;
     hasMaskedValues?: boolean;
-    channelFields?: UserPropertyField[];
-    targetAttribute?: string;
-    onSelectTarget?: (name: string) => void;
+    targetSections?: TargetSection[];
+    target?: RowTarget;
+    onSelectTarget?: (party: TargetParty, field: UserPropertyField) => void;
 }) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
@@ -48,9 +52,9 @@ const SingleValueSelector = ({
     const [isEditing, setIsEditing] = useState(false);
 
     const hasOptions = options.length > 0;
-    const hasChannelFields = channelFields.length > 0;
-    const inTargetMode = Boolean(targetAttribute);
-    const selectedTarget = inTargetMode ? channelFields.find((cf) => cf.name === targetAttribute) : undefined;
+    const hasChannelFields = hasTargets(targetSections);
+    const inTargetMode = Boolean(target);
+    const selectedTarget = findTargetField(targetSections, target);
 
     // Simple input logic for attributes without options
     const commitInputValue = useCallback(() => {
@@ -186,9 +190,10 @@ const SingleValueSelector = ({
                     children: (
                         <span className='value-selector-menu-button__inner-wrapper'>
                             {inTargetMode ? (
-                                <SelectedChannelAttributeLabel
+                                <SelectedTargetLabel
+                                    party={target?.party}
                                     field={selectedTarget}
-                                    fallbackName={targetAttribute || ''}
+                                    fallbackName={target?.name || ''}
                                 />
                             ) : (
                                 <span
@@ -293,7 +298,7 @@ const SingleValueSelector = ({
                         </span>}
                     />
                 )}
-                {onSelectTarget && channelAttributeMenuItems(channelFields, targetAttribute, onSelectTarget, formatMessage)}
+                {onSelectTarget && targetMenuItems(targetSections, target, onSelectTarget, formatMessage)}
             </Menu.Container>
         </div>
     );

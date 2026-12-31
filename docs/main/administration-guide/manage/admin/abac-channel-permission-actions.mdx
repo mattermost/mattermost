@@ -115,7 +115,7 @@ In Channel Settings, rules apply to a channel role: **Channel guest**, **Channel
 
 - **Bots are evaluated for all three actions.** In the System Console, a **Bot accounts** policy for an action applies to bots in place of the **Members** policy; without one, bots are evaluated against the **Members** policy like any member. See [Rules for different roles](#rules-for-different-roles). Bots authenticate with access tokens, which [don't report session attributes](/administration-guide/manage/admin/session-attributes#are-session-attributes-collected-for-bots-personal-access-tokens-or-integrations), so a rule that requires a session attribute denies every bot it applies to. A bot is also denied when it's missing a user attribute the rule checks. So that a System Console rule built on session attributes doesn't deny bots, give them a **Bot accounts** policy with conditions that don't use session attributes. In Channel Settings, where rules apply to channel roles, allow bots in the rule itself, for example by allowing `user.isbot` as an alternative to the session condition.
 - **Plugins and incoming and outgoing webhooks** aren't governed by these actions. Creating and managing webhooks needs only the usual role-based permissions.
-- **Direct messages and group messages** are out of scope. These actions never apply to DM or GM channels, regardless of policy.
+- From Mattermost v12.4, [direct and group message permission actions](/administration-guide/manage/admin/abac-dm-gm-permission-actions) govern them.
 
 ## Work done without a session
 

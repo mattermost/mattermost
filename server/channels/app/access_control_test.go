@@ -168,6 +168,26 @@ func TestCreateOrUpdateAccessControlPolicy(t *testing.T) {
 		mockAccessControl.AssertExpectations(t)
 	})
 
+	t.Run("Direct and group message action on a parent policy is a 400", func(t *testing.T) {
+		mockAccessControl := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockAccessControl
+
+		policy := &model.AccessControlPolicy{
+			Type: model.AccessControlPolicyTypeParent,
+			Name: "dm-gm-on-parent",
+			Rules: []model.AccessControlPolicyRule{
+				{Actions: []string{model.AccessControlPolicyActionDMGMReadAccess}, Expression: "true"},
+			},
+		}
+
+		result, err := th.App.CreateOrUpdateAccessControlPolicy(th.Context, policy)
+		require.NotNil(t, err)
+		require.Nil(t, result)
+		require.Equal(t, "model.access_policy.is_valid.actions.dm_gm_type.app_error", err.Id)
+		require.Equal(t, http.StatusBadRequest, err.StatusCode)
+		mockAccessControl.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
 	t.Run("Channel-type policy broadcasts policy enforced update", func(t *testing.T) {
 		thMock := storeMockWithMaskingOff(t)
 
@@ -6744,5 +6764,33 @@ func TestClearABACRenderCachesOnFlip(t *testing.T) {
 
 		mockACP.AssertNotCalled(t, "ClearEtagCache")
 		mockAttributes.AssertNotCalled(t, "ClearUserPropertyValuesEpochCache")
+	})
+}
+
+func TestTestExpressionErrorStatus(t *testing.T) {
+	th := Setup(t)
+	mockAccessControl := &mocks.AccessControlServiceInterface{}
+	th.App.Srv().ch.AccessControl = mockAccessControl
+	opts := model.SubjectSearchOptions{Limit: 10}
+
+	t.Run("a bad request from the engine stays a bad request", func(t *testing.T) {
+		const expression = "user.attributes.program == context.other_user.attributes.program"
+		mockAccessControl.On("QueryUsersForExpression", th.Context, expression, opts).
+			Return(nil, int64(0), model.NewAppError("QueryUsersForExpression", "app.pap.query_expression.app_error", nil, "", http.StatusBadRequest)).Once()
+
+		_, _, appErr := th.App.TestExpression(th.Context, expression, opts)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+		require.Equal(t, "app.pap.query_expression.app_error", appErr.Id)
+	})
+
+	t.Run("other engine errors are internal", func(t *testing.T) {
+		const expression = "true"
+		mockAccessControl.On("QueryUsersForExpression", th.Context, expression, opts).
+			Return(nil, int64(0), model.NewAppError("QueryUsersForExpression", "app.pap.query_expression.app_error", nil, "", http.StatusNotImplemented)).Once()
+
+		_, _, appErr := th.App.TestExpression(th.Context, expression, opts)
+		require.NotNil(t, appErr)
+		require.Equal(t, http.StatusInternalServerError, appErr.StatusCode)
 	})
 }
