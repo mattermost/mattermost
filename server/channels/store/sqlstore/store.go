@@ -107,6 +107,7 @@ type SqlStoreStores struct {
 	signInEvent                store.SignInEventStore
 	pendingSignIn              store.PendingSignInStore
 	authenticationPolicy       store.AuthenticationPolicyStore
+	authProvider               store.AuthProviderStore
 	channelBookmarks           store.ChannelBookmarkStore
 	channelGuard               store.ChannelGuardStore
 	scheduledPost              store.ScheduledPostStore
@@ -306,6 +307,7 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.signInEvent = newSqlSignInEventStore(store)
 	store.stores.pendingSignIn = newSqlPendingSignInStore(store)
 	store.stores.authenticationPolicy = newSqlAuthenticationPolicyStore(store)
+	store.stores.authProvider = newSqlAuthProviderStore(store)
 	store.stores.channelBookmarks = newSqlChannelBookmarkStore(store)
 	store.stores.channelGuard = newSqlChannelGuardStore(store)
 	store.stores.scheduledPost = newScheduledPostStore(store)
@@ -934,6 +936,10 @@ func (ss *SqlStore) PendingSignIn() store.PendingSignInStore {
 
 func (ss *SqlStore) AuthenticationPolicy() store.AuthenticationPolicyStore {
 	return ss.stores.authenticationPolicy
+}
+
+func (ss *SqlStore) AuthProvider() store.AuthProviderStore {
+	return ss.stores.authProvider
 }
 
 func (ss *SqlStore) DesktopTokens() store.DesktopTokensStore {

@@ -93,6 +93,7 @@ type Store interface {
 	SignInEvent() SignInEventStore
 	PendingSignIn() PendingSignInStore
 	AuthenticationPolicy() AuthenticationPolicyStore
+	AuthProvider() AuthProviderStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
 	PropertyGroup() PropertyGroupStore
@@ -941,6 +942,21 @@ type AuthenticationPolicyStore interface {
 	// SaveCopiedSettings writes a change to copied settings into the built-in
 	// policies, and its fingerprints into the copy record id.
 	SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error
+}
+
+// AuthProviderStore keeps the sign-in providers. Every read comes from the
+// primary database.
+type AuthProviderStore interface {
+	// Save adds a provider, and fails with ErrConflict when the ID is taken.
+	Save(provider *model.AuthProvider) (*model.AuthProvider, error)
+	// Update fails with ErrConflict when the row changed after
+	// expectedUpdateAt. A provider's type never changes.
+	Update(provider *model.AuthProvider, expectedUpdateAt int64) (*model.AuthProvider, error)
+	Get(id string) (*model.AuthProvider, error)
+	// GetAll returns every provider, by DisplayOrder and then ID.
+	GetAll() ([]*model.AuthProvider, error)
+	// Delete refuses a built-in provider with ErrInvalidInput.
+	Delete(id string) error
 }
 
 type EmojiStore interface {

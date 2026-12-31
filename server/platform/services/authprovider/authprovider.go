@@ -9,9 +9,10 @@ package authprovider
 import (
 	"context"
 	"errors"
-	"regexp"
 	"strings"
 	"time"
+
+	"github.com/mattermost/mattermost/server/public/model"
 )
 
 type Type string
@@ -65,12 +66,10 @@ type Result struct {
 var (
 	ErrRefused     = errors.New("authprovider: sign-in refused")
 	ErrUnavailable = errors.New("authprovider: provider unavailable")
-
-	idRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_]{0,63}$`)
 )
 
 func ValidID(id string) bool {
-	return idRe.MatchString(id)
+	return model.IsValidAuthProviderId(id)
 }
 
 // Check reports why a result breaks the shape every provider must return.

@@ -22,6 +22,7 @@ type TimerLayer struct {
 	AccessControlPolicyStore        store.AccessControlPolicyStore
 	AttributesStore                 store.AttributesStore
 	AuditStore                      store.AuditStore
+	AuthProviderStore               store.AuthProviderStore
 	AuthenticationPolicyStore       store.AuthenticationPolicyStore
 	AutoTranslationStore            store.AutoTranslationStore
 	BotStore                        store.BotStore
@@ -97,6 +98,10 @@ func (s *TimerLayer) Attributes() store.AttributesStore {
 
 func (s *TimerLayer) Audit() store.AuditStore {
 	return s.AuditStore
+}
+
+func (s *TimerLayer) AuthProvider() store.AuthProviderStore {
+	return s.AuthProviderStore
 }
 
 func (s *TimerLayer) AuthenticationPolicy() store.AuthenticationPolicyStore {
@@ -363,6 +368,11 @@ type TimerLayerAttributesStore struct {
 
 type TimerLayerAuditStore struct {
 	store.AuditStore
+	Root *TimerLayer
+}
+
+type TimerLayerAuthProviderStore struct {
+	store.AuthProviderStore
 	Root *TimerLayer
 }
 
@@ -1073,6 +1083,86 @@ func (s *TimerLayerAuditStore) Save(audit *model.Audit) error {
 		s.Root.Metrics.ObserveStoreMethodDuration("AuditStore.Save", success, elapsed)
 	}
 	return err
+}
+
+func (s *TimerLayerAuthProviderStore) Delete(id string) error {
+	start := time.Now()
+
+	err := s.AuthProviderStore.Delete(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthProviderStore.Delete", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthProviderStore) Get(id string) (*model.AuthProvider, error) {
+	start := time.Now()
+
+	result, err := s.AuthProviderStore.Get(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthProviderStore.Get", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthProviderStore) GetAll() ([]*model.AuthProvider, error) {
+	start := time.Now()
+
+	result, err := s.AuthProviderStore.GetAll()
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthProviderStore.GetAll", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthProviderStore) Save(provider *model.AuthProvider) (*model.AuthProvider, error) {
+	start := time.Now()
+
+	result, err := s.AuthProviderStore.Save(provider)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthProviderStore.Save", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthProviderStore) Update(provider *model.AuthProvider, expectedUpdateAt int64) (*model.AuthProvider, error) {
+	start := time.Now()
+
+	result, err := s.AuthProviderStore.Update(provider, expectedUpdateAt)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthProviderStore.Update", success, elapsed)
+	}
+	return result, err
 }
 
 func (s *TimerLayerAuthenticationPolicyStore) ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error) {
@@ -17661,6 +17751,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.AccessControlPolicyStore = &TimerLayerAccessControlPolicyStore{AccessControlPolicyStore: childStore.AccessControlPolicy(), Root: &newStore}
 	newStore.AttributesStore = &TimerLayerAttributesStore{AttributesStore: childStore.Attributes(), Root: &newStore}
 	newStore.AuditStore = &TimerLayerAuditStore{AuditStore: childStore.Audit(), Root: &newStore}
+	newStore.AuthProviderStore = &TimerLayerAuthProviderStore{AuthProviderStore: childStore.AuthProvider(), Root: &newStore}
 	newStore.AuthenticationPolicyStore = &TimerLayerAuthenticationPolicyStore{AuthenticationPolicyStore: childStore.AuthenticationPolicy(), Root: &newStore}
 	newStore.AutoTranslationStore = &TimerLayerAutoTranslationStore{AutoTranslationStore: childStore.AutoTranslation(), Root: &newStore}
 	newStore.BotStore = &TimerLayerBotStore{BotStore: childStore.Bot(), Root: &newStore}
