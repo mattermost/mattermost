@@ -507,6 +507,51 @@ func TestDMGMReadAccessGatesGroupMessageConversion(t *testing.T) {
 	})
 }
 
+func TestDMGMGroupMessageConversionChecksMembershipFirst(t *testing.T) {
+	th := setupDMGMServer(t)
+	third := th.CreateUser(t)
+	th.LinkUserToTeam(t, third, th.BasicTeam)
+	gm, appErr := th.App.CreateGroupChannel(th.Context, []string{th.BasicUser2.Id, third.Id, th.SystemAdminUser.Id}, th.BasicUser2.Id)
+	require.Nil(t, appErr)
+
+	// Every evaluation denies, so a non-member reaching any access check would get that
+	// check's error instead of the membership one.
+	mockACS := installMockACS(t, th)
+	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: false}, nil)
+
+	convert := func(channelID string) (*model.Response, error) {
+		resp, err := th.Client.DoAPIPostJSON(context.Background(), "/channels/"+channelID+"/convert_to_channel", &model.GroupMessageConversionRequestBody{
+			ChannelID:   channelID,
+			TeamID:      th.BasicTeam.Id,
+			Name:        "converted-" + model.NewId(),
+			DisplayName: "Converted",
+		})
+		if resp != nil && resp.Body != nil {
+			resp.Body.Close()
+		}
+		return model.BuildResponse(resp), err
+	}
+
+	t.Run("a non-member is refused before any access check", func(t *testing.T) {
+		resp, err := convert(gm.Id)
+		requireAppErrorID(t, err, "app.channel.get_member.missing.app_error")
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+
+		channel, chErr := th.App.GetChannel(th.Context, gm.Id)
+		require.Nil(t, chErr)
+		require.Equal(t, model.ChannelTypeGroup, channel.Type)
+	})
+
+	t.Run("an unknown channel is refused the same way", func(t *testing.T) {
+		resp, err := convert(model.NewId())
+		requireAppErrorID(t, err, "app.channel.get_member.missing.app_error")
+		require.Equal(t, http.StatusNotFound, resp.StatusCode)
+	})
+}
+
 func TestDMGMReadAccessGatesMarkAllRead(t *testing.T) {
 	t.Run("denied", func(t *testing.T) {
 		f, _ := setupDMGMAccessAPI(t, false, true)
