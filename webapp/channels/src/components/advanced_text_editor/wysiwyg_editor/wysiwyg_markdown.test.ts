@@ -160,6 +160,19 @@ describe('serializeToMarkdown', () => {
         expect(serializeToMarkdown(editor)).toBe(markdown);
     });
 
+    it('saves no empty paragraph marker for a run of empty paragraphs', () => {
+        editor.commands.setContent({type: 'doc',
+            content: [
+                {type: 'paragraph', content: [{type: 'text', text: 'a'}]},
+                {type: 'paragraph'},
+                {type: 'paragraph'},
+                {type: 'paragraph'},
+                {type: 'paragraph', content: [{type: 'text', text: 'b'}]},
+            ]});
+
+        expect(serializeToMarkdown(editor)).toBe('a\n\n\n\nb');
+    });
+
     it('keeps typed non-breaking space entities in the editor markdown API', () => {
         editor.commands.setContent(paragraph({type: 'text', text: 'use &nbsp; here'}));
 

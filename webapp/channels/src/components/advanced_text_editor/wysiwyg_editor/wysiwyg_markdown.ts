@@ -206,7 +206,7 @@ export const serializeToMarkdown = (editor: Editor): string => {
     // Strip &nbsp; artifacts the @tiptap/markdown serializer leaves around
     // empty paragraphs at doc start/end.
     return markdown.trimEnd().
-        replace(/\n\n&nbsp;\n/g, '\n').
+        replace(/\n\n&nbsp;(?=\n)/g, '').
         replace(/\n\n&nbsp;$/g, '').
         replace(/^&nbsp;$/, '').
         replaceAll(placeholder, '&nbsp;');
