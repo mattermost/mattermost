@@ -53,6 +53,7 @@ const (
 	AccessControlPolicyActionChannelWriteAccess      = "channel_write_access"
 	AccessControlPolicyActionChannelManagementAccess = "channel_management_access"
 	AccessControlPolicyActionCreateBurnOnReadPost    = "create_burn_on_read_post"
+	AccessControlPolicyActionComplianceExport        = "compliance_export"
 
 	AccessControlPolicyScopeTeam = "team"
 
@@ -114,6 +115,7 @@ var allowedActionsV0_3 = map[string]bool{
 	AccessControlPolicyActionChannelWriteAccess:      true,
 	AccessControlPolicyActionChannelManagementAccess: true,
 	AccessControlPolicyActionCreateBurnOnReadPost:    true,
+	AccessControlPolicyActionComplianceExport:        true,
 }
 
 // allowedChannelRolesV0_4 is the set of channel-scoped roles that may appear
@@ -887,10 +889,12 @@ func (p *AccessControlPolicy) accessPolicyVersionV0_4() *AppError {
 			}
 			if action == AccessControlPolicyActionMembership {
 				hasMembership = true
+				continue
 			}
-			if allowedPermissionActionsV0_4[action] {
-				hasPermission = true
+			if !allowedPermissionActionsV0_4[action] {
+				return NewAppError("AccessControlPolicy.IsValid", "model.access_policy.is_valid.actions.app_error", nil, fmt.Sprintf("action %s is not allowed in v0.4 policies", action), 400)
 			}
+			hasPermission = true
 		}
 
 		// Membership cannot be combined with permission actions in the same rule.

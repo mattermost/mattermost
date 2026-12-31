@@ -42,7 +42,7 @@ func getJob(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(*c.AppContext.Session(), job.Type)
+	hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(c.AppContext, *c.AppContext.Session(), job.Type)
 	if permissionRequired == nil {
 		c.Err = model.NewAppError("getJob", "api.job.retrieve.nopermissions", nil, "", http.StatusBadRequest)
 		return
@@ -80,11 +80,14 @@ func downloadJob(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Currently, this endpoint only supports downloading the compliance report.
 	// If you need to download another job type, you will need to alter this section of the code to accommodate it.
-	if job.Type == model.JobTypeMessageExport && !c.App.SessionHasPermissionTo(*c.AppContext.Session(), model.PermissionDownloadComplianceExportResult) {
-		c.SetPermissionError(model.PermissionDownloadComplianceExportResult)
-		return
-	} else if job.Type != model.JobTypeMessageExport {
+	if job.Type != model.JobTypeMessageExport {
 		c.Err = model.NewAppError("unableToDownloadJob", "api.job.unable_to_download_job.incorrect_job_type", nil, "", http.StatusBadRequest)
+		return
+	}
+	if decision, evalErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+		Action: model.PermissionDownloadComplianceExportResult.Id,
+	}); evalErr != nil || !decision.Decision {
+		c.SetPermissionError(model.PermissionDownloadComplianceExportResult)
 		return
 	}
 
@@ -208,7 +211,7 @@ func getJobs(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.SetInvalidURLParam("job_type")
 			return
 		}
-		hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(*c.AppContext.Session(), jobType)
+		hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(c.AppContext, *c.AppContext.Session(), jobType)
 		if permissionRequired == nil {
 			c.Err = model.NewAppError("getJobsByType", "api.job.retrieve.nopermissions", nil, "", http.StatusBadRequest)
 			return
@@ -220,7 +223,7 @@ func getJobs(c *Context, w http.ResponseWriter, r *http.Request) {
 		validJobTypes = append(validJobTypes, jobType)
 	} else {
 		for _, jType := range model.CreatableJobTypes {
-			if hasPermission, _ := c.App.SessionHasPermissionToReadJob(*c.AppContext.Session(), jType); hasPermission {
+			if hasPermission, _ := c.App.SessionHasPermissionToReadJob(c.AppContext, *c.AppContext.Session(), jType); hasPermission {
 				validJobTypes = append(validJobTypes, jType)
 			}
 		}
@@ -268,7 +271,7 @@ func getJobsByType(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(*c.AppContext.Session(), c.Params.JobType)
+	hasPermission, permissionRequired := c.App.SessionHasPermissionToReadJob(c.AppContext, *c.AppContext.Session(), c.Params.JobType)
 	if permissionRequired == nil {
 		c.Err = model.NewAppError("getJobsByType", "api.job.retrieve.nopermissions", nil, "", http.StatusBadRequest)
 		return
@@ -448,7 +451,7 @@ func updateJobStatus(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddEventPriorState(job)
 	auditRec.AddEventObjectType("job")
 
-	hasPermission, permissionRequired := c.App.SessionHasPermissionToManageJob(*c.AppContext.Session(), job)
+	hasPermission, permissionRequired := c.App.SessionHasPermissionToManageJob(c.AppContext, *c.AppContext.Session(), job)
 	if permissionRequired == nil {
 		c.Err = model.NewAppError("updateJobStatus", "api.job.unable_to_manage_job.incorrect_job_type", nil, "", http.StatusBadRequest)
 		return

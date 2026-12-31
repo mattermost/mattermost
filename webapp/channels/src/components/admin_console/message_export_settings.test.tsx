@@ -147,6 +147,16 @@ describe('components/MessageExportSettings', () => {
         expect(savedConfig.MessageExportSettings.GlobalRelaySettings.CustomHeaderValue).toBe('Message');
         expect(savedConfig.MessageExportSettings.GlobalRelaySettings.SenderAddress).toBe('compliance-export@mattermost.com');
     });
+
+    test('renders safely when MessageExportSettings is omitted from config', () => {
+        renderWithContext(
+            <MessageExportSettingsDefault
+                config={{}}
+            />,
+        );
+
+        expect(screen.getByTestId('exportJobStartTimeinput')).toHaveValue('');
+    });
 });
 
 describe('components/MessageExportSettings/getJobDetails', () => {

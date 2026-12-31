@@ -2779,6 +2779,7 @@ func initializePermissions() {
 
 func init() {
 	initializePermissions()
+	initializeAccessControlActions()
 }
 
 func MakePermissionError(s *Session, permissions []*Permission) *AppError {

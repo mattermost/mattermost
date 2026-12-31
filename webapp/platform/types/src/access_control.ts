@@ -110,6 +110,7 @@ export const ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS = 'channel_read_access';
 export const ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS = 'channel_write_access';
 export const ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS = 'channel_management_access';
 export const ACCESS_CONTROL_ACTION_CREATE_BURN_ON_READ = 'create_burn_on_read_post';
+export const ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT = 'compliance_export';
 
 export const ACCESS_CONTROL_PERMISSION_ACTIONS: string[] = [
     ACCESS_CONTROL_ACTION_UPLOAD_FILE,

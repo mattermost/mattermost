@@ -2230,3 +2230,44 @@ func TestCreateBurnOnReadPostAction(t *testing.T) {
 		require.Nil(t, policy.accessPolicyVersionV0_4())
 	})
 }
+
+func TestComplianceExportAction(t *testing.T) {
+	t.Run("allowed in v0.3 system permission policies and excluded from v0.4 channel permission actions", func(t *testing.T) {
+		require.True(t, allowedActionsV0_3[AccessControlPolicyActionComplianceExport])
+		require.False(t, IsPermissionAction(AccessControlPolicyActionComplianceExport))
+	})
+
+	t.Run("valid on a v0.3 system permission policy", func(t *testing.T) {
+		policy := &AccessControlPolicy{
+			ID:       NewId(),
+			Name:     "Compliance export delegation",
+			Type:     AccessControlPolicyTypePermission,
+			Revision: 0,
+			Version:  AccessControlPolicyVersionV0_3,
+			Roles:    []string{SystemUserRoleId},
+			Rules: []AccessControlPolicyRule{{
+				Actions:    []string{AccessControlPolicyActionComplianceExport},
+				Expression: "user.attributes.dept == \"compliance\"",
+			}},
+		}
+		require.Nil(t, policy.accessPolicyVersionV0_3())
+	})
+
+	t.Run("rejected on a v0.4 channel policy", func(t *testing.T) {
+		policy := &AccessControlPolicy{
+			ID:       NewId(),
+			Type:     AccessControlPolicyTypeChannel,
+			Revision: 0,
+			Version:  AccessControlPolicyVersionV0_4,
+			Rules: []AccessControlPolicyRule{{
+				Name:       "Compliance export on channel",
+				Role:       ChannelUserRoleId,
+				Actions:    []string{AccessControlPolicyActionComplianceExport},
+				Expression: "user.attributes.dept == \"compliance\"",
+			}},
+		}
+		err := policy.accessPolicyVersionV0_4()
+		require.NotNil(t, err)
+		require.Equal(t, "model.access_policy.is_valid.actions.app_error", err.Id)
+	})
+}

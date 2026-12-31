@@ -5296,3 +5296,36 @@ func TestAccessEvaluation(t *testing.T) {
 		})
 	})
 }
+
+func TestHasPermissionToRegisteredAction(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	t.Run("no stored policy uses RBAC and never delegates", func(t *testing.T) {
+		require.True(t, th.App.HasPermissionTo(th.Context, th.SystemAdminUser.Id, model.PermissionCreateComplianceExportJob))
+		require.False(t, th.App.HasPermissionTo(th.Context, th.BasicUser.Id, model.PermissionCreateComplianceExportJob))
+	})
+
+	t.Run("active stored policy denies sessionless checks even for system admin", func(t *testing.T) {
+		policy, err := th.App.Srv().Store().AccessControlPolicy().Save(th.Context, &model.AccessControlPolicy{
+			ID:      model.NewId(),
+			Name:    "Compliance export policy",
+			Type:    model.AccessControlPolicyTypePermission,
+			Active:  true,
+			Version: model.AccessControlPolicyVersionV0_3,
+			Roles:   []string{model.SystemUserRoleId},
+			Rules: []model.AccessControlPolicyRule{{
+				Actions:    []string{model.AccessControlPolicyActionComplianceExport},
+				Expression: "true",
+			}},
+		})
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			require.NoError(t, th.App.Srv().Store().AccessControlPolicy().Delete(th.Context, policy.ID))
+		})
+
+		require.False(t, th.App.HasPermissionTo(th.Context, th.SystemAdminUser.Id, model.PermissionCreateComplianceExportJob))
+		require.False(t, th.App.HasPermissionTo(th.Context, th.BasicUser.Id, model.PermissionCreateComplianceExportJob))
+		require.True(t, th.App.HasPermissionTo(th.Context, th.SystemAdminUser.Id, model.PermissionManageSystem))
+	})
+}

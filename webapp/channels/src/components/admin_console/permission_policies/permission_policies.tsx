@@ -8,7 +8,7 @@ import type {IntlShape} from 'react-intl';
 import {DotsVerticalIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-import type {AccessControlPolicy} from '@mattermost/types/access_control';
+import {ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT, type AccessControlPolicy} from '@mattermost/types/access_control';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
@@ -56,6 +56,7 @@ const ACTION_LABELS: Record<string, string> = {
     channel_write_access: 'Channel Write Access',
     channel_management_access: 'Manage Channel',
     create_burn_on_read_post: 'Create Burn on Read Message',
+    [ACCESS_CONTROL_ACTION_COMPLIANCE_EXPORT]: 'Compliance Export',
 };
 
 function getActionsLabel(policy: AccessControlPolicy): string {

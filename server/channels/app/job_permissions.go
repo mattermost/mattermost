@@ -164,22 +164,22 @@ func (a *App) SessionHasPermissionToCreateJob(rctx request.CTX, session model.Se
 		return false, model.PermissionManageSystem
 	}
 
-	return a.sessionHasJobPermission(session, jobPermissions[job.Type].create)
+	return a.sessionHasJobPermission(rctx, session, jobPermissions[job.Type].create)
 }
 
 // SessionHasPermissionToManageJob returns whether the session may manage the job and the permission
 // that was checked. The permission is nil for unknown job types.
-func (a *App) SessionHasPermissionToManageJob(session model.Session, job *model.Job) (bool, *model.Permission) {
+func (a *App) SessionHasPermissionToManageJob(rctx request.CTX, session model.Session, job *model.Job) (bool, *model.Permission) {
 	if job.Type == model.JobTypeAccessControlTeamSync {
 		return a.sessionHasPermissionToTeamSyncJob(session, job)
 	}
 
-	return a.sessionHasJobPermission(session, jobPermissions[job.Type].manage)
+	return a.sessionHasJobPermission(rctx, session, jobPermissions[job.Type].manage)
 }
 
 // SessionHasPermissionToReadJob returns whether the session may read jobs of the type and the permission
 // that was checked. The permission is nil for unknown job types.
-func (a *App) SessionHasPermissionToReadJob(session model.Session, jobType string) (bool, *model.Permission) {
+func (a *App) SessionHasPermissionToReadJob(rctx request.CTX, session model.Session, jobType string) (bool, *model.Permission) {
 	if jobType == model.JobTypeAccessControlTeamSync {
 		if a.SessionHasPermissionTo(session, model.PermissionManageSystem) {
 			return true, model.PermissionManageSystem
@@ -187,7 +187,7 @@ func (a *App) SessionHasPermissionToReadJob(session model.Session, jobType strin
 		return a.SessionHasPermissionTo(session, model.PermissionManageTeamAccessRules), model.PermissionManageTeamAccessRules
 	}
 
-	return a.sessionHasJobPermission(session, jobPermissions[jobType].read)
+	return a.sessionHasJobPermission(rctx, session, jobPermissions[jobType].read)
 }
 
 // sessionHasPermissionToTeamSyncJob checks create and manage access to an access control team sync job.
@@ -204,10 +204,15 @@ func (a *App) sessionHasPermissionToTeamSyncJob(session model.Session, job *mode
 	return false, model.PermissionManageSystem
 }
 
-func (a *App) sessionHasJobPermission(session model.Session, permission *model.Permission) (bool, *model.Permission) {
+func (a *App) sessionHasJobPermission(rctx request.CTX, session model.Session, permission *model.Permission) (bool, *model.Permission) {
 	if permission == nil {
 		return false, nil
 	}
 
-	return a.SessionHasPermissionTo(session, permission), permission
+	if cur := rctx.Session(); cur.Id != session.Id || cur.UserId != session.UserId || cur.Roles != session.Roles || cur.Local != session.Local || cur.Props["scope"] != session.Props["scope"] {
+		rctx = rctx.WithSession(&session)
+	}
+
+	decision, err := a.AccessEvaluation(rctx, model.AccessRequest{Action: permission.Id})
+	return err == nil && decision.Decision, permission
 }
