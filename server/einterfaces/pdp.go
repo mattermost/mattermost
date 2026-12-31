@@ -17,4 +17,6 @@ type PolicyDecisionPointInterface interface {
 	ResourcePolicyGovernsAction(rctx request.CTX, resourceID string, action string) (bool, *model.AppError)
 	RoleHasSystemSettingPolicies(rctx request.CTX, role string, isBot bool) (bool, *model.AppError)
 	EvaluateSystemSettingPolicies(rctx request.CTX, subject model.Subject) (map[string]string, *model.AppError)
+	SystemSettingPolicyRolesForFields(rctx request.CTX, fieldIDs []string) ([]string, *model.AppError)
+	HasSystemSettingPolicyForSessionAttributes(rctx request.CTX, attrNames []string) (bool, *model.AppError)
 }

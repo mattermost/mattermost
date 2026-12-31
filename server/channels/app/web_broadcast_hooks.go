@@ -6,6 +6,7 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -28,6 +29,8 @@ const (
 	broadcastAbacBookmarks      = "abac_bookmarks"
 	broadcastOnlyChannelAdmins  = "only_channel_admins"
 	broadcastChannelReadAccess  = "channel_read_access"
+	broadcastSystemSetting      = "system_setting_policy"
+	broadcastSystemSettingByID  = "system_setting_overrides_by_session"
 
 	broadcastChannelReadAccessRedact = "channel_read_access_redact"
 )
@@ -45,6 +48,8 @@ func (s *Server) makeBroadcastHooks() map[string]platform.BroadcastHook {
 		broadcastAbacBookmarks:      &abacBookmarksBroadcastHook{},
 		broadcastOnlyChannelAdmins:  &onlyChannelAdminsBroadcastHook{},
 		broadcastChannelReadAccess:  &channelReadAccessBroadcastHook{},
+		broadcastSystemSetting:      &systemSettingPolicyBroadcastHook{},
+		broadcastSystemSettingByID:  &systemSettingOverridesBySessionBroadcastHook{},
 
 		broadcastChannelReadAccessRedact: &channelReadAccessRedactBroadcastHook{},
 	}
@@ -849,4 +854,122 @@ func getTypedArg[T any](args map[string]any, key string) (T, error) {
 
 	err = json.Unmarshal(buf, &value)
 	return value, err
+}
+
+type systemSettingPolicyBroadcastHook struct{}
+
+func useSystemSettingPolicyHook(message *model.WebSocketEvent, targetRoles []string) {
+	args := map[string]any{}
+	if targetRoles != nil {
+		args["target_roles"] = model.StringArray(targetRoles)
+	}
+	message.GetBroadcast().AddHook(broadcastSystemSetting, args)
+}
+
+func (h *systemSettingPolicyBroadcastHook) Process(msg *platform.HookedWebSocketEvent, webConn *platform.WebConn, args map[string]any) error {
+	rctx, hasSession := webConnSessionContext(webConn)
+	if !hasSession || rctx.Session().UserId == "" {
+		msg.Reject()
+		return nil
+	}
+	session := rctx.Session()
+
+	if _, scoped := args["target_roles"]; scoped {
+		targetRoles, err := getTypedArg[model.StringArray](args, "target_roles")
+		if err != nil {
+			msg.Reject()
+			return errors.Wrap(err, "Invalid target_roles value passed to systemSettingPolicyBroadcastHook")
+		}
+		candidateRoles := systemSettingRoleChain(ResolveSystemRole(session.Roles), session.IsBotUser())
+		if !slices.ContainsFunc(candidateRoles, func(role string) bool { return slices.Contains(targetRoles, role) }) {
+			msg.Reject()
+			return nil
+		}
+	}
+
+	overrides, err := webConn.Suite.EvaluateClientConfigOverrides(rctx)
+	if err != nil {
+		mlog.Warn("systemSettingPolicyBroadcastHook: failed to evaluate overrides; rejecting event",
+			mlog.String("user_id", webConn.UserId),
+			mlog.Err(err),
+		)
+		msg.Reject()
+		return nil
+	}
+
+	return addClientConfigOverrides(msg, overrides)
+}
+
+// The event's config is the base client config every connection shares, so it
+// is copied before the overrides are applied.
+func addClientConfigOverrides(msg *platform.HookedWebSocketEvent, overrides map[string]string) error {
+	if len(overrides) == 0 {
+		return nil
+	}
+
+	raw, ok := msg.Event().GetData()["config"]
+	if !ok {
+		msg.Reject()
+		return errors.New("Invalid config value in a system setting policy event: key config not found")
+	}
+
+	var config map[string]string
+	switch typed := raw.(type) {
+	case map[string]string:
+		config = maps.Clone(typed)
+	case map[string]any:
+		config = make(map[string]string, len(typed)+len(overrides))
+		for k, v := range typed {
+			if v == nil {
+				config[k] = ""
+				continue
+			}
+			s, isStr := v.(string)
+			if !isStr {
+				msg.Reject()
+				return errors.Errorf("Invalid config value for key %s in a system setting policy event", k)
+			}
+			config[k] = s
+		}
+	default:
+		msg.Reject()
+		return errors.New("Invalid config value in a system setting policy event")
+	}
+
+	maps.Copy(config, overrides)
+	msg.Add("config", config)
+	return nil
+}
+
+// systemSettingOverridesBySessionBroadcastHook applies overrides already
+// evaluated on the publishing node. Connections whose session has no entry get
+// no event.
+type systemSettingOverridesBySessionBroadcastHook struct{}
+
+func useSystemSettingOverridesBySessionHook(message *model.WebSocketEvent, overridesBySession map[string]map[string]string) {
+	message.GetBroadcast().AddHook(broadcastSystemSettingByID, map[string]any{
+		"overrides_by_session": overridesBySession,
+	})
+}
+
+func (h *systemSettingOverridesBySessionBroadcastHook) Process(msg *platform.HookedWebSocketEvent, webConn *platform.WebConn, args map[string]any) error {
+	overridesBySession, err := getTypedArg[map[string]map[string]string](args, "overrides_by_session")
+	if err != nil {
+		msg.Reject()
+		return errors.Wrap(err, "Invalid overrides_by_session value passed to systemSettingOverridesBySessionBroadcastHook")
+	}
+
+	session := webConn.GetSession()
+	if session == nil || session.Id == "" {
+		msg.Reject()
+		return nil
+	}
+
+	overrides, ok := overridesBySession[session.Id]
+	if !ok {
+		msg.Reject()
+		return nil
+	}
+
+	return addClientConfigOverrides(msg, overrides)
 }

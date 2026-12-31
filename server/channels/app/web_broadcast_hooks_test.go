@@ -4,7 +4,9 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
 
@@ -1813,5 +1815,315 @@ func TestSetupBroadcastHookForAbacBookmarks(t *testing.T) {
 		th.App.setupBroadcastHookForAbacBookmarks(message, th.BasicChannel.Id, "bookmark", linkBookmark, nil)
 
 		assert.Empty(t, message.GetBroadcast().BroadcastHooks)
+	})
+}
+
+func newSystemSettingConfigEvent(userID string, config map[string]string) *model.WebSocketEvent {
+	event := model.NewWebSocketEvent(model.WebsocketEventConfigChanged, "", "", userID, nil, "")
+	event.Add("config", config)
+	return event
+}
+
+func TestSystemSettingPolicyBroadcastHook_Process(t *testing.T) {
+	mainHelper.Parallel(t)
+	hook := &systemSettingPolicyBroadcastHook{}
+	baseConfig := map[string]string{"SiteName": "Mattermost", testSettingKeyBiometrics: "false"}
+	overriddenConfig := map[string]string{"SiteName": "Mattermost", testSettingKeyBiometrics: "true"}
+
+	t.Run("applies per-connection overrides and propagates RequestSessionAttributes without mutating the shared event", func(t *testing.T) {
+		baseEvent := newSystemSettingConfigEvent("", baseConfig)
+
+		msgNilSession := platform.MakeHookedWebSocketEvent(baseEvent)
+		wcNil := &platform.WebConn{
+			UserId:   model.NewId(),
+			Platform: &platform.PlatformService{},
+			Suite:    &platform_mocks.SuiteIFace{},
+		}
+		require.NoError(t, hook.Process(msgNilSession, wcNil, map[string]any{}))
+		assert.True(t, msgNilSession.Event().IsRejected())
+		assert.False(t, baseEvent.IsRejected(), "rejecting one connection must not reject the shared event")
+
+		msgEmptyUser := platform.MakeHookedWebSocketEvent(baseEvent)
+		wcEmptyUser := &platform.WebConn{
+			Platform: &platform.PlatformService{},
+			Suite:    &platform_mocks.SuiteIFace{},
+		}
+		wcEmptyUser.SetSession(&model.Session{Id: model.NewId()})
+		require.NoError(t, hook.Process(msgEmptyUser, wcEmptyUser, map[string]any{}))
+		assert.True(t, msgEmptyUser.Event().IsRejected())
+
+		reqAttrs := &platform.RequestSessionAttributes{
+			Platform:      model.SessionAttributePlatformDesktop,
+			ServerDerived: map[string]any{model.SessionAttributesPropertyFieldIPAddress: "198.51.100.7"},
+			ProxyDeviceID: "mtls-dev-1",
+		}
+		user1 := model.NewId()
+		suite1 := &platform_mocks.SuiteIFace{}
+		suite1.On("EvaluateClientConfigOverrides", mock.MatchedBy(func(rctx request.CTX) bool {
+			return rctx.Session() != nil &&
+				rctx.Session().UserId == user1 &&
+				RequestSessionAttributes(rctx) == reqAttrs
+		})).Return(map[string]string{
+			testSettingKeyBiometrics: "true",
+		}, nil).Once()
+		wc1 := &platform.WebConn{
+			UserId:                   user1,
+			Platform:                 &platform.PlatformService{},
+			Suite:                    suite1,
+			RequestSessionAttributes: reqAttrs,
+		}
+		wc1.SetSession(&model.Session{Id: model.NewId(), UserId: user1, Roles: model.SystemUserRoleId})
+
+		msg1 := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg1, wc1, map[string]any{}))
+		assert.False(t, msg1.Event().IsRejected())
+		assert.Equal(t, overriddenConfig, msg1.Get("config"))
+		assert.Equal(t, "false", baseConfig[testSettingKeyBiometrics], "must not mutate the shared config")
+
+		user2 := model.NewId()
+		suite2 := &platform_mocks.SuiteIFace{}
+		suite2.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{}, nil).Once()
+		wc2 := &platform.WebConn{
+			UserId:   user2,
+			Platform: &platform.PlatformService{},
+			Suite:    suite2,
+		}
+		wc2.SetSession(&model.Session{Id: model.NewId(), UserId: user2, Roles: model.SystemUserRoleId})
+
+		msg2 := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg2, wc2, map[string]any{}))
+		assert.False(t, msg2.Event().IsRejected())
+		assert.Same(t, baseEvent, msg2.Event(), "a connection without overrides gets the shared event")
+		assert.Equal(t, baseConfig, msg2.Get("config"))
+
+		user3 := model.NewId()
+		suite3 := &platform_mocks.SuiteIFace{}
+		suite3.On("EvaluateClientConfigOverrides", mock.Anything).Return(nil, errors.New("engine failure")).Once()
+		wc3 := &platform.WebConn{
+			UserId:   user3,
+			Platform: &platform.PlatformService{},
+			Suite:    suite3,
+		}
+		wc3.SetSession(&model.Session{Id: model.NewId(), UserId: user3, Roles: model.SystemUserRoleId})
+
+		msg3 := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg3, wc3, map[string]any{}))
+		assert.True(t, msg3.Event().IsRejected())
+		assert.False(t, baseEvent.IsRejected())
+
+		suite1.AssertExpectations(t)
+		suite2.AssertExpectations(t)
+		suite3.AssertExpectations(t)
+	})
+
+	t.Run("applies overrides to a config decoded from the cluster", func(t *testing.T) {
+		data, err := newSystemSettingConfigEvent("", baseConfig).ToJSON()
+		require.NoError(t, err)
+		decoded, err := model.WebSocketEventFromJSON(bytes.NewReader(data))
+		require.NoError(t, err)
+
+		userID := model.NewId()
+		suite := &platform_mocks.SuiteIFace{}
+		suite.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{
+			testSettingKeyBiometrics: "true",
+		}, nil).Once()
+		wc := &platform.WebConn{UserId: userID, Platform: &platform.PlatformService{}, Suite: suite}
+		wc.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: model.SystemUserRoleId})
+
+		msg := platform.MakeHookedWebSocketEvent(decoded)
+		require.NoError(t, hook.Process(msg, wc, map[string]any{}))
+		assert.Equal(t, overriddenConfig, msg.Get("config"))
+
+		clearedSuite := &platform_mocks.SuiteIFace{}
+		clearedSuite.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{}, nil).Once()
+		clearedWC := &platform.WebConn{UserId: userID, Platform: &platform.PlatformService{}, Suite: clearedSuite}
+		clearedWC.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: model.SystemUserRoleId})
+		clearedMsg := platform.MakeHookedWebSocketEvent(decoded)
+		require.NoError(t, hook.Process(clearedMsg, clearedWC, map[string]any{}))
+		assert.False(t, clearedMsg.Event().IsRejected())
+		assert.Equal(t, map[string]any{"SiteName": "Mattermost", testSettingKeyBiometrics: "false"}, clearedMsg.Get("config"))
+
+		malformed := model.NewWebSocketEvent(model.WebsocketEventConfigChanged, "", "", "", nil, "")
+		malformed.Add("config", map[string]any{"SiteName": 123})
+		badSuite := &platform_mocks.SuiteIFace{}
+		badSuite.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{
+			testSettingKeyBiometrics: "true",
+		}, nil).Once()
+		badWC := &platform.WebConn{UserId: userID, Platform: &platform.PlatformService{}, Suite: badSuite}
+		badWC.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: model.SystemUserRoleId})
+		badMsg := platform.MakeHookedWebSocketEvent(malformed)
+		require.Error(t, hook.Process(badMsg, badWC, map[string]any{}))
+		assert.True(t, badMsg.Event().IsRejected())
+
+		missingCfg := model.NewWebSocketEvent(model.WebsocketEventConfigChanged, "", "", "", nil, "")
+		missingSuite := &platform_mocks.SuiteIFace{}
+		missingSuite.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{
+			testSettingKeyBiometrics: "true",
+		}, nil).Once()
+		missingWC := &platform.WebConn{UserId: userID, Platform: &platform.PlatformService{}, Suite: missingSuite}
+		missingWC.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: model.SystemUserRoleId})
+		missingMsg := platform.MakeHookedWebSocketEvent(missingCfg)
+		require.Error(t, hook.Process(missingMsg, missingWC, map[string]any{}))
+		assert.True(t, missingMsg.Event().IsRejected())
+	})
+
+	t.Run("target_roles rejects connections whose role chain no policy targets", func(t *testing.T) {
+		baseEvent := newSystemSettingConfigEvent("", baseConfig)
+		useSystemSettingPolicyHook(baseEvent, []string{model.SystemAdminRoleId})
+		require.Len(t, baseEvent.GetBroadcast().BroadcastHookArgs, 1)
+		args := baseEvent.GetBroadcast().BroadcastHookArgs[0]
+
+		var clusterArgs map[string]any
+		buf, err := json.Marshal(args)
+		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal(buf, &clusterArgs))
+
+		connection := func(roles string, suite *platform_mocks.SuiteIFace) *platform.WebConn {
+			userID := model.NewId()
+			wc := &platform.WebConn{UserId: userID, Platform: &platform.PlatformService{}, Suite: suite}
+			wc.SetSession(&model.Session{Id: model.NewId(), UserId: userID, Roles: roles})
+			return wc
+		}
+
+		for name, hookArgs := range map[string]map[string]any{"local": args, "cluster": clusterArgs} {
+			t.Run(name, func(t *testing.T) {
+				untargeted := &platform_mocks.SuiteIFace{}
+				msg := platform.MakeHookedWebSocketEvent(baseEvent)
+				require.NoError(t, hook.Process(msg, connection(model.SystemUserRoleId, untargeted), hookArgs))
+				assert.True(t, msg.Event().IsRejected())
+				untargeted.AssertNotCalled(t, "EvaluateClientConfigOverrides", mock.Anything)
+
+				targeted := &platform_mocks.SuiteIFace{}
+				targeted.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{}, nil).Once()
+				msg = platform.MakeHookedWebSocketEvent(baseEvent)
+				require.NoError(t, hook.Process(msg, connection(model.SystemUserRoleId+" "+model.SystemAdminRoleId, targeted), hookArgs))
+				assert.False(t, msg.Event().IsRejected())
+				assert.Equal(t, baseConfig, msg.Get("config"))
+				targeted.AssertExpectations(t)
+			})
+		}
+
+		t.Run("system_user policies reach admins without a system_admin policy", func(t *testing.T) {
+			event := newSystemSettingConfigEvent("", baseConfig)
+			useSystemSettingPolicyHook(event, []string{model.SystemUserRoleId})
+
+			suite := &platform_mocks.SuiteIFace{}
+			suite.On("EvaluateClientConfigOverrides", mock.Anything).Return(map[string]string{}, nil).Once()
+			msg := platform.MakeHookedWebSocketEvent(event)
+			require.NoError(t, hook.Process(msg, connection(model.SystemUserRoleId+" "+model.SystemAdminRoleId, suite), event.GetBroadcast().BroadcastHookArgs[0]))
+			assert.False(t, msg.Event().IsRejected())
+			suite.AssertExpectations(t)
+		})
+
+		t.Run("bot sessions skip role-scoped broadcasts", func(t *testing.T) {
+			event := newSystemSettingConfigEvent("", baseConfig)
+			useSystemSettingPolicyHook(event, []string{model.SystemUserRoleId})
+			hookArgs := event.GetBroadcast().BroadcastHookArgs[0]
+
+			botUserID := model.NewId()
+			botSuite := &platform_mocks.SuiteIFace{}
+			botWC := &platform.WebConn{UserId: botUserID, Platform: &platform.PlatformService{}, Suite: botSuite}
+			botWC.SetSession(&model.Session{
+				Id:     model.NewId(),
+				UserId: botUserID,
+				Roles:  model.SystemUserRoleId,
+				Props:  model.StringMap{model.SessionPropIsBot: model.SessionPropIsBotValue},
+			})
+			botMsg := platform.MakeHookedWebSocketEvent(event)
+			require.NoError(t, hook.Process(botMsg, botWC, hookArgs))
+			assert.True(t, botMsg.Event().IsRejected())
+			botSuite.AssertNotCalled(t, "EvaluateClientConfigOverrides", mock.Anything)
+		})
+
+		t.Run("an invalid value rejects the event", func(t *testing.T) {
+			msg := platform.MakeHookedWebSocketEvent(baseEvent)
+			err := hook.Process(msg, connection(model.SystemAdminRoleId, &platform_mocks.SuiteIFace{}), map[string]any{"target_roles": 42})
+			require.Error(t, err)
+			assert.True(t, msg.Event().IsRejected())
+		})
+
+		t.Run("no target_roles evaluates every connection", func(t *testing.T) {
+			event := newSystemSettingConfigEvent("", baseConfig)
+			useSystemSettingPolicyHook(event, nil)
+			assert.NotContains(t, event.GetBroadcast().BroadcastHookArgs[0], "target_roles")
+		})
+	})
+}
+
+func TestSystemSettingOverridesBySessionBroadcastHook_Process(t *testing.T) {
+	mainHelper.Parallel(t)
+	hook := &systemSettingOverridesBySessionBroadcastHook{}
+
+	userID := model.NewId()
+	matchedSessionID := model.NewId()
+	clearedSessionID := model.NewId()
+	baseConfig := map[string]string{"SiteName": "Mattermost", testSettingKeyBiometrics: "false"}
+	overriddenConfig := map[string]string{"SiteName": "Mattermost", testSettingKeyBiometrics: "true"}
+	baseEvent := newSystemSettingConfigEvent(userID, baseConfig)
+	args := map[string]any{
+		"overrides_by_session": map[string]map[string]string{
+			matchedSessionID: {testSettingKeyBiometrics: "true"},
+			clearedSessionID: {},
+		},
+	}
+
+	makeConn := func(session *model.Session) *platform.WebConn {
+		wc := &platform.WebConn{
+			UserId:   userID,
+			Platform: &platform.PlatformService{},
+			Suite:    &platform_mocks.SuiteIFace{},
+		}
+		if session != nil {
+			wc.SetSession(session)
+		}
+		return wc
+	}
+
+	t.Run("applies the entry for the connection's session", func(t *testing.T) {
+		msg := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg, makeConn(&model.Session{Id: matchedSessionID, UserId: userID}), args))
+		assert.False(t, msg.Event().IsRejected())
+		assert.Equal(t, overriddenConfig, msg.Get("config"))
+		assert.Equal(t, "false", baseConfig[testSettingKeyBiometrics], "must not mutate the shared config")
+	})
+
+	t.Run("sends the base config when the session's overrides were cleared", func(t *testing.T) {
+		msg := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg, makeConn(&model.Session{Id: clearedSessionID, UserId: userID}), args))
+		assert.False(t, msg.Event().IsRejected())
+		assert.Equal(t, baseConfig, msg.Get("config"))
+	})
+
+	t.Run("rejects connections whose session has no entry", func(t *testing.T) {
+		msg := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg, makeConn(&model.Session{Id: model.NewId(), UserId: userID}), args))
+		assert.True(t, msg.Event().IsRejected())
+		assert.False(t, baseEvent.IsRejected())
+	})
+
+	t.Run("rejects unauthenticated connections", func(t *testing.T) {
+		msg := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.NoError(t, hook.Process(msg, makeConn(nil), args))
+		assert.True(t, msg.Event().IsRejected())
+	})
+
+	t.Run("decodes an event that went through a cluster round trip", func(t *testing.T) {
+		event := newSystemSettingConfigEvent(userID, baseConfig)
+		useSystemSettingOverridesBySessionHook(event, args["overrides_by_session"].(map[string]map[string]string))
+		data, err := event.ToJSON()
+		require.NoError(t, err)
+		decoded, err := model.WebSocketEventFromJSON(bytes.NewReader(data))
+		require.NoError(t, err)
+		require.Len(t, decoded.GetBroadcast().BroadcastHookArgs, 1)
+
+		msg := platform.MakeHookedWebSocketEvent(decoded)
+		require.NoError(t, hook.Process(msg, makeConn(&model.Session{Id: matchedSessionID, UserId: userID}), decoded.GetBroadcast().BroadcastHookArgs[0]))
+		assert.Equal(t, overriddenConfig, msg.Get("config"))
+	})
+
+	t.Run("rejects the event when args are invalid", func(t *testing.T) {
+		msg := platform.MakeHookedWebSocketEvent(baseEvent)
+		require.Error(t, hook.Process(msg, makeConn(&model.Session{Id: matchedSessionID, UserId: userID}), map[string]any{}))
+		assert.True(t, msg.Event().IsRejected())
 	})
 }

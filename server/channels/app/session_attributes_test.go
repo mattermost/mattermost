@@ -747,6 +747,19 @@ func TestFilterStaleSessionAttributes(t *testing.T) {
 	})
 }
 
+func TestChangedSessionAttributes(t *testing.T) {
+	prev := map[string]any{"hardware_id": "hw-1", "vpn_active": true}
+
+	assert.Empty(t, changedSessionAttributes(prev, map[string]any{"hardware_id": "hw-1", "vpn_active": true}))
+	assert.Empty(t, changedSessionAttributes(nil, map[string]any{model.SessionAttributesPropertyFieldTLSDDeviceID: "dev-1"}))
+	assert.Equal(t, []string{"hardware_id"}, changedSessionAttributes(prev, map[string]any{
+		"hardware_id": "hw-2",
+		model.SessionAttributesPropertyFieldTLSDDeviceID: "dev-1",
+	}))
+	assert.Equal(t, []string{"os_version"}, changedSessionAttributes(prev, map[string]any{"os_version": "17.4"}))
+	assert.ElementsMatch(t, []string{"hardware_id", "vpn_active"}, changedSessionAttributes(nil, map[string]any{"hardware_id": "hw-1", "vpn_active": true}))
+}
+
 func TestRevokeAllSessionsInvalidatesSessionAttributes(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	enableSessionAttributesCollection(t, th)
