@@ -27,7 +27,11 @@ type AdminDefinitionConfigSchemaComponent = {
     stateKey?: string;
 };
 
-export type ConsoleAccess = {read: {[key: string]: boolean}; write: {[key: string]: boolean}};
+export type ConsoleAccess = {
+    read: {[key: string]: boolean};
+    write: {[key: string]: boolean};
+    actions?: {[action: string]: boolean};
+};
 
 type Validator = (value: any) => ValidationResult;
 

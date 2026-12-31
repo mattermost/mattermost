@@ -3,8 +3,10 @@
 
 import React from 'react';
 
+import type {RenderPermissionsState} from '@mattermost/types/render_permissions';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {fetchDelegatedAdminActions} from 'mattermost-redux/actions/render_permissions';
 import {Permissions} from 'mattermost-redux/constants';
 
 import {OnboardingTaskCategory, OnboardingTasksName, TaskNameMapToSteps} from 'components/onboarding_tasks';
@@ -16,7 +18,16 @@ import type {GlobalState} from 'types/store';
 
 import ProductSwitcherSystemConsoleMenuItem from './switch_product_system_console_menuitem';
 
-function getState(systemPermissions: string[], visitConsoleStep?: number): DeepPartial<GlobalState> {
+jest.mock('mattermost-redux/actions/render_permissions', () => ({
+    ...jest.requireActual('mattermost-redux/actions/render_permissions'),
+    fetchDelegatedAdminActions: jest.fn(() => ({type: 'MOCK_FETCH_DELEGATED_ADMIN_ACTIONS'})),
+}));
+
+function getState(
+    systemPermissions: string[],
+    visitConsoleStep?: number,
+    renderPermissions?: RenderPermissionsState,
+): DeepPartial<GlobalState> {
     return {
         entities: {
             users: {
@@ -29,6 +40,11 @@ function getState(systemPermissions: string[], visitConsoleStep?: number): DeepP
                 roles: {
                     system_user: {permissions: systemPermissions},
                 },
+            },
+            renderPermissions: renderPermissions ?? {
+                byResource: {permission: {'': {}}},
+                invalidatedAt: 0,
+                invalidatedAtByResource: {},
             },
             preferences: {
                 myPreferences: visitConsoleStep === undefined ? {} : {
@@ -44,19 +60,62 @@ function getState(systemPermissions: string[], visitConsoleStep?: number): DeepP
 }
 
 describe('ProductSwitcherSystemConsoleMenuItem', () => {
-    test('should not show without any system console read permission', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+    });
+
+    test('should not show without any system console read permission or delegated admin action', () => {
         renderWithContext(<ProductSwitcherSystemConsoleMenuItem/>, getState([]));
 
         expect(screen.queryByText('System Console')).not.toBeInTheDocument();
+        expect(fetchDelegatedAdminActions).not.toHaveBeenCalled();
     });
 
-    test('should show with a system console read permission', () => {
+    test('should fetch delegated admin actions on mount when not yet loaded for non-admin user', () => {
         renderWithContext(
             <ProductSwitcherSystemConsoleMenuItem/>,
-            getState([Permissions.SYSCONSOLE_READ_ABOUT_EDITION_AND_LICENSE]),
+            getState([], undefined, {
+                byResource: {},
+                invalidatedAt: 0,
+                invalidatedAtByResource: {},
+            }),
+        );
+
+        expect(fetchDelegatedAdminActions).toHaveBeenCalledTimes(1);
+    });
+
+    test('should show when user has an allowed delegated admin action without sysconsole read permissions', () => {
+        renderWithContext(
+            <ProductSwitcherSystemConsoleMenuItem/>,
+            getState([], undefined, {
+                byResource: {
+                    permission: {
+                        '': {
+                            run_compliance_export: {allowed: true, evaluated: true, generation: 1},
+                        },
+                    },
+                },
+                invalidatedAt: 0,
+                invalidatedAtByResource: {},
+            }),
         );
 
         expect(screen.getByText('System Console')).toBeInTheDocument();
+        expect(fetchDelegatedAdminActions).not.toHaveBeenCalled();
+    });
+
+    test('should show with a system console read permission without fetching delegated admin actions', () => {
+        renderWithContext(
+            <ProductSwitcherSystemConsoleMenuItem/>,
+            getState([Permissions.SYSCONSOLE_READ_ABOUT_EDITION_AND_LICENSE], undefined, {
+                byResource: {},
+                invalidatedAt: 0,
+                invalidatedAtByResource: {},
+            }),
+        );
+
+        expect(screen.getByText('System Console')).toBeInTheDocument();
+        expect(fetchDelegatedAdminActions).not.toHaveBeenCalled();
     });
 
     test('should show the visit system console tour when that onboarding task has started', () => {

@@ -10,3 +10,22 @@ export function getRenderDecision(state: GlobalState, identifier: RenderDecision
     const {resourceType, resourceId, action} = identifier;
     return state.entities.renderPermissions?.byResource?.[resourceType]?.[resourceId]?.[action];
 }
+
+const ADMIN_ACTIONS_RESOURCE_TYPE = 'permission';
+const ADMIN_ACTIONS_RESOURCE_ID = '';
+
+export function getDelegatedAdminActionDecisions(state: GlobalState): Record<string, RenderPermissionEntry> | undefined {
+    return state.entities.renderPermissions?.byResource?.[ADMIN_ACTIONS_RESOURCE_TYPE]?.[ADMIN_ACTIONS_RESOURCE_ID];
+}
+
+export function areDelegatedAdminActionsLoaded(state: GlobalState): boolean {
+    return getDelegatedAdminActionDecisions(state) !== undefined;
+}
+
+export function hasAnyDelegatedAdminAction(state: GlobalState): boolean {
+    const decisions = getDelegatedAdminActionDecisions(state);
+    if (!decisions) {
+        return false;
+    }
+    return Object.values(decisions).some((entry) => entry.allowed);
+}

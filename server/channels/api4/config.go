@@ -54,8 +54,32 @@ func init() {
 	}
 }
 
+// hasAnySysconsolePermission checks whether the caller holds at least one of
+// the given sysconsole permissions. Once Action Search supports resolving all
+// allowed permissions for a Subject in a single lookup, this loop can be
+// replaced with one Search API call.
+func hasAnySysconsolePermission(c *Context, permissions []*model.Permission) (bool, error) {
+	for _, perm := range permissions {
+		decision, err := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+			Action: perm.Id,
+		})
+		if err != nil {
+			return false, err
+		}
+		if decision.Decision {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
 func getConfig(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleReadPermissions) {
+	allowed, permErr := hasAnySysconsolePermission(c, model.SysconsoleReadPermissions)
+	if permErr != nil {
+		c.SetError(permErr)
+		return
+	}
+	if !allowed {
 		c.SetPermissionError(model.SysconsoleReadPermissions...)
 		return
 	}
@@ -135,7 +159,12 @@ func updateConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	cfg.SetDefaults()
 
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleWritePermissions) {
+	allowed, permErr := hasAnySysconsolePermission(c, model.SysconsoleWritePermissions)
+	if permErr != nil {
+		c.SetError(permErr)
+		return
+	}
+	if !allowed {
 		c.SetPermissionError(model.SysconsoleWritePermissions...)
 		return
 	}
@@ -325,7 +354,12 @@ func patchConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventPatchConfig, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleWritePermissions) {
+	allowed, permErr := hasAnySysconsolePermission(c, model.SysconsoleWritePermissions)
+	if permErr != nil {
+		c.SetError(permErr)
+		return
+	}
+	if !allowed {
 		c.SetPermissionError(model.SysconsoleWritePermissions...)
 		return
 	}
@@ -461,7 +495,12 @@ func patchConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 // that changed from the configuration saved before it. Only settings the session may
 // read are compared, and sensitive values are masked even in local mode.
 func getConfigHistory(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleReadPermissions) {
+	allowed, permErr := hasAnySysconsolePermission(c, model.SysconsoleReadPermissions)
+	if permErr != nil {
+		c.SetError(permErr)
+		return
+	}
+	if !allowed {
 		c.SetPermissionError(model.SysconsoleReadPermissions...)
 		return
 	}
@@ -486,7 +525,12 @@ func getConfigHistory(c *Context, w http.ResponseWriter, r *http.Request) {
 // getHistoricalConfig returns a saved configuration filtered the way getConfig filters the
 // active one. Like localGetConfig, local mode returns it unfiltered and unsanitized.
 func getHistoricalConfig(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleReadPermissions) {
+	allowed, permErr := hasAnySysconsolePermission(c, model.SysconsoleReadPermissions)
+	if permErr != nil {
+		c.SetError(permErr)
+		return
+	}
+	if !allowed {
 		c.SetPermissionError(model.SysconsoleReadPermissions...)
 		return
 	}
@@ -529,7 +573,12 @@ func getHistoricalConfig(c *Context, w http.ResponseWriter, r *http.Request) {
 // the settings the session may change through the API, while local mode, like localUpdateConfig,
 // restores all of them. With dry_run, it returns the settings it would change without saving.
 func restoreHistoricalConfig(c *Context, w http.ResponseWriter, r *http.Request) {
-	if !c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleWritePermissions) {
+	allowed, permErr := hasAnySysconsolePermission(c, model.SysconsoleWritePermissions)
+	if permErr != nil {
+		c.SetError(permErr)
+		return
+	}
+	if !allowed {
 		c.SetPermissionError(model.SysconsoleWritePermissions...)
 		return
 	}
@@ -702,6 +751,7 @@ func makeFilterConfigByPermission(accessType filterType) func(c *Context, struct
 		}
 
 		// another iteration for permissions checks of other tag values
+		deniedRegisteredPermission := false
 		for _, val := range tagPermissions {
 			tagValue := strings.TrimSpace(val)
 			if tagValue == "" {
@@ -717,21 +767,41 @@ func makeFilterConfigByPermission(accessType filterType) func(c *Context, struct
 				continue
 			}
 			if tagValue == model.ConfigAccessTagAnySysConsoleRead {
-				if accessType == FilterTypeRead &&
-					c.App.SessionHasPermissionToAny(*c.AppContext.Session(), model.SysconsoleReadPermissions) {
-					return true
+				if accessType == FilterTypeRead {
+					allowed, appErr := hasAnySysconsolePermission(c, model.SysconsoleReadPermissions)
+					if appErr != nil {
+						c.Logger.Warn("Failed to evaluate config permission; denying", mlog.Err(appErr))
+						return false
+					}
+					if allowed {
+						return true
+					}
 				}
 				continue
 			}
 
 			permissionID := fmt.Sprintf("sysconsole_%s_%s", accessType, tagValue)
 			if permission, ok := permissionMap[permissionID]; ok {
-				if c.App.SessionHasPermissionTo(*c.AppContext.Session(), permission) {
+				decision, appErr := c.App.AccessEvaluation(c.AppContext, model.AccessRequest{
+					Action: permission.Id,
+				})
+				if appErr != nil {
+					c.Logger.Warn("Failed to evaluate config permission; denying", mlog.String("permission", permission.Id), mlog.Err(appErr))
+					return false
+				}
+				if decision.Decision {
 					return true
+				}
+				if _, registered := model.ActionForPermission(permission.Id); registered {
+					deniedRegisteredPermission = true
 				}
 			} else {
 				c.Logger.Warn("Unrecognized config permissions tag value.", mlog.String("tag_value", permissionID))
 			}
+		}
+
+		if deniedRegisteredPermission {
+			return false
 		}
 
 		// with manage_system, default to allow, otherwise default not-allow
