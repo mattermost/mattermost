@@ -870,36 +870,29 @@ const AdvancedTextEditor = ({
     );
 
     const handleSubmitWithErrorHandling = useCallback((submittingDraft?: PostDraft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions) => {
-        const announceMessageSent = () => {
+        const setMessageStatus = (status: string) => {
             const messageStatusElement = messageStatusRef.current;
             if (!messageStatusElement) {
                 return;
             }
-            if (messageStatusElement.textContent === 'Message Sent') {
-                messageStatusElement.textContent = 'Message Sent &nbsp;';
-            } else {
-                messageStatusElement.textContent = 'Message Sent';
+            messageStatusElement.textContent = '';
+            if (status) {
+                messageStatusElement.appendChild(document.createTextNode(status));
             }
         };
 
         const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
         const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
-        if (errorClass) {
-            return result;
-        }
-
-        if (!schedulingInfo) {
-            announceMessageSent();
-            return result;
-        }
 
         return result.then((response) => {
             if (!response?.error && !response?.skipped) {
-                announceMessageSent();
+                setMessageStatus('Message Sent');
+            } else {
+                setMessageStatus('');
             }
             return response;
         });
-    }, [errorClass, handleSubmit, sanitizeDraftForSubmit]);
+    }, [handleSubmit, sanitizeDraftForSubmit]);
 
     const handleCancel = useCallback(() => {
         handleDraftChange({
