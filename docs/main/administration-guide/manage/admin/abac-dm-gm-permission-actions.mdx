@@ -73,6 +73,8 @@ Two further rules apply while any policy governs Read:
 
 DMs and GMs have no **Manage Channel** action. Changing a conversation's header, bookmarks, or other settings is writing to it, so **Write Direct and Group Messages** governs those too.
 
+**Calls aren't governed by these actions yet.** The Calls plugin checks only a user's roles, so a user denied **Read Direct and Group Messages** or **Write Direct and Group Messages** in a conversation can still start, join, and speak or share their screen in a call there. Hiding the call buttons in the web and desktop apps doesn't prevent this. If calls must follow these policies, don't enable the Calls plugin.
+
 In the web and desktop apps, the message box is disabled with **You do not have permission to send direct or group messages.**, and options to react, reply, edit the header, or add bookmarks are hidden. This is a convenience only; the server evaluates the policy on every request.
 
 ## Recipient rules
