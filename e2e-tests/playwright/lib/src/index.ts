@@ -77,6 +77,7 @@ export {
     removeTestWebappPlugins,
     testWebappPluginMarkerTestId,
     testWebappPluginRoute,
+    setDefaultOnboardingPreferences,
 } from './server';
 export type {
     EnsureDemoPluginOptions,

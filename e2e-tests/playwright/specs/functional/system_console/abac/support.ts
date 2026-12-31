@@ -12,7 +12,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {Channel} from '@mattermost/types/channels';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
-import {getRandomId, newTestPassword} from '@mattermost/playwright-lib';
+import {getRandomId, newTestPassword, setDefaultOnboardingPreferences} from '@mattermost/playwright-lib';
 
 import type {CustomProfileAttribute} from '../../channels/custom_profile_attributes/helpers';
 import {setupCustomProfileAttributeValuesForUser} from '../../channels/custom_profile_attributes/helpers';
@@ -241,6 +241,10 @@ export async function createUserForABAC(
         '',
         '',
     );
+
+    // Same tip/tutorial dismissals as createNewUserProfile — ABAC creates users
+    // outside that path, so the composer plus tip backdrop would block Send/clicks.
+    await setDefaultOnboardingPreferences(adminClient, user.id);
 
     await setupCustomProfileAttributeValuesForUser(adminClient, attributes, attributeFieldsMap, user.id);
 

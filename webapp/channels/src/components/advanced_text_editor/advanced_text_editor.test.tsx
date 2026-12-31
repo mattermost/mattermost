@@ -31,6 +31,7 @@ import type {PostDraft} from 'types/store/draft';
 import AdvancedTextEditor from './advanced_text_editor';
 import type {Props} from './advanced_text_editor';
 import {COMPOSER_PLUS_TOUR_TIP_PREFERENCE} from './composer_plus_tour_tip';
+import {WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE} from './wysiwyg_editor/wysiwyg_editor_tour_tip';
 
 jest.mock('actions/views/drafts', () => ({
     ...jest.requireActual('actions/views/drafts'),
@@ -604,10 +605,10 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             },
         });
 
-        it('should show on the plus button in the channel composer for markdown users', () => {
-            renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+        it('should show on the message box in the channel composer for markdown users', () => {
+            const {container} = renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
 
-            expect(screen.getByTestId('composer-plus')).toContainElement(screen.getByTestId('wysiwyg-editor-tour'));
+            expect(container.querySelector('.AdvancedTextEditor__message')).toContainElement(screen.getByTestId('wysiwyg-editor-tour'));
         });
 
         it('should wait until the plus button tour has been seen', () => {
@@ -1606,7 +1607,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const tourPoint = screen.getByTestId('composer-plus-tour');
             await userEvent.click(within(tourPoint).getByTestId('pulsating_dot'));
 
-            expect(screen.getByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
+            // Tip card waits for the + menu anchor before mounting.
+            expect(await screen.findByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
         });
 
         it('does not show the plus tour tip in a reply', () => {
@@ -1646,7 +1648,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
         });
 
-        it('removes the plus tour when the plus menu opens', async () => {
+        it('expands the plus tour tip and keeps it mounted when the plus menu opens', async () => {
             const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
                 dispatch({
                     type: PreferenceTypes.RECEIVED_PREFERENCES,
@@ -1663,17 +1665,123 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
 
             expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
 
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(screen.getByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
+            expect(savePreferences).not.toHaveBeenCalled();
+
+            savePreferences.mockRestore();
+        });
+
+        it('opens the plus tour tip and the plus menu when the pulsing dot is clicked', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusTour = screen.getByTestId('composer-plus-tour');
+            await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
+
+            // Tip card waits for the + menu anchor before mounting.
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByRole('menuitem', {name: 'Hide formatting'})).toBeInTheDocument();
+        });
+
+        it('lets Escape close the plus menu while the tip stays open so + can reopen it', async () => {
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusButton = screen.getByRole('button', {name: 'Message options'});
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            await userEvent.keyboard('{Escape}');
+
+            await waitFor(() => expect(plusButton).toHaveAttribute('aria-expanded', 'false'));
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+
+            await userEvent.click(plusButton);
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+        });
+
+        it('does not reopen the plus menu after the composer remounts from a read-only channel', async () => {
+            const {replaceStoreState} = renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
             await waitFor(() => {
-                expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+                expect(screen.getByTestId('composer-plus').querySelector('[aria-expanded="true"]')).toBeInTheDocument();
             });
-            expect(savePreferences).toHaveBeenCalledWith(currentUserId, [{
-                user_id: currentUserId,
-                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-                name: currentUserId,
-                value: '1',
-            }]);
+
+            // Read-only unmounts the + menu without onClose.
+            replaceStoreState(mergeObjects(initialState, {
+                entities: {
+                    roles: {
+                        roles: {
+                            user_roles: {permissions: []},
+                        },
+                    },
+                },
+            }));
+            expect(screen.queryByTestId('composer-plus')).not.toBeInTheDocument();
+
+            replaceStoreState(initialState);
+
+            const plusRoot = screen.getByTestId('composer-plus');
+            expect(plusRoot.querySelector('[aria-expanded="true"]')).not.toBeInTheDocument();
+            expect(screen.queryByRole('menu', {name: 'Message options'})).not.toBeInTheDocument();
+            expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+        });
+
+        it('closes the plus menu when Got it dismisses the tour tip', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            renderWithContext(
+                <AdvancedTextEditor
+                    {...baseProps}
+                />,
+                initialState,
+            );
+
+            const plusButton = screen.getByRole('button', {name: 'Message options'});
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByRole('menu', {name: 'Message options'})).toBeInTheDocument();
+            expect(plusButton).toHaveAttribute('aria-expanded', 'true');
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(screen.queryByText('Message options moved here')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+
+            // Compass keeps the menu node briefly for exit motion; aria-expanded reflects closed state.
+            expect(plusButton).toHaveAttribute('aria-expanded', 'false');
 
             savePreferences.mockRestore();
         });
@@ -2427,13 +2535,19 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByTestId('post_textbox')).toHaveValue('\uD83D\uDE0A ');
         });
 
-        it('shows the burn-on-read tour with the formatting bar open, and not with it closed', () => {
-            const seenPlus = mergeObjects(chromeState, {
+        it('shows the burn-on-read tour only after plus and rich-text tips, and not with the formatting bar closed', () => {
+            const seenPlusAndWysiwyg = mergeObjects(chromeState, {
                 entities: {
                     preferences: {
                         myPreferences: {
                             [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
                                 category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                            [`${WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
                                 name: currentUserId,
                                 user_id: currentUserId,
                                 value: '1',
@@ -2445,15 +2559,18 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             const openBar = renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
-                seenPlus,
+                seenPlusAndWysiwyg,
             );
-            expect(document.querySelector('.BurnOnReadControl')).toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
             openBar.unmount();
 
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
-                mergeObjects(seenPlus, {
+                mergeObjects(seenPlusAndWysiwyg, {
                     entities: {
                         preferences: {
                             myPreferences: {
@@ -2470,9 +2587,10 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             );
             expect(screen.queryByTestId('formattingBarContainer')).not.toBeInTheDocument();
             expect(document.querySelector('.BurnOnReadControl')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('pulsating_dot')).not.toBeInTheDocument();
         });
 
-        it('holds the burn-on-read tour until the composer plus tour has been seen', async () => {
+        it('holds the burn-on-read tour until the composer plus and rich-text tours have been seen', async () => {
             renderWithContext(
                 <AdvancedTextEditor {...baseProps}/>,
                 chromeState,
@@ -2482,8 +2600,272 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(plusTour).toBeInTheDocument();
             expect(screen.getByRole('button', {name: /burn-on-read/i})).toBeInTheDocument();
             expect(document.querySelector('.BurnOnReadTourTip')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
             await userEvent.click(within(plusTour).getByTestId('pulsating_dot'));
-            expect(screen.getByText('Message options moved here')).toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Next');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
+        });
+
+        it('opens the next tip card when Next advances the series', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                chromeState,
+            );
+
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(await screen.findByTestId('wysiwyg-editor-tour')).toBeInTheDocument();
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Next');
+
+            savePreferences.mockRestore();
+        });
+
+        it('opens the previous tip card when Previous goes back in the series', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                chromeState,
+            );
+
+            // Start at plus so the multi-tip series is active, then Next to rich-text.
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
+
+            await userEvent.click(document.getElementById('tipPreviousButton')!);
+
+            expect(await screen.findByTestId('composer-plus-tour')).toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+
+            savePreferences.mockRestore();
+        });
+
+        it('holds the burn-on-read tour while the rich-text tip is still pending after plus', () => {
+            const seenPlus = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlus,
+            );
+
+            expect(screen.getByTestId('wysiwyg-editor-tour')).toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).queryByTestId('pulsating_dot')).not.toBeInTheDocument();
+        });
+
+        it('shows the burn-on-read tour after plus when rich text is already enabled', async () => {
+            const seenPlusWithWysiwyg = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'true',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlusWithWysiwyg,
+            );
+
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).getByTestId('pulsating_dot')).toBeInTheDocument();
+
+            // Only burn remains unseen — standalone CTAs, not series chrome.
+            await userEvent.click(within(burnControl as HTMLElement).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try it out');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
+        });
+
+        it('keeps Try now / Dismiss when rich-text is the only remaining tip', async () => {
+            const seenPlusNoBurn = mergeObjects(chromeState, {
+                entities: {
+                    general: {
+                        config: {
+                            EnableBurnOnRead: 'false',
+                        },
+                    },
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlusNoBurn,
+            );
+
+            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
+            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try now');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
+        });
+
+        it('keeps Try now / Dismiss for rich-text even when burn still follows after plus was seen', async () => {
+            const seenPlus = mergeObjects(chromeState, {
+                entities: {
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                seenPlus,
+            );
+
+            const wysiwygTour = screen.getByTestId('wysiwyg-editor-tour');
+            await userEvent.click(within(wysiwygTour).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Try now');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(0);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Dismiss');
+        });
+
+        it('holds the burn-on-read tour while the Send Message onboarding tip is active', () => {
+            const sendTipActive = mergeObjects(chromeState, {
+                entities: {
+                    general: {
+                        config: {
+                            EnableTutorial: 'true',
+                        },
+                    },
+                    preferences: {
+                        myPreferences: {
+                            [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '1',
+                            },
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.WYSIWYG_EDITOR}`]: {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.WYSIWYG_EDITOR,
+                                user_id: currentUserId,
+                                value: 'true',
+                            },
+                            [`tutorial_step--${currentUserId}`]: {
+                                category: 'tutorial_step',
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: '3',
+                            },
+                        },
+                    },
+                },
+            });
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                sendTipActive,
+            );
+
+            expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
+            expect(screen.queryByTestId('wysiwyg-editor-tour')).not.toBeInTheDocument();
+            const burnControl = document.querySelector('.BurnOnReadControl');
+            expect(burnControl).toBeInTheDocument();
+            expect(within(burnControl as HTMLElement).queryByTestId('pulsating_dot')).not.toBeInTheDocument();
+        });
+
+        it('keeps Previous on burn after Next advances through the series', async () => {
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                });
+                return {data: true};
+            }) as unknown as typeof PreferenceActions.savePreferences);
+
+            renderWithContext(
+                <AdvancedTextEditor {...baseProps}/>,
+                chromeState,
+            );
+
+            await userEvent.click(within(screen.getByTestId('composer-plus-tour')).getByTestId('pulsating_dot'));
+            expect(await screen.findByText('Message options moved here')).toBeInTheDocument();
+            await userEvent.click(document.getElementById('tipNextButton')!);
+            expect(await screen.findByText('Try the rich text editor')).toBeInTheDocument();
+            await userEvent.click(document.getElementById('tipNextButton')!);
+
+            expect(await screen.findByText('Burn-on-read messages')).toBeInTheDocument();
+            expect(document.getElementById('tipNextButton')).toHaveTextContent('Done');
+            expect(document.querySelectorAll('.tour-tip__dot')).toHaveLength(3);
+            expect(document.getElementById('tipPreviousButton')).toHaveTextContent('Previous');
+
+            savePreferences.mockRestore();
         });
 
         it('omits burn-on-read while editing', async () => {
@@ -2970,6 +3352,8 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         const alwaysField = makeField({id: 'f_always', name: 'classification', attrs: {options, display_name: 'Classification', visibility: 'always'}});
         const pickedField = makeField({id: 'f_picked', name: 'priority', attrs: {options, display_name: 'Priority', visibility: 'when_set'}});
 
+        // These tests exercise the + menu without the plus tour tip. Leaving
+        // that tip active co-opens it with the menu and steals Escape.
         const withAttributes = mergeObjects(initialState, {
             entities: {
                 general: {
@@ -2977,6 +3361,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                         FeatureFlagPostAttributes: 'true',
                     },
                     license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+                },
+                preferences: {
+                    myPreferences: {
+                        [`${COMPOSER_PLUS_TOUR_TIP_PREFERENCE}--${currentUserId}`]: {
+                            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                            name: currentUserId,
+                            user_id: currentUserId,
+                            value: '1',
+                        },
+                    },
                 },
                 properties: {
                     fields: {

@@ -4,12 +4,15 @@
 import React, {useCallback, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {ChevronLeftIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import {TourTip, useMeasurePunchouts} from '@mattermost/components';
 
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
 import type {GlobalState} from 'types/store';
+
+import type {ComposerTourSeriesProps} from './composer_tour_series_props';
 
 export const COMPOSER_PLUS_TOUR_TIP_PREFERENCE = 'composer_plus_tour_tip';
 
@@ -39,36 +42,105 @@ const openBarScreen = (
     />
 );
 
-const nextBtn = (
-    <FormattedMessage
-        id='tutorial_tip.got_it'
-        defaultMessage='Got it'
-    />
-);
-
 type Props = {
     anchorId: string;
+
+    // Open + menu id — tip card anchors here so it sits to the right and points at the menu.
+    menuId: string;
     formattingBarOpen: boolean;
     onDismiss: () => void;
+
+    // When true (e.g. the + menu just opened), expand the tip card.
+    expandTip?: boolean;
+
+    // Opens the + menu when the closed pulsing dot is clicked.
+    onOpenMenu?: () => void;
+    series?: ComposerTourSeriesProps;
 };
 
-const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) => {
-    const [showTourTip, setShowTourTip] = useState(false);
+const ComposerPlusTourTip = ({
+    anchorId,
+    menuId,
+    formattingBarOpen,
+    onDismiss,
+    expandTip = false,
+    onOpenMenu,
+    series,
+}: Props) => {
+    // Start expanded when remounted with expandTip / series startOpen (menu open or series nav).
+    const [showTourTip, setShowTourTip] = useState(expandTip || Boolean(series?.startOpen));
+
+    // Expand when the + menu opens while this tip is still mounted.
+    const [wasExpandTip, setWasExpandTip] = useState(expandTip);
+    if (expandTip !== wasExpandTip) {
+        setWasExpandTip(expandTip);
+        if (expandTip) {
+            setShowTourTip(true);
+        }
+    }
 
     const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
+    const singleTip = series?.singleTip ?? true;
 
     const handleOpen = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         setShowTourTip(true);
-    }, []);
+        onOpenMenu?.();
+    }, [onOpenMenu]);
 
     const handleDismiss = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
         e.stopPropagation();
         setShowTourTip(false);
+        if (!singleTip && series?.onDismissSeries) {
+            series.onDismissSeries();
+            return;
+        }
         onDismiss();
-    }, [onDismiss]);
+    }, [onDismiss, series, singleTip]);
+
+    const handleNext = useCallback((e: React.MouseEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setShowTourTip(false);
+        if (!singleTip && !series?.isLastStep) {
+            series?.onAdvance?.();
+        }
+        onDismiss();
+    }, [onDismiss, series, singleTip]);
+
+    let nextBtn: React.JSX.Element = (
+        <FormattedMessage
+            id='tutorial_tip.ok'
+            defaultMessage='Next'
+        />
+    );
+    let nextTrailingGlyph: React.ReactNode = <ChevronRightIcon/>;
+    if (singleTip) {
+        nextBtn = (
+            <FormattedMessage
+                id='tutorial_tip.got_it'
+                defaultMessage='Got it'
+            />
+        );
+        nextTrailingGlyph = undefined;
+    } else if (series?.isLastStep) {
+        nextBtn = (
+            <FormattedMessage
+                id='tutorial_tip.done'
+                defaultMessage='Done'
+            />
+        );
+        nextTrailingGlyph = undefined;
+    }
+
+    const prevBtn = singleTip ? undefined : (
+        <FormattedMessage
+            id='generic.previous'
+            defaultMessage='Previous'
+        />
+    );
 
     return (
         <div data-testid='composer-plus-tour'>
@@ -77,18 +149,29 @@ const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) =>
                 screen={formattingBarOpen ? openBarScreen : closedBarScreen}
                 title={title}
                 overlayPunchOut={overlayPunchOut}
-                placement='top-start'
-                pulsatingDotPlacement='top-start'
-                pulsatingDotTranslate={{x: 16, y: -12}}
-                step={1}
-                singleTip={true}
+                placement='right-start'
+                offset={[0, 12]}
+                floatingReferenceId={menuId}
+                entrance='slide-up'
+                pulsatingDotPlacement='top-end'
+
+                // Center the 12px core on the + button's top-right corner (32px control).
+                pulsatingDotTranslate={{x: 7, y: -7}}
+                enlargedPulsatingDotHitArea={true}
+                step={series?.step ?? 0}
+                tourSteps={series?.tourSteps}
+                singleTip={singleTip}
                 showOptOut={false}
                 interactivePunchOut={false}
                 handleOpen={handleOpen}
                 handleDismiss={handleDismiss}
-                handlePrevious={handleDismiss}
-                handleNext={handleDismiss}
+                handlePrevious={series?.onPrevious ?? handleDismiss}
+                handleNext={handleNext}
+                handleJump={series?.onJump}
+                prevBtn={prevBtn}
+                prevLeadingGlyph={singleTip ? undefined : <ChevronLeftIcon/>}
                 nextBtn={nextBtn}
+                nextTrailingGlyph={nextTrailingGlyph}
                 width={352}
                 tippyBlueStyle={true}
                 hideBackdrop={true}

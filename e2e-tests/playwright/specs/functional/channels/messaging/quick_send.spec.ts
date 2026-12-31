@@ -13,12 +13,12 @@ test('MM-T3309 Posts do not change order when being sent quickly', {tag: '@messa
     await channelsPage.toBeVisible();
     await channelsPage.postMessage('hello');
 
-    // # Send 9 down through 0 as fast as the composer will take them
-    const box = channelsPage.centerView.postCreate.input;
+    // # Send 9 down through 0 as fast as the composer will take them, with the Send button: the composer ignores Enter for 500 ms after the channel opens
+    const {postCreate} = channelsPage.centerView;
     for (let i = 9; i >= 0; i--) {
-        await box.pressSequentially(String(i), {delay: 0});
-        await box.press('Enter');
-        await expect(box).toHaveValue('');
+        await postCreate.input.pressSequentially(String(i), {delay: 0});
+        await postCreate.sendMessage();
+        await expect(postCreate.input).toHaveValue('');
     }
 
     // * Verify the ten posts read 9 through 0 from oldest to newest

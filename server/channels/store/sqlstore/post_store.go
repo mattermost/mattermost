@@ -3653,8 +3653,13 @@ func (s *SqlPostStore) GetPostReminderMetadata(postID string) (*store.PostRemind
 	JOIN Channels c ON p.ChannelId=c.Id
 	LEFT JOIN Teams t ON c.TeamId=t.Id
 	JOIN Users u ON p.UserId=u.Id
-	AND p.Id=?`, postID)
+	AND p.Id=?
+	AND p.DeleteAt=0`, postID)
+
 	if err != nil {
+		if err == sql.ErrNoRows {
+			return nil, store.NewErrNotFound("Post", postID)
+		}
 		return nil, errors.Wrapf(err, "failed to get post reminder metadata: postId %s", postID)
 	}
 

@@ -140,6 +140,16 @@ ssl_session_tickets off;              # no session tickets, resume via the cache
 
 <Note>
 
+Both profiles support post-quantum key exchange without extra lines. NGINX built with OpenSSL 3.5 or later offers the hybrid group `X25519MLKEM768` to TLS 1.3 clients that support it, and falls back to classic key exchange for all other clients. To see the OpenSSL version that NGINX uses, run `nginx -V`.
+
+- **RHEL 10.1 and later:** It works by default, except in FIPS mode. FIPS doesn't allow X25519, so clients that offer only `X25519MLKEM768`, such as most browsers, fall back to classic key exchange.
+- **RHEL 9.7 and later:** First add `:PQ` to your current system policy. Check the policy with `update-crypto-policies --show`, then set it with `:PQ` appended, for example `sudo update-crypto-policies --set DEFAULT:PQ`. Then restart NGINX, for example with `sudo systemctl restart nginx`. A reload isn't enough, because OpenSSL reads the system policy only when the NGINX master process starts.
+- **If your configuration sets `ssl_ecdh_curve`:** That line replaces the default list, so NGINX never offers `X25519MLKEM768`. Remove the line, or put `X25519MLKEM768` first on OpenSSL 3.5 or later. On older OpenSSL versions, such as the one in Ubuntu 24.04, naming `X25519MLKEM768` stops NGINX from starting.
+
+</Note>
+
+<Note>
+
 OCSP stapling is optional. Let's Encrypt stopped supporting it in 2025, but other certificate authorities may still offer it. If the following command prints a URL, yours does:
 
 ```sh
