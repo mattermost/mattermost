@@ -28,7 +28,9 @@ import {
     TrashCanOutlineIcon,
 } from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
+import {ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS} from '@mattermost/types/access_control';
 import type {Post} from '@mattermost/types/posts';
+import type {ActionSearchContext} from '@mattermost/types/render_permissions';
 import type {UserThread} from '@mattermost/types/threads';
 
 import Permissions from 'mattermost-redux/constants/permissions';
@@ -104,6 +106,9 @@ type Props = {
     isMilitaryTime: boolean;
     canReply: boolean;
     canForward: boolean;
+
+    /** Whether the post is in a DM or GM, whose Write decision decides canForward. */
+    isDmOrGmPost?: boolean;
     canFollowThread: boolean;
     canPin: boolean;
     canCopyText: boolean;
@@ -181,6 +186,11 @@ type Props = {
          * Function to quote text from the post into the message box it's shown with
          */
         quoteTextFromPost: (postId: string, isRHS: boolean, text: string) => void;
+
+        /**
+         * Function to fetch the decisions for DM/GM actions in a conversation that aren't cached yet
+         */
+        ensureDmGmDecisionsWith: (actions: string[], context: ActionSearchContext) => void;
 
     }; // TechDebt: Made non-mandatory while converting to typescript
 
@@ -510,6 +520,10 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
     };
 
     handleMenuToggle = (open: boolean) => {
+        // A rule about the conversation's members may deny writing there, which Forward needs.
+        if (open && this.props.isDmOrGmPost) {
+            this.props.actions.ensureDmGmDecisionsWith([ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS], {channel_id: this.props.post.channel_id});
+        }
         this.props.handleDropdownOpened?.(open);
     };
 

@@ -7,7 +7,7 @@ import type {AccessControlVisualAST} from '@mattermost/types/access_control';
 import type {FieldType} from '@mattermost/types/properties';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
-import {isSimpleExpression, isSimpleCondition, isMultiselectOrGroup} from 'components/admin_console/access_control/editors/shared';
+import {isFieldForRow, isSimpleExpression, isSimpleCondition, isMultiselectOrGroup} from 'components/admin_console/access_control/editors/shared';
 import TableEditor, {parseExpression, findFirstAvailableAttributeFromList, rowToCEL, celStringLiteral, isRowValueValid, isOperatorValidForType} from 'components/admin_console/access_control/editors/table_editor/table_editor';
 import type {TableRow} from 'components/admin_console/access_control/editors/table_editor/value_selector_menu';
 
@@ -2185,5 +2185,85 @@ describe('TableEditor party switch', () => {
         }));
 
         await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('user.verified == true'));
+    });
+
+    test('changing the operator of a custom attribute row named like a built-in keeps its recipient target', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [
+            {attribute: 'user.attributes.email', operator: '==', value: 'context.other_user.attributes.email', value_type: 1, attribute_type: 'text'},
+        ]}});
+        const onChange = jest.fn();
+
+        // The built-in field comes first, as the server lists it.
+        renderWithContext(
+            <TableEditor
+                value='user.attributes.email == context.other_user.attributes.email'
+                onChange={onChange}
+                userAttributes={[nativeEmail, cpaEmail]}
+                enableUserManagedAttributes={false}
+                enableRecipientAttributes={true}
+                onParseError={jest.fn()}
+                actions={{getVisualAST}}
+            />,
+        );
+
+        await userEvent.click(await screen.findByTestId('operatorSelectorMenuButton'));
+        const isNot = await waitFor(() => {
+            const item = screen.getAllByRole('menuitemradio').find((el) => el.textContent?.startsWith('is not'));
+            expect(item).toBeDefined();
+            return item!;
+        });
+        await userEvent.click(isNot);
+
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('user.attributes.email != context.other_user.attributes.email'));
+    });
+
+    test('picking a literal on a custom attribute row named like a built-in boolean quotes it', async () => {
+        const cpaVerified: UserPropertyField = {
+            ...nativeVerified,
+            id: 'cpa-verified',
+            attrs: {sort_order: 0, visibility: 'always', value_type: '', managed: 'admin', display_name: 'Verified', options: boolOptions},
+        };
+        getVisualAST.mockResolvedValue({data: {conditions: [
+            {attribute: 'user.attributes.verified', operator: '==', value: 'context.other_user.attributes.verified', value_type: 1, attribute_type: 'select'},
+        ]}});
+        const onChange = jest.fn();
+
+        renderWithContext(
+            <TableEditor
+                value='user.attributes.verified == context.other_user.attributes.verified'
+                onChange={onChange}
+                userAttributes={[nativeVerified, cpaVerified]}
+                enableUserManagedAttributes={false}
+                enableRecipientAttributes={true}
+                onParseError={jest.fn()}
+                actions={{getVisualAST}}
+            />,
+        );
+
+        await userEvent.click(await screen.findByTestId('valueSelectorMenuButton'));
+        await userEvent.click(await waitFor(() => {
+            const item = document.getElementById('value-option-true');
+            expect(item).toBeInTheDocument();
+            return item!;
+        }));
+
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('user.attributes.verified == "true"'));
+    });
+});
+
+describe('isFieldForRow', () => {
+    test('tells a custom attribute from a built-in field of the same name', () => {
+        const fields = [nativeEmail, cpaEmail];
+
+        expect(fields.find((f) => isFieldForRow(f, {attribute: 'email'}))).toBe(cpaEmail);
+        expect(fields.find((f) => isFieldForRow(f, {attribute: 'email', isNative: true}))).toBe(nativeEmail);
+    });
+
+    test('tells a session attribute from a custom attribute of the same name', () => {
+        const sessionEmail: UserPropertyField = {...cpaEmail, id: 'session-email', object_type: 'session'};
+        const fields = [sessionEmail, cpaEmail];
+
+        expect(fields.find((f) => isFieldForRow(f, {attribute: 'email'}))).toBe(cpaEmail);
+        expect(fields.find((f) => isFieldForRow(f, {attribute: 'email', attribute_object_type: 'session'}))).toBe(sessionEmail);
     });
 });

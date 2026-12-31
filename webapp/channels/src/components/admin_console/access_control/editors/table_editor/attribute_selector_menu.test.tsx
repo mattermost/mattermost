@@ -391,6 +391,7 @@ describe('AttributeSelectorMenu', () => {
                 <AttributeSelectorMenu
                     {...baseProps}
                     currentAttribute='email'
+                    currentAttributeIsNative={true}
                     availableAttributes={nativeFields}
                     selectableAttributes={[nativeCreateAt]}
                 />,
@@ -410,6 +411,7 @@ describe('AttributeSelectorMenu', () => {
                 <AttributeSelectorMenu
                     {...baseProps}
                     currentAttribute='email'
+                    currentAttributeIsNative={true}
                     availableAttributes={nativeFields}
                     selectableAttributes={[nativeCreateAt]}
                 />,
@@ -513,6 +515,29 @@ describe('AttributeSelectorMenu', () => {
 
             expect(chip()).toBeNull();
             expect(screen.getByTestId('attributeSelectorMenuButton')).toHaveTextContent('Department');
+        });
+
+        test('tells a custom attribute from a built-in one of the same name', () => {
+            const cpaEmail: UserPropertyField = {
+                ...nativeEmail,
+                id: 'cpa-email',
+                attrs: {sort_order: 0, visibility: 'always', value_type: '', managed: 'admin', display_name: 'Work email'},
+            };
+
+            // The built-in field comes first, as the server lists it.
+            renderWithContext(
+                <AttributeSelectorMenu
+                    {...baseProps}
+                    currentAttribute='email'
+                    availableAttributes={[nativeEmail, cpaEmail]}
+                />,
+            );
+
+            expect(screen.getByTestId('attributeSelectorMenuButton')).toHaveTextContent('Work email');
+
+            fireEvent.click(screen.getByTestId('attributeSelectorMenuButton'));
+            expect(menuItem(cpaEmail)).toHaveAttribute('aria-checked', 'true');
+            expect(menuItem(nativeEmail)).toHaveAttribute('aria-checked', 'false');
         });
     });
 });

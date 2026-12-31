@@ -297,6 +297,24 @@ describe('components/channel_members_rhs/Member', () => {
             expect(openDirectMessage).not.toHaveBeenCalled();
         });
 
+        test('should not render once a rule about the member denies Read', () => {
+            const state = withDecisions({});
+            state.entities.renderPermissions.byResource.permission = {
+                '': {dm_gm_read_access: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}},
+                [`users:${baseMember.user.id}`]: {dm_gm_read_access: {allowed: false, evaluated: true, generation: 1}},
+            } as any;
+
+            renderWithContext(
+                <Member
+                    {...baseProps}
+                    member={baseMember}
+                />,
+                state,
+            );
+
+            expect(sendMessageButton()).not.toBeInTheDocument();
+        });
+
         test('should open the DM while both are allowed', async () => {
             const openDirectMessage = jest.fn();
             renderWithContext(

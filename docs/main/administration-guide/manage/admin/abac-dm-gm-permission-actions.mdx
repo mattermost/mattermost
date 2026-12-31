@@ -141,7 +141,7 @@ Some work happens on the server without the user's session, so it can't evaluate
 
 <Important>
 
-A **Read Direct and Group Messages** policy applies to every DM and GM in the workspace. Any user who doesn't meet its conditions loses all of them at once, including conversations with bots. Always [simulate the policy](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) against real users before saving.
+A **Read Direct and Group Messages** policy applies to every DM and GM in the workspace. A rule that checks only the user takes all of them at once from any user who doesn't meet it, including conversations with bots. A [recipient rule](#recipient-rules) takes only the conversations whose members don't meet it. Always [simulate the policy](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) against real users before saving.
 
 </Important>
 

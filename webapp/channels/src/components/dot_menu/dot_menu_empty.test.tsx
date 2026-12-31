@@ -103,6 +103,7 @@ describe('components/dot_menu/DotMenu returning empty ("")', () => {
                 burnPostNow: jest.fn(),
                 savePreferences: jest.fn(),
                 quoteTextFromPost: jest.fn(),
+                ensureDmGmDecisionsWith: jest.fn(),
             },
             canEdit: false,
             canDelete: false,

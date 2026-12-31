@@ -17,7 +17,7 @@ import type {Group} from '@mattermost/types/groups';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
-import {canStartDmGm, isDmGmReadDenied, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {getStatusForUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
@@ -160,11 +160,14 @@ const GroupMemberList = (props: Props) => {
     const Item = ({index, style}: ListChildComponentProps) => {
         const status = useSelector((state: GlobalState) => getStatusForUserId(state, members[index]?.user?.id) || UserStatuses.OFFLINE);
         const statusBadgeProps = getStatusBadgeProps(status, formatMessage, 'sm');
-        const dmGmReadDenied = useSelector(isDmGmReadDenied);
+        const memberId = members[index]?.user?.id ?? '';
+
+        // Read, the session's or a rule's about this member, decides whether there is a DM to
+        // open. A refused click on an existing DM caches the rule's answer, which hides the button.
+        const dmGmReadDenied = useSelector((state: GlobalState) => isDmGmReadDeniedWith(state, [memberId]));
 
         // Messaging a member the user has no DM with yet starts a conversation.
         // A rule about the member decides too, once known: a refused click caches it.
-        const memberId = members[index]?.user?.id ?? '';
         const startDenied = useSelector((state: GlobalState) => !hasDirectChannelWithUser(state, memberId) && !canStartDmGm(state, [memberId]));
         const startDeniedForUser = useSelector((state: GlobalState) => startDenied && isDmGmStartDeniedForUsers(state, [memberId]));
         let sendMessageTitle = formatMessage({id: 'group_member_list.sendMessageTooltip', defaultMessage: 'Send message'});

@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -277,19 +279,17 @@ func TestDMGMChannelPoliciesStayInert(t *testing.T) {
 		mockACS.On("ActionHasPermissionPolicy", mock.Anything, action).Return(false, nil)
 	}
 	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
+	evaluations := &accessEvaluations{}
 	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
-		Return(model.AccessDecision{Decision: false}, nil)
+		Return(model.AccessDecision{Decision: false}, nil).Run(evaluations.record)
 
 	_, _, err := th.Client.GetChannel(context.Background(), dm.Id)
 	require.NoError(t, err)
 	_, resp, err := th.Client.CreatePost(context.Background(), &model.Post{ChannelId: dm.Id, Message: "hello"})
 	require.NoError(t, err)
 	CheckCreatedStatus(t, resp)
-	for _, call := range mockACS.Calls {
-		if call.Method == "AccessEvaluation" {
-			req := call.Arguments.Get(1).(model.AccessRequest)
-			require.NotEqual(t, dm.Id, req.Resource.ID, "a channel action must not be evaluated on a conversation")
-		}
+	for _, req := range evaluations.requests() {
+		require.NotEqual(t, dm.Id, req.Resource.ID, "a channel action must not be evaluated on a conversation")
 	}
 }
 
@@ -602,34 +602,54 @@ func setupDMGMServer(t *testing.T) *TestHelper {
 	return th
 }
 
-// installDMGMDecisions governs every action, answers the listed direct and group
-// message actions for any subject, and allows every other evaluation.
-func installDMGMDecisions(t *testing.T, th *TestHelper, allow map[string]bool) *mocks.AccessControlServiceInterface {
-	t.Helper()
-
-	mockACS := installMockACS(t, th)
-	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
-	for action, allowed := range allow {
-		mockACS.On("AccessEvaluation", mock.Anything, dmGmEvaluation(action)).
-			Return(model.AccessDecision{Decision: allowed}, nil)
-	}
-	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
-		Return(model.AccessDecision{Decision: true}, nil)
-	return mockACS
+// accessEvaluations records the requests a mock's AccessEvaluation answered. The
+// mock's Calls can't be read while other goroutines may still call it, such as the
+// read-access broadcast hook on the hub or a badge push, and testify runs Run without
+// its own lock held, so this keeps one.
+type accessEvaluations struct {
+	mu   sync.Mutex
+	reqs []model.AccessRequest
 }
 
-// evaluatedSubjects lists the subject ids action was evaluated for.
-func evaluatedSubjects(mockACS *mocks.AccessControlServiceInterface, action string) []string {
+func (e *accessEvaluations) record(args mock.Arguments) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.reqs = append(e.reqs, args.Get(1).(model.AccessRequest))
+}
+
+func (e *accessEvaluations) requests() []model.AccessRequest {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	return slices.Clone(e.reqs)
+}
+
+// subjects lists the subject ids action was evaluated for.
+func (e *accessEvaluations) subjects(action string) []string {
 	var subjects []string
-	for _, call := range mockACS.Calls {
-		if call.Method != "AccessEvaluation" {
-			continue
-		}
-		if req := call.Arguments.Get(1).(model.AccessRequest); req.Action == action {
+	for _, req := range e.requests() {
+		if req.Action == action {
 			subjects = append(subjects, req.Subject.ID)
 		}
 	}
 	return subjects
+}
+
+// installDMGMDecisions governs every action, answers the listed direct and group
+// message actions for any subject, and allows every other evaluation. It returns
+// the evaluations made.
+func installDMGMDecisions(t *testing.T, th *TestHelper, allow map[string]bool) *accessEvaluations {
+	t.Helper()
+
+	evaluations := &accessEvaluations{}
+	mockACS := installMockACS(t, th)
+	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
+	for action, allowed := range allow {
+		mockACS.On("AccessEvaluation", mock.Anything, dmGmEvaluation(action)).
+			Return(model.AccessDecision{Decision: allowed}, nil).Run(evaluations.record)
+	}
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: true}, nil).Run(evaluations.record)
+	return evaluations
 }
 
 func requireAppErrorID(t *testing.T, err error, wantID string) {
@@ -683,12 +703,12 @@ func TestDMGMStartCreateDirectChannel(t *testing.T) {
 	t.Run("reopening an existing DM is governed by Read, not Start", func(t *testing.T) {
 		th := setupDMGMServer(t)
 		th.CreateDmChannel(t, th.BasicUser2)
-		mockACS := installDMGMDecisions(t, th, startDenied)
+		evaluations := installDMGMDecisions(t, th, startDenied)
 
 		_, resp, err := th.Client.CreateDirectChannel(context.Background(), th.BasicUser.Id, th.BasicUser2.Id)
 		require.NoError(t, err)
 		CheckCreatedStatus(t, resp)
-		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Empty(t, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 
 	t.Run("reopening an existing DM is refused when Read denies", func(t *testing.T) {
@@ -704,12 +724,12 @@ func TestDMGMStartCreateDirectChannel(t *testing.T) {
 	t.Run("an admin creating a DM for two others is evaluated on their own session", func(t *testing.T) {
 		th := setupDMGMServer(t)
 		other := th.CreateUser(t)
-		mockACS := installDMGMDecisions(t, th, startDenied)
+		evaluations := installDMGMDecisions(t, th, startDenied)
 
 		_, resp, err := th.SystemAdminClient.CreateDirectChannel(context.Background(), th.BasicUser.Id, other.Id)
 		CheckForbiddenStatus(t, resp)
 		requireAppErrorID(t, err, dmGmStartDeniedErrorID)
-		require.Equal(t, []string{th.SystemAdminUser.Id}, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Equal(t, []string{th.SystemAdminUser.Id}, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 
 	t.Run("an RBAC denial wins without evaluating", func(t *testing.T) {
@@ -717,12 +737,12 @@ func TestDMGMStartCreateDirectChannel(t *testing.T) {
 		other := th.CreateUser(t)
 		th.RemovePermissionFromRole(t, model.PermissionCreateDirectChannel.Id, model.SystemUserRoleId)
 		t.Cleanup(func() { th.AddPermissionToRole(t, model.PermissionCreateDirectChannel.Id, model.SystemUserRoleId) })
-		mockACS := installDMGMDecisions(t, th, startDenied)
+		evaluations := installDMGMDecisions(t, th, startDenied)
 
 		_, resp, err := th.Client.CreateDirectChannel(context.Background(), th.BasicUser.Id, other.Id)
 		CheckForbiddenStatus(t, resp)
 		requireAppErrorID(t, err, "api.context.permissions.app_error")
-		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Empty(t, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 
 	t.Run("a bot using a personal access token is evaluated", func(t *testing.T) {
@@ -734,14 +754,14 @@ func TestDMGMStartCreateDirectChannel(t *testing.T) {
 		bot := th.CreateBotWithSystemAdminClient(t)
 		token, appErr := th.App.CreateUserAccessToken(th.Context, &model.UserAccessToken{UserId: bot.UserId, Description: "dm gm start"})
 		require.Nil(t, appErr)
-		mockACS := installDMGMDecisions(t, th, startDenied)
+		evaluations := installDMGMDecisions(t, th, startDenied)
 
 		client := th.CreateClient()
 		client.SetToken(token.Token)
 		_, resp, err := client.CreateDirectChannel(context.Background(), bot.UserId, th.BasicUser.Id)
 		CheckForbiddenStatus(t, resp)
 		requireAppErrorID(t, err, dmGmStartDeniedErrorID)
-		require.Equal(t, []string{bot.UserId}, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Equal(t, []string{bot.UserId}, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 }
 
@@ -775,12 +795,12 @@ func TestDMGMStartCreateGroupChannel(t *testing.T) {
 		ids := []string{th.BasicUser.Id, th.BasicUser2.Id, other.Id}
 		_, appErr := th.App.CreateGroupChannel(th.Context, ids, th.BasicUser.Id)
 		require.Nil(t, appErr)
-		mockACS := installDMGMDecisions(t, th, map[string]bool{model.AccessControlPolicyActionDMGMStart: false})
+		evaluations := installDMGMDecisions(t, th, map[string]bool{model.AccessControlPolicyActionDMGMStart: false})
 
 		_, resp, err := th.Client.CreateGroupChannel(context.Background(), []string{th.BasicUser2.Id, other.Id})
 		require.NoError(t, err)
 		CheckCreatedStatus(t, resp)
-		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Empty(t, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 
 	t.Run("reopening an existing GM is refused when Read denies", func(t *testing.T) {
@@ -798,12 +818,12 @@ func TestDMGMStartCreateGroupChannel(t *testing.T) {
 
 	t.Run("a GM of the wrong size keeps its 400", func(t *testing.T) {
 		th := setupDMGMServer(t)
-		mockACS := installDMGMDecisions(t, th, map[string]bool{model.AccessControlPolicyActionDMGMStart: false})
+		evaluations := installDMGMDecisions(t, th, map[string]bool{model.AccessControlPolicyActionDMGMStart: false})
 
 		_, resp, err := th.Client.CreateGroupChannel(context.Background(), []string{th.BasicUser2.Id})
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
-		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Empty(t, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 }
 

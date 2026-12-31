@@ -24409,7 +24409,7 @@
   },
   "direct_channels.start_denied": {
     "defaultMessage": "You can't start a conversation with this person.",
-    "description": "Error shown when a permission policy stops the user starting direct and group messages and the people they picked have no conversation with them yet. Shown in the Direct Messages modal after selecting people, and under the hint of the Find Channels switcher after picking a person."
+    "description": "Error shown when a permission policy stops the user starting direct and group messages and the people they picked have no conversation with them yet. Shown in the Direct Messages modal after selecting people, under the hint of the Find Channels switcher after picking a person, and in the Forward Message modal after picking a person to forward to."
   },
   "direct_channels.start_denied_for_users": {
     "defaultMessage": "You can't start a conversation with these people.",
@@ -25503,6 +25503,10 @@
     "defaultMessage": "Add a comment (optional)",
     "description": "Placeholder of the optional comment box in the Forward Message modal."
   },
+  "forward_post_modal.dm_gm_denied": {
+    "defaultMessage": "You can't forward messages to this conversation.",
+    "description": "Shown in the Forward Message modal when a permission policy keeps the user from writing in, or opening, the direct or group message the post would be forwarded to, which may be the one it was posted in."
+  },
   "forward_post_modal.join_error": {
     "defaultMessage": "Unable to join the channel.",
     "description": "Error shown in the Forward Message modal when joining the selected public channel fails without a specific error message."
@@ -25514,6 +25518,10 @@
   "forward_post_modal.notification.private_channel": {
     "defaultMessage": "This message is from a private channel and can only be shared with <strong>{channelName}</strong>",
     "description": "Notice in the Forward Message modal when the message comes from a private channel; {channelName} is that channel's name, rendered bold via <strong>."
+  },
+  "forward_post_modal.open_conversation_error": {
+    "defaultMessage": "Unable to open the conversation.",
+    "description": "Error shown in the Forward Message modal when opening or creating the direct message to forward to fails without a specific error message."
   },
   "forward_post_modal.preview.footer_message": {
     "defaultMessage": "Originally posted in ~{channel}",

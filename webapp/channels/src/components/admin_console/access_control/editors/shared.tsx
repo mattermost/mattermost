@@ -243,6 +243,16 @@ export function isNativeField(field?: Pick<UserPropertyField, 'attrs'>): boolean
     return Boolean(field?.attrs?.native);
 }
 
+// Whether a field is the one a table row's attribute names. A custom profile
+// attribute and a session attribute can share a name, and so can a custom
+// profile attribute and a built-in one (a custom `email` beside the native
+// user.email), so the namespace and the built-in flag decide, not the name.
+export function isFieldForRow(field: UserPropertyField, row: {attribute: string; attribute_object_type?: string; isNative?: boolean}): boolean {
+    return field.name === row.attribute &&
+        (field.object_type || 'user') === (row.attribute_object_type || 'user') &&
+        isNativeField(field) === (row.isNative === true);
+}
+
 // True when an attribute's values come from a controlled source (AD/LDAP, SAML or OpenID Connect sync,
 // admin-managed, plugin-protected, or owner-managed integration) and so cannot be
 // set by users. Such attributes are safe to reference in access control policies.
