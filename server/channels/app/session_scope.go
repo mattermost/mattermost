@@ -416,6 +416,7 @@ func (a *App) CreateScopedSession(rctx request.CTX, pluginID string, req *model.
 		session.AddProp(model.SessionPropIsGuest, "false")
 	}
 
+	a.stampSignInRecord(rctx, session, PluginSignInRecord())
 	session, err = a.createSession(rctx, session)
 	if err != nil {
 		return nil, err

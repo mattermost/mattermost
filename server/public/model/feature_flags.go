@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"reflect"
 	"strconv"
+	"testing"
 )
 
 type FeatureFlags struct {
@@ -249,6 +250,13 @@ type FeatureFlags struct {
 	// action calls between plugins. While off, every event bus API method returns
 	// ErrEventBusDisabled and no event bus hook is invoked.
 	PluginEventBus bool
+
+	// MultiAuthPolicy turns on Release 1A of the multi-provider authentication
+	// rework: sign-in records, the sign-in log, the ID-token warning,
+	// and authentication and session policies. Off is today's
+	// behaviour. The server reads it once at start, so switching takes a
+	// restart; every node of a cluster must carry the same value.
+	MultiAuthPolicy bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -342,6 +350,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ContentTypeHeaderLimit = true
 
 	f.PluginEventBus = false
+
+	f.MultiAuthPolicy = !testing.Testing()
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

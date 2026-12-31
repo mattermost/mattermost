@@ -23,10 +23,11 @@ type channelAccessKey struct {
 }
 
 // channelAccessDenial is the channel and action an *enforcement* gate denied for
-// the requesting session.
+// the requesting session, and whether a sign-in with MFA would have passed.
 type channelAccessDenial struct {
-	channelID string
-	action    string
+	channelID      string
+	action         string
+	strongerSignIn bool
 }
 
 // channelActionGovernedKey is the channel and action a governance answer was computed for.
@@ -68,6 +69,10 @@ type channelAccessMemo struct {
 	// An empty role is a fetched answer: the user is not a member.
 	channelRoles map[channelRoleKey]string
 
+	// strongerSignIn holds the denials the PDP put down to the session's
+	// sign-in falling short.
+	strongerSignIn map[channelAccessKey]bool
+
 	enforcementDenial channelAccessDenial
 }
 
@@ -85,6 +90,21 @@ func (m *channelAccessMemo) set(key channelAccessKey, res channelAccessResult) {
 		m.decisions = map[channelAccessKey]channelAccessResult{}
 	}
 	m.decisions[key] = res
+}
+
+func (m *channelAccessMemo) noteStrongerSignIn(key channelAccessKey) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.strongerSignIn == nil {
+		m.strongerSignIn = map[channelAccessKey]bool{}
+	}
+	m.strongerSignIn[key] = true
+}
+
+func (m *channelAccessMemo) needsStrongerSignIn(key channelAccessKey) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.strongerSignIn[key]
 }
 
 func (m *channelAccessMemo) getActionGoverned(channelID, action string) (governance channelGovernance, ok bool) {
@@ -169,6 +189,23 @@ func ChannelAccessEnforcementDenial(rctx request.CTX) (channelID string, action 
 	}
 	denial := memo.getEnforcementDenial()
 	return denial.channelID, denial.action
+}
+
+// ChannelAccessDenialNeedsStrongerSignIn reports whether the channel access
+// denial recorded for the requesting session is down to how it signed in.
+func ChannelAccessDenialNeedsStrongerSignIn(rctx request.CTX) bool {
+	memo := getChannelAccessMemo(rctx)
+	if memo == nil {
+		return false
+	}
+	return memo.getEnforcementDenial().strongerSignIn
+}
+
+// channelAccessNeedsStrongerSignIn reports whether the PDP put a channel
+// access denial evaluated in this request down to the session's sign-in.
+func channelAccessNeedsStrongerSignIn(rctx request.CTX, userID, channelID, action string) bool {
+	memo := getChannelAccessMemo(rctx)
+	return memo != nil && memo.needsStrongerSignIn(channelAccessKey{userID: userID, channelID: channelID, action: action})
 }
 
 func isChannelReadPermission(permission *model.Permission) bool {
@@ -297,7 +334,11 @@ func (a *App) noteChannelAccessEnforcementDenial(rctx request.CTX, userID, chann
 	}
 
 	if memo := getChannelAccessMemo(rctx); memo != nil {
-		memo.noteEnforcementDenial(channelAccessDenial{channelID: channelID, action: action})
+		memo.noteEnforcementDenial(channelAccessDenial{
+			channelID:      channelID,
+			action:         action,
+			strongerSignIn: memo.needsStrongerSignIn(channelAccessKey{userID: userID, channelID: channelID, action: action}),
+		})
 	}
 }
 
@@ -571,6 +612,11 @@ func (a *App) evaluateChannelAccess(rctx request.CTX, userID string, channel *mo
 		return false, evalErr
 	}
 
+	if decision.NeedsStrongerSignIn() {
+		if memo := getChannelAccessMemo(rctx); memo != nil {
+			memo.noteStrongerSignIn(channelAccessKey{userID: userID, channelID: channel.Id, action: action})
+		}
+	}
 	return decision.Decision, nil
 }
 

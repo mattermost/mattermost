@@ -385,10 +385,33 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		if val, ok := props["desktop_token"]; ok {
 			desktopToken = val
 		}
+		signIn := c.App.OAuthSignInRecord(c.AppContext, service, auth)
+
+		resume := model.PendingSignInResume{Flow: model.PendingSignInFlowWeb, RedirectURL: redirectURL, IsMobile: isMobile, IsOAuthUser: user.IsOAuthUser()}
+		switch {
+		case desktopToken != "":
+			resume = desktopPendingSignInResume(c, desktopToken, props["redirect_to"])
+		case isMobile && hasRedirectURL:
+			resume.Flow = model.PendingSignInFlowMobile
+		}
+		paused, pauseErr := pauseForSecondStep(c, w, r, user, signIn, resume, desktopToken)
+		if pauseErr != nil {
+			pauseErr.Translate(c.AppContext.T)
+			c.LogErrorByCode(pauseErr)
+			renderError(pauseErr)
+			return
+		}
+		if paused {
+			auditRec.Success()
+			auditRec.AddMeta("second_step_owed", true)
+			auditRec.Actor.UserId = user.Id
+			c.LogAuditWithUserId(user.Id, "second step owed")
+			return
+		}
 
 		// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 		if desktopToken != "" {
-			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user)
+			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, signIn)
 			if serverTokenErr != nil {
 				serverTokenErr.Translate(c.AppContext.T)
 				c.LogErrorByCode(serverTokenErr)
@@ -423,6 +446,7 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		session, err := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 			IsMobile:    isMobile,
 			IsOAuthUser: isOAuthUser,
+			SignIn:      signIn,
 		})
 		if err != nil {
 			err.Translate(c.AppContext.T)
@@ -694,6 +718,7 @@ func loginByIntune(c *Context, w http.ResponseWriter, r *http.Request) {
 		DeviceId:     req.DeviceId,
 		VoIPDeviceId: req.VoIPDeviceId,
 		IsOAuthUser:  true,
+		SignIn:       app.IntuneSignInRecord(),
 	})
 	if err != nil {
 		c.Err = err

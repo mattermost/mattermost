@@ -11,6 +11,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
@@ -168,6 +169,20 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	var user *model.User
+	signedIn := false
+	defer func() {
+		if c.Err == nil || signedIn || app.SignInRefusalRecorded(c.Err) {
+			return
+		}
+		c.App.RecordSignInRefusal(c.AppContext, r, app.SignInRefusal{
+			Reason:   c.Err.Id,
+			User:     user,
+			SignIn:   app.PasskeySignInRecord(),
+			IsMobile: utils.IsMobileRequest(r),
+		})
+	}()
+
 	// A refusal after the passkey is identified still returns its user and passkey, for this record.
 	user, passkey, err := c.App.FinishPasskeyLogin(c.AppContext, finish.CeremonyId, finish.Credential)
 	if user != nil {
@@ -197,6 +212,7 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		IsSaml:      user.IsSAMLUser(),
 		IsPasskey:   true,
 		PasskeyId:   passkey.Id,
+		SignIn:      app.PasskeySignInRecord(),
 	})
 	if appErr != nil {
 		c.LogAuditWithUserId(user.Id, "failure")
@@ -212,6 +228,7 @@ func finishPasskeyLogin(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Err = model.AsAppError(err)
 		return
 	}
+	signedIn = true
 	c.LogAuditWithUserId(user.Id, "success")
 
 	if r.Header.Get(model.HeaderRequestedWith) == model.HeaderRequestedWithXML {

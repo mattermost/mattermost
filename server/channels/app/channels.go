@@ -59,6 +59,8 @@ type Channels struct {
 	eventBus         *eventbus.Bus
 	eventBusCauseKey atomic.Pointer[[]byte]
 
+	idTokenChecks idTokenChecks
+
 	// guardCache caches ChannelGuards rows by ChannelId -> []*store.ChannelGuard.
 	guardCache atomic.Pointer[sync.Map]
 

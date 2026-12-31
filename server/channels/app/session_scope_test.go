@@ -628,6 +628,19 @@ func TestCreateScopedSession(t *testing.T) {
 		assert.Equal(t, "forged", scope.CreatedByPluginID, "caller's scope is not mutated")
 	})
 
+	t.Run("authentication policies see a plugin's session", func(t *testing.T) {
+		th.App.Srv().platform.SetMultiAuthPolicyEnabled(true)
+		t.Cleanup(func() { th.App.Srv().platform.SetMultiAuthPolicyEnabled(false) })
+		session, err := th.App.CreateScopedSession(th.Context, scopeTestPluginID, &model.CreateScopedSessionRequest{
+			UserID:    f.bot.Id,
+			Scope:     f.scope(),
+			ExpiresAt: expiresAt,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, model.SignInProviderPlugin, session.ProviderId)
+		assert.Equal(t, model.SignInMfaNone, session.MfaMethod)
+	})
+
 	for name, tc := range map[string]struct {
 		pluginID  string
 		userID    string

@@ -77,6 +77,7 @@ func (s *Server) registerClusterHandlers() {
 	s.platform.RegisterClusterMessageHandler(clusterEventInvalidateChannelGuardCache, s.Channels().clusterInvalidateGuardCacheHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventReloadSaml, s.clusterReloadSamlHandler)
 	s.platform.RegisterClusterMessageHandler(model.ClusterEventSharedChannelSyncTask, s.clusterSharedChannelSyncTaskHandler)
+	s.platform.RegisterClusterMessageHandler(model.ClusterEventAuthSettingsChanged, s.clusterAuthSettingsChangedHandler)
 
 	s.platform.RegisterClusterHandlers()
 }

@@ -90,6 +90,9 @@ type Store interface {
 	PostAcknowledgement() PostAcknowledgementStore
 	PostPersistentNotification() PostPersistentNotificationStore
 	DesktopTokens() DesktopTokensStore
+	SignInEvent() SignInEventStore
+	PendingSignIn() PendingSignInStore
+	AuthenticationPolicy() AuthenticationPolicyStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
 	PropertyGroup() PropertyGroupStore
@@ -641,6 +644,12 @@ type SessionStore interface {
 	Save(rctx request.CTX, session *model.Session) (*model.Session, error)
 	GetSessions(rctx request.CTX, userID string) ([]*model.Session, error)
 	GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error)
+	// SaveWithinLimit saves a sign-in session while no other one of the same
+	// person is saved this way. At limit active sign-in sessions it refuses
+	// with ErrLimitExceeded when refuseAtLimit, and otherwise ends the least
+	// recently used ones to make room and returns them. Expired, token
+	// and OAuth sessions are neither counted nor ended.
+	SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error)
 	GetMobileSessionMetadata() ([]*model.MobileSessionMetadata, error)
 	GetSessionsWithActiveDeviceIds(userID string) ([]*model.Session, error)
 	GetAllSessionsWithActiveDeviceIds() ([]*model.Session, error)
@@ -658,6 +667,8 @@ type SessionStore interface {
 	UpdateRoles(userID string, roles string) (string, error)
 	UpdateDeviceId(id string, deviceId string, voIPDeviceId string, expiresAt int64) error
 	UpdateProps(session *model.Session) error
+	GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error)
+	UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID string) error
 	AnalyticsSessionCount() (int64, error)
 	Cleanup(expiryTime int64, batchSize int64) error
 }
@@ -849,11 +860,87 @@ type TokenStore interface {
 
 type DesktopTokensStore interface {
 	GetUserId(token string, minCreatedAt int64) (*string, error)
-	ConsumeToken(token string, minCreateAt int64) (*string, error)
-	Insert(token string, createAt int64, userID string) error
+	// ConsumeToken deletes the token and returns its user and, when the
+	// token was issued with one, its sign-in record.
+	ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error)
+	Insert(token string, createAt int64, userID string, signIn *model.SignInRecord) error
 	Delete(token string) error
 	DeleteByUserId(userID string) error
 	DeleteOlderThan(minCreatedAt int64) error
+}
+
+// SignInEventStore keeps the rows of the Sign-in Log.
+type SignInEventStore interface {
+	Save(event *model.SignInEvent) (*model.SignInEvent, error)
+	// CountRepeat counts one more refusal at time at in the newest refused row
+	// for the account, address and reason that started at or after since. It
+	// reports false when there is no such row.
+	CountRepeat(userID, ipAddress, reason string, since, at int64) (bool, error)
+	Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error)
+	PermanentDeleteByUser(userID string) (int64, error)
+	// DeleteOlderThan removes at most limit rows that started before createAt.
+	DeleteOlderThan(createAt int64, limit int) (int64, error)
+}
+
+// PendingSignInStore keeps sign-ins that still owe a second step. Every read
+// goes to the primary database, so any node can complete what another began.
+type PendingSignInStore interface {
+	Save(pending *model.PendingSignIn) error
+	// Get returns the pending sign-in if it has not expired at now.
+	Get(id string, now int64) (*model.PendingSignIn, error)
+	// Consume removes the pending sign-in and returns it, if it has not
+	// expired at now. Of concurrent calls, only one gets it.
+	Consume(id string, now int64) (*model.PendingSignIn, error)
+	// CountAttempt counts one attempt if fewer than maxAttempts were made, and
+	// reports whether it did.
+	CountAttempt(id string, maxAttempts int) (bool, error)
+	// DeleteExpired removes at most limit rows that expired before now.
+	DeleteExpired(now int64, limit int) (int64, error)
+}
+
+// AuthenticationPolicyStore keeps authentication policies, session policies
+// and the record of each settings copy into them.
+type AuthenticationPolicyStore interface {
+	// SeedBuiltIns adds each built-in policy that has no row yet and leaves
+	// existing ones as they are.
+	SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error
+	GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error)
+	// GetAll returns every authentication policy, built-in ones included, in
+	// order, Default last.
+	GetAll() ([]*model.AuthenticationPolicy, error)
+	Get(id string) (*model.AuthenticationPolicy, error)
+	// Save adds a policy an admin created just above the Default policy. Save
+	// and Update refuse a session policy that does not exist with
+	// ErrInvalidInput.
+	Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
+	// Update changes a policy an admin created. It keeps its position.
+	Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error)
+	// Delete removes a policy an admin created.
+	Delete(id string) error
+	// Reorder puts the policies admins created in the order of ids, which
+	// names each of them once.
+	Reorder(ids []string) error
+	GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error)
+	GetSessionPolicy(id string) (*model.SessionPolicy, error)
+	// GetAllSessionPolicies returns every session policy: Default, then
+	// Single sign-on, then the ones admins created, oldest first.
+	GetAllSessionPolicies() ([]*model.SessionPolicy, error)
+	// SaveSessionPolicy adds a session policy an admin created.
+	SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error)
+	// UpdateSessionPolicy changes the name and limits of a session policy,
+	// built-in ones included.
+	UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error)
+	// DeleteSessionPolicy removes a session policy an admin created. One an
+	// authentication policy attaches is refused with ErrConflict.
+	DeleteSessionPolicy(id string) error
+	GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error)
+	// ApplySettingsCopy writes the copied values into the built-in policies
+	// together with the copy record, unless a record with the same ID exists.
+	// It reports whether this call made the copy.
+	ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error)
+	// SaveCopiedSettings writes a change to copied settings into the built-in
+	// policies, and its fingerprints into the copy record id.
+	SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error
 }
 
 type EmojiStore interface {

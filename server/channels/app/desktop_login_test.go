@@ -22,7 +22,7 @@ func TestGenerateAndSaveDesktopToken(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 
 	t.Run("generate token", func(t *testing.T) {
-		token, err := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), th.BasicUser)
+		token, err := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), th.BasicUser, nil)
 		assert.Nil(t, err)
 		assert.NotNil(t, token)
 	})
@@ -32,42 +32,42 @@ func TestValidateDesktopToken(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
 
-	authenticatedServerToken, err := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), th.BasicUser)
+	authenticatedServerToken, err := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), th.BasicUser, nil)
 	require.Nil(t, err)
 	require.NotNil(t, authenticatedServerToken)
 
-	expiredServerToken, err := th.App.GenerateAndSaveDesktopToken(time.Now().Add(-ExpiredLength).Unix(), th.BasicUser2)
+	expiredServerToken, err := th.App.GenerateAndSaveDesktopToken(time.Now().Add(-ExpiredLength).Unix(), th.BasicUser2, nil)
 	require.Nil(t, err)
 	require.NotNil(t, expiredServerToken)
 
 	badUser := model.User{Id: "some_garbage_user_id"}
-	badUserServerToken, err := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), &badUser)
+	badUserServerToken, err := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), &badUser, nil)
 	require.Nil(t, err)
 	require.NotNil(t, badUserServerToken)
 
 	t.Run("validate token", func(t *testing.T) {
-		user, err := th.App.ValidateDesktopToken(th.Context, *authenticatedServerToken, time.Now().Add(-TTL).Unix())
+		user, _, err := th.App.ValidateDesktopToken(th.Context, *authenticatedServerToken, time.Now().Add(-TTL).Unix())
 		assert.Nil(t, err)
 		assert.NotNil(t, user)
 		assert.Equal(t, th.BasicUser.Id, user.Id)
 	})
 
 	t.Run("validate token - expired", func(t *testing.T) {
-		user, err := th.App.ValidateDesktopToken(th.Context, *expiredServerToken, time.Now().Add(-TTL).Unix())
+		user, _, err := th.App.ValidateDesktopToken(th.Context, *expiredServerToken, time.Now().Add(-TTL).Unix())
 		assert.NotNil(t, err)
 		assert.Nil(t, user)
 		assert.Equal(t, "app.desktop_token.validate.invalid", err.Id)
 	})
 
 	t.Run("validate token - not authenticated", func(t *testing.T) {
-		user, err := th.App.ValidateDesktopToken(th.Context, "not_real_token", time.Now().Add(-TTL).Unix())
+		user, _, err := th.App.ValidateDesktopToken(th.Context, "not_real_token", time.Now().Add(-TTL).Unix())
 		assert.NotNil(t, err)
 		assert.Nil(t, user)
 		assert.Equal(t, "app.desktop_token.validate.invalid", err.Id)
 	})
 
 	t.Run("validate token - bad user id", func(t *testing.T) {
-		user, err := th.App.ValidateDesktopToken(th.Context, *badUserServerToken, time.Now().Add(-TTL).Unix())
+		user, _, err := th.App.ValidateDesktopToken(th.Context, *badUserServerToken, time.Now().Add(-TTL).Unix())
 		assert.NotNil(t, err)
 		assert.Nil(t, user)
 		assert.Equal(t, "app.desktop_token.validate.no_user", err.Id)

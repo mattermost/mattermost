@@ -23,6 +23,7 @@ type RetryLayer struct {
 	AccessControlPolicyStore        store.AccessControlPolicyStore
 	AttributesStore                 store.AttributesStore
 	AuditStore                      store.AuditStore
+	AuthenticationPolicyStore       store.AuthenticationPolicyStore
 	AutoTranslationStore            store.AutoTranslationStore
 	BotStore                        store.BotStore
 	ChannelStore                    store.ChannelStore
@@ -49,6 +50,7 @@ type RetryLayer struct {
 	OAuthStore                      store.OAuthStore
 	OutgoingOAuthConnectionStore    store.OutgoingOAuthConnectionStore
 	PasskeyStore                    store.PasskeyStore
+	PendingSignInStore              store.PendingSignInStore
 	PluginStore                     store.PluginStore
 	PostStore                       store.PostStore
 	PostAcknowledgementStore        store.PostAcknowledgementStore
@@ -71,6 +73,7 @@ type RetryLayer struct {
 	SessionStore                    store.SessionStore
 	SessionAttributeStore           store.SessionAttributeStore
 	SharedChannelStore              store.SharedChannelStore
+	SignInEventStore                store.SignInEventStore
 	StatusStore                     store.StatusStore
 	SystemStore                     store.SystemStore
 	TeamStore                       store.TeamStore
@@ -95,6 +98,10 @@ func (s *RetryLayer) Attributes() store.AttributesStore {
 
 func (s *RetryLayer) Audit() store.AuditStore {
 	return s.AuditStore
+}
+
+func (s *RetryLayer) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	return s.AuthenticationPolicyStore
 }
 
 func (s *RetryLayer) AutoTranslation() store.AutoTranslationStore {
@@ -201,6 +208,10 @@ func (s *RetryLayer) Passkey() store.PasskeyStore {
 	return s.PasskeyStore
 }
 
+func (s *RetryLayer) PendingSignIn() store.PendingSignInStore {
+	return s.PendingSignInStore
+}
+
 func (s *RetryLayer) Plugin() store.PluginStore {
 	return s.PluginStore
 }
@@ -289,6 +300,10 @@ func (s *RetryLayer) SharedChannel() store.SharedChannelStore {
 	return s.SharedChannelStore
 }
 
+func (s *RetryLayer) SignInEvent() store.SignInEventStore {
+	return s.SignInEventStore
+}
+
 func (s *RetryLayer) Status() store.StatusStore {
 	return s.StatusStore
 }
@@ -349,6 +364,11 @@ type RetryLayerAttributesStore struct {
 
 type RetryLayerAuditStore struct {
 	store.AuditStore
+	Root *RetryLayer
+}
+
+type RetryLayerAuthenticationPolicyStore struct {
+	store.AuthenticationPolicyStore
 	Root *RetryLayer
 }
 
@@ -482,6 +502,11 @@ type RetryLayerPasskeyStore struct {
 	Root *RetryLayer
 }
 
+type RetryLayerPendingSignInStore struct {
+	store.PendingSignInStore
+	Root *RetryLayer
+}
+
 type RetryLayerPluginStore struct {
 	store.PluginStore
 	Root *RetryLayer
@@ -589,6 +614,11 @@ type RetryLayerSessionAttributeStore struct {
 
 type RetryLayerSharedChannelStore struct {
 	store.SharedChannelStore
+	Root *RetryLayer
+}
+
+type RetryLayerSignInEventStore struct {
+	store.SignInEventStore
 	Root *RetryLayer
 }
 
@@ -1092,6 +1122,363 @@ func (s *RetryLayerAuditStore) Save(audit *model.Audit) error {
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.ApplySettingsCopy(settingsCopy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Delete(id string) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.Delete(id)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) DeleteSessionPolicy(id string) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.DeleteSessionPolicy(id)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Get(id string) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.Get(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetAll() ([]*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetAll()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetAllSessionPolicies() ([]*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetAllSessionPolicies()
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetBuiltIn(builtIn)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetBuiltInSessionPolicy(builtIn)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetSessionPolicy(id string) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetSessionPolicy(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.GetSettingsCopyRecord(id)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Reorder(ids []string) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.Reorder(ids)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Save(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.Save(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.SaveCopiedSettings(id, change)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) SaveSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.SaveSessionPolicy(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.SeedBuiltIns(authPolicies, sessionPolicies)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) Update(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.Update(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) UpdateSessionPolicy(policy *model.SessionPolicy) (*model.SessionPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.UpdateSessionPolicy(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -5547,21 +5934,21 @@ func (s *RetryLayerDeliveryTrackingStore) SaveTrackedChannelIDs(rctx request.CTX
 
 }
 
-func (s *RetryLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, error) {
+func (s *RetryLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error) {
 
 	tries := 0
 	for {
-		result, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
+		result, resultVar1, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
 		if err == nil {
-			return result, nil
+			return result, resultVar1, nil
 		}
 		if !isRepeatableError(err) {
-			return result, err
+			return result, resultVar1, err
 		}
 		tries++
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
-			return result, err
+			return result, resultVar1, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -5652,11 +6039,11 @@ func (s *RetryLayerDesktopTokensStore) GetUserId(token string, minCreatedAt int6
 
 }
 
-func (s *RetryLayerDesktopTokensStore) Insert(token string, createAt int64, userID string) error {
+func (s *RetryLayerDesktopTokensStore) Insert(token string, createAt int64, userID string, signIn *model.SignInRecord) error {
 
 	tries := 0
 	for {
-		err := s.DesktopTokensStore.Insert(token, createAt, userID)
+		err := s.DesktopTokensStore.Insert(token, createAt, userID, signIn)
 		if err == nil {
 			return nil
 		}
@@ -9176,6 +9563,111 @@ func (s *RetryLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, sig
 	tries := 0
 	for {
 		err := s.PasskeyStore.UpdateUsage(id, prevSignCount, signCount, lastUsedAt)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) Consume(id string, now int64) (*model.PendingSignIn, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.Consume(id, now)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) CountAttempt(id string, maxAttempts int) (bool, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.CountAttempt(id, maxAttempts)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) DeleteExpired(now int64, limit int) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.DeleteExpired(now, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) Get(id string, now int64) (*model.PendingSignIn, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.Get(id, now)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) Save(pending *model.PendingSignIn) error {
+
+	tries := 0
+	for {
+		err := s.PendingSignInStore.Save(pending)
 		if err == nil {
 			return nil
 		}
@@ -15213,6 +15705,27 @@ func (s *RetryLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.S
 
 }
 
+func (s *RetryLayerSessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+
+	tries := 0
+	for {
+		result, err := s.SessionStore.GetForReevaluation(afterID, userIDs, now, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerSessionStore) GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error) {
 
 	tries := 0
@@ -15459,6 +15972,48 @@ func (s *RetryLayerSessionStore) Save(rctx request.CTX, session *model.Session) 
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (*model.Session, []*model.Session, error) {
+
+	tries := 0
+	for {
+		result, resultVar1, err := s.SessionStore.SaveWithinLimit(rctx, session, limit, refuseAtLimit)
+		if err == nil {
+			return result, resultVar1, nil
+		}
+		if !isRepeatableError(err) {
+			return result, resultVar1, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, resultVar1, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSessionStore) UpdateAuthPolicies(sessionID string, authPolicyID string, sessionPolicyID string) error {
+
+	tries := 0
+	for {
+		err := s.SessionStore.UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -16331,6 +16886,111 @@ func (s *RetryLayerSharedChannelStore) UpsertAttachment(remote *model.SharedChan
 	tries := 0
 	for {
 		result, err := s.SharedChannelStore.UpsertAttachment(remote)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) CountRepeat(userID string, ipAddress string, reason string, since int64, at int64) (bool, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.CountRepeat(userID, ipAddress, reason, since, at)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) DeleteOlderThan(createAt int64, limit int) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.DeleteOlderThan(createAt, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) PermanentDeleteByUser(userID string) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.PermanentDeleteByUser(userID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) Save(event *model.SignInEvent) (*model.SignInEvent, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.Save(event)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSignInEventStore) Search(filter *model.SignInEventFilter) ([]*model.SignInEvent, error) {
+
+	tries := 0
+	for {
+		result, err := s.SignInEventStore.Search(filter)
 		if err == nil {
 			return result, nil
 		}
@@ -21694,6 +22354,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.AccessControlPolicyStore = &RetryLayerAccessControlPolicyStore{AccessControlPolicyStore: childStore.AccessControlPolicy(), Root: &newStore}
 	newStore.AttributesStore = &RetryLayerAttributesStore{AttributesStore: childStore.Attributes(), Root: &newStore}
 	newStore.AuditStore = &RetryLayerAuditStore{AuditStore: childStore.Audit(), Root: &newStore}
+	newStore.AuthenticationPolicyStore = &RetryLayerAuthenticationPolicyStore{AuthenticationPolicyStore: childStore.AuthenticationPolicy(), Root: &newStore}
 	newStore.AutoTranslationStore = &RetryLayerAutoTranslationStore{AutoTranslationStore: childStore.AutoTranslation(), Root: &newStore}
 	newStore.BotStore = &RetryLayerBotStore{BotStore: childStore.Bot(), Root: &newStore}
 	newStore.ChannelStore = &RetryLayerChannelStore{ChannelStore: childStore.Channel(), Root: &newStore}
@@ -21720,6 +22381,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.OAuthStore = &RetryLayerOAuthStore{OAuthStore: childStore.OAuth(), Root: &newStore}
 	newStore.OutgoingOAuthConnectionStore = &RetryLayerOutgoingOAuthConnectionStore{OutgoingOAuthConnectionStore: childStore.OutgoingOAuthConnection(), Root: &newStore}
 	newStore.PasskeyStore = &RetryLayerPasskeyStore{PasskeyStore: childStore.Passkey(), Root: &newStore}
+	newStore.PendingSignInStore = &RetryLayerPendingSignInStore{PendingSignInStore: childStore.PendingSignIn(), Root: &newStore}
 	newStore.PluginStore = &RetryLayerPluginStore{PluginStore: childStore.Plugin(), Root: &newStore}
 	newStore.PostStore = &RetryLayerPostStore{PostStore: childStore.Post(), Root: &newStore}
 	newStore.PostAcknowledgementStore = &RetryLayerPostAcknowledgementStore{PostAcknowledgementStore: childStore.PostAcknowledgement(), Root: &newStore}
@@ -21742,6 +22404,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.SessionStore = &RetryLayerSessionStore{SessionStore: childStore.Session(), Root: &newStore}
 	newStore.SessionAttributeStore = &RetryLayerSessionAttributeStore{SessionAttributeStore: childStore.SessionAttribute(), Root: &newStore}
 	newStore.SharedChannelStore = &RetryLayerSharedChannelStore{SharedChannelStore: childStore.SharedChannel(), Root: &newStore}
+	newStore.SignInEventStore = &RetryLayerSignInEventStore{SignInEventStore: childStore.SignInEvent(), Root: &newStore}
 	newStore.StatusStore = &RetryLayerStatusStore{StatusStore: childStore.Status(), Root: &newStore}
 	newStore.SystemStore = &RetryLayerSystemStore{SystemStore: childStore.System(), Root: &newStore}
 	newStore.TeamStore = &RetryLayerTeamStore{TeamStore: childStore.Team(), Root: &newStore}

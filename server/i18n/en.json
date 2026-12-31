@@ -495,6 +495,11 @@
     "description": "System message posted in a channel when it is converted from public to private."
   },
   {
+    "id": "api.channel.channel_access.stronger_sign_in_required.app_error",
+    "translation": "This channel needs a stronger sign-in. Sign out, then sign in again with multi-factor authentication.",
+    "description": "Error shown instead of the usual channel access denial when the channel's access policy requires multi-factor authentication and the current session was signed in without it, for example when opening, posting in or managing the channel. Signing out and back in with multi-factor authentication lets the user in."
+  },
+  {
     "id": "api.channel.channel_management_access.abac_denied.app_error",
     "translation": "You do not currently have permission to manage this channel.",
     "description": "Error shown when an attribute-based channel policy currently denies the user permission to manage the channel (change its settings, members or policies). Also returned as the response text of slash commands such as /header, /purpose, /rename, /kick and /share. 'currently' signals the denial may lift when the user's attributes or session change."
@@ -4923,6 +4928,11 @@
     "description": "Critical log message when the HTTP server fails to start; %v is the underlying error. Seen by system admins in server logs."
   },
   {
+    "id": "api.session_policy.restricted.app_error",
+    "translation": "The Default and Single sign-on session policies cannot be changed on this server.",
+    "description": "Error when an admin who may not change Session Lengths, on Cloud or with restricted system admins, tries to change a built-in session policy."
+  },
+  {
     "id": "api.shared_channel.attachment.creator_id_required.app_error",
     "translation": "FileInfo.CreatorId is required.",
     "description": "API validation error for shared-channel file sync when the file's CreatorId field is missing; 'FileInfo.CreatorId' is a struct field name, do not translate it."
@@ -6448,6 +6458,16 @@
     "description": "Login error when someone tries to log in interactively with a bot account, which is not allowed."
   },
   {
+    "id": "api.user.login.client_not_allowed.app_error",
+    "translation": "Your organization doesn't allow you to sign in from this app or browser.",
+    "description": "Sign-in refusal when the person's session policy does not allow sessions on the client they signed in with (web browser, desktop app or mobile app)."
+  },
+  {
+    "id": "api.user.login.condition_refused.app_error",
+    "translation": "Your organization does not allow signing in from this network or app.",
+    "description": "Sign-in refusal shown after correct credentials when an authentication policy condition on the network address, client or browser refuses the sign-in."
+  },
+  {
     "id": "api.user.login.guest_accounts.disabled.error",
     "translation": "Guest accounts are disabled",
     "description": "Login error when a guest account tries to log in while the Guest Access feature is disabled."
@@ -6488,14 +6508,29 @@
     "description": "Login error for wrong credentials on servers where users sign in with a username; deliberately does not reveal which part was wrong."
   },
   {
+    "id": "api.user.login.mfa_method_missing.app_error",
+    "translation": "Your organization requires multi-factor authentication, and your account has no method set up that it accepts. Contact your System Admin.",
+    "description": "Sign-in refusal shown after correct credentials when the person's authentication policy requires multi-factor authentication and refuses people without an accepted method."
+  },
+  {
     "id": "api.user.login.not_verified.app_error",
     "translation": "Login failed because email address has not been verified.",
     "description": "Login error when the account's email address has not yet been verified."
   },
   {
+    "id": "api.user.login.provider_not_allowed.app_error",
+    "translation": "Your organization does not allow signing in this way. Sign in with: {{.Providers}}.",
+    "description": "Sign-in refusal shown after correct credentials when the person's authentication policy does not allow the sign-in provider used. {{.Providers}} is a comma-separated list of the allowed providers, such as 'SAML, AD/LDAP'."
+  },
+  {
     "id": "api.user.login.remote_users.login.error",
     "translation": "Login failed because remote users are not allowed to log in.",
     "description": "Login error when a remote user (an account synchronized from another Mattermost server via shared channels) tries to log in locally."
+  },
+  {
+    "id": "api.user.login.session_limit_reached.app_error",
+    "translation": "You have reached the maximum number of active sessions. Sign out on another device and try again.",
+    "description": "Error shown when a sign-in is refused because the user has reached their session policy's maximum number of concurrent sessions."
   },
   {
     "id": "api.user.login.use_auth_service.app_error",
@@ -7191,6 +7226,81 @@
     "id": "app.audit.save.saving.app_error",
     "translation": "We encountered an error saving the audit.",
     "description": "API error returned when the server fails to save an audit log record."
+  },
+  {
+    "id": "app.authentication_policy.built_in.app_error",
+    "translation": "The built-in Default authentication policy cannot be changed or deleted here. It follows the MFA page.",
+    "description": "Error when an admin tries to edit or delete the built-in Default policy through the generic authentication policy routes."
+  },
+  {
+    "id": "app.authentication_policy.delete.app_error",
+    "translation": "Unable to delete the authentication policy.",
+    "description": "Error when an authentication policy cannot be deleted from the database."
+  },
+  {
+    "id": "app.authentication_policy.disabled.app_error",
+    "translation": "Authentication policies are not available on this server.",
+    "description": "Error when authentication policies are requested while the server runs without the multi auth-policy feature."
+  },
+  {
+    "id": "app.authentication_policy.evaluate.app_error",
+    "translation": "Unable to check the authentication policies for this sign-in. Try again later.",
+    "description": "Error when the server cannot decide which authentication policy applies to a sign-in, so the sign-in is refused."
+  },
+  {
+    "id": "app.authentication_policy.expression.app_error",
+    "translation": "An expression in the authentication policy is not valid: {{.Reason}}",
+    "description": "Error when the Who expression or an extra condition of an authentication policy does not compile. Reason is the compiler's message, in English."
+  },
+  {
+    "id": "app.authentication_policy.get.app_error",
+    "translation": "Unable to read the authentication policies.",
+    "description": "Error when the authentication policies, or a session policy one of them names, cannot be read from the database."
+  },
+  {
+    "id": "app.authentication_policy.license.app_error",
+    "translation": "Your license does not include authentication policies. You can view, turn off and delete existing policies.",
+    "description": "Error when an admin adds, edits or reorders authentication policies without an Enterprise or higher license. Viewing, turning off and deleting stay allowed."
+  },
+  {
+    "id": "app.authentication_policy.not_found.app_error",
+    "translation": "The authentication policy was not found.",
+    "description": "Error when an authentication policy with the requested ID does not exist."
+  },
+  {
+    "id": "app.authentication_policy.order.app_error",
+    "translation": "The new order must list every authentication policy you created exactly once, and no built-in policy.",
+    "description": "Error when a reorder request does not name each admin-created authentication policy exactly once, or names a built-in one."
+  },
+  {
+    "id": "app.authentication_policy.save.app_error",
+    "translation": "Unable to save the authentication policy.",
+    "description": "Error when an authentication policy, or the order of the policies, cannot be saved to the database."
+  },
+  {
+    "id": "app.authentication_policy.second_step_owed.app_error",
+    "translation": "This sign-in needs a second step that cannot be completed here. Sign in again.",
+    "description": "Sign-in refusal when the authentication policy requires an authenticator app code on a sign-in path that cannot ask for one, such as a desktop token or Intune sign-in."
+  },
+  {
+    "id": "app.authentication_policy.session_policy_not_found.app_error",
+    "translation": "The session policy the authentication policy attaches does not exist.",
+    "description": "Error when an authentication policy names a session policy ID that does not exist."
+  },
+  {
+    "id": "app.authentication_policy.simulate.app_error",
+    "translation": "Unable to test the authentication policies.",
+    "description": "Server error when Test with users cannot read the people to test or work out their policies."
+  },
+  {
+    "id": "app.authentication_policy.tier.app_error",
+    "translation": "Attributes, groups, email domains and extra conditions in authentication policies need an Enterprise Advanced license. Use roles only, or turn the policy off.",
+    "description": "Error when an authentication policy uses something only Enterprise Advanced provides, under an Enterprise or Entry license."
+  },
+  {
+    "id": "app.authentication_policy.unavailable.app_error",
+    "translation": "Authentication policies cannot be checked on this server.",
+    "description": "Error when the server build cannot check the expressions of an authentication policy."
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -8092,6 +8202,46 @@
     "id": "app.config.history.not_supported.app_error",
     "translation": "Configuration history is only available when the configuration is stored in the database.",
     "description": "Admin API and mmctl error when the configuration history is requested but the server reads its configuration from a file, which keeps no history; 'database' is the database the server's configuration is stored in."
+  },
+  {
+    "id": "app.copied_settings.disabled.app_error",
+    "translation": "Settings copied into the database are not available on this server.",
+    "description": "Error when the copied MFA and Session Lengths settings are requested while the server runs without the multi auth-policy feature."
+  },
+  {
+    "id": "app.copied_settings.get.app_error",
+    "translation": "Unable to read the settings copied into the database.",
+    "description": "Error when reading the record of the settings copied from config into the database fails."
+  },
+  {
+    "id": "app.copied_settings.no_keys.app_error",
+    "translation": "Name at least one copied setting to import from config.",
+    "description": "Error when an import of copied settings from config names no settings."
+  },
+  {
+    "id": "app.copied_settings.not_copied.app_error",
+    "translation": "The MFA and Session Lengths settings have not been copied into the database yet.",
+    "description": "Error when the status, import or write-back of copied settings is requested before the one-time copy from config ran."
+  },
+  {
+    "id": "app.copied_settings.read_only.app_error",
+    "translation": "Config is read-only, so the copied settings cannot be written back to it.",
+    "description": "Error when the copied settings are written back to config while config is read-only, for example in a cluster with read-only config files."
+  },
+  {
+    "id": "app.copied_settings.save.app_error",
+    "translation": "Unable to save the copied settings into the database.",
+    "description": "Error when importing copied settings from config into the database fails."
+  },
+  {
+    "id": "app.copied_settings.unknown_key.app_error",
+    "translation": "{{.Key}} is not a setting copied into the database.",
+    "description": "Error when an import from config names a setting that was not copied into the database. {{.Key}} is the setting's name in dot notation, such as ServiceSettings.SessionLengthWebInHours."
+  },
+  {
+    "id": "app.copied_settings.write_back.app_error",
+    "translation": "Unable to write the copied settings back to config.",
+    "description": "Error when writing the database values of the copied settings back into config fails."
   },
   {
     "id": "app.create_basic_user.save_member.app_error",
@@ -10981,6 +11131,41 @@
     "description": "Internal error when the server cannot tell whether a channel's attribute-based access policy, or a policy it imports, declares a given action; the server then evaluates the policy anyway. Logged for admins, not shown to end users."
   },
   {
+    "id": "app.pending_sign_in.disabled.app_error",
+    "translation": "This sign-in step is not available on this server.",
+    "description": "Error when the second step of a sign-in is used while the server runs without the multi auth-policy feature."
+  },
+  {
+    "id": "app.pending_sign_in.get.app_error",
+    "translation": "Unable to read the sign-in waiting for its second step.",
+    "description": "Server error when a sign-in that still owes a second step cannot be read from or updated in the database."
+  },
+  {
+    "id": "app.pending_sign_in.invalid.app_error",
+    "translation": "This sign-in has expired or is no longer valid. Sign in again.",
+    "description": "Error shown on the second-step page when the sign-in it belongs to has expired, was already completed, had too many wrong codes, or belongs to another browser or app."
+  },
+  {
+    "id": "app.pending_sign_in.no_method.app_error",
+    "translation": "Set up an authenticator app before entering a code.",
+    "description": "Error when a code is entered on the second-step page but the account has no authenticator app set up yet."
+  },
+  {
+    "id": "app.pending_sign_in.not_setup.app_error",
+    "translation": "This sign-in does not need an authenticator app to be set up.",
+    "description": "Error when the second-step page asks to set up an authenticator app for a sign-in that only needs a code from an app the account already has."
+  },
+  {
+    "id": "app.pending_sign_in.purpose.app_error",
+    "translation": "The sign-in check asked for an unknown second step.",
+    "description": "Server error when what decides a sign-in's second step returns a value the server does not know."
+  },
+  {
+    "id": "app.pending_sign_in.save.app_error",
+    "translation": "Unable to hold the sign-in for its second step.",
+    "description": "Server error when a sign-in that still owes a second step, such as an authenticator app code, cannot be saved while it waits for that step."
+  },
+  {
     "id": "app.plugin.add_public_key.file_exists.app_error",
     "translation": "A configuration file named {{.Name}} already exists.",
     "description": "Error when adding a plugin-signing public key would overwrite an existing configuration file of the same name."
@@ -11709,6 +11894,11 @@
     "description": "API error when deleting a property field that other linked fields still depend on; the user must unlink or delete the dependents first."
   },
   {
+    "id": "app.property_field.delete.in_use_by_policy.app_error",
+    "translation": "Cannot delete this attribute while the authentication policy \"{{.PolicyName}}\" uses it. Remove it from the policy first.",
+    "description": "API error when deleting a user attribute that an authentication policy's who condition reads by name; deleting it would silently stop the policy applying. PolicyName is the name of the authentication policy that uses the attribute."
+  },
+  {
     "id": "app.property_field.delete.mask_holdings.app_error",
     "translation": "Cannot delete this field because a masked template reads each person's holdings from it. Change or remove the template's masking first.",
     "description": "API error when deleting a property field that a masked template names as the field holding each person's own values ('holdings'); masking shows a reader only the values that overlap their own."
@@ -12082,6 +12272,11 @@
     "id": "app.property_field.update.graph_type_change.app_error",
     "translation": "Cannot convert a property field to or from the graph type. Create a field of the type you need instead.",
     "description": "API error when an admin tries to change an existing property field's type to or from 'graph' (hierarchical options). 'graph' is the internal field type name."
+  },
+  {
+    "id": "app.property_field.update.in_use_by_policy.app_error",
+    "translation": "Cannot change this attribute while the authentication policy \"{{.PolicyName}}\" uses it. Remove it from the policy first.",
+    "description": "API error when renaming a user attribute, or making it one people can set themselves, while an authentication policy's who condition reads it by name; either change would silently stop the policy applying or let people choose whether it applies. PolicyName is the name of the authentication policy that uses the attribute."
   },
   {
     "id": "app.property_field.update.legacy_attrs_lossy.app_error",
@@ -13036,6 +13231,66 @@
     "description": "API error when trying to create/delete session attribute fields or change disallowed properties; 'enabled', 'ttl_seconds' and 'grace_period_seconds' are literal API field names and should stay untranslated."
   },
   {
+    "id": "app.session_policy.attached.app_error",
+    "translation": "This session policy is attached to an authentication policy. Attach another session policy there before deleting this one.",
+    "description": "Error when deleting a session policy that an authentication policy still uses."
+  },
+  {
+    "id": "app.session_policy.built_in.app_error",
+    "translation": "The Default and Single sign-on session policies cannot be added or deleted.",
+    "description": "Error when trying to create or delete a built-in session policy."
+  },
+  {
+    "id": "app.session_policy.check.app_error",
+    "translation": "Unable to check what saving the session policy would do.",
+    "description": "Error when the warnings shown before saving a session policy cannot be worked out."
+  },
+  {
+    "id": "app.session_policy.delete.app_error",
+    "translation": "Unable to delete the session policy.",
+    "description": "Error when deleting a session policy fails in the database."
+  },
+  {
+    "id": "app.session_policy.environment_override.app_error",
+    "translation": "These settings are set by environment variables and cannot be changed here: {{.Settings}}.",
+    "description": "Error when a session policy change touches a setting an environment variable sets. {{.Settings}} lists the settings."
+  },
+  {
+    "id": "app.session_policy.get.app_error",
+    "translation": "Unable to get the session policies.",
+    "description": "Error when reading session policies from the database fails."
+  },
+  {
+    "id": "app.session_policy.license.app_error",
+    "translation": "Session policies other than Default and Single sign-on need an Enterprise license.",
+    "description": "Error when creating or changing a custom session policy without the required license."
+  },
+  {
+    "id": "app.session_policy.not_found.app_error",
+    "translation": "The session policy was not found.",
+    "description": "Error when a session policy with the requested ID does not exist."
+  },
+  {
+    "id": "app.session_policy.save.app_error",
+    "translation": "Unable to save the session policy.",
+    "description": "Error when saving a session policy fails in the database."
+  },
+  {
+    "id": "app.sign_in.mfa_mapping.provider.app_error",
+    "translation": "MFA values can only be mapped for a single sign-on provider.",
+    "description": "Error when an admin tries to save the list of provider values that count as multi-factor authentication for a provider that is not SAML, OpenID Connect, GitLab, Google or Office 365."
+  },
+  {
+    "id": "app.sign_in.mfa_mapping.save.app_error",
+    "translation": "Unable to save the provider's MFA mapping.",
+    "description": "Error when saving, to the database, which values a single sign-on provider reports when the person completed multi-factor authentication there."
+  },
+  {
+    "id": "app.sign_in_event.get.app_error",
+    "translation": "Unable to retrieve sign-in log entries.",
+    "description": "Error returned when reading Sign-in Log rows or OIDC ID-token warning counts fails."
+  },
+  {
     "id": "app.status.get.app_error",
     "translation": "Encountered an error retrieving the status.",
     "description": "API error when fetching a user's availability status (online/away/etc.) fails; 'status' means user presence, not HTTP status."
@@ -13929,6 +14184,16 @@
     "id": "app.user_access_token.search.app_error",
     "translation": "We encountered an error searching user access tokens.",
     "description": "API error shown to admins when searching personal access tokens fails."
+  },
+  {
+    "id": "app.user_access_token.session_policy.app_error",
+    "translation": "Your session policy doesn't allow personal access tokens.",
+    "description": "Error when creating or using a personal access token for a person whose session policy does not allow access tokens."
+  },
+  {
+    "id": "app.user_access_token.session_policy_unavailable.app_error",
+    "translation": "Personal access tokens can't be checked against your session policy right now. Please try again later.",
+    "description": "Error when the session policy that decides a person's personal access tokens cannot be worked out, so the token is refused."
   },
   {
     "id": "app.user_access_token.update_token_disable.app_error",
@@ -17703,6 +17968,66 @@
     "description": "Generic fallback returned to API clients when an unexpected internal error (one without a more specific error) reaches the API; shown as the error message, so keep it short and user-facing."
   },
   {
+    "id": "model.authentication_policy.is_valid.allowed_provider_ids.app_error",
+    "translation": "Choose at least one allowed sign-in provider, each once.",
+    "description": "Validation error for the allowed sign-in providers of an authentication policy: none, an unknown provider, or a repeated one."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.built_in.app_error",
+    "translation": "A policy you create cannot be built in.",
+    "description": "Validation error when a request tries to create or edit an authentication policy marked as built in."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.extra_conditions.app_error",
+    "translation": "A policy has at most 10 extra conditions, each with an expression and an outcome of require MFA or refuse.",
+    "description": "Validation error for authentication policy extra conditions: too many, an empty or too long expression, or an unknown outcome."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.id.app_error",
+    "translation": "Invalid authentication policy ID.",
+    "description": "Validation error for an authentication policy whose ID is not a valid ID."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.if_no_method.app_error",
+    "translation": "Say what happens to a person with no MFA method: ask them to set one up, or refuse the sign-in.",
+    "description": "Validation error when an authentication policy requires MFA without saying what happens to people who have no method set up, or names an unknown choice."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.mfa_methods.app_error",
+    "translation": "Choose the MFA methods that count from authenticator app and MFA at the sign-in provider, each once. A policy that requires MFA needs at least one.",
+    "description": "Validation error for the MFA methods of an authentication policy."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.mode.app_error",
+    "translation": "The policy mode must be enforced, report only or off.",
+    "description": "Validation error for an authentication policy mode that is not one of the allowed values."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.name.app_error",
+    "translation": "The policy name must be 1 to 64 characters, without leading or trailing spaces.",
+    "description": "Validation error for an authentication policy name that is empty, too long or has surrounding spaces."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.session_policy_id.app_error",
+    "translation": "Invalid session policy ID.",
+    "description": "Validation error when an authentication policy attaches a session policy by an invalid ID."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.settings.app_error",
+    "translation": "Only built-in policies hold settings.",
+    "description": "Validation error when an admin-created authentication policy carries built-in settings, such as the MFA page values."
+  },
+  {
+    "id": "model.authentication_policy.is_valid.who.app_error",
+    "translation": "Say who the policy applies to, in at most 4096 characters.",
+    "description": "Validation error for an authentication policy whose Who expression is empty or too long."
+  },
+  {
+    "id": "model.authentication_policy_simulation.is_valid.user_ids.app_error",
+    "translation": "Name at most {{.Max}} people to test, by valid user ID.",
+    "description": "Validation error when a Test with users request names too many people or an invalid user ID. {{.Max}} is the maximum number of people."
+  },
+  {
     "id": "model.authorize.is_valid.auth_code.app_error",
     "translation": "Invalid authorization code.",
     "description": "API validation error during the OAuth 2.0 authorization flow when the generated authorization code field is malformed; developer/integration-facing."
@@ -20106,6 +20431,46 @@
     "description": "API error when a passkey record's owning user ID is not a valid Mattermost ID."
   },
   {
+    "id": "model.pending_sign_in.is_valid.binding.app_error",
+    "translation": "Invalid desktop app binding for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step is tied to the desktop app incorrectly: a desktop sign-in must be tied to the app's token digest, and any other sign-in must not be."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.expires_at.app_error",
+    "translation": "Invalid expiry for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step has no creation time or expires before it was created."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.flow.app_error",
+    "translation": "Invalid destination for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step does not say whether it finishes in the web app, the desktop app or the mobile app."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.id.app_error",
+    "translation": "Invalid ID for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step has an ID that is not a token digest."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.purpose.app_error",
+    "translation": "Invalid second step for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step owes something other than an authenticator app code or the set-up of one."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.resume.app_error",
+    "translation": "The pending sign-in's redirect is too long.",
+    "description": "Validation error when the addresses a sign-in waiting for its second step must return to are too long to keep."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.sign_in_record.app_error",
+    "translation": "The pending sign-in does not say how the person signed in.",
+    "description": "Validation error when a sign-in waiting for its second step has no record of the provider the person signed in with."
+  },
+  {
+    "id": "model.pending_sign_in.is_valid.user_id.app_error",
+    "translation": "Invalid user ID for the pending sign-in.",
+    "description": "Validation error when a sign-in waiting for its second step does not name a valid user."
+  },
+  {
     "id": "model.plugin_command.error.app_error",
     "translation": "An error occurred while trying to execute this command.",
     "description": "Error shown to end users when a plugin-provided slash command fails while executing."
@@ -20506,9 +20871,74 @@
     "description": "API error when the roles string stored on a login session exceeds the length limit; {{.Limit}} is the maximum character count."
   },
   {
+    "id": "model.session.is_valid.sign_in_record.app_error",
+    "translation": "Invalid sign-in record on the session.",
+    "description": "API error when the record of how a login session signed in (provider, MFA method, policy IDs) holds a malformed or over-long value."
+  },
+  {
     "id": "model.session.is_valid.user_id.app_error",
     "translation": "Invalid UserId field for session.",
     "description": "API error when a login session record's UserId field is malformed; 'UserId' is the field name and can stay untranslated."
+  },
+  {
+    "id": "model.session_policy.is_valid.access_tokens.app_error",
+    "translation": "Personal access tokens must be allowed or not allowed.",
+    "description": "Validation error for a session policy's personal access token setting."
+  },
+  {
+    "id": "model.session_policy.is_valid.built_in.app_error",
+    "translation": "The session policy is not a known built-in policy.",
+    "description": "Validation error for a session policy whose built-in kind is unknown."
+  },
+  {
+    "id": "model.session_policy.is_valid.default.app_error",
+    "translation": "The Default session policy must set every session length, the idle timeout, and whether sessions extend with activity and end on a password change.",
+    "description": "Validation error when the Default session policy leaves out a setting it must hold."
+  },
+  {
+    "id": "model.session_policy.is_valid.id.app_error",
+    "translation": "The session policy ID is not valid.",
+    "description": "Validation error for a session policy with an invalid ID."
+  },
+  {
+    "id": "model.session_policy.is_valid.idle_timeout.app_error",
+    "translation": "The idle timeout must be zero or more minutes.",
+    "description": "Validation error for a session policy's idle timeout."
+  },
+  {
+    "id": "model.session_policy.is_valid.length.app_error",
+    "translation": "Each session length must be zero (not allowed) or more hours. Default and Single sign-on must allow every client.",
+    "description": "Validation error for a session policy's session length. Zero means the client is not allowed."
+  },
+  {
+    "id": "model.session_policy.is_valid.max_age.app_error",
+    "translation": "The maximum session age must be zero (no maximum) or more hours.",
+    "description": "Validation error for a session policy's maximum session age."
+  },
+  {
+    "id": "model.session_policy.is_valid.max_concurrent_sessions.app_error",
+    "translation": "The concurrent session limit must be between 0 (no limit) and 500.",
+    "description": "Validation error for a session policy's limit on concurrent sessions."
+  },
+  {
+    "id": "model.session_policy.is_valid.name.app_error",
+    "translation": "A session policy needs a name of up to 64 characters, without leading or trailing spaces.",
+    "description": "Validation error for a session policy's name."
+  },
+  {
+    "id": "model.session_policy.is_valid.sso.app_error",
+    "translation": "The Single sign-on session policy sets only its session length, for the web browser and the desktop app.",
+    "description": "Validation error when the Single sign-on session policy sets anything other than its one session length."
+  },
+  {
+    "id": "model.session_policy.is_valid.terminate_on_password_change.app_error",
+    "translation": "Only the Default session policy sets whether sessions end on a password change.",
+    "description": "Validation error when a custom session policy sets whether sessions end on a password change."
+  },
+  {
+    "id": "model.session_policy.is_valid.when_limit_reached.app_error",
+    "translation": "When the session limit is reached, the policy must end the least recently used session or refuse the new sign-in.",
+    "description": "Validation error for what a session policy does when the concurrent session limit is reached."
   },
   {
     "id": "model.session_scope.is_valid.channel_ids.app_error",
@@ -20534,6 +20964,26 @@
     "id": "model.session_scope.is_valid.team_ids.app_error",
     "translation": "Session scope team IDs must be valid, and there can be at most {{.Max}} of them.",
     "description": "Validation error when a plugin asks for a scoped session with an invalid team ID or too many teams in public_channel_team_ids. {{.Max}} is the maximum number of teams."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.field.app_error",
+    "translation": "Invalid field for sign-in log entry.",
+    "description": "Error when a sign-in log entry has a session or policy ID that is malformed, or a provider, MFA method, credential, ID token check or client value that is too long."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.id.app_error",
+    "translation": "Invalid Id field for sign-in log entry.",
+    "description": "Error when a sign-in log entry's ID is malformed; 'Id' is the field name and can stay untranslated."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.type.app_error",
+    "translation": "Invalid event type or result for sign-in log entry.",
+    "description": "Error when a sign-in log entry has no event type or result, or one that is too long."
+  },
+  {
+    "id": "model.sign_in_event.is_valid.user_id.app_error",
+    "translation": "Invalid user ID for sign-in log entry.",
+    "description": "Error when a sign-in log entry names a user whose ID is malformed. An entry for an unknown account has no user ID and is valid."
   },
   {
     "id": "model.team.is_valid.characters.app_error",

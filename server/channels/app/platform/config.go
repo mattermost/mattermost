@@ -41,6 +41,30 @@ func (ps *PlatformService) Config() *model.Config {
 	return ps.configStore.Get()
 }
 
+// StoredConfig is the config as stored, without environment variables or the
+// overlay.
+func (ps *PlatformService) StoredConfig() *model.Config {
+	return ps.configStore.GetNoEnv()
+}
+
+// SetConfigOverlay lays overlay over the stored config, under environment
+// variables. A nil overlay leaves the stored config in effect.
+func (ps *PlatformService) SetConfigOverlay(overlay config.Overlay) error {
+	return ps.configStore.SetOverlay(overlay)
+}
+
+// SetConfigOverlayWriter sets what saves changes to overlaid settings made by
+// saving config. The stored config keeps its values for them.
+func (ps *PlatformService) SetConfigOverlayWriter(writer config.OverlayWriter) {
+	ps.configStore.SetOverlayWriter(writer)
+}
+
+// WriteConfigOverlayToStore writes the overlaid settings named by keys into
+// the stored config, with their effective values.
+func (ps *PlatformService) WriteConfigOverlayToStore(keys []string) error {
+	return ps.configStore.WriteOverlayToBackingStore(keys)
+}
+
 // getSanitizedConfig gets the configuration without any secrets.
 func (ps *PlatformService) getSanitizedConfig(rctx request.CTX, opts *model.SanitizeOptions) *model.Config {
 	cfg := ps.Config().Clone()
@@ -127,6 +151,12 @@ func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClus
 
 	if appErr := config.ValidateAllowedThemesChange(ps.Config(), newCfg); appErr != nil {
 		return nil, nil, appErr
+	}
+
+	if !sendConfigChangeClusterMessage {
+		// Another node sent its stored config, whose overlaid settings are not
+		// changes: that node saved those through its overlay writer.
+		newCfg = ps.configStore.ApplyOverlay(newCfg)
 	}
 
 	oldCfg, newCfg, err := ps.configStore.Set(newCfg)
@@ -270,6 +300,8 @@ func (ps *PlatformService) regenerateClientConfig() {
 		clientConfig["AsymmetricSigningPublicKey"] = base64.StdEncoding.EncodeToString(der)
 		limitedClientConfig["AsymmetricSigningPublicKey"] = base64.StdEncoding.EncodeToString(der)
 	}
+
+	clientConfig["FeatureFlagMultiAuthPolicy"] = strconv.FormatBool(ps.MultiAuthPolicyEnabled())
 
 	clientConfigJSON, _ := json.Marshal(clientConfig)
 

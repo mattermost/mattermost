@@ -23,6 +23,7 @@ func TestDesktopTokensStore(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 	t.Run("ConsumeToken", func(t *testing.T) { testConsumeToken(t, rctx, ss) })
 	t.Run("ConsumeToken/idempotent", func(t *testing.T) { testConsumeTokenIdempotent(t, rctx, ss) })
 	t.Run("ConsumeToken/concurrent", func(t *testing.T) { testConsumeTokenConcurrent(t, rctx, ss) })
+	t.Run("ConsumeToken/sign-in record", func(t *testing.T) { testConsumeTokenSignInRecord(t, rctx, ss) })
 	t.Run("GetUserIdDoesNotLeakToken", func(t *testing.T) { testGetUserIDDoesNotLeakToken(t, rctx, ss) })
 }
 
@@ -40,7 +41,7 @@ func testGetUserIDDoesNotLeakToken(t *testing.T, rctx request.CTX, ss store.Stor
 }
 
 func testGetUserID(t *testing.T, rctx request.CTX, ss store.Store) {
-	err := ss.DesktopTokens().Insert("token_with_id", 1000, "user_id")
+	err := ss.DesktopTokens().Insert("token_with_id", 1000, "user_id", nil)
 	require.NoError(t, err)
 
 	t.Run("get user id", func(t *testing.T) {
@@ -59,7 +60,7 @@ func testGetUserID(t *testing.T, rctx request.CTX, ss store.Store) {
 
 func testInsert(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("insert", func(t *testing.T) {
-		err := ss.DesktopTokens().Insert("token", 1000, "user_id")
+		err := ss.DesktopTokens().Insert("token", 1000, "user_id", nil)
 		assert.NoError(t, err)
 	})
 
@@ -68,13 +69,14 @@ func testInsert(t *testing.T, rctx request.CTX, ss store.Store) {
 			"this token is way way way WAAAAAAAAAAAAAY WAAAAAAAAAAAAAY WAAAAAAAAAAAAAY TOO LONG",
 			1000,
 			"user_id",
+			nil,
 		)
 		assert.Error(t, err)
 	})
 }
 
 func testDeleteToken(t *testing.T, rctx request.CTX, ss store.Store) {
-	err := ss.DesktopTokens().Insert("deleteable_token", 3000, "user_id")
+	err := ss.DesktopTokens().Insert("deleteable_token", 3000, "user_id", nil)
 	require.NoError(t, err)
 
 	t.Run("delete", func(t *testing.T) {
@@ -91,7 +93,7 @@ func testDeleteToken(t *testing.T, rctx request.CTX, ss store.Store) {
 }
 
 func testDeleteByUserID(t *testing.T, rctx request.CTX, ss store.Store) {
-	err := ss.DesktopTokens().Insert("deleteable_token_2", 4000, "deleteable_user_id")
+	err := ss.DesktopTokens().Insert("deleteable_token_2", 4000, "deleteable_user_id", nil)
 	require.NoError(t, err)
 
 	t.Run("delete by user id", func(t *testing.T) {
@@ -109,11 +111,11 @@ func testDeleteByUserID(t *testing.T, rctx request.CTX, ss store.Store) {
 
 func testConsumeToken(t *testing.T, rctx request.CTX, ss store.Store) {
 	const tok = "consume_token_valid"
-	err := ss.DesktopTokens().Insert(tok, 1000, "consume_user_id")
+	err := ss.DesktopTokens().Insert(tok, 1000, "consume_user_id", nil)
 	require.NoError(t, err)
 
 	// Consuming a valid, unexpired token returns the userId and removes the row.
-	userID, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
+	userID, _, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
 	assert.NoError(t, err)
 	require.NotNil(t, userID)
 	assert.Equal(t, "consume_user_id", *userID)
@@ -126,16 +128,16 @@ func testConsumeToken(t *testing.T, rctx request.CTX, ss store.Store) {
 
 func testConsumeTokenIdempotent(t *testing.T, rctx request.CTX, ss store.Store) {
 	const tok = "consume_token_idempotent"
-	err := ss.DesktopTokens().Insert(tok, 1000, "consume_user_id_2")
+	err := ss.DesktopTokens().Insert(tok, 1000, "consume_user_id_2", nil)
 	require.NoError(t, err)
 
 	// First consume succeeds.
-	userID, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
+	userID, _, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
 	assert.NoError(t, err)
 	require.NotNil(t, userID)
 
 	// Second consume on the same token returns nil, nil (not an error).
-	userID2, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
+	userID2, _, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
 	assert.NoError(t, err)
 	assert.Nil(t, userID2)
 }
@@ -143,7 +145,7 @@ func testConsumeTokenIdempotent(t *testing.T, rctx request.CTX, ss store.Store) 
 func testConsumeTokenConcurrent(t *testing.T, rctx request.CTX, ss store.Store) {
 	const tok = "consume_token_concurrent"
 	const goroutines = 10
-	err := ss.DesktopTokens().Insert(tok, 1000, "consume_user_id_concurrent")
+	err := ss.DesktopTokens().Insert(tok, 1000, "consume_user_id_concurrent", nil)
 	require.NoError(t, err)
 
 	var (
@@ -159,7 +161,7 @@ func testConsumeTokenConcurrent(t *testing.T, rctx request.CTX, ss store.Store) 
 		go func() {
 			defer wg.Done()
 			<-start
-			userID, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
+			userID, _, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
 			assert.NoError(t, err)
 			if userID != nil {
 				mu.Lock()
@@ -177,9 +179,9 @@ func testConsumeTokenConcurrent(t *testing.T, rctx request.CTX, ss store.Store) 
 }
 
 func testDeleteOlderThan(t *testing.T, rctx request.CTX, ss store.Store) {
-	err := ss.DesktopTokens().Insert("deleteable_token_old", 1000, "deleteable_user_id")
+	err := ss.DesktopTokens().Insert("deleteable_token_old", 1000, "deleteable_user_id", nil)
 	require.NoError(t, err)
-	err = ss.DesktopTokens().Insert("deleteable_token_new", 5000, "deleteable_user_id")
+	err = ss.DesktopTokens().Insert("deleteable_token_new", 5000, "deleteable_user_id", nil)
 	require.NoError(t, err)
 
 	t.Run("delete older than", func(t *testing.T) {
@@ -196,4 +198,41 @@ func testDeleteOlderThan(t *testing.T, rctx request.CTX, ss store.Store) {
 		_, err = ss.DesktopTokens().GetUserId("deleteable_token_new", 5000)
 		assert.NoError(t, err)
 	})
+}
+
+func testConsumeTokenSignInRecord(t *testing.T, rctx request.CTX, ss store.Store) {
+	tests := []struct {
+		name   string
+		record *model.SignInRecord
+	}{
+		{"without a record", nil},
+		{"full record", &model.SignInRecord{
+			IdentityId:        model.NewId(),
+			ProviderId:        model.SignInProviderSaml,
+			CredentialType:    model.SignInCredentialSSO,
+			MfaMethod:         model.SignInMfaProvider,
+			ProviderSessionId: "_session-index",
+			SignedInAt:        1700000000000,
+		}},
+		{"OpenID Connect check outcome", &model.SignInRecord{
+			ProviderId:     model.SignInProviderOpenId,
+			CredentialType: model.SignInCredentialSSO,
+			MfaMethod:      model.SignInMfaNone,
+			IdTokenCheck:   model.IdTokenCheckUnverifiable,
+			SignedInAt:     1,
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			tok := model.NewId()
+			userID := model.NewId()
+			require.NoError(t, ss.DesktopTokens().Insert(tok, 1000, userID, tc.record))
+
+			gotUser, gotRecord, err := ss.DesktopTokens().ConsumeToken(tok, 1000)
+			require.NoError(t, err)
+			require.NotNil(t, gotUser)
+			assert.Equal(t, userID, *gotUser)
+			assert.Equal(t, tc.record, gotRecord)
+		})
+	}
 }

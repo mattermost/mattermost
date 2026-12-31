@@ -16,11 +16,13 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 // Tests in this file are not parallel: they set the license on their server.
@@ -1433,6 +1435,76 @@ func TestPasskeyLogin(t *testing.T) {
 
 // A refused passkey login says why, as a password login does for the same account, rather than one
 // generic error: the person has already proven they hold the passkey.
+func TestPasskeyLoginUnderAuthenticationPolicies(t *testing.T) {
+	turnOnMultiAuthPolicy(t)
+	th := setupPasskeyLogin(t)
+	auth, _ := registerAndAuthenticator(t, th)
+
+	outcome := model.AuthenticationPolicyOutcome{PolicyId: builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault).Id}
+	byPasskey := mock.MatchedBy(func(request model.AuthenticationPolicyRequest) bool {
+		return request.SignIn.ProviderId == model.SignInProviderPasskey
+	})
+	decide := func(outcome model.AuthenticationPolicyOutcome) {
+		checker := &mocks.AuthenticationPolicyInterface{}
+		checker.On("Evaluate", mock.Anything, byPasskey, mock.Anything).Return(&model.AuthenticationPolicyVerdict{AuthenticationPolicyOutcome: outcome}, nil)
+		th.App.Srv().AuthenticationPolicy = checker
+	}
+	t.Cleanup(func() { th.App.Srv().AuthenticationPolicy = nil })
+	lastEvent := func(t *testing.T) *model.SignInEvent {
+		t.Helper()
+		events, err := th.App.Srv().Store().SignInEvent().Search(&model.SignInEventFilter{UserId: th.BasicUser.Id, ProviderId: model.SignInProviderPasskey, PerPage: 1})
+		require.NoError(t, err)
+		require.Len(t, events, 1)
+		return events[0]
+	}
+
+	t.Run("a passkey counts as MFA and is recorded", func(t *testing.T) {
+		required := outcome
+		required.MfaRequired = true
+		required.MfaMethods = []string{model.SignInMfaPasskey}
+		decide(required)
+
+		client := th.CreateClient()
+		_, _, err := signInWithPasskey(t, client, auth)
+		require.NoError(t, err)
+
+		session, appErr := th.App.GetSession(client.AuthToken)
+		require.Nil(t, appErr)
+		assert.Equal(t, model.SignInProviderPasskey, session.ProviderId)
+		assert.Equal(t, model.SignInCredentialPasskey, session.CredentialType)
+		assert.Equal(t, model.SignInMfaPasskey, session.MfaMethod)
+		assert.Equal(t, outcome.PolicyId, session.AuthPolicyId)
+		assert.Equal(t, model.SignInResultSuccess, lastEvent(t).Result)
+	})
+
+	t.Run("a policy that does not allow passkeys refuses", func(t *testing.T) {
+		refused := outcome
+		refused.Refusal = model.AuthenticationPolicyRefusalProviderNotAllowed
+		decide(refused)
+
+		client := th.CreateClient()
+		_, resp, err := signInWithPasskey(t, client, auth)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+		CheckErrorID(t, err, "api.user.login.provider_not_allowed.app_error")
+		assert.Empty(t, client.AuthToken)
+		event := lastEvent(t)
+		assert.Equal(t, model.SignInResultRefused, event.Result)
+		assert.Equal(t, "api.user.login.provider_not_allowed.app_error", event.Reason)
+	})
+
+	t.Run("a refusal before the policies is logged", func(t *testing.T) {
+		_, appErr := th.App.UpdateActive(th.Context, th.BasicUser, false)
+		require.Nil(t, appErr)
+
+		_, _, err := signInWithPasskey(t, th.CreateClient(), auth)
+		require.Error(t, err)
+		event := lastEvent(t)
+		assert.Equal(t, model.SignInResultRefused, event.Result)
+		assert.Equal(t, "api.user.login.inactive.app_error", event.Reason)
+	})
+}
+
 func TestPasskeyLoginRefusalMessages(t *testing.T) {
 	loginErr := func(t *testing.T, err error) *model.AppError {
 		t.Helper()

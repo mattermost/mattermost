@@ -4,6 +4,8 @@
 package storetest
 
 import (
+	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -46,6 +48,11 @@ func TestSessionStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("GetMobileSessionMetadata", func(t *testing.T) { testGetMobileSessionMetadata(t, rctx, ss) })
 	t.Run("GetScopedSessions", func(t *testing.T) { testGetScopedSessions(t, rctx, ss) })
 	t.Run("SessionGetDoesNotLeakToken", func(t *testing.T) { testSessionGetDoesNotLeakToken(t, rctx, ss) })
+	t.Run("GetForReevaluation", func(t *testing.T) { testSessionGetForReevaluation(t, rctx, ss) })
+	t.Run("UpdateAuthPolicies", func(t *testing.T) { testSessionUpdateAuthPolicies(t, rctx, ss) })
+	t.Run("SaveWithinLimitCountsActiveSignInSessions", func(t *testing.T) { testSessionSaveWithinLimitCountsActiveSignInSessions(t, rctx, ss) })
+	t.Run("SaveWithinLimit", func(t *testing.T) { testSessionSaveWithinLimit(t, rctx, ss) })
+	t.Run("SaveWithinLimitConcurrently", func(t *testing.T) { testSessionSaveWithinLimitConcurrently(t, rctx, ss) })
 }
 
 // Session().Get accepts either a session id or a session token and cannot tell them
@@ -850,4 +857,224 @@ func testGetScopedSessions(t *testing.T, rctx request.CTX, ss store.Store) {
 		assert.True(t, session.IsScoped())
 		assert.Greater(t, session.ExpiresAt, now)
 	}
+}
+
+func testSessionGetForReevaluation(t *testing.T, rctx request.CTX, ss store.Store) {
+	now := model.GetMillis()
+	policyID := model.NewId()
+	userID := model.NewId()
+	otherUserID := model.NewId()
+	save := func(userID, authPolicyID string, expiresAt int64) *model.Session {
+		t.Helper()
+		session := &model.Session{UserId: userID, ExpiresAt: expiresAt, AuthPolicyId: authPolicyID}
+		if authPolicyID != "" {
+			session.SetSignInRecord(model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword})
+		}
+		saved, err := ss.Session().Save(rctx, session)
+		require.NoError(t, err)
+		return saved
+	}
+	decided := save(userID, policyID, now+TenMinutes)
+	neverExpires := save(userID, policyID, 0)
+	other := save(otherUserID, policyID, now+TenMinutes)
+	save(userID, "", now+TenMinutes)
+	save(userID, policyID, now-1)
+
+	ids := func(sessions []*model.Session) []string {
+		out := make([]string, 0, len(sessions))
+		for _, session := range sessions {
+			out = append(out, session.Id)
+		}
+		return out
+	}
+
+	sessions, err := ss.Session().GetForReevaluation("", []string{userID}, now, 10)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{decided.Id, neverExpires.Id}, ids(sessions), "only live sessions a policy decided")
+	for _, session := range sessions {
+		assert.Equal(t, policyID, session.AuthPolicyId)
+		assert.Equal(t, model.SignInProviderEmail, session.ProviderId)
+	}
+
+	sessions, err = ss.Session().GetForReevaluation("", []string{userID, otherUserID}, now, 10)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{decided.Id, neverExpires.Id, other.Id}, ids(sessions))
+
+	first, err := ss.Session().GetForReevaluation("", []string{userID, otherUserID}, now, 1)
+	require.NoError(t, err)
+	require.Len(t, first, 1)
+	rest, err := ss.Session().GetForReevaluation(first[0].Id, []string{userID, otherUserID}, now, 10)
+	require.NoError(t, err)
+	assert.Len(t, rest, 2, "pages by id")
+	assert.NotContains(t, ids(rest), first[0].Id)
+
+	all, err := ss.Session().GetForReevaluation("", nil, now, 10000)
+	require.NoError(t, err)
+	assert.Subset(t, ids(all), []string{decided.Id, neverExpires.Id, other.Id}, "no user filter reads everyone")
+}
+
+func testSessionUpdateAuthPolicies(t *testing.T, rctx request.CTX, ss store.Store) {
+	session := &model.Session{UserId: model.NewId(), AuthPolicyId: model.NewId(), SessionPolicyId: model.NewId()}
+	session.SetSignInRecord(model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword})
+	session, err := ss.Session().Save(rctx, session)
+	require.NoError(t, err)
+
+	authPolicyID := model.NewId()
+	require.NoError(t, ss.Session().UpdateAuthPolicies(session.Id, authPolicyID, ""))
+	updated, err := ss.Session().Get(rctx, session.Id)
+	require.NoError(t, err)
+	assert.Equal(t, authPolicyID, updated.AuthPolicyId)
+	assert.Empty(t, updated.SessionPolicyId)
+	assert.Equal(t, model.SignInProviderEmail, updated.ProviderId, "the sign-in record is kept")
+
+	sessionPolicyID := model.NewId()
+	require.NoError(t, ss.Session().UpdateAuthPolicies(session.Id, authPolicyID, sessionPolicyID))
+	updated, err = ss.Session().Get(rctx, session.Id)
+	require.NoError(t, err)
+	assert.Equal(t, sessionPolicyID, updated.SessionPolicyId)
+}
+
+func testSessionSaveWithinLimitCountsActiveSignInSessions(t *testing.T, rctx request.CTX, ss store.Store) {
+	userID := model.NewId()
+	now := model.GetMillis()
+	future := now + int64(time.Hour/time.Millisecond)
+	past := now - int64(time.Hour/time.Millisecond)
+
+	save := func(s *model.Session, lastActivity int64) *model.Session {
+		s.UserId = userID
+		saved, err := ss.Session().Save(rctx, s)
+		require.NoError(t, err)
+		if lastActivity != 0 {
+			require.NoError(t, ss.Session().UpdateLastActivityAt(saved.Id, lastActivity))
+		}
+		return saved
+	}
+
+	oldest := save(&model.Session{ExpiresAt: future}, now-3000)
+	newest := save(&model.Session{ExpiresAt: future}, now-1000)
+	neverExpires := save(&model.Session{ExpiresAt: 0}, now-2000)
+
+	// Excluded sessions.
+	save(&model.Session{ExpiresAt: past}, now-500)
+	save(&model.Session{ExpiresAt: future, IsOAuth: true}, now-500)
+	save(&model.Session{ExpiresAt: future, Props: model.StringMap{model.SessionPropType: model.SessionTypeUserAccessToken}}, now-500)
+
+	// Another user's session.
+	_, err := ss.Session().Save(rctx, &model.Session{UserId: model.NewId(), ExpiresAt: future})
+	require.NoError(t, err)
+
+	_, ended, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, 1, false)
+	require.NoError(t, err)
+	require.Len(t, ended, 3)
+	assert.Equal(t, []string{oldest.Id, neverExpires.Id, newest.Id}, []string{ended[0].Id, ended[1].Id, ended[2].Id})
+}
+
+func testSessionSaveWithinLimit(t *testing.T, rctx request.CTX, ss store.Store) {
+	now := model.GetMillis()
+	future := now + int64(time.Hour/time.Millisecond)
+
+	t.Run("end_lru evicts oldest and leaves excluded sessions untouched", func(t *testing.T) {
+		userID := model.NewId()
+		s1, err := ss.Session().Save(rctx, &model.Session{UserId: userID, ExpiresAt: future})
+		require.NoError(t, err)
+		require.NoError(t, ss.Session().UpdateLastActivityAt(s1.Id, now-3000))
+
+		s2, err := ss.Session().Save(rctx, &model.Session{UserId: userID, ExpiresAt: future})
+		require.NoError(t, err)
+		require.NoError(t, ss.Session().UpdateLastActivityAt(s2.Id, now-1000))
+
+		// Excluded sessions must not be counted or evicted.
+		tokenSess, err := ss.Session().Save(rctx, &model.Session{
+			UserId:    userID,
+			ExpiresAt: future,
+			Props:     model.StringMap{model.SessionPropType: model.SessionTypeUserAccessToken},
+		})
+		require.NoError(t, err)
+
+		created, ended, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, 2, false)
+		require.NoError(t, err)
+		require.NotEmpty(t, created.Id)
+		require.Len(t, ended, 1)
+		assert.Equal(t, s1.Id, ended[0].Id)
+
+		_, err = ss.Session().Get(rctx, s1.Id)
+		require.Error(t, err)
+		_, err = ss.Session().Get(rctx, s2.Id)
+		require.NoError(t, err)
+		_, err = ss.Session().Get(rctx, tokenSess.Id)
+		require.NoError(t, err)
+	})
+
+	t.Run("refuse_new refuses at limit", func(t *testing.T) {
+		userID := model.NewId()
+		_, err := ss.Session().Save(rctx, &model.Session{UserId: userID, ExpiresAt: future})
+		require.NoError(t, err)
+		_, err = ss.Session().Save(rctx, &model.Session{UserId: userID, ExpiresAt: future})
+		require.NoError(t, err)
+
+		created, ended, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, 2, true)
+		require.Error(t, err)
+		var limitErr *store.ErrLimitExceeded
+		require.True(t, errors.As(err, &limitErr))
+		assert.Nil(t, created)
+		assert.Empty(t, ended)
+	})
+}
+
+func testSessionSaveWithinLimitConcurrently(t *testing.T, rctx request.CTX, ss store.Store) {
+	future := model.GetMillis() + int64(time.Hour/time.Millisecond)
+	const limit = 2
+	const attempts = 8
+
+	t.Run("refuse_new admits at most limit", func(t *testing.T) {
+		userID := model.NewId()
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		var mu sync.Mutex
+		admitted, refused := 0, 0
+
+		for range attempts {
+			wg.Go(func() {
+				<-start
+				_, _, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, limit, true)
+				mu.Lock()
+				defer mu.Unlock()
+				if err == nil {
+					admitted++
+				} else {
+					var limitErr *store.ErrLimitExceeded
+					if assert.True(t, errors.As(err, &limitErr), "unexpected error: %v", err) {
+						refused++
+					}
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+
+		assert.Equal(t, limit, admitted)
+		assert.Equal(t, attempts-limit, refused)
+		active, err := ss.Session().GetSessions(rctx, userID)
+		require.NoError(t, err)
+		assert.Len(t, active, limit)
+	})
+
+	t.Run("end_lru never leaves more than limit", func(t *testing.T) {
+		userID := model.NewId()
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for range attempts {
+			wg.Go(func() {
+				<-start
+				_, _, err := ss.Session().SaveWithinLimit(rctx, &model.Session{UserId: userID, ExpiresAt: future}, limit, false)
+				assert.NoError(t, err)
+			})
+		}
+		close(start)
+		wg.Wait()
+
+		active, err := ss.Session().GetSessions(rctx, userID)
+		require.NoError(t, err)
+		assert.Len(t, active, limit)
+	})
 }

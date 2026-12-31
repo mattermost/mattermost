@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app/featureflag"
 )
@@ -37,9 +38,15 @@ func (ps *PlatformService) SetupFeatureFlags() {
 }
 
 func (ps *PlatformService) updateFeatureFlagValuesFromManagement() {
-	newCfg := ps.configStore.GetNoEnv().Clone()
+	ps.saveFeatureFlags(ps.featureFlagSynchronizer.UpdateFeatureFlagValues)
+}
+
+func (ps *PlatformService) saveFeatureFlags(update func(model.FeatureFlags) model.FeatureFlags) {
+	// The overlaid settings keep their effective values, so saving the flags
+	// does not read as a change to them.
+	newCfg := ps.configStore.ApplyOverlay(ps.configStore.GetNoEnv())
 	oldFlags := *newCfg.FeatureFlags
-	newFlags := ps.featureFlagSynchronizer.UpdateFeatureFlagValues(oldFlags)
+	newFlags := update(oldFlags)
 	oldFlagsBytes, _ := json.Marshal(oldFlags)
 	newFlagsBytes, _ := json.Marshal(newFlags)
 	ps.logger.Debug("Checking feature flags from management service", mlog.String("old_flags", oldFlagsBytes), mlog.String("new_flags", newFlagsBytes))

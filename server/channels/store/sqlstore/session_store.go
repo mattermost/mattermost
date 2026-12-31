@@ -20,6 +20,37 @@ const (
 	sessionsCleanupDelay = 100 * time.Millisecond
 )
 
+// The sign-in record columns are NULL for sessions an older binary created,
+// or created with the MultiAuthPolicy flag off.
+var sessionSignInColumns = []string{
+	"COALESCE(IdentityId, '') AS IdentityId",
+	"COALESCE(ProviderId, '') AS ProviderId",
+	"COALESCE(MfaMethod, '') AS MfaMethod",
+	"COALESCE(SignedInAt, 0) AS SignedInAt",
+	"COALESCE(CredentialType, '') AS CredentialType",
+	"COALESCE(IdTokenCheck, '') AS IdTokenCheck",
+	"COALESCE(AuthPolicyId, '') AS AuthPolicyId",
+	"COALESCE(SessionPolicyId, '') AS SessionPolicyId",
+	"COALESCE(ProviderSessionId, '') AS ProviderSessionId",
+	"COALESCE(ConfirmedAt, 0) AS ConfirmedAt",
+}
+
+// nullIfEmpty and nullIfZero keep an unset optional column NULL, as an older
+// binary leaves it.
+func nullIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func nullIfZero(n int64) any {
+	if n == 0 {
+		return nil
+	}
+	return n
+}
+
 type SqlSessionStore struct {
 	*SqlStore
 
@@ -33,24 +64,102 @@ func newSqlSessionStore(sqlStore *SqlStore) store.SessionStore {
 
 	s.sessionSelectQuery = s.getQueryBuilder().
 		Select("Id", "Token", "CreateAt", "ExpiresAt", "LastActivityAt", "UserId", "DeviceId", "VoIPDeviceId", "Roles", "IsOAuth", "ExpiredNotify", "Props").
+		Columns(sessionSignInColumns...).
 		From("Sessions")
 
 	return s
 }
 
 func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model.Session, error) {
+	if err := me.insertSession(me.GetMaster(), session); err != nil {
+		return nil, err
+	}
+	if err := me.addTeamMembers(rctx, session); err != nil {
+		return nil, err
+	}
+	return session, nil
+}
+
+func (me SqlSessionStore) SaveWithinLimit(rctx request.CTX, session *model.Session, limit int, refuseAtLimit bool) (_ *model.Session, _ []*model.Session, err error) {
+	tx, err := me.GetMaster().Begin()
+	if err != nil {
+		return nil, nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	// The lock is held until the transaction ends, so two sign-ins of one
+	// person, on any node, cannot both count room for themselves.
+	if _, err = tx.Exec("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", "Sessions.limit:"+session.UserId); err != nil {
+		return nil, nil, errors.Wrapf(err, "failed to lock the sessions of userId=%s", session.UserId)
+	}
+	active, err := me.activeSignInSessions(tx, session.UserId)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var ended []*model.Session
+	if over := len(active) - limit + 1; over > 0 {
+		if refuseAtLimit {
+			return nil, nil, store.NewErrLimitExceeded("Sessions", len(active), "userId="+session.UserId)
+		}
+		ended = active[:over]
+		ids := make([]string, 0, len(ended))
+		for _, s := range ended {
+			ids = append(ids, s.Id)
+		}
+		if _, err = tx.ExecBuilder(me.getQueryBuilder().Delete("Sessions").Where(sq.Eq{"Id": ids})); err != nil {
+			return nil, nil, errors.Wrapf(err, "failed to end the least recently used Sessions of userId=%s", session.UserId)
+		}
+	}
+
+	if err = me.insertSession(tx, session); err != nil {
+		return nil, nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, nil, errors.Wrap(err, "commit_transaction")
+	}
+
+	if err = me.addTeamMembers(rctx, session); err != nil {
+		return nil, nil, err
+	}
+	return session, ended, nil
+}
+
+// activeSignInSessions reads the sessions a concurrent session limit counts,
+// least recently used first.
+// Token sessions are told apart by their props.
+func (me SqlSessionStore) activeSignInSessions(db sqlxExecutor, userID string) ([]*model.Session, error) {
+	query := me.sessionSelectQuery.
+		Where(sq.Eq{"UserId": userID, "IsOAuth": false}).
+		Where(sq.Or{sq.LtOrEq{"ExpiresAt": 0}, sq.Gt{"ExpiresAt": model.GetMillis()}}).
+		OrderBy("LastActivityAt", "CreateAt", "Id")
+
+	var sessions []*model.Session
+	if err := db.SelectBuilder(&sessions, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to find the active Sessions of userId=%s", userID)
+	}
+	active := sessions[:0]
+	for _, s := range sessions {
+		if !s.IsUserAccessToken() {
+			active = append(active, s)
+		}
+	}
+	return active, nil
+}
+
+func (me SqlSessionStore) insertSession(db sqlxExecutor, session *model.Session) error {
 	if session.Id != "" {
-		return nil, store.NewErrInvalidInput("Session", "id", session.Id)
+		return store.NewErrInvalidInput("Session", "id", session.Id)
 	}
 
 	session.PreSave()
 
 	if err := session.IsValid(); err != nil {
-		return nil, err
+		return err
 	}
 	jsonProps, err := json.Marshal(session.Props)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed marshalling session props")
+		return errors.Wrap(err, "failed marshalling session props")
 	}
 
 	if me.IsBinaryParamEnabled() {
@@ -59,19 +168,25 @@ func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model
 
 	query, args, err := me.getQueryBuilder().
 		Insert("Sessions").
-		Columns("Id", "Token", "CreateAt", "ExpiresAt", "LastActivityAt", "UserId", "DeviceId", "VoIPDeviceId", "Roles", "IsOAuth", "ExpiredNotify", "Props").
-		Values(session.Id, session.Token, session.CreateAt, session.ExpiresAt, session.LastActivityAt, session.UserId, session.DeviceId, session.VoIPDeviceId, session.Roles, session.IsOAuth, session.ExpiredNotify, jsonProps).
+		Columns("Id", "Token", "CreateAt", "ExpiresAt", "LastActivityAt", "UserId", "DeviceId", "VoIPDeviceId", "Roles", "IsOAuth", "ExpiredNotify", "Props",
+			"IdentityId", "ProviderId", "MfaMethod", "SignedInAt", "CredentialType", "IdTokenCheck", "AuthPolicyId", "SessionPolicyId", "ProviderSessionId", "ConfirmedAt").
+		Values(session.Id, session.Token, session.CreateAt, session.ExpiresAt, session.LastActivityAt, session.UserId, session.DeviceId, session.VoIPDeviceId, session.Roles, session.IsOAuth, session.ExpiredNotify, jsonProps,
+			nullIfEmpty(session.IdentityId), nullIfEmpty(session.ProviderId), nullIfEmpty(session.MfaMethod), nullIfZero(session.SignedInAt), nullIfEmpty(session.CredentialType),
+			nullIfEmpty(session.IdTokenCheck), nullIfEmpty(session.AuthPolicyId), nullIfEmpty(session.SessionPolicyId), nullIfEmpty(session.ProviderSessionId), nullIfZero(session.ConfirmedAt)).
 		ToSql()
 	if err != nil {
-		return nil, errors.Wrap(err, "sessions_tosql")
+		return errors.Wrap(err, "sessions_tosql")
 	}
-	if _, err = me.GetMaster().Exec(query, args...); err != nil {
-		return nil, errors.Wrapf(err, "failed to save Session with id=%s", session.Id)
+	if _, err = db.Exec(query, args...); err != nil {
+		return errors.Wrapf(err, "failed to save Session with id=%s", session.Id)
 	}
+	return nil
+}
 
+func (me SqlSessionStore) addTeamMembers(rctx request.CTX, session *model.Session) error {
 	teamMembers, err := me.Team().GetTeamsForUser(rctx, session.UserId, "", true)
 	if err != nil {
-		return nil, errors.Wrapf(err, "failed to find TeamMembers for Session with userId=%s", session.UserId)
+		return errors.Wrapf(err, "failed to find TeamMembers for Session with userId=%s", session.UserId)
 	}
 
 	session.TeamMembers = make([]*model.TeamMember, 0, len(teamMembers))
@@ -80,8 +195,7 @@ func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model
 			session.TeamMembers = append(session.TeamMembers, tm)
 		}
 	}
-
-	return session, nil
+	return nil
 }
 
 func (me SqlSessionStore) Get(rctx request.CTX, sessionIdOrToken string) (*model.Session, error) {
@@ -384,6 +498,48 @@ func (me SqlSessionStore) UpdateDeviceId(id string, deviceId string, voIPDeviceI
 	_, err := me.GetMaster().Exec(query, deviceId, voIPDeviceId, expiresAt, id)
 	if err != nil {
 		return errors.Wrapf(err, "failed to update Session with id=%s", id)
+	}
+	return nil
+}
+
+// GetForReevaluation returns, by Id after afterID, the live sessions an
+// authentication policy decided, of userIDs when it is not empty. It reads
+// the primary, so a session just changed is seen as it is now.
+func (me SqlSessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+	query := me.sessionSelectQuery.
+		Where(sq.Gt{"Id": afterID}).
+		Where(sq.And{sq.NotEq{"AuthPolicyId": nil}, sq.NotEq{"AuthPolicyId": ""}}).
+		Where(sq.Or{sq.Eq{"ExpiresAt": 0}, sq.Gt{"ExpiresAt": now}}).
+		OrderBy("Id").
+		Limit(uint64(limit))
+	if len(userIDs) > 0 {
+		query = query.Where(sq.Eq{"UserId": userIDs})
+	}
+	queryString, args, err := query.ToSql()
+	if err != nil {
+		return nil, errors.Wrap(err, "sessions_for_reevaluation_tosql")
+	}
+	sessions := []*model.Session{}
+	if err := me.GetMaster().Select(&sessions, queryString, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to find sessions to re-evaluate")
+	}
+	return sessions, nil
+}
+
+// UpdateAuthPolicies sets the authentication and session policies that now
+// decide a session.
+func (me SqlSessionStore) UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID string) error {
+	query, args, err := me.getQueryBuilder().
+		Update("Sessions").
+		Set("AuthPolicyId", nullIfEmpty(authPolicyID)).
+		Set("SessionPolicyId", nullIfEmpty(sessionPolicyID)).
+		Where(sq.Eq{"Id": sessionID}).
+		ToSql()
+	if err != nil {
+		return errors.Wrap(err, "sessions_update_auth_policies_tosql")
+	}
+	if _, err := me.GetMaster().Exec(query, args...); err != nil {
+		return errors.Wrapf(err, "failed to update the policies of Session with id=%s", sessionID)
 	}
 	return nil
 }

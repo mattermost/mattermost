@@ -53,6 +53,7 @@ import 'plugins/export';
 const MobileViewWatcher = makeAsyncComponent('MobileViewWatcher', () => import('components/mobile_view_watcher'));
 const WindowSizeObserver = makeAsyncComponent('WindowSizeObserver', () => import('components/window_size_observer/WindowSizeObserver'));
 const ErrorPage = makeAsyncComponent('ErrorPage', () => import('components/error_page'));
+const SecondStep = makeAsyncComponent('SecondStep', () => import('components/login/second_step'));
 const Login = makeAsyncComponent('LoginController', () => import('components/login/login'));
 const PasskeyEnrollmentPage = makeAsyncComponent('PasskeyEnrollmentPage', () => import('components/passkey_enrollment/passkey_enrollment_page'));
 const PasswordResetSendLink = makeAsyncComponent('PasswordResedSendLink', () => import('components/password_reset_send_link'));
@@ -161,6 +162,11 @@ export default class Root extends React.PureComponent<Props, State> {
 
         // We don't want to show when we're doing Desktop App external login
         if (this.props.location.pathname === '/login/desktop') {
+            return;
+        }
+
+        // This page finishes a sign-in in this browser
+        if (this.props.location.pathname === '/login/second_step') {
             return;
         }
 
@@ -331,6 +337,12 @@ export default class Root extends React.PureComponent<Props, State> {
                             path={'/login/passkey/enroll'}
                             component={PasskeyEnrollmentPage}
                         />
+                        {this.props.multiAuthPolicyEnabled && (
+                            <HFRoute
+                                path={'/login/second_step'}
+                                component={SecondStep}
+                            />
+                        )}
                         <HFRoute
                             path={'/login'}
                             component={Login}

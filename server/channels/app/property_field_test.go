@@ -569,6 +569,76 @@ func TestUpdatePropertyFieldVersionEnforcement(t *testing.T) {
 	})
 }
 
+func TestPropertyFieldUsedByAuthenticationPolicy(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterprise))
+
+	group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
+	require.Nil(t, appErr)
+
+	field := &model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "Clearance",
+		Type:       model.PropertyFieldTypeText,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs:      model.StringInterface{"managed": "admin"},
+	}
+	created, appErr := th.App.CreatePropertyField(th.Context, field, false, "")
+	require.Nil(t, appErr)
+
+	setupAuthenticationPolicies(t, th)
+	_, err := th.App.Srv().Store().AuthenticationPolicy().Save(&model.AuthenticationPolicy{
+		Id:   model.NewId(),
+		Name: "Clearance policy",
+		Who:  `user.attributes.Clearance == "secret"`,
+		Mode: model.AuthenticationPolicyModeEnforced,
+	})
+	require.NoError(t, err)
+
+	t.Run("renaming is refused", func(t *testing.T) {
+		renamed := *created
+		renamed.Name = "ClearanceLevel"
+		_, _, appErr := th.App.UpdatePropertyField(th.Context, group.ID, &renamed, false, "")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_field.update.in_use_by_policy.app_error", appErr.Id)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("making it user-editable is refused", func(t *testing.T) {
+		editable := *created
+		editable.Attrs = model.StringInterface{}
+		_, _, appErr := th.App.UpdatePropertyField(th.Context, group.ID, &editable, false, "")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_field.update.in_use_by_policy.app_error", appErr.Id)
+	})
+
+	t.Run("deleting is refused", func(t *testing.T) {
+		appErr := th.App.DeletePropertyField(th.Context, group.ID, created.ID, false, "")
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.property_field.delete.in_use_by_policy.app_error", appErr.Id)
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("an attribute no policy uses can be renamed and deleted", func(t *testing.T) {
+		other, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
+			GroupID:    group.ID,
+			Name:       "TeamName",
+			Type:       model.PropertyFieldTypeText,
+			ObjectType: model.PropertyFieldObjectTypeUser,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
+		}, false, "")
+		require.Nil(t, appErr)
+
+		other.Name = "Team"
+		_, _, appErr = th.App.UpdatePropertyField(th.Context, group.ID, other, false, "")
+		require.Nil(t, appErr)
+
+		require.Nil(t, th.App.DeletePropertyField(th.Context, group.ID, other.ID, false, ""))
+	})
+}
+
 func TestDeletePropertyField(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

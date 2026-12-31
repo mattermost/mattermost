@@ -753,7 +753,7 @@ func closeBody(r *http.Response) {
 type MattermostTestProvider struct {
 }
 
-func (m *MattermostTestProvider) GetUserFromJSON(_ request.CTX, data io.Reader, tokenUser *model.User, settings *model.SSOSettings) (*model.User, error) {
+func (m *MattermostTestProvider) GetUserFromJSON(_ request.CTX, _ string, data io.Reader, tokenUser *model.User, settings *model.SSOSettings) (*model.User, error) {
 	var user model.User
 	if err := json.NewDecoder(data).Decode(&user); err != nil {
 		return nil, err
@@ -766,7 +766,7 @@ func (m *MattermostTestProvider) GetSSOSettings(_ request.CTX, config *model.Con
 	return &config.GitLabSettings, nil
 }
 
-func (m *MattermostTestProvider) GetUserFromIdToken(_ request.CTX, token string) (*model.User, error) {
+func (m *MattermostTestProvider) GetUserFromIdToken(_ request.CTX, _ string, token string) (*model.User, error) {
 	return nil, nil
 }
 

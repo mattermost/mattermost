@@ -6,6 +6,7 @@ package model
 import (
 	"maps"
 	"slices"
+	"strings"
 )
 
 // AccessControlSubjectScope* enumerates the supported scopes for ScopedRole.
@@ -85,6 +86,24 @@ type Subject struct {
 	IsBot bool `json:"is_bot,omitempty"`
 	// CreateAt mirrors model.User.CreateAt (epoch ms), exposed as user.createat.
 	CreateAt int64 `json:"create_at,omitempty"`
+	// Roles are the subject's system roles (model.User.GetRoles), exposed to
+	// authentication policy conditions as user.roles; user.guest is derived
+	// from them.
+	Roles []string `json:"roles,omitempty"`
+	// Groups are the IDs of the user groups the subject is a member of,
+	// exposed to authentication policy conditions as user.groups.
+	Groups []string `json:"groups,omitempty"`
+}
+
+// EmailDomain is the lower-cased part of email after its last "@", exposed to
+// authentication policy conditions as user.email_domain. It is empty for an
+// email with no "@".
+func EmailDomain(email string) string {
+	_, domain, found := strings.CutLast(email, "@")
+	if !found {
+		return ""
+	}
+	return strings.ToLower(domain)
 }
 
 // RoleForScope returns the role assigned to this subject within the given
@@ -176,6 +195,8 @@ func (s *Subject) Clone() *Subject {
 	cp.ScopedRoles = slices.Clone(s.ScopedRoles)
 	cp.Attributes = maps.Clone(s.Attributes)
 	cp.Session = maps.Clone(s.Session)
+	cp.Roles = slices.Clone(s.Roles)
+	cp.Groups = slices.Clone(s.Groups)
 	return &cp
 }
 
@@ -258,6 +279,26 @@ const AccessDecisionReasonNoPolicy AccessDecisionReason = "no_policy"
 // AccessDecisionReasonError marks a deny caused by an evaluation error rather
 // than a policy rule denying access.
 const AccessDecisionReasonError AccessDecisionReason = "error"
+
+// AccessDecisionReasonStrongerSignIn marks a channel deny that the same
+// session would not get had it signed in with MFA. Signing in again only helps
+// if the person's authentication policy asks for the method.
+const AccessDecisionReasonStrongerSignIn AccessDecisionReason = "channel_requires_stronger_sign_in"
+
+// NewStrongerSignInAccessDecision returns the deny for a session whose sign-in
+// falls short of a channel rule.
+func NewStrongerSignInAccessDecision() AccessDecision {
+	return AccessDecision{
+		Decision: false,
+		Context:  map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonStrongerSignIn)},
+	}
+}
+
+// NeedsStrongerSignIn reports whether a deny comes from the session's
+// sign-in falling short.
+func (d AccessDecision) NeedsStrongerSignIn() bool {
+	return !d.Decision && d.Reason() == AccessDecisionReasonStrongerSignIn
+}
 
 // AccessDecision is the PDP's answer to an AccessRequest. It follows the
 // OpenID AuthZEN evaluation response: a boolean Decision plus an optional

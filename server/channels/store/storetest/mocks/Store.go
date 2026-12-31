@@ -84,6 +84,26 @@ func (_m *Store) Audit() store.AuditStore {
 	return r0
 }
 
+// AuthenticationPolicy provides a mock function with no fields
+func (_m *Store) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for AuthenticationPolicy")
+	}
+
+	var r0 store.AuthenticationPolicyStore
+	if rf, ok := ret.Get(0).(func() store.AuthenticationPolicyStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.AuthenticationPolicyStore)
+		}
+	}
+
+	return r0
+}
+
 // AutoTranslation provides a mock function with no fields
 func (_m *Store) AutoTranslation() store.AutoTranslationStore {
 	ret := _m.Called()
@@ -878,6 +898,26 @@ func (_m *Store) Passkey() store.PasskeyStore {
 	return r0
 }
 
+// PendingSignIn provides a mock function with no fields
+func (_m *Store) PendingSignIn() store.PendingSignInStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for PendingSignIn")
+	}
+
+	var r0 store.PendingSignInStore
+	if rf, ok := ret.Get(0).(func() store.PendingSignInStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.PendingSignInStore)
+		}
+	}
+
+	return r0
+}
+
 // Plugin provides a mock function with no fields
 func (_m *Store) Plugin() store.PluginStore {
 	ret := _m.Called()
@@ -1353,6 +1393,26 @@ func (_m *Store) SharedChannel() store.SharedChannelStore {
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(store.SharedChannelStore)
+		}
+	}
+
+	return r0
+}
+
+// SignInEvent provides a mock function with no fields
+func (_m *Store) SignInEvent() store.SignInEventStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for SignInEvent")
+	}
+
+	var r0 store.SignInEventStore
+	if rf, ok := ret.Get(0).(func() store.SignInEventStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.SignInEventStore)
 		}
 	}
 

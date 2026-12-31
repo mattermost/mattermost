@@ -148,10 +148,15 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 			// Its enforcement gate also exempts DMs and GMs, requires Enterprise Advanced,
 			// and allows without evaluating when no policy governs the action, so a bare
 			// PDP call would disagree with enforcement on each of those.
-			record(action, model.RenderPermissionDecision{
-				Allowed:   a.HasChannelReadAccessByID(rctx, rctx.Session().UserId, req.Resource.ID),
+			userID := rctx.Session().UserId
+			rendered := model.RenderPermissionDecision{
+				Allowed:   a.HasChannelReadAccessByID(rctx, userID, req.Resource.ID),
 				Evaluated: true,
-			})
+			}
+			if !rendered.Allowed && channelAccessNeedsStrongerSignIn(rctx, userID, req.Resource.ID, action) {
+				rendered.Reason = model.RenderDecisionReasonStrongerSignIn
+			}
+			record(action, rendered)
 			continue
 		}
 
@@ -200,10 +205,14 @@ func (a *App) SearchAllowedActionsForCurrentUser(rctx request.CTX, req model.Act
 			record(action, renderDecisionOnError(action))
 			continue
 		}
-		record(action, model.RenderPermissionDecision{
+		rendered := model.RenderPermissionDecision{
 			Allowed:   decision.Decision,
 			Evaluated: true,
-		})
+		}
+		if decision.NeedsStrongerSignIn() {
+			rendered.Reason = model.RenderDecisionReasonStrongerSignIn
+		}
+		record(action, rendered)
 	}
 
 	return resp, nil

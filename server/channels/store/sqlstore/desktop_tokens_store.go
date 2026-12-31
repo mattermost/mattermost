@@ -6,6 +6,7 @@ package sqlstore
 import (
 	"database/sql"
 
+	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/einterfaces"
 	sq "github.com/mattermost/squirrel"
@@ -46,27 +47,59 @@ func (s *SqlDesktopTokensStore) GetUserId(token string, minCreateAt int64) (*str
 	return &dt.UserId, nil
 }
 
-func (s *SqlDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, error) {
-	dt := struct{ UserId string }{}
+func (s *SqlDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error) {
+	var dt struct {
+		UserId            string
+		IdentityId        string
+		ProviderId        string
+		MfaMethod         string
+		SignedInAt        int64
+		CredentialType    string
+		IdTokenCheck      string
+		ProviderSessionId string
+	}
 
-	query := `DELETE FROM DesktopTokens WHERE Token = ? AND CreateAt >= ? RETURNING UserId`
+	query := `DELETE FROM DesktopTokens WHERE Token = ? AND CreateAt >= ? RETURNING UserId,
+		COALESCE(IdentityId, '') AS IdentityId, COALESCE(ProviderId, '') AS ProviderId,
+		COALESCE(MfaMethod, '') AS MfaMethod, COALESCE(SignedInAt, 0) AS SignedInAt,
+		COALESCE(CredentialType, '') AS CredentialType, COALESCE(IdTokenCheck, '') AS IdTokenCheck,
+		COALESCE(ProviderSessionId, '') AS ProviderSessionId`
 
 	err := s.GetMaster().Get(&dt, query, token, minCreateAt)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, nil
+			return nil, nil, nil
 		}
-		return nil, errors.Wrapf(err, "failed to consume desktop token %s", token)
+		return nil, nil, errors.Wrap(err, "failed to consume desktop token")
 	}
 
-	return &dt.UserId, nil
+	if dt.ProviderId == "" {
+		return &dt.UserId, nil, nil
+	}
+	return &dt.UserId, &model.SignInRecord{
+		IdentityId:        dt.IdentityId,
+		ProviderId:        dt.ProviderId,
+		CredentialType:    dt.CredentialType,
+		MfaMethod:         dt.MfaMethod,
+		IdTokenCheck:      dt.IdTokenCheck,
+		ProviderSessionId: dt.ProviderSessionId,
+		SignedInAt:        dt.SignedInAt,
+	}, nil
 }
 
-func (s *SqlDesktopTokensStore) Insert(token string, createAt int64, userId string) error {
+func (s *SqlDesktopTokensStore) Insert(token string, createAt int64, userId string, signIn *model.SignInRecord) error {
+	columns := []string{"Token", "CreateAt", "UserId"}
+	values := []any{token, createAt, userId}
+	if signIn != nil {
+		columns = append(columns, "IdentityId", "ProviderId", "MfaMethod", "SignedInAt", "CredentialType", "IdTokenCheck", "ProviderSessionId")
+		values = append(values,
+			nullIfEmpty(signIn.IdentityId), nullIfEmpty(signIn.ProviderId), nullIfEmpty(signIn.MfaMethod), nullIfZero(signIn.SignedInAt),
+			nullIfEmpty(signIn.CredentialType), nullIfEmpty(signIn.IdTokenCheck), nullIfEmpty(signIn.ProviderSessionId))
+	}
 	builder := s.getQueryBuilder().
 		Insert("DesktopTokens").
-		Columns("Token", "CreateAt", "UserId").
-		Values(token, createAt, userId)
+		Columns(columns...).
+		Values(values...)
 
 	query, args, err := builder.ToSql()
 

@@ -163,7 +163,7 @@ func (a *App) SwitchEmailToLdap(rctx request.CTX, email, password, code, ldapLog
 	// The attempt slot claimed for the email password also covers the
 	// directory password. It is kept when the directory password is wrong,
 	// reset by SwitchToLdap on success, and refunded on any other failure.
-	if err := a.checkPasswordAndAllCriteria(rctx, user.Id, password, code, true); err != nil {
+	if err := a.checkPasswordAndAllCriteria(rctx, user.Id, password, code, true, nil); err != nil {
 		return "", model.AsAppError(err)
 	}
 

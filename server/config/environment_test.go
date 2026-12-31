@@ -94,6 +94,16 @@ func TestRemoveEnvOverrides(t *testing.T) {
 			}),
 		},
 		{
+			name:        "multi-provider authentication policy feature flag",
+			inputConfig: modifiedDefault(func(in *model.Config) {}),
+			env: map[string]string{
+				"MM_FEATUREFLAGS_MULTIAUTHPOLICY": "true",
+			},
+			expectedConfig: modifiedDefault(func(in *model.Config) {
+				in.FeatureFlags.MultiAuthPolicy = true
+			}),
+		},
+		{
 			name: "int setting",
 			inputConfig: modifiedDefault(func(in *model.Config) {
 				*in.ClusterSettings.GossipPort = 500

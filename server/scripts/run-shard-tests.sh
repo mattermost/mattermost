@@ -33,6 +33,14 @@ RACE_FLAG="${RACE_MODE:-}"
 RUN_IDX=0
 FAILURES=0
 
+# Most of channels/app's sign-in and session code is tested through the api4
+# handlers, so api4 runs also count toward channels/app coverage. The
+# authentication gate (make check-auth-coverage) relies on this. api4 must run
+# on its own: -coverpkg would otherwise limit the other packages in the run to
+# these two.
+API4_PKG="github.com/mattermost/mattermost/server/v8/channels/api4"
+API4_COVERPKG="${API4_PKG},github.com/mattermost/mattermost/server/v8/channels/app"
+
 # run_gotestsum PACKAGES [RUN_REGEX]
 #   $1 = space-separated package list
 #   $2 = optional -run regex (passed directly to go test)
@@ -45,6 +53,9 @@ run_gotestsum() {
   local coverage_flag=""
   if [[ "${ENABLE_COVERAGE:-false}" == "true" ]]; then
     coverage_flag="-coverprofile=cover-${RUN_IDX}.out -covermode=atomic"
+    if [[ "$1" == "$API4_PKG" ]]; then
+      coverage_flag="$coverage_flag -coverpkg=$API4_COVERPKG"
+    fi
   fi
 
   RUN_IDX=$((RUN_IDX + 1))
@@ -74,10 +85,22 @@ fi
 ALL_LIGHT="${SHARD_TE} ${SHARD_EE}"
 ALL_LIGHT="${ALL_LIGHT## }"
 ALL_LIGHT="${ALL_LIGHT%% }"
+LIGHT_API4=false
+if [[ "${ENABLE_COVERAGE:-false}" == "true" && " $ALL_LIGHT " == *" $API4_PKG "* ]]; then
+  LIGHT_API4=true
+  ALL_LIGHT=" $ALL_LIGHT "
+  ALL_LIGHT="${ALL_LIGHT/ $API4_PKG / }"
+  ALL_LIGHT="${ALL_LIGHT## }"
+  ALL_LIGHT="${ALL_LIGHT%% }"
+fi
 if [[ -n "$ALL_LIGHT" ]]; then
   LIGHT_COUNT=$(echo "$ALL_LIGHT" | wc -w)
   echo "Running $LIGHT_COUNT light packages..."
   run_gotestsum "$ALL_LIGHT"
+fi
+if [[ "$LIGHT_API4" == "true" ]]; then
+  echo "Running api4 as a whole package..."
+  run_gotestsum "$API4_PKG"
 fi
 
 # ── Run heavy package splits (one invocation per package subset) ──

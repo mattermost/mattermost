@@ -190,7 +190,7 @@ func TestCompleteOAuthSyncsUserAttributes(t *testing.T) {
 
 	provider := newClaimsProvider()
 	provider.OAuthProvider.On("GetSSOSettings", mock.Anything, mock.Anything, model.ServiceOpenid).Return(&model.SSOSettings{}, nil)
-	provider.OAuthProvider.On("GetUserFromJSON", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&model.User{
+	provider.OAuthProvider.On("GetUserFromJSON", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(&model.User{
 		AuthData:  user.AuthData,
 		Email:     user.Email,
 		Username:  user.Username,

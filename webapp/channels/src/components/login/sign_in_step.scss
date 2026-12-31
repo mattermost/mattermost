@@ -1,0 +1,25 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+.SignInStep {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+
+    .alert {
+        margin: 0;
+    }
+}
+
+.SignInStep__secret {
+    text-align: center;
+
+    img {
+        max-width: 200px;
+    }
+
+    code {
+        word-break: break-all;
+    }
+}
