@@ -146,16 +146,20 @@ func (a *App) SessionHasPermissionToChannel(rctx request.CTX, session model.Sess
 		return hasPermission, isMember
 	}
 
+	return a.enforceChannelPermissionAccess(rctx, session.UserId, channel, permission), isMember
+}
+
+func (a *App) enforceChannelPermissionAccess(rctx request.CTX, userID string, channel *model.Channel, permission *model.Permission) bool {
 	switch {
 	case isChannelReadPermission(permission):
-		return a.EnforceChannelReadAccess(rctx, session.UserId, channel), isMember
+		return a.EnforceChannelReadAccess(rctx, userID, channel)
 	case isChannelWritePermission(permission):
-		return a.EnforceChannelWriteAccess(rctx, session.UserId, channel), isMember
+		return a.EnforceChannelWriteAccess(rctx, userID, channel)
 	case isChannelManagementPermission(permission):
-		return a.EnforceChannelManagementAccess(rctx, session.UserId, channel), isMember
+		return a.EnforceChannelManagementAccess(rctx, userID, channel)
+	default:
+		return true
 	}
-
-	return hasPermission, isMember
 }
 
 func (a *App) SessionHasPermissionToChannelRBACOnly(rctx request.CTX, session model.Session, channelID string, permission *model.Permission) (hasPermission bool, isMember bool) {
@@ -607,6 +611,145 @@ func (a *App) rolesGrantPermissionWithError(roleNames []string, permissionId str
 	}
 
 	return false, nil
+}
+
+// evaluateRBAC runs the role-based permission check for req. Grantable actions
+// return a no_policy decision when no role grants the permission so ABAC can
+// delegate; lookup or validation errors fail closed as an error decision.
+func (a *App) evaluateRBAC(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, *model.Channel, error) {
+	var d model.AccessDecision
+	var channel *model.Channel
+	var err error
+
+	switch req.Resource.Type {
+	case model.AccessControlPolicyTypeChannel:
+		channel, err = a.channelForPermissionCheck(rctx, req.Resource.ID)
+		if err == nil {
+			var isMember bool
+			if scoped, allowed, scopeErr := a.evaluateSessionScopeWithError(rctx, rctx.Session(), req.Action, SessionScopeTarget{Channel: channel}); scoped {
+				d.Decision, err = allowed, scopeErr
+			} else {
+				d.Decision, isMember, err = a.sessionHasPermissionToChannelRBAC(rctx, *rctx.Session(), channel, req.Action)
+			}
+			d.Context = map[string]any{model.AccessDecisionContextKeyIsMember: isMember}
+		}
+	case model.AccessControlPolicyTypeTeam:
+		d.Decision, err = a.sessionHasPermissionToTeamWithError(*rctx.Session(), req.Resource.ID, req.Action)
+	default:
+		d.Decision, err = a.sessionHasPermissionToWithError(*rctx.Session(), req.Action)
+	}
+
+	if err != nil {
+		return model.NewErrorAccessDecision(err).WithMembership(d), channel, err
+	}
+	if d.Decision {
+		return d, channel, nil
+	}
+
+	if !rctx.Session().IsScoped() {
+		if entry, ok := model.ActionForPermission(req.Action); ok && entry.Grantable &&
+			req.Action != model.PermissionManageSystem.Id &&
+			req.Action != model.PermissionReadChannel.Id &&
+			req.Action != model.PermissionViewTeam.Id {
+			var readAction string
+			switch req.Resource.Type {
+			case model.AccessControlPolicyTypeChannel:
+				readAction = model.PermissionReadChannel.Id
+			case model.AccessControlPolicyTypeTeam:
+				readAction = model.PermissionViewTeam.Id
+			}
+			if readAction != "" {
+				readDec, readErr := a.AccessEvaluation(rctx, model.AccessRequest{
+					Resource: req.Resource,
+					Action:   readAction,
+				})
+				if readErr != nil {
+					return model.NewErrorAccessDecision(readErr).WithMembership(d), channel, readErr
+				}
+				if !readDec.Decision {
+					return d, channel, nil
+				}
+			}
+			return model.NewNoPolicyAccessDecision().WithMembership(d), channel, nil
+		}
+	}
+
+	return d, channel, nil
+}
+
+// AccessEvaluation combines role-based permissions and attribute-based policies
+// into a single access decision for the session on rctx.
+func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model.AccessDecision, error) {
+	if !rctx.Session().IsUnrestricted() && req.Subject.ID != "" && req.Subject.ID != rctx.Session().UserId {
+		return model.AccessDecision{Decision: false}, nil
+	}
+
+	entry, registered := model.ActionForPermission(req.Action)
+	if req.Action == model.PermissionManageSystem.Id {
+		registered = false
+	}
+	if registered {
+		if req.Resource.Type == "" {
+			req.Resource.Type = entry.ResourceType
+		} else if req.Resource.Type != entry.ResourceType {
+			err := model.NewAppError("AccessEvaluation", "app.access_control.invalid_resource.app_error", nil, "resource type does not match action", http.StatusBadRequest)
+			return model.NewErrorAccessDecision(err), err
+		}
+	} else if req.Resource.Type == "" && req.Resource.ID != "" {
+		err := model.NewAppError("AccessEvaluation", "app.access_control.invalid_resource.app_error", nil, "resource type is required when resource id is set", http.StatusBadRequest)
+		return model.NewErrorAccessDecision(err), err
+	}
+
+	rbac, channel, err := a.evaluateRBAC(rctx, req)
+	if err != nil {
+		return rbac, err
+	}
+	if rctx.Session().IsUnrestricted() || !rbac.Decision {
+		return rbac, nil
+	}
+	if !registered {
+		if channel != nil && !rctx.Session().IsScoped() && !a.enforceChannelPermissionAccess(rctx, rctx.Session().UserId, channel, &model.Permission{Id: req.Action}) {
+			return model.AccessDecision{Decision: false}.WithMembership(rbac), nil
+		}
+		return rbac, nil
+	}
+
+	if !a.AttributeBasedAccessControlActive() {
+		governed, policyErr := a.hasStoredPolicy(rctx, entry.Name, req.Resource)
+		if policyErr != nil {
+			return model.NewErrorAccessDecision(policyErr).WithMembership(rbac), policyErr
+		}
+		if governed {
+			return model.AccessDecision{Decision: false}.WithMembership(rbac), nil
+		}
+		return model.AccessDecision{Decision: !rbac.IsNoPolicy()}.WithMembership(rbac), nil
+	}
+
+	if rctx.Session().UserId == "" {
+		err = model.NewAppError("AccessEvaluation", "app.access_control.missing_subject.app_error", nil, "", http.StatusForbidden)
+		return model.NewErrorAccessDecision(err).WithMembership(rbac), err
+	}
+
+	channelID := ""
+	if req.Resource.Type == model.AccessControlPolicyTypeChannel {
+		channelID = req.Resource.ID
+	}
+	subject, appErr := a.BuildAccessControlSubjectForSession(rctx, channelID)
+	if appErr != nil {
+		return model.NewErrorAccessDecision(appErr).WithMembership(rbac), appErr
+	}
+	req.Subject = *subject
+	req.Action = entry.Name
+
+	abac, appErr := a.Srv().Channels().AccessControl.AccessEvaluation(rctx, req)
+	if appErr != nil {
+		return model.NewErrorAccessDecision(appErr).WithMembership(rbac), appErr
+	}
+	if !(abac.Decision && abac.IsNoPolicy()) {
+		return abac.WithMembership(rbac), nil
+	}
+
+	return model.AccessDecision{Decision: !rbac.IsNoPolicy()}.WithMembership(rbac), nil
 }
 
 // SessionHasPermissionToManageBot returns nil if the session has access to manage the given bot.

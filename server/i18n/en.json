@@ -7008,6 +7008,11 @@
     "description": "API error (400) returned when a team- or channel-scoped access evaluation is requested with an empty resource identifier."
   },
   {
+    "id": "app.access_control.missing_subject.app_error",
+    "translation": "Session has no user ID for access control evaluation.",
+    "description": "Internal access control error (403) returned when attribute-based access control is active on the server and a policy-registered action is evaluated for a session without a user ID."
+  },
+  {
     "id": "app.access_control.plugin.evaluation_unavailable.app_error",
     "translation": "Access control could not be evaluated for this resource.",
     "description": "API error (503) returned to a plugin when the Access Control / Policy Enforcement Point is not available to decide whether the requested resource may be accessed. The underlying reason is carried in the untranslated error detail."
