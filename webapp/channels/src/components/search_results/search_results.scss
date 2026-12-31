@@ -26,4 +26,12 @@
     .channel-files-container {
         padding-top: 0;
     }
+
+    .SearchResults__truncated {
+        padding: 16px 20px;
+        color: rgba(var(--center-channel-color-rgb), 0.64);
+        font-size: 12px;
+        line-height: 16px;
+        text-align: center;
+    }
 }

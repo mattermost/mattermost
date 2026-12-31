@@ -64,9 +64,7 @@ function makeMapStateToProps() {
             });
         }
 
-        // this is basically a hack to make ts compiler happy
-        // add correct type when it is known what exactly is returned from the function
-        const currentSearch = (getCurrentSearchForSearchTeam(state) as unknown as Record<string, any>) || {};
+        const currentSearch = getCurrentSearchForSearchTeam(state) || {};
         const currentTeamName = getCurrentTeam(state)?.name ?? '';
 
         const resultsWithDateSeparators = addDateSeparatorsForSearchResults(state, results);
@@ -83,7 +81,11 @@ function makeMapStateToProps() {
             isSearchGettingMore: getIsSearchGettingMore(state),
             isSearchAtEnd: currentSearch.isEnd,
             isSearchFilesAtEnd: currentSearch.isFilesEnd,
+            hasNextReported: currentSearch.hasNextReported,
+            isPagingCapped: currentSearch.pagingCapped,
+            isFilesPagingCapped: currentSearch.filesPagingCapped,
             searchPage: currentSearch.params?.page,
+            searchFilesPage: currentSearch.filesParams?.page,
             currentTeamName,
         };
     };

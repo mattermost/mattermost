@@ -32215,6 +32215,10 @@
     "defaultMessage": "Messages or Files",
     "description": "Screen-reader label for the tab list in the search results panel that switches between message results and file results."
   },
+  "search_results.truncated": {
+    "defaultMessage": "Showing the first {count, number} results. Refine your search to see more.",
+    "description": "Shown below the last search result when more results matched than the server can page through. {count} is the number of results shown."
+  },
   "search_teams_selector.all_teams": {
     "defaultMessage": "All Teams",
     "description": "Option in the search box team filter dropdown for searching across every team instead of one specific team."

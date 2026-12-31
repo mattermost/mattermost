@@ -9,6 +9,7 @@ import type {SearchParameter} from '@mattermost/types/search';
 
 import {SearchTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
+import {RequestStatus} from 'mattermost-redux/constants';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult, ActionFuncAsync, ThunkActionFunc} from 'mattermost-redux/types/actions';
 
@@ -19,6 +20,15 @@ import {forceLogoutIfNecessary} from './helpers';
 import {getMentionsAndStatusesForPosts, receivedPosts} from './posts';
 
 export const WEBAPP_SEARCH_PER_PAGE = 20;
+
+// Servers that report has_next say whether another page exists. Older servers don't, so an empty page is
+// taken as the end.
+function isEndOfResults(hasNext: boolean | undefined, pageLength: number) {
+    if (typeof hasNext === 'boolean') {
+        return !hasNext;
+    }
+    return pageLength === 0;
+}
 
 export function getMissingChannelsFromPosts(posts: PostList['posts']): ThunkActionFunc<unknown> {
     return async (dispatch, getState) => {
@@ -80,9 +90,13 @@ export function getMissingChannelsFromFiles(files: Map<string, FileSearchResultI
     };
 }
 
+// Counts message search requests, so a failure only clears the loading flags if no newer request started.
+let latestPostSearchRequest = 0;
+
 export function searchPostsWithParams(teamId: string, params: SearchParameter): ActionFuncAsync<PostSearchResults> {
     return async (dispatch, getState) => {
         const isGettingMore = params.page > 0;
+        const request = ++latestPostSearchRequest;
         dispatch({
             type: SearchTypes.SEARCH_POSTS_REQUEST,
             isGettingMore,
@@ -110,6 +124,11 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
             await Promise.all(arr);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
+            if (request === latestPostSearchRequest) {
+                // Clears the loading flags, so the next scroll can retry a later page. A failed first page
+                // also clears the previous search's results, which would otherwise show under the new terms.
+                dispatch({type: SearchTypes.SEARCH_POSTS_FAILURE, error, isGettingMore, teamId});
+            }
             dispatch(logError(error));
             return {error};
         }
@@ -126,7 +145,9 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
                 data: {
                     teamId,
                     params,
-                    isEnd: posts.order.length === 0,
+                    isEnd: isEndOfResults(posts.has_next, posts.order.length),
+                    hasNextReported: typeof posts.has_next === 'boolean',
+                    pagingCapped: Boolean(posts.truncated),
                 },
             },
             {
@@ -156,8 +177,11 @@ export function searchPosts(teamId: string, terms: string, isOrSearch: boolean, 
 
 export function getMorePostsForSearch(teamId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const {params, isEnd} = getState().entities.search.current[teamId || 'ALL_TEAMS'];
-        if (!isEnd) {
+        const {current, isSearchingTerm, isSearchGettingMore} = getState().entities.search;
+        const {params, isEnd} = current[teamId || 'ALL_TEAMS'] || {};
+
+        // Wait for a message search in progress, for the same reasons as getMoreFilesForSearch.
+        if (!isEnd && params && !isSearchingTerm && !isSearchGettingMore) {
             const newParams = Object.assign({}, params);
             newParams.page += 1;
             return dispatch(searchPostsWithParams(teamId, newParams));
@@ -175,9 +199,13 @@ export function clearSearch(): ActionFuncAsync {
     };
 }
 
+// Counts file search requests, for the same reason as latestPostSearchRequest.
+let latestFileSearchRequest = 0;
+
 export function searchFilesWithParams(teamId: string, params: SearchParameter): ActionFuncAsync {
     return async (dispatch, getState) => {
         const isGettingMore = params.page > 0;
+        const request = ++latestFileSearchRequest;
         dispatch({
             type: SearchTypes.SEARCH_FILES_REQUEST,
             isGettingMore,
@@ -201,6 +229,10 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
             await dispatch(getMissingChannelsFromFiles(files.file_infos));
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
+            if (request === latestFileSearchRequest) {
+                // As for messages: a failed first page clears the previous search's files.
+                dispatch({type: SearchTypes.SEARCH_FILES_FAILURE, error, isGettingMore, teamId});
+            }
             dispatch(logError(error));
             return {error};
         }
@@ -216,8 +248,10 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
                 type: SearchTypes.RECEIVED_SEARCH_TERM,
                 data: {
                     teamId,
-                    params,
-                    isFilesEnd: files.order.length === 0,
+                    filesParams: params,
+                    isFilesEnd: isEndOfResults(files.has_next, files.order.length),
+                    hasNextReported: typeof files.has_next === 'boolean',
+                    filesPagingCapped: Boolean(files.truncated),
                 },
             },
             {
@@ -231,9 +265,14 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
 
 export function getMoreFilesForSearch(teamId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const {params, isFilesEnd} = getState().entities.search.current[teamId || 'ALL_TEAMS'];
-        if (!isFilesEnd) {
-            const newParams = Object.assign({}, params);
+        const state = getState();
+        const {filesParams, isFilesEnd} = state.entities.search.current[teamId || 'ALL_TEAMS'] || {};
+
+        // Wait for a file search in progress, so that a page is never asked for twice or
+        // asked for from the previous search before the first page of a new one arrives.
+        const isSearchingFiles = state.requests.search.files.status === RequestStatus.STARTED;
+        if (!isFilesEnd && filesParams && !isSearchingFiles) {
+            const newParams = Object.assign({}, filesParams);
             newParams.page += 1;
             return dispatch(searchFilesWithParams(teamId, newParams));
         }

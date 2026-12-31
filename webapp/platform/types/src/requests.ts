@@ -64,4 +64,5 @@ export type RolesRequestsStatuses = {
 export type SearchRequestsStatuses = {
     flaggedPosts: RequestStatusType;
     pinnedPosts: RequestStatusType;
+    files: RequestStatusType;
 };

@@ -27,7 +27,8 @@ import type {
     AdminRequestsStatuses, ChannelsRequestsStatuses,
     FilesRequestsStatuses, GeneralRequestsStatuses,
     PostsRequestsStatuses, RolesRequestsStatuses,
-    TeamsRequestsStatuses, UsersRequestsStatuses,
+    SearchRequestsStatuses, TeamsRequestsStatuses,
+    UsersRequestsStatuses,
 } from './requests';
 import type {Role} from './roles';
 import type {ScheduledPostsState} from './schedule_post';
@@ -118,6 +119,7 @@ export type GlobalState = {
         admin: AdminRequestsStatuses;
         files: FilesRequestsStatuses;
         roles: RolesRequestsStatuses;
+        search: SearchRequestsStatuses;
     };
     websocket: {
         connected: boolean;
