@@ -73,6 +73,10 @@ const ForwardPostModal = ({onExited, post}: Props) => {
     const [bodyHeight, setBodyHeight] = useState<number>(0);
     const [hasError, setHasError] = useState<boolean>(false);
     const [postError, setPostError] = useState<React.ReactNode>(null);
+
+    // Why the last Forward failed. Unlike postError it doesn't disable Forward, so the
+    // user can retry, and picking another destination clears it.
+    const [submitError, setSubmitError] = useState<React.ReactNode>(null);
     const [selectedChannel, setSelectedChannel] = useState<ChannelOption>();
 
     const bodyRef = useRef<HTMLDivElement>(undefined);
@@ -173,6 +177,7 @@ const ForwardPostModal = ({onExited, post}: Props) => {
 
     const handleChannelSelect = useCallback(
         (channel: OnChangeValue<ChannelOption, boolean>) => {
+            setSubmitError(null);
             if (Array.isArray(channel)) {
                 setSelectedChannel(channel[0]);
             }
@@ -240,10 +245,19 @@ const ForwardPostModal = ({onExited, post}: Props) => {
         );
     }
 
-    const handlePostError = (error: React.ReactNode) => {
-        setPostError(error);
+    const highlightError = () => {
         setHasError(true);
         setTimeout(() => setHasError(false), Constants.ANIMATION_TIMEOUT);
+    };
+
+    const handlePostError = (error: React.ReactNode) => {
+        setPostError(error);
+        highlightError();
+    };
+
+    const handleSubmitError = (error: React.ReactNode) => {
+        setSubmitError(error);
+        highlightError();
     };
 
     const handleSubmit = () => {
@@ -262,6 +276,8 @@ const ForwardPostModal = ({onExited, post}: Props) => {
         }
 
         const {type, userId} = channelToForward.details;
+
+        setSubmitError(null);
 
         return Promise.resolve().then(() => {
             if (type === Constants.DM_CHANNEL && userId) {
@@ -314,9 +330,9 @@ const ForwardPostModal = ({onExited, post}: Props) => {
             onHide();
         }).catch((result) => {
             if (result instanceof Error) {
-                handlePostError(result.message);
+                handleSubmitError(result.message);
             } else if (result?.error) {
-                handlePostError(result.error);
+                handleSubmitError(result.error);
             }
         });
     };
@@ -396,7 +412,7 @@ const ForwardPostModal = ({onExited, post}: Props) => {
                             previewFooterMessage={postPreviewFooterMessage}
                         />
                     </div>
-                    {deniedMessage && !postError && (
+                    {deniedMessage && !postError && !submitError && (
                         <label
                             className='post-error'
                             role='alert'
@@ -404,13 +420,13 @@ const ForwardPostModal = ({onExited, post}: Props) => {
                             {deniedMessage}
                         </label>
                     )}
-                    {postError && (
+                    {(postError || submitError) && (
                         <label
                             className={classNames('post-error', {
                                 'animation--highlight': hasError,
                             })}
                         >
-                            {postError}
+                            {postError || submitError}
                         </label>
                     )}
                 </div>

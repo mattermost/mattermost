@@ -209,6 +209,12 @@ describe('components/forward_post_modal', () => {
 
             expect(await screen.findByText('the server refused')).toBeInTheDocument();
             expect(createPost).not.toHaveBeenCalled();
+
+            // The failure doesn't lock Forward: it can be retried, and another pick clears it.
+            expect(screen.getByRole('button', {name: 'Forward'})).toBeEnabled();
+            await userEvent.click(screen.getByText('pick gm'));
+            expect(screen.queryByText('the server refused')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Forward'})).toBeEnabled();
         });
 
         it('should not forward a DM post back into a DM whose other member a Write rule denies', () => {
