@@ -211,7 +211,6 @@ func TestFeatureFlagsChannelAttributesRequiredEnabled(t *testing.T) {
 		f := FeatureFlags{ChannelAttributes: true, ChannelAttributesRequired: true}
 		require.True(t, f.IsChannelAttributesRequiredEnabled())
 	})
-
 }
 
 func TestFeatureFlagsToMapBool(t *testing.T) {
