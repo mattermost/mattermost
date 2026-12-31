@@ -1665,6 +1665,7 @@ const AdvancedTextEditor = ({
             )}
             <div
                 ref={messageStatusRef}
+                data-testid='message-status'
                 aria-live='assertive'
                 className='sr-only'
             />

@@ -362,7 +362,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('should announce Message Sent after each successful submit without a literal &nbsp;', async () => {
-        const {container} = renderWithContext(
+        renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -377,7 +377,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             }),
         );
         const textbox = screen.getByTestId('post_textbox');
-        const status = () => container.querySelector('[aria-live="assertive"]') as HTMLElement;
+        const status = () => screen.getByTestId('message-status') as HTMLElement;
 
         fireEvent.input(textbox, {target: {value: 'first message'}});
         await act(async () => {
@@ -402,7 +402,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     it('should not announce Message Sent when submit fails', async () => {
         mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit);
 
-        const {container} = renderWithContext(
+        renderWithContext(
             <AdvancedTextEditor
                 {...baseProps}
             />,
@@ -422,7 +422,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             fireEvent.click(screen.getByTestId('SendMessageButton'));
         });
 
-        const status = container.querySelector('[aria-live="assertive"]') as HTMLElement;
+        const status = screen.getByTestId('message-status') as HTMLElement;
         expect(status.textContent).not.toContain('Message Sent');
     });
 
