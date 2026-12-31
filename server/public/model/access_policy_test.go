@@ -2300,8 +2300,28 @@ func TestAccessControlPolicyRuleValues(t *testing.T) {
 }
 
 func TestSystemSettingPolicyValidation(t *testing.T) {
-	t.Run("registry is empty by default", func(t *testing.T) {
-		require.Empty(t, systemSettingDefinitions)
+	t.Run("default registry registers mobile security settings", func(t *testing.T) {
+		for _, key := range []string{
+			ClientConfigKeyMobileEnableBiometrics,
+			ClientConfigKeyMobilePreventScreenCapture,
+		} {
+			def, ok := LookupSystemSettingDefinition(key)
+			require.True(t, ok, "expected %s to be registered", key)
+			require.NoError(t, def.ValidateValue(true))
+			require.NoError(t, def.ValidateValue(false))
+			require.Error(t, def.ValidateValue("true"))
+			require.Error(t, def.ValidateValue(1))
+			require.Error(t, def.ValidateValue(nil))
+
+			formattedTrue, err := def.FormatClientValue(true)
+			require.NoError(t, err)
+			require.Equal(t, "true", formattedTrue)
+
+			formattedFalse, err := def.FormatClientValue(false)
+			require.NoError(t, err)
+			require.Equal(t, "false", formattedFalse)
+		}
+
 		_, ok := LookupSystemSettingDefinition("UnknownSetting")
 		require.False(t, ok)
 	})

@@ -15203,6 +15203,22 @@
     "defaultMessage": "Something went wrong. Try again",
     "description": "Error state message when searching scoped configuration policies fails"
   },
+  "admin.scoped_configuration.setting.mobile_enable_biometrics.description": {
+    "defaultMessage": "Enforce biometric authentication (with PIN/passcode fallback) before accessing the mobile app",
+    "description": "Setting description in Scoped Configuration explaining mobile biometric authentication override"
+  },
+  "admin.scoped_configuration.setting.mobile_enable_biometrics.label": {
+    "defaultMessage": "Enable Biometric Authentication",
+    "description": "Setting name in Scoped Configuration for enforcing biometric authentication on mobile apps"
+  },
+  "admin.scoped_configuration.setting.mobile_prevent_screen_capture.description": {
+    "defaultMessage": "Block screenshots and screen recordings when using the mobile app",
+    "description": "Setting description in Scoped Configuration explaining mobile screen capture prevention override"
+  },
+  "admin.scoped_configuration.setting.mobile_prevent_screen_capture.label": {
+    "defaultMessage": "Prevent Screen Capture",
+    "description": "Setting name in Scoped Configuration for blocking screenshots and screen recordings on mobile apps"
+  },
   "admin.scoped_configuration.summary.none": {
     "defaultMessage": "None",
     "description": "Fallback label shown in the Scoped Configuration table when a policy has no role or configuration summary"

@@ -6,8 +6,14 @@ package model
 import (
 	"errors"
 	"maps"
+	"strconv"
 	"sync/atomic"
 	"testing"
+)
+
+const (
+	ClientConfigKeyMobileEnableBiometrics     = "MobileEnableBiometrics"
+	ClientConfigKeyMobilePreventScreenCapture = "MobilePreventScreenCapture"
 )
 
 // SystemSettingDefinition describes a ClientConfig key that system_setting policies can override.
@@ -33,7 +39,22 @@ func (d SystemSettingDefinition) FormatClientValue(val any) (string, error) {
 	return d.Format(val), nil
 }
 
-var systemSettingDefinitions = map[string]SystemSettingDefinition{}
+var booleanSystemSettingDefinition = SystemSettingDefinition{
+	Validate: func(val any) error {
+		if _, ok := val.(bool); !ok {
+			return errors.New("expected boolean value")
+		}
+		return nil
+	},
+	Format: func(val any) string {
+		return strconv.FormatBool(val.(bool))
+	},
+}
+
+var systemSettingDefinitions = map[string]SystemSettingDefinition{
+	ClientConfigKeyMobileEnableBiometrics:     booleanSystemSettingDefinition,
+	ClientConfigKeyMobilePreventScreenCapture: booleanSystemSettingDefinition,
+}
 
 var systemSettingDefinitionsOverride atomic.Pointer[map[string]SystemSettingDefinition]
 

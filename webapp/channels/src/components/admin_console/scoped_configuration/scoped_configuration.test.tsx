@@ -31,6 +31,8 @@ const testMessages = defineMessages({
     },
 });
 
+const initialSettings = [...AVAILABLE_SYSTEM_SETTINGS];
+
 describe('ScopedConfigurationList', () => {
     beforeEach(() => {
         AVAILABLE_SYSTEM_SETTINGS.length = 0;
@@ -54,6 +56,7 @@ describe('ScopedConfigurationList', () => {
 
     afterEach(() => {
         AVAILABLE_SYSTEM_SETTINGS.length = 0;
+        AVAILABLE_SYSTEM_SETTINGS.push(...initialSettings);
         jest.restoreAllMocks();
     });
 

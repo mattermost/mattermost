@@ -39,7 +39,45 @@ export const SCOPED_CONFIGURATION_ROLES: RoleDefinition[] = [
     {value: 'system_guest', label: roleMessages.guestLabel, description: roleMessages.guestDescription},
 ];
 
-export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [];
+const systemSettingMessages = defineMessages({
+    mobileEnableBiometricsLabel: {
+        id: 'admin.scoped_configuration.setting.mobile_enable_biometrics.label',
+        defaultMessage: 'Enable Biometric Authentication',
+        description: 'Setting name in Scoped Configuration for enforcing biometric authentication on mobile apps',
+    },
+    mobileEnableBiometricsDescription: {
+        id: 'admin.scoped_configuration.setting.mobile_enable_biometrics.description',
+        defaultMessage: 'Enforce biometric authentication (with PIN/passcode fallback) before accessing the mobile app',
+        description: 'Setting description in Scoped Configuration explaining mobile biometric authentication override',
+    },
+    mobilePreventScreenCaptureLabel: {
+        id: 'admin.scoped_configuration.setting.mobile_prevent_screen_capture.label',
+        defaultMessage: 'Prevent Screen Capture',
+        description: 'Setting name in Scoped Configuration for blocking screenshots and screen recordings on mobile apps',
+    },
+    mobilePreventScreenCaptureDescription: {
+        id: 'admin.scoped_configuration.setting.mobile_prevent_screen_capture.description',
+        defaultMessage: 'Block screenshots and screen recordings when using the mobile app',
+        description: 'Setting description in Scoped Configuration explaining mobile screen capture prevention override',
+    },
+});
+
+export const AVAILABLE_SYSTEM_SETTINGS: SystemSettingConfigDefinition[] = [
+    {
+        key: 'MobileEnableBiometrics',
+        label: systemSettingMessages.mobileEnableBiometricsLabel,
+        description: systemSettingMessages.mobileEnableBiometricsDescription,
+        valueType: 'bool',
+        defaultValue: 'true',
+    },
+    {
+        key: 'MobilePreventScreenCapture',
+        label: systemSettingMessages.mobilePreventScreenCaptureLabel,
+        description: systemSettingMessages.mobilePreventScreenCaptureDescription,
+        valueType: 'bool',
+        defaultValue: 'true',
+    },
+];
 
 export function getSystemSettingDefinition(key: string): SystemSettingConfigDefinition | undefined {
     return AVAILABLE_SYSTEM_SETTINGS.find((item) => item.key === key);
