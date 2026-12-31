@@ -5,12 +5,17 @@ package api4
 
 import (
 	"context"
+	"encoding/json"
+	"io"
+	"os"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/require"
 )
@@ -220,5 +225,97 @@ func TestDMGMDecisionSearchContext(t *testing.T) {
 		})
 		require.Error(t, err)
 		CheckBadRequestStatus(t, resp)
+	})
+}
+
+func TestDMGMDecisionsForOtherUsersAreAudited(t *testing.T) {
+	logFile, err := os.CreateTemp("", "dm_gm_decisions_audit.log")
+	require.NoError(t, err)
+	defer os.Remove(logFile.Name())
+
+	th := SetupWithServerOptionsAndConfig(t, []app.Option{app.WithLicense(model.NewTestLicense("advanced_logging"))}, func(cfg *model.Config) {
+		cfg.ExperimentalAuditSettings.FileEnabled = model.NewPointer(true)
+		cfg.ExperimentalAuditSettings.FileName = model.NewPointer(logFile.Name())
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.ChannelPermissionActions = true
+	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		*cfg.EmailSettings.SendPushNotifications = false
+	})
+	denied := th.CreateUser(t)
+	th.LinkUserToTeam(t, denied, th.BasicTeam)
+	installDMGMOtherUserRule(t, th, denied.Id)
+
+	actions := []string{model.AccessControlPolicyActionDMGMStart, model.AccessControlPolicyActionDMGMWriteAccess}
+	search := func(otherUserIDs ...string) error {
+		_, _, searchErr := th.Client.SearchAccessControlDecisionActions(context.Background(), model.ActionSearchRequest{
+			Resource: model.Resource{Type: model.AccessControlPolicyTypePermission},
+			Actions:  actions,
+			Context:  &model.ActionSearchContext{OtherUserIDs: otherUserIDs},
+		})
+		return searchErr
+	}
+
+	require.NoError(t, search(th.BasicUser2.Id, denied.Id))
+	unknown := model.NewId()
+	require.Error(t, search(unknown))
+	// No other users named: nothing about anyone else is revealed, so no record.
+	_, _, err = th.Client.SearchAccessControlDecisionActions(context.Background(), model.ActionSearchRequest{
+		Resource: model.Resource{Type: model.AccessControlPolicyTypePermission},
+		Actions:  actions,
+	})
+	require.NoError(t, err)
+
+	require.NoError(t, th.Server.Audit.Flush())
+	require.NoError(t, logFile.Sync())
+	data, err := io.ReadAll(logFile)
+	require.NoError(t, err)
+
+	var entries []map[string]any
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if strings.Contains(line, model.AuditEventSearchDMGMDecisionsForOtherUsers) {
+			var entry map[string]any
+			require.NoError(t, json.Unmarshal([]byte(line), &entry))
+			entries = append(entries, entry)
+		}
+	}
+	require.Len(t, entries, 2, "one record per request that names other users")
+
+	parameters := func(entry map[string]any) map[string]any {
+		return entry["event"].(map[string]any)["parameters"].(map[string]any)
+	}
+
+	t.Run("an answered request records whom it asked about and what was allowed", func(t *testing.T) {
+		entry := entries[0]
+		require.Equal(t, "success", entry["status"])
+		require.Equal(t, th.BasicUser.Id, entry["actor"].(map[string]any)["user_id"])
+		params := parameters(entry)
+		require.Equal(t, []any{th.BasicUser2.Id, denied.Id}, params["other_user_ids"])
+		require.Equal(t, []any{model.AccessControlPolicyActionDMGMStart, model.AccessControlPolicyActionDMGMWriteAccess}, params["actions"])
+		require.Empty(t, params["allowed_actions"], "the rule denies both actions with this user among them")
+	})
+
+	t.Run("allowed actions are recorded as they were answered", func(t *testing.T) {
+		require.NoError(t, search(th.BasicUser2.Id))
+		require.NoError(t, th.Server.Audit.Flush())
+		more, readErr := io.ReadAll(logFile)
+		require.NoError(t, readErr)
+		var entry map[string]any
+		for line := range strings.SplitSeq(string(more), "\n") {
+			if strings.Contains(line, model.AuditEventSearchDMGMDecisionsForOtherUsers) {
+				require.NoError(t, json.Unmarshal([]byte(line), &entry))
+			}
+		}
+		require.NotNil(t, entry)
+		require.Equal(t, "success", entry["status"])
+		require.ElementsMatch(t, []any{model.AccessControlPolicyActionDMGMStart, model.AccessControlPolicyActionDMGMWriteAccess}, parameters(entry)["allowed_actions"])
+	})
+
+	t.Run("a refused request is recorded too", func(t *testing.T) {
+		entry := entries[1]
+		require.Equal(t, "fail", entry["status"])
+		require.Equal(t, []any{unknown}, parameters(entry)["other_user_ids"])
 	})
 }

@@ -1558,6 +1558,10 @@ Mattermost v12.0 introduces the `postDelivered` audit log event, which records e
 <td>A plugin creating or updating an access control policy it owns</td>
 </tr>
 <tr>
+<td><code>searchDMGMDecisionsForOtherUsers</code></td>
+<td>Asking whether the requesting user may start, read, or send to a direct or group message with specific other users. Records the user IDs asked about, the actions asked about and the actions that came back allowed. Refused requests are recorded too.</td>
+</tr>
+<tr>
 <td><code>setActiveStatus</code></td>
 <td>Turning auto-add on or off for one or more policies. The event name dates from when policies had an active state.</td>
 </tr>
