@@ -36,10 +36,14 @@ func (ps *PlatformService) StartSearchEngine() (string, string) {
 				model.SafeDereference(oldESCfg.Username) != model.SafeDereference(newESCfg.Username) ||
 				model.SafeDereference(oldESCfg.Password) != model.SafeDereference(newESCfg.Password) ||
 				model.SafeDereference(oldESCfg.Sniff) != model.SafeDereference(newESCfg.Sniff))
+		// Index templates are only put in Start(), so a template setting
+		// change needs a restart to reach indexes created from now on.
+		templateChanged := ps.SearchEngine.ElasticsearchEngine != nil &&
+			model.SafeDereference(oldESCfg.EnableCJKAnalyzers) != model.SafeDereference(newESCfg.EnableCJKAnalyzers)
 		startingBackfill := !model.SafeDereference(oldESCfg.EnableSearchPublicChannelsWithoutMembership) &&
 			model.SafeDereference(newESCfg.EnableSearchPublicChannelsWithoutMembership)
 
-		if connectionChanged {
+		if connectionChanged || templateChanged {
 			// Signal the watcher to tear down the stale client before
 			// re-evaluating. The watcher will call Stop() + Start()
 			// with the new settings on its next tick.

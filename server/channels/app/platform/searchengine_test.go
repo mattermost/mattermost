@@ -734,6 +734,89 @@ func TestWatcherHealthFlag(t *testing.T) {
 	})
 }
 
+func TestSearchEngineConfigListenerRestart(t *testing.T) {
+	tests := map[string]struct {
+		initial     func(cfg *model.Config)
+		change      func(cfg *model.Config)
+		wantRestart bool
+	}{
+		"enabling CJK analyzers": {
+			initial:     func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(false) },
+			change:      func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(true) },
+			wantRestart: true,
+		},
+		"disabling CJK analyzers": {
+			initial:     func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(true) },
+			change:      func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableCJKAnalyzers = new(false) },
+			wantRestart: true,
+		},
+		"connection username": {
+			initial:     func(cfg *model.Config) { cfg.ElasticsearchSettings.Username = new("elastic") },
+			change:      func(cfg *model.Config) { cfg.ElasticsearchSettings.Username = new("other") },
+			wantRestart: true,
+		},
+		"unrelated setting": {
+			initial: func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableAutocomplete = new(false) },
+			change:  func(cfg *model.Config) { cfg.ElasticsearchSettings.EnableAutocomplete = new(true) },
+		},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			overrideWatcherTimings(t)
+			ps := Setup(t).Service
+			ps.UpdateConfig(func(cfg *model.Config) {
+				cfg.ElasticsearchSettings.EnableIndexing = new(true)
+				cfg.ElasticsearchSettings.EnableSearching = new(true)
+				tc.initial(cfg)
+			})
+
+			engineMock := &searchenginemocks.SearchEngineInterface{}
+			ps.SearchEngine = searchengine.NewBroker(ps.Config())
+			ps.SearchEngine.ElasticsearchEngine = engineMock
+			ps.esWatcher = newSearchEngineWatcher(ps)
+
+			var active atomic.Bool
+			active.Store(true)
+			var stopCalls, startCalls atomic.Int32
+			engineMock.On("GetName").Return("test-engine").Maybe()
+			engineMock.On("IsEnabled").Return(true).Maybe()
+			engineMock.On("IsActive").Return(func() bool { return active.Load() }).Maybe()
+			engineMock.On("IsHealthy").Return(true).Maybe()
+			engineMock.On("SetHealthy", mock.Anything).Maybe()
+			engineMock.On("HealthCheck", mock.Anything).Return(nil).Maybe()
+			engineMock.On("UpdateConfig", mock.Anything).Maybe()
+			engineMock.On("Stop").Return(func() *model.AppError {
+				stopCalls.Add(1)
+				active.Store(false)
+				return nil
+			}).Maybe()
+			engineMock.On("Start", mock.Anything).Return(func(context.Context) *model.AppError {
+				startCalls.Add(1)
+				active.Store(true)
+				return nil
+			}).Maybe()
+
+			ps.esWatcher.start()
+			t.Cleanup(ps.esWatcher.stop)
+
+			want := ps.Config().Clone()
+			tc.change(want)
+			ps.UpdateConfig(tc.change)
+			require.Equal(t, want.ElasticsearchSettings, ps.Config().ElasticsearchSettings, "the config change should be saved")
+
+			restarted := func() bool { return stopCalls.Load() == 1 && startCalls.Load() == 1 }
+			if tc.wantRestart {
+				require.Eventually(t, restarted, 2*time.Second, 5*time.Millisecond,
+					"the watcher should stop and start the engine again so Start() re-puts the index templates")
+			} else {
+				require.Never(t, func() bool { return stopCalls.Load() > 0 || startCalls.Load() > 0 },
+					200*time.Millisecond, 5*time.Millisecond)
+			}
+		})
+	}
+}
+
 func TestSearchEngineConnectionTested(t *testing.T) {
 	// startInBackoff starts a watcher whose engine never starts, waits for its
 	// first Start() attempt, and returns the number of attempts so far.
