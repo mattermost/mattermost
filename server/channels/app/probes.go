@@ -201,6 +201,9 @@ func (c *dbReadinessChecker) Stop() {
 // While draining, readiness probes (/readyz) report 503 Service Unavailable.
 func (s *Server) SetDraining(draining bool) {
 	s.draining.Store(draining)
+	if s.platform != nil {
+		s.platform.SetDraining(draining)
+	}
 }
 
 // IsDraining reports whether the server is currently draining traffic for shutdown.

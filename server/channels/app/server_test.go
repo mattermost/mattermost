@@ -24,14 +24,17 @@ import (
 	"time"
 
 	"github.com/getsentry/sentry-go"
+	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/acme"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
@@ -890,4 +893,271 @@ func nextBrowserLocation(rec *httptest.ResponseRecorder) string {
 	}
 
 	return ""
+}
+
+type shutdownTimingCluster struct {
+	testlib.FakeClusterInterface
+	id            string
+	infos         []*model.ClusterInfo
+	stoppedAt     atomic.Int64
+	reconcileAt   atomic.Int64
+	reconcileFunc func(userID string) (int, *model.AppError)
+}
+
+func (c *shutdownTimingCluster) GetClusterId() string {
+	return c.id
+}
+
+func (c *shutdownTimingCluster) GetClusterInfos() ([]*model.ClusterInfo, error) {
+	return c.infos, nil
+}
+
+func (c *shutdownTimingCluster) WebConnCountForUser(userID string) (int, *model.AppError) {
+	c.reconcileAt.CompareAndSwap(0, time.Now().UnixNano())
+	if c.reconcileFunc != nil {
+		return c.reconcileFunc(userID)
+	}
+	return 0, nil
+}
+
+func (c *shutdownTimingCluster) StopInterNodeCommunication() {
+	c.stoppedAt.Store(time.Now().UnixNano())
+}
+
+func newMultiNodeShutdownCluster() *shutdownTimingCluster {
+	return &shutdownTimingCluster{
+		id: "node-1",
+		infos: []*model.ClusterInfo{
+			{Id: "node-1", IPAddress: "10.0.0.1"},
+			{Id: "node-2", IPAddress: "10.0.0.2"},
+		},
+	}
+}
+
+func registerShutdownTestWebConn(t *testing.T, s *Server, wsAddr net.Addr) *platform.WebConn {
+	t.Helper()
+	ws, _, err := (&websocket.Dialer{}).Dial("ws://"+wsAddr.String(), nil)
+	require.NoError(t, err)
+
+	sess := model.Session{
+		Id:        model.NewId(),
+		Token:     model.NewId(),
+		UserId:    model.NewId(),
+		ExpiresAt: model.GetMillis() + time.Hour.Milliseconds(),
+	}
+	wc := s.platform.NewWebConn(&platform.WebConnConfig{
+		WebSocket:    ws,
+		Session:      sess,
+		TFunc:        i18n.IdentityTfunc(),
+		Locale:       "en",
+		ConnectionID: model.NewId(),
+	}, New(ServerConnector(s.Channels())), s.Channels())
+	require.NoError(t, s.platform.HubRegister(wc))
+	go wc.Pump()
+	require.Eventually(t, func() bool {
+		return s.platform.WebConnCountForUser(sess.UserId) == 1
+	}, 5*time.Second, 10*time.Millisecond)
+	return wc
+}
+
+func TestShutdownPostDrainHandoffWindow(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	wsServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		upgrader := &websocket.Upgrader{}
+		conn, err := upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer conn.Close()
+		for {
+			if _, _, readErr := conn.ReadMessage(); readErr != nil {
+				return
+			}
+		}
+	}))
+	defer wsServer.Close()
+
+	t.Run("multi-node server with drained connections waits for handoff then stops hubs and reconciles before stopping cluster", func(t *testing.T) {
+		cluster := newMultiNodeShutdownCluster()
+		s, err := newServerWithConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.ListenAddress = "localhost:0"
+			*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+			*cfg.ServiceSettings.WebSocketDrainSeconds = 1
+			*cfg.ClusterSettings.Enable = true
+		})
+		require.NoError(t, err)
+		s.platform.SetCluster(cluster)
+		s.wsPostDrainHandoffWindow = 1500 * time.Millisecond
+
+		require.NoError(t, s.Start())
+
+		wc := registerShutdownTestWebConn(t, s, wsServer.Listener.Addr())
+		userID := wc.UserId
+		connID := wc.GetConnectionID()
+
+		hubAliveDuringHandoff := make(chan bool, 1)
+		s.onPostDrainWaitStart = func() {
+			// Hubs must remain up during the post-drain handoff wait so peers can still query them.
+			hub := s.platform.GetHubForUserId(userID)
+			hubAliveDuringHandoff <- hub != nil && hub.HasUser(userID)
+		}
+
+		start := time.Now()
+		s.Shutdown()
+
+		select {
+		case alive := <-hubAliveDuringHandoff:
+			assert.True(t, alive, "hub must remain running with inactive connection %s during handoff window", connID)
+		default:
+			require.FailNow(t, "expected Shutdown to enter post-drain handoff wait")
+		}
+
+		reconcileNano := cluster.reconcileAt.Load()
+		stoppedNano := cluster.stoppedAt.Load()
+		require.NotZero(t, reconcileNano, "expected residual status reconciliation to run after handoff deadline")
+		require.NotZero(t, stoppedNano, "expected StopInterNodeCommunication to be called")
+		assert.GreaterOrEqual(t, time.Unix(0, reconcileNano).Sub(start), 1000*time.Millisecond, "reconcile ran before post-drain handoff window elapsed")
+		assert.LessOrEqual(t, reconcileNano, stoppedNano, "reconcile must run before StopInterNodeCommunication")
+		assert.True(t, s.platform.IsDraining(), "platform should be marked draining during shutdown")
+	})
+
+	t.Run("multi-node server with zero drained connections skips post-drain handoff wait", func(t *testing.T) {
+		cluster := newMultiNodeShutdownCluster()
+		s, err := newServerWithConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.ListenAddress = "localhost:0"
+			*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+			*cfg.ServiceSettings.WebSocketDrainSeconds = 1
+			*cfg.ClusterSettings.Enable = true
+		})
+		require.NoError(t, err)
+		s.platform.SetCluster(cluster)
+		s.wsPostDrainHandoffWindow = 5 * time.Second
+
+		require.NoError(t, s.Start())
+
+		start := time.Now()
+		s.Shutdown()
+
+		assert.Less(t, time.Since(start), 2*time.Second, "idle pod with zero drained connections must skip post-drain handoff wait")
+	})
+
+	t.Run("post-drain handoff window overlaps with HTTP shutdown", func(t *testing.T) {
+		cluster := newMultiNodeShutdownCluster()
+		s, err := newServerWithConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.ListenAddress = "localhost:0"
+			*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+			*cfg.ServiceSettings.WebSocketDrainSeconds = 1
+			*cfg.ServiceSettings.ShutdownTimeoutSeconds = 5
+			*cfg.ClusterSettings.Enable = true
+		})
+		require.NoError(t, err)
+		s.platform.SetCluster(cluster)
+		s.wsPostDrainHandoffWindow = 500 * time.Millisecond
+
+		reqStarted := make(chan struct{})
+		releaseReq := make(chan struct{})
+		s.RootRouter.HandleFunc("/test-slow-shutdown", func(w http.ResponseWriter, _ *http.Request) {
+			close(reqStarted)
+			<-releaseReq
+			w.WriteHeader(http.StatusOK)
+		})
+
+		require.NoError(t, s.Start())
+		registerShutdownTestWebConn(t, s, wsServer.Listener.Addr())
+
+		reqDone := make(chan error, 1)
+		go func() {
+			resp, reqErr := http.Get("http://localhost:" + strconv.Itoa(s.ListenAddr.Port) + "/test-slow-shutdown")
+			if resp != nil {
+				resp.Body.Close()
+			}
+			reqDone <- reqErr
+		}()
+		<-reqStarted
+
+		shutdownDone := make(chan struct{})
+		go func() {
+			defer close(shutdownDone)
+			s.Shutdown()
+		}()
+
+		// Hold the HTTP request longer than the 500ms handoff window.
+		time.Sleep(700 * time.Millisecond)
+		httpReleasedAt := time.Now()
+		close(releaseReq)
+
+		require.NoError(t, <-reqDone)
+		<-shutdownDone
+
+		stoppedNano := cluster.stoppedAt.Load()
+		require.NotZero(t, stoppedNano)
+		// Because the 500ms window already elapsed during StopHTTPServer,
+		// StopInterNodeCommunication should run promptly after HTTP completes.
+		afterHTTP := time.Unix(0, stoppedNano).Sub(httpReleasedAt)
+		assert.Less(t, afterHTTP, 450*time.Millisecond, "post-drain wait should overlap with HTTP shutdown, not stack after it")
+	})
+
+	t.Run("CancelShutdownDrain cancels active post-drain handoff wait", func(t *testing.T) {
+		cluster := newMultiNodeShutdownCluster()
+		s, err := newServerWithConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.ListenAddress = "localhost:0"
+			*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+			*cfg.ServiceSettings.WebSocketDrainSeconds = 1
+			*cfg.ClusterSettings.Enable = true
+		})
+		require.NoError(t, err)
+		s.platform.SetCluster(cluster)
+		s.wsPostDrainHandoffWindow = 5 * time.Second
+
+		waitStarted := make(chan struct{})
+		s.onPostDrainWaitStart = func() {
+			close(waitStarted)
+		}
+
+		require.NoError(t, s.Start())
+		registerShutdownTestWebConn(t, s, wsServer.Listener.Addr())
+
+		start := time.Now()
+		shutdownDone := make(chan struct{})
+		go func() {
+			defer close(shutdownDone)
+			s.Shutdown()
+		}()
+
+		select {
+		case <-waitStarted:
+		case <-time.After(5 * time.Second):
+			require.FailNow(t, "Shutdown never entered post-drain handoff wait")
+		}
+
+		s.CancelShutdownDrain()
+		<-shutdownDone
+
+		assert.Less(t, time.Since(start), 2*time.Second, "CancelShutdownDrain should abort the post-drain wait immediately")
+	})
+
+	t.Run("single-node server skips post-drain handoff wait", func(t *testing.T) {
+		cluster := &shutdownTimingCluster{
+			id:    "node-1",
+			infos: []*model.ClusterInfo{{Id: "node-1", IPAddress: "10.0.0.1"}},
+		}
+		s, err := newServerWithConfig(t, func(cfg *model.Config) {
+			*cfg.ServiceSettings.ListenAddress = "localhost:0"
+			*cfg.ServiceSettings.ShutdownDelaySeconds = 0
+			*cfg.ServiceSettings.WebSocketDrainSeconds = 1
+			*cfg.ClusterSettings.Enable = true
+		})
+		require.NoError(t, err)
+		s.platform.SetCluster(cluster)
+		s.wsPostDrainHandoffWindow = 5 * time.Second
+
+		require.NoError(t, s.Start())
+		registerShutdownTestWebConn(t, s, wsServer.Listener.Addr())
+
+		start := time.Now()
+		s.Shutdown()
+
+		assert.Less(t, time.Since(start), 2*time.Second, "single-node shutdown must not wait for cluster handoff")
+	})
 }
