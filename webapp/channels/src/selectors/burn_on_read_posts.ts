@@ -49,6 +49,18 @@ export function hasUserRevealedBurnOnReadPost(state: GlobalState, postId: string
 }
 
 /**
+ * Returns whether the post is a Burn-on-Read post that the current user revealed as a recipient.
+ * Always false for the sender.
+ */
+export function isRevealedBurnOnReadForRecipient(state: GlobalState, post?: Post): boolean {
+    if (!post || post.type !== PostTypes.BURN_ON_READ) {
+        return false;
+    }
+
+    return post.user_id !== getCurrentUserId(state) && typeof post.metadata?.expire_at === 'number';
+}
+
+/**
  * Returns whether the specified Burn-on-Read post should display concealed placeholder.
  * This is true when:
  * - Post is a BoR post

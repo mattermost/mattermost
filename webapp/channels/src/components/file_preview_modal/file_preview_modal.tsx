@@ -15,6 +15,7 @@ import AudioVideoPreview from 'components/audio_video_preview';
 import CodePreview, {canToggleMarkdownPreview, hasSupportedLanguage} from 'components/code_preview';
 import FileInfoPreview from 'components/file_info_preview';
 import LoadingImagePreview from 'components/loading_image_preview';
+import {MarkdownPostIdContext} from 'components/markdown_view_toggle/markdown_toggle_context';
 import type {Props as PDFPreviewComponentProps} from 'components/pdf_preview';
 
 import Constants, {FileTypes, ZoomSettings} from 'utils/constants';
@@ -47,6 +48,12 @@ export type Props = {
     fileInfos: Array<FileInfo | LinkInfo>;
 
     isMobileView: boolean;
+
+    /**
+     * The files belong to a revealed Burn-on-Read post and the current user is a recipient
+     */
+    isRevealedBurnOnRead?: boolean;
+
     pluginFilePreviewComponents: FilePreviewComponent[];
     onExited: () => void;
 
@@ -230,6 +237,13 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         document.addEventListener('keydown', this.handleKeyDown);
 
         this.showImage(this.props.startIndex);
+    }
+
+    componentDidUpdate(prevProps: Props) {
+        // Expiry, burning and deletion all remove a Burn-on-Read post from the store
+        if (prevProps.post?.type === Constants.PostTypes.BURN_ON_READ && !this.props.post) {
+            this.handleModalClose();
+        }
     }
 
     componentWillUnmount() {
@@ -643,7 +657,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                 );
             } else if (hasSupportedLanguage(fileInfo)) {
                 dialogClassName += ' modal-code';
-                canCopyContent = true;
+                canCopyContent = !this.props.isRevealedBurnOnRead;
                 canToggleMarkdown = canToggleMarkdownPreview(fileInfo.extension, this.props.isMobileView);
                 content = (
                     <CodePreview
@@ -753,7 +767,9 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                                 )}
                                 onClick={this.handleBgClose}
                             >
-                                {content}
+                                <MarkdownPostIdContext.Provider value={this.props.post?.id}>
+                                    {content}
+                                </MarkdownPostIdContext.Provider>
                             </div>
                             { this.props.isMobileView &&
                                 <FilePreviewModalFooter
