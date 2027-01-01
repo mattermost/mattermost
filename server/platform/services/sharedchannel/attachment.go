@@ -14,6 +14,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/platform/services/remotecluster"
 )
 
@@ -200,6 +201,16 @@ func (scs *Service) onReceiveUploadCreate(msg model.RemoteClusterMsg, rc *model.
 	us.RemoteId = rc.RemoteId // don't let remotes try to impersonate each other
 
 	rctx := request.EmptyContext(scs.server.Log())
+
+	// Read from the primary: the author may have synced moments ago and a lagging replica would reject their attachments.
+	user, err := scs.server.GetStore().User().Get(store.RequestContextWithMaster(rctx), us.UserId)
+	if err != nil {
+		return fmt.Errorf("could not fetch user for upload session: %w", err)
+	}
+	if user.GetRemoteID() != rc.RemoteId {
+		return fmt.Errorf("upload session rejected: %w", ErrRemoteIDMismatch)
+	}
+
 	usSaved, appErr := scs.app.CreateUploadSession(rctx, &us)
 	if appErr != nil {
 		// The transport can resend this request after the first copy already saved the session.
@@ -212,6 +223,44 @@ func (scs *Service) onReceiveUploadCreate(msg model.RemoteClusterMsg, rc *model.
 
 	response.SetPayload(usSaved)
 	return nil
+}
+
+// attachableFileIDs drops the ids of files a remote may not attach to a post: files it did not
+// upload for the post's author to the post's channel, and files attached to another post.
+// Ids with no file yet are kept, since a remote's file can arrive after its post.
+// Ids in currentIDs, the ones the stored post already lists, are kept unchecked: dropping
+// one would make UpdatePost delete that file.
+func (scs *Service) attachableFileIDs(fileIDs, currentIDs model.StringArray, postID, channelID, authorID, remoteID string) (model.StringArray, error) {
+	newIDs := make([]string, 0, len(fileIDs))
+	for _, id := range fileIDs {
+		if !currentIDs.Contains(id) {
+			newIDs = append(newIDs, id)
+		}
+	}
+	if len(newIDs) == 0 {
+		return fileIDs, nil
+	}
+
+	infos, err := scs.server.GetStore().FileInfo().GetByIds(newIDs, true, false, true)
+	if err != nil {
+		return nil, fmt.Errorf("could not fetch files for sync post: %w", err)
+	}
+
+	rejected := make(map[string]bool, len(infos))
+	for _, fi := range infos {
+		fromRemote := fi.RemoteId != nil && *fi.RemoteId == remoteID
+		if !fromRemote || fi.ChannelId != channelID || fi.CreatorId != authorID || (fi.PostId != "" && fi.PostId != postID) {
+			rejected[fi.Id] = true
+		}
+	}
+
+	attachable := make(model.StringArray, 0, len(fileIDs))
+	for _, id := range fileIDs {
+		if !rejected[id] {
+			attachable = append(attachable, id)
+		}
+	}
+	return attachable, nil
 }
 
 func isSameUploadRequest(saved, req *model.UploadSession) bool {

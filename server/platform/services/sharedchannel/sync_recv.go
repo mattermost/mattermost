@@ -567,6 +567,12 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			post.Metadata.PropertyValues = nil
 		}
 
+		fileIDs, fileErr := scs.attachableFileIDs(post.FileIds, nil, post.Id, post.ChannelId, post.UserId, rc.RemoteId)
+		if fileErr != nil {
+			return nil, fileErr
+		}
+		post.FileIds = fileIDs
+
 		// The post is federated (RemoteId set) and its author is verified above
 		// to belong to the remote, which already enforced mm_blocks_actions
 		// authority. Preserve the prop through the create-time strip, mirroring
@@ -627,6 +633,11 @@ func (scs *Service) upsertSyncPost(post *model.Post, targetChannel *model.Channe
 			if post.Metadata != nil {
 				post.Metadata.PropertyValues = nil
 			}
+			fileIDs, fileErr := scs.attachableFileIDs(post.FileIds, rpost.FileIds, rpost.Id, rpost.ChannelId, rpost.UserId, rc.RemoteId)
+			if fileErr != nil {
+				return nil, fileErr
+			}
+			post.FileIds = fileIDs
 			// The post is federated and remote-owned (verified above); the origin
 			// cluster already enforced both mm_blocks_actions and integration-prop
 			// authority, so allow the synced values through the UpdatePost freeze —
