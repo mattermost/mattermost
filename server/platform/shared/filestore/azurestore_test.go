@@ -145,6 +145,30 @@ func TestBuildAzureServiceURL(t *testing.T) {
 	}
 }
 
+func TestBuildAzureClientOptions(t *testing.T) {
+	t.Run("commercial cloud without skip verify uses the SDK default transport", func(t *testing.T) {
+		require.Nil(t, buildAzureClientOptions(FileBackendSettings{AzureCloud: model.AzureCloudCommercial}))
+	})
+
+	t.Run("commercial cloud with skip verify keeps the default transport settings", func(t *testing.T) {
+		opts := buildAzureClientOptions(FileBackendSettings{
+			AzureCloud: model.AzureCloudCommercial,
+			SkipVerify: true,
+		})
+		require.NotNil(t, opts)
+
+		client, ok := opts.Transport.(*http.Client)
+		require.True(t, ok)
+		transport, ok := client.Transport.(*http.Transport)
+		require.True(t, ok)
+
+		require.NotNil(t, transport.TLSClientConfig)
+		require.True(t, transport.TLSClientConfig.InsecureSkipVerify)
+		require.NotNil(t, transport.Proxy, "the default transport proxy settings should be preserved")
+		require.Greater(t, transport.IdleConnTimeout, time.Duration(0))
+	})
+}
+
 func TestAzureFileBackendPrefix(t *testing.T) {
 	tests := []struct {
 		name     string
