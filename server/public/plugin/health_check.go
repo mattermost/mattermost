@@ -28,7 +28,7 @@ type PluginHealthCheckJob struct {
 
 // run continuously performs health checks on all active plugins, on a timer.
 func (job *PluginHealthCheckJob) run() {
-	mlog.Debug("Plugin health check job starting.")
+	job.env.logger.Debug("Plugin health check job starting.")
 	defer close(job.cancelled)
 
 	ticker := time.NewTicker(HealthCheckInterval)
@@ -56,22 +56,22 @@ func (job *PluginHealthCheckJob) CheckPlugin(id string) {
 		return
 	}
 
-	mlog.Warn("Health check failed for plugin", mlog.String("plugin_id", id), mlog.Err(err))
+	job.env.logger.Warn("Health check failed for plugin", mlog.String("plugin_id", id), mlog.Err(err))
 	timestamps := job.getStoredTimestamps(id)
 	timestamps = append(timestamps, time.Now())
 
 	if shouldDeactivatePlugin(timestamps) {
 		// Order matters here, must deactivate first and then set plugin state
-		mlog.Debug("Deactivating plugin due to multiple crashes", mlog.String("plugin_id", id))
+		job.env.logger.Debug("Deactivating plugin due to multiple crashes", mlog.String("plugin_id", id))
 		job.env.Deactivate(id)
 
 		// Reset timestamp state for this plugin
 		job.failureTimestamps.Delete(id)
 		job.env.setPluginState(id, model.PluginStateFailedToStayRunning)
 	} else {
-		mlog.Debug("Restarting plugin due to failed health check", mlog.String("plugin_id", id))
+		job.env.logger.Debug("Restarting plugin due to failed health check", mlog.String("plugin_id", id))
 		if err := job.env.RestartPlugin(id); err != nil {
-			mlog.Error("Failed to restart plugin", mlog.String("plugin_id", id), mlog.Err(err))
+			job.env.logger.Error("Failed to restart plugin", mlog.String("plugin_id", id), mlog.Err(err))
 		}
 
 		// Store this failure so we can continue to monitor the plugin

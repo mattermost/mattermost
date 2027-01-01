@@ -63,14 +63,10 @@ func findPath(path string, baseSearchPaths []string, workingDirFirst bool, filte
 		found, err := filepath.Abs(filepath.Join(parent, path))
 		if err != nil {
 			continue
-		} else if fileInfo, err := os.Stat(found); err == nil {
-			if filter != nil {
-				if filter(fileInfo) {
-					return found
-				}
-			} else {
-				return found
-			}
+		}
+
+		if fileInfo, err := os.Stat(found); err == nil && (filter == nil || filter(fileInfo)) {
+			return found
 		}
 	}
 

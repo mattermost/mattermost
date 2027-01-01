@@ -163,8 +163,8 @@ func (env *Environment) TransitionallyPrepackagedPlugins() []*PrepackagedPlugin 
 // ClearTransitionallyPrepackagedPlugins clears the list of plugins transitionally prepackaged
 // in the local prepackaged_plugins folder.
 func (env *Environment) ClearTransitionallyPrepackagedPlugins() {
-	env.prepackagedPluginsLock.RLock()
-	defer env.prepackagedPluginsLock.RUnlock()
+	env.prepackagedPluginsLock.Lock()
+	defer env.prepackagedPluginsLock.Unlock()
 
 	env.transitionallyPrepackagedPlugins = nil
 }
@@ -203,12 +203,18 @@ func (env *Environment) IsStarting(id string) bool {
 	return p.State == model.PluginStateRunning && p.supervisor == nil && p.BundleInfo.Manifest.HasServer()
 }
 
-func (env *Environment) SetPluginError(id string, err string) {
+// updateRegisteredPlugin applies update to the registered plugin with the given id, if any,
+// and stores the result.
+func (env *Environment) updateRegisteredPlugin(id string, update func(p *registeredPlugin)) {
 	if rp, ok := env.registeredPlugins.Load(id); ok {
 		p := rp.(registeredPlugin)
-		p.Error = err
+		update(&p)
 		env.registeredPlugins.Store(id, p)
 	}
+}
+
+func (env *Environment) SetPluginError(id string, err string) {
+	env.updateRegisteredPlugin(id, func(p *registeredPlugin) { p.Error = err })
 }
 
 func (env *Environment) getPluginError(id string) string {
@@ -231,28 +237,16 @@ func (env *Environment) GetPluginState(id string) int {
 
 // setPluginState sets the current state of a plugin (disabled, running, or error)
 func (env *Environment) setPluginState(id string, state int) {
-	if rp, ok := env.registeredPlugins.Load(id); ok {
-		p := rp.(registeredPlugin)
-		p.State = state
-		env.registeredPlugins.Store(id, p)
-	}
+	env.updateRegisteredPlugin(id, func(p *registeredPlugin) { p.State = state })
 }
 
 // setPluginSupervisor records the supervisor for a registered plugin.
 func (env *Environment) setPluginSupervisor(id string, supervisor *supervisor) {
-	if rp, ok := env.registeredPlugins.Load(id); ok {
-		p := rp.(registeredPlugin)
-		p.supervisor = supervisor
-		env.registeredPlugins.Store(id, p)
-	}
+	env.updateRegisteredPlugin(id, func(p *registeredPlugin) { p.supervisor = supervisor })
 }
 
 func (env *Environment) setPluginImplemented(id string, implemented [TotalHooksID]bool) {
-	if rp, ok := env.registeredPlugins.Load(id); ok {
-		p := rp.(registeredPlugin)
-		p.implemented = implemented
-		env.registeredPlugins.Store(id, p)
-	}
+	env.updateRegisteredPlugin(id, func(p *registeredPlugin) { p.implemented = implemented })
 }
 
 // PluginImplements reports whether the active plugin with the given id implements hookID.
@@ -455,7 +449,7 @@ func (env *Environment) Activate(id string) (manifest *model.Manifest, activated
 		return nil, false, fmt.Errorf("unable to start plugin: must at least have a web app or server component")
 	}
 
-	mlog.Debug("Plugin activated", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
+	env.logger.Debug("Plugin activated", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
 
 	return pluginInfo.Manifest, true, nil
 }
@@ -516,15 +510,13 @@ func (env *Environment) Reattach(manifest *model.Manifest, pluginReattachConfig 
 		return err
 	}
 
-	mlog.Debug("Plugin reattached", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
+	env.logger.Debug("Plugin reattached", mlog.String("plugin_id", pluginInfo.Manifest.Id), mlog.String("version", pluginInfo.Manifest.Version))
 
 	return nil
 }
 
 func (env *Environment) RemovePlugin(id string) {
-	if _, ok := env.registeredPlugins.Load(id); ok {
-		env.registeredPlugins.Delete(id)
-	}
+	env.registeredPlugins.Delete(id)
 }
 
 // deactivateAndTeardown runs OnDeactivate (with a 10-second timeout), then marks the plugin
@@ -610,11 +602,7 @@ func (env *Environment) Shutdown() {
 
 	wg.Wait()
 
-	env.registeredPlugins.Range(func(key, value any) bool {
-		env.registeredPlugins.Delete(key)
-
-		return true
-	})
+	env.registeredPlugins.Clear()
 }
 
 // UnpackWebappBundle unpacks webapp bundle for a given plugin id on disk.
@@ -735,7 +723,7 @@ func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, mani
 		result := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
 
 		if env.metrics != nil {
-			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
+			elapsedTime := time.Since(hookStartTime).Seconds()
 			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
 		}
 
@@ -743,7 +731,7 @@ func (env *Environment) RunMultiPluginHook(hookRunnerFunc func(hooks Hooks, mani
 	})
 
 	if env.metrics != nil {
-		elapsedTime := float64(time.Since(startTime)) / float64(time.Second)
+		elapsedTime := time.Since(startTime).Seconds()
 		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
 }
@@ -773,7 +761,7 @@ func (env *Environment) RunMultiPluginHookExcluding(
 		cont := hookRunnerFunc(rp.supervisor.Hooks(), rp.BundleInfo.Manifest)
 
 		if env.metrics != nil {
-			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
+			elapsedTime := time.Since(hookStartTime).Seconds()
 			env.metrics.ObservePluginMultiHookIterationDuration(id, elapsedTime)
 		}
 
@@ -781,7 +769,7 @@ func (env *Environment) RunMultiPluginHookExcluding(
 	})
 
 	if env.metrics != nil {
-		elapsedTime := float64(time.Since(startTime)) / float64(time.Second)
+		elapsedTime := time.Since(startTime).Seconds()
 		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
 }
@@ -804,7 +792,7 @@ func (env *Environment) RunMultiPluginHookWithRPCErr(hookRunnerFunc func(hooks H
 		cont, err := hookRunnerFunc(rp.supervisor.HooksWithRPCErr(), rp.BundleInfo.Manifest)
 
 		if env.metrics != nil {
-			elapsedTime := float64(time.Since(hookStartTime)) / float64(time.Second)
+			elapsedTime := time.Since(hookStartTime).Seconds()
 			env.metrics.ObservePluginMultiHookIterationDuration(rp.BundleInfo.Manifest.Id, elapsedTime)
 		}
 
@@ -816,7 +804,7 @@ func (env *Environment) RunMultiPluginHookWithRPCErr(hookRunnerFunc func(hooks H
 	})
 
 	if env.metrics != nil {
-		elapsedTime := float64(time.Since(startTime)) / float64(time.Second)
+		elapsedTime := time.Since(startTime).Seconds()
 		env.metrics.ObservePluginMultiHookDuration(elapsedTime)
 	}
 	return retErr
@@ -846,15 +834,14 @@ func (env *Environment) SetPrepackagedPlugins(plugins, transitionalPlugins []*Pr
 }
 
 func newRegisteredPlugin(bundle *model.BundleInfo) registeredPlugin {
-	state := model.PluginStateNotRunning
-	return registeredPlugin{State: state, BundleInfo: bundle}
+	return registeredPlugin{State: model.PluginStateNotRunning, BundleInfo: bundle}
 }
 
 // TogglePluginHealthCheckJob starts a new job if one is not running and is set to enabled, or kills an existing one if set to disabled.
 func (env *Environment) TogglePluginHealthCheckJob(enable bool) {
 	// Config is set to enable. No job exists, start a new job.
 	if enable && env.pluginHealthCheckJob == nil {
-		mlog.Debug("Enabling plugin health check job", mlog.Duration("interval_s", HealthCheckInterval))
+		env.logger.Debug("Enabling plugin health check job", mlog.Duration("interval_s", HealthCheckInterval))
 
 		job := newPluginHealthCheckJob(env)
 		env.pluginHealthCheckJob = job
@@ -863,7 +850,7 @@ func (env *Environment) TogglePluginHealthCheckJob(enable bool) {
 
 	// Config is set to disable. Job exists, kill existing job.
 	if !enable && env.pluginHealthCheckJob != nil {
-		mlog.Debug("Disabling plugin health check job")
+		env.logger.Debug("Disabling plugin health check job")
 
 		env.pluginHealthCheckJob.Cancel()
 		env.pluginHealthCheckJob = nil
