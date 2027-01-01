@@ -41,13 +41,13 @@
     }
 
     &--warning {
-        animation: pulse 1s ease-in-out infinite;
+        animation: burn-on-read-timer-pulse 1s ease-in-out infinite;
         background: var(--dnd-indicator, #d24b4e);
         color: #ffffff;
     }
 
     &--expired {
-        animation: fadeOut 2s ease-out forwards;
+        animation: burn-on-read-timer-fade-out 2s ease-out forwards;
     }
 
     &__tooltip {
@@ -64,7 +64,7 @@
     }
 }
 
-@keyframes pulse {
+@keyframes burn-on-read-timer-pulse {
     0%,
     100% {
         opacity: 1;
@@ -75,7 +75,7 @@
     }
 }
 
-@keyframes fadeOut {
+@keyframes burn-on-read-timer-fade-out {
     0% {
         opacity: 1;
         transform: scale(1);
