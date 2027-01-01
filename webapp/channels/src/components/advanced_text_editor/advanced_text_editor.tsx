@@ -858,6 +858,21 @@ const AdvancedTextEditor = ({
 
     const submitDraft = useMemo(() => sanitizeDraftForSubmit(draft), [draft, sanitizeDraftForSubmit]);
 
+    const announceMessageSent = useCallback(() => {
+        const messageStatusElement = messageStatusRef.current;
+        if (!messageStatusElement) {
+            return;
+        }
+
+        // The second wording differs only by a non-breaking space, so a repeated success is
+        // announced again without a literal entity reaching the screen reader.
+        if (messageStatusElement.textContent === 'Message Sent') {
+            messageStatusElement.textContent = 'Message Sent\u00A0';
+        } else {
+            messageStatusElement.textContent = 'Message Sent';
+        }
+    }, []);
+
     const [handleSubmit, errorClass] = useSubmit(
         submitDraft,
         postError ?? attributeError,
@@ -877,39 +892,13 @@ const AdvancedTextEditor = ({
         postId,
         agentMode ? undefined : composerAttributes.values,
         isStopActive,
+        announceMessageSent,
     );
 
     const handleSubmitWithErrorHandling = useCallback((submittingDraft?: PostDraft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions) => {
-        const announceMessageSent = () => {
-            const messageStatusElement = messageStatusRef.current;
-            if (!messageStatusElement) {
-                return;
-            }
-            if (messageStatusElement.textContent === 'Message Sent') {
-                messageStatusElement.textContent = 'Message Sent &nbsp;';
-            } else {
-                messageStatusElement.textContent = 'Message Sent';
-            }
-        };
-
         const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
-        const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
-        if (errorClass) {
-            return result;
-        }
-
-        if (!schedulingInfo) {
-            announceMessageSent();
-            return result;
-        }
-
-        return result.then((response) => {
-            if (!response?.error && !response?.skipped) {
-                announceMessageSent();
-            }
-            return response;
-        });
-    }, [errorClass, handleSubmit, sanitizeDraftForSubmit]);
+        return handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
+    }, [handleSubmit, sanitizeDraftForSubmit]);
 
     const handleCancel = useCallback(() => {
         handleDraftChange({
@@ -1688,6 +1677,7 @@ const AdvancedTextEditor = ({
                 ref={messageStatusRef}
                 aria-live='assertive'
                 className='sr-only'
+                data-testid='message-status'
             />
             {linkPopoverEditor && !linkPopoverEditor.isDestroyed && (
                 <LinkPopover

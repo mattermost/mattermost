@@ -84,6 +84,7 @@ const useSubmit = (
     postId?: string,
     propertyValues?: Array<{field_id: string; value: unknown}>,
     isSubmitBlocked?: () => boolean,
+    onSubmitted?: () => void,
 ) => {
     const getGroupMentions = useGroups(channelId, draft.message);
 
@@ -281,6 +282,7 @@ const useSubmit = (
         }
 
         isDraftSubmitting.current = false;
+        onSubmitted?.();
         return {};
     }, [
         dispatch,
@@ -303,6 +305,7 @@ const useSubmit = (
         editingPostRefocusId,
         propertyValues,
         isSubmitBlocked,
+        onSubmitted,
     ]);
 
     const setUpdatedFileIds = useCallback((draft: PostDraft) => {
