@@ -143,7 +143,7 @@
     "@types/zen-observable": "0.8.7",
     "@typescript/native": "npm:typescript@7.1.2",
     "babel-plugin-styled-components": "2.4.0",
-    "babel-plugin-transform-import-meta": "2.3.3",
+    "babel-plugin-transform-import-meta": "3.1.0",
     "copy-webpack-plugin": "14.0.0",
     "emoji-datasource": "6.1.1",
     "emoji-datasource-apple": "6.1.1",
