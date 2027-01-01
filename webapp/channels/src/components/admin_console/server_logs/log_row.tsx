@@ -10,7 +10,7 @@ import {Link} from 'react-router-dom';
 import {CheckIcon, ContentCopyIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
-import {LogNodeKey} from '@mattermost/types/admin';
+import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 
 import useCopyText from 'components/common/hooks/useCopyText';
 import {useUser} from 'components/common/hooks/useUser';
@@ -45,11 +45,17 @@ type Props = {
     timeFormat: string;
 };
 
-const LEVEL_CONFIG: Record<string, {label: MessageDescriptor; className: string}> = {
-    error: {label: defineMessage({id: 'admin.logs.level.error', defaultMessage: 'Error'}), className: 'LogRow__level--error'},
-    warn: {label: defineMessage({id: 'admin.logs.level.warn', defaultMessage: 'Warn'}), className: 'LogRow__level--warn'},
-    info: {label: defineMessage({id: 'admin.logs.level.info', defaultMessage: 'Info'}), className: 'LogRow__level--info'},
-    debug: {label: defineMessage({id: 'admin.logs.level.debug', defaultMessage: 'Debug'}), className: 'LogRow__level--debug'},
+// The deprecated silly level has no label, so it shows by name like any level the server doesn't define
+const LEVEL_LABELS: Partial<Record<string, MessageDescriptor>> = {
+    [LogLevelEnum.PANIC]: defineMessage({id: 'admin.logs.level.panic', defaultMessage: 'Panic'}),
+    [LogLevelEnum.FATAL]: defineMessage({id: 'admin.logs.level.fatal', defaultMessage: 'Fatal'}),
+    [LogLevelEnum.CRITICAL]: defineMessage({id: 'admin.logs.level.critical', defaultMessage: 'Critical'}),
+    [LogLevelEnum.ERROR]: defineMessage({id: 'admin.logs.level.error', defaultMessage: 'Error'}),
+    [LogLevelEnum.WARN]: defineMessage({id: 'admin.logs.level.warn', defaultMessage: 'Warn'}),
+    [LogLevelEnum.INFO]: defineMessage({id: 'admin.logs.level.info', defaultMessage: 'Info'}),
+    [LogLevelEnum.STDLOG]: defineMessage({id: 'admin.logs.level.stdlog', defaultMessage: 'Stdlog'}),
+    [LogLevelEnum.DEBUG]: defineMessage({id: 'admin.logs.level.debug', defaultMessage: 'Debug'}),
+    [LogLevelEnum.TRACE]: defineMessage({id: 'admin.logs.level.trace', defaultMessage: 'Trace'}),
 };
 
 // Fields that link to admin console pages
@@ -200,11 +206,11 @@ function DetailValue({fieldKey, value}: {fieldKey: string; value: string}) {
 function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, searchTerm, wrapText, showNode, timezone, timeFormat}: Props) {
     const {copiedRecently: copyJsonSuccess, copy: copyJson} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
     const {copiedRecently: copyLineSuccess, copy: copyLine} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
-    const levelConfig = LEVEL_CONFIG[log.level];
+    const levelLabel = LEVEL_LABELS[log.level];
 
-    // Levels such as fatal or trace keep their own name but take their group's color
+    // Levels such as fatal or stdlog take their group's color
     const group = levelGroup(log.level);
-    const levelClassName = LEVEL_CONFIG[group ?? 'debug'].className;
+    const levelClassName = `LogRow__level--${group ?? 'debug'}`;
 
     const handleClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
         // Finishing a text selection in the row ends with a click, which shouldn't toggle it
@@ -281,7 +287,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                 aria-expanded={isExpanded}
             >
                 <span className={`LogRow__level ${levelClassName}`}>
-                    {levelConfig ? <FormattedMessage {...levelConfig.label}/> : log.level}
+                    {levelLabel ? <FormattedMessage {...levelLabel}/> : log.level}
                 </span>
                 <span
                     className='LogRow__timestamp'

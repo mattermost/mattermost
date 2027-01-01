@@ -9,8 +9,8 @@ import {logEntryTime} from 'mattermost-redux/utils/log_utils';
 
 import type {LogObjectWithAdditionalInfo} from './types';
 
-// The level filter offers these four groups, most severe first
-export const LEVEL_GROUPS = ['error', 'warn', 'info', 'debug'] as const;
+// The level filter offers these groups, most severe first
+export const LEVEL_GROUPS = ['error', 'warn', 'info', 'debug', 'trace'] as const;
 export type LevelGroup = typeof LEVEL_GROUPS[number];
 
 // The server rejects longer terms (model.LogFilterSearchMaxLength)
@@ -27,7 +27,8 @@ const GROUP_LEVELS: Record<LevelGroup, readonly LogLevelEnum[]> = {
     error: [LogLevelEnum.PANIC, LogLevelEnum.FATAL, LogLevelEnum.CRITICAL, LogLevelEnum.ERROR],
     warn: [LogLevelEnum.WARN],
     info: [LogLevelEnum.INFO, LogLevelEnum.STDLOG],
-    debug: [LogLevelEnum.DEBUG, LogLevelEnum.TRACE],
+    debug: [LogLevelEnum.DEBUG],
+    trace: [LogLevelEnum.TRACE],
 };
 
 const LEVEL_TO_GROUP = new Map<string, LevelGroup>(

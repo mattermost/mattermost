@@ -98,34 +98,29 @@ describe('components/admin_console/server_logs/LogRow', () => {
         });
 
         test.each([
-            [LogLevelEnum.ERROR, 'Error'],
-            [LogLevelEnum.WARN, 'Warn'],
-            [LogLevelEnum.INFO, 'Info'],
-            [LogLevelEnum.DEBUG, 'Debug'],
-        ])('should render the %s level as %s', (level, label) => {
+            [LogLevelEnum.PANIC, 'Panic', 'error'],
+            [LogLevelEnum.FATAL, 'Fatal', 'error'],
+            [LogLevelEnum.CRITICAL, 'Critical', 'error'],
+            [LogLevelEnum.ERROR, 'Error', 'error'],
+            [LogLevelEnum.WARN, 'Warn', 'warn'],
+            [LogLevelEnum.INFO, 'Info', 'info'],
+            [LogLevelEnum.STDLOG, 'Stdlog', 'info'],
+            [LogLevelEnum.DEBUG, 'Debug', 'debug'],
+            [LogLevelEnum.TRACE, 'Trace', 'trace'],
+        ])('should render the %s level as %s in the %s group\'s color', (level, label, group) => {
             renderLogRow({log: {...baseLog, level}});
 
-            expect(screen.getByText(label)).toHaveClass(`LogRow__level--${level}`);
+            expect(screen.getByText(label)).toHaveClass('LogRow__level', `LogRow__level--${group}`);
         });
 
         test.each([
-            [LogLevelEnum.PANIC, 'error'],
-            [LogLevelEnum.FATAL, 'error'],
-            [LogLevelEnum.CRITICAL, 'error'],
-            [LogLevelEnum.STDLOG, 'info'],
-            [LogLevelEnum.TRACE, 'debug'],
-        ])('should show the %s level by name in its group\'s color', (level, group) => {
+            LogLevelEnum.SILLY,
+            'LDAPError' as LogLevelEnum,
+        ])('should show the %s level by its raw name', (level) => {
             renderLogRow({log: {...baseLog, level}});
 
-            expect(screen.getByText(level)).toHaveClass(`LogRow__level--${group}`);
-        });
-
-        test('should fall back to the raw level for levels without a config entry', () => {
-            renderLogRow({log: {...baseLog, level: LogLevelEnum.SILLY}});
-
-            const level = screen.getByText('silly');
-            expect(level).toBeInTheDocument();
-            expect(level).toHaveClass('LogRow__level--debug');
+            const badge = screen.getByText(level);
+            expect(badge).toHaveClass('LogRow__level', 'LogRow__level--debug');
         });
     });
 

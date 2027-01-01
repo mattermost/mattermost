@@ -27,7 +27,7 @@ describe('components/admin_console/server_logs/utils', () => {
         ['info', 'info'],
         ['stdlog', 'info'],
         ['debug', 'debug'],
-        ['trace', 'debug'],
+        ['trace', 'trace'],
         ['silly', undefined],
         ['LDAPError', undefined],
     ])('should put the %s level in the %s group', (level, group) => {

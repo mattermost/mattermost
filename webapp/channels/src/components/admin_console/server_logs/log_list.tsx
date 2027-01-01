@@ -101,6 +101,7 @@ const LEVEL_LABELS = defineMessages({
     warn: {id: 'admin.logs.level.warn', defaultMessage: 'Warn'},
     info: {id: 'admin.logs.level.info', defaultMessage: 'Info'},
     debug: {id: 'admin.logs.level.debug', defaultMessage: 'Debug'},
+    trace: {id: 'admin.logs.level.trace', defaultMessage: 'Trace'},
 });
 
 const messages = defineMessages({
@@ -345,7 +346,7 @@ export default function LogList({
     }, [inRangeLogs, tail]);
 
     const levelCounts = useMemo(() => {
-        const counts: Record<string, number> = {error: 0, warn: 0, info: 0, debug: 0};
+        const counts: Record<string, number> = {error: 0, warn: 0, info: 0, debug: 0, trace: 0};
         for (const log of scopedLogs) {
             const group = levelGroup(log.level);
             if (group) {

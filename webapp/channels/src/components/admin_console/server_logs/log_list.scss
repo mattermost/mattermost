@@ -364,6 +364,11 @@
             background: rgba(var(--center-channel-color-rgb), 0.08);
             color: rgba(var(--center-channel-color-rgb), 0.64);
         }
+
+        &--trace {
+            box-shadow: inset 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.16);
+            color: rgba(var(--center-channel-color-rgb), 0.64);
+        }
     }
 
     &__timestamp {
