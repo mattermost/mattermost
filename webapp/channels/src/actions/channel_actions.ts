@@ -39,13 +39,13 @@ export const READ_DENIED_FOR_USERS_ERROR: ServerError = {message: 'A permission 
 // Shown where the user picks people to message when that would start a conversation.
 export const startDeniedMessage = defineMessage({
     id: 'direct_channels.start_denied',
-    defaultMessage: 'You can\'t start a conversation with this person.',
+    defaultMessage: 'You can\'t start new direct or group messages.',
 });
 
 // Shown instead when a rule about the people picked, rather than the user, refuses it.
 export const startDeniedForUsersMessage = defineMessage({
     id: 'direct_channels.start_denied_for_users',
-    defaultMessage: 'You can\'t start a conversation with these people.',
+    defaultMessage: 'You can\'t start this conversation.',
 });
 
 export function openDirectChannelToUserId(userId: UserProfile['id']): ActionFuncAsync<Channel> {

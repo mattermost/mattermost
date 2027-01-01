@@ -1258,7 +1258,7 @@ const AdvancedTextEditor = ({
         createMessage = formatMessage(
             {
                 id: 'create_post.dm_gm_write_access_denied',
-                defaultMessage: 'You do not have permission to send direct or group messages.',
+                defaultMessage: 'You can\'t post in this conversation.',
             },
         );
     } else if (!writeAllowedByPolicy) {

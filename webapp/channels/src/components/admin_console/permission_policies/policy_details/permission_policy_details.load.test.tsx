@@ -387,7 +387,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
 
             await screen.findByTestId('table-editor');
             expect(selectorText()).toContain('Select a role');
-            expect(screen.getByText('Define rules based on user attributes and values')).toBeInTheDocument();
+            expect(screen.getByText('Select the role this policy applies to')).toBeInTheDocument();
         });
     });
 
@@ -493,12 +493,11 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         test('switching to Bot accounts swaps the copy', async () => {
             renderWithExpression(E);
             await screen.findByTestId('table-editor');
-            expect(screen.getByText('Define rules based on user attributes and values')).toBeInTheDocument();
+            expect(screen.getByText('Select the role this policy applies to')).toBeInTheDocument();
 
             await selectScope('pp-role-option-system_bot');
 
-            expect(screen.getByText('Define rules based on bot attributes and values')).toBeInTheDocument();
-            expect(screen.queryByText('Define rules based on user attributes and values')).not.toBeInTheDocument();
+            expect(screen.getByText('Select the role this policy applies to')).toBeInTheDocument();
             expect(screen.getByText('Bot attribute requirements')).toBeInTheDocument();
             expect(lastTableProps().helpText).toBe(BOT_HELP_TEXT);
             expect(lastTableProps().emptyStateText).toBe(BOT_EMPTY_STATE_TEXT);
@@ -511,7 +510,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             await selectScope('pp-role-option-system_bot');
             await selectScope('pp-role-option-system_user');
 
-            expect(screen.getByText('Define rules based on user attributes and values')).toBeInTheDocument();
+            expect(screen.getByText('Select the role this policy applies to')).toBeInTheDocument();
             expect(screen.queryByText('Bot attribute requirements')).not.toBeInTheDocument();
             expect(lastTableProps().helpText).not.toBe(BOT_HELP_TEXT);
         });

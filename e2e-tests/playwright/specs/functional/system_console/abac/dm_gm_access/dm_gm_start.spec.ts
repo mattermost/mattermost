@@ -23,7 +23,7 @@ import {
 } from './helpers';
 
 // The direct messages modal and the switcher show this under the people picked.
-const START_DENIED_MESSAGE = "You can't start a conversation with this person.";
+const START_DENIED_MESSAGE = "You can't start new direct or group messages.";
 
 let policyId = '';
 let savedAdminClient: any;

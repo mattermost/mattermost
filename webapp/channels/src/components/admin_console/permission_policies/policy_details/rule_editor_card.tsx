@@ -28,8 +28,9 @@ type ScopeText = {
 };
 
 const userText = defineMessages({
-    attributesTitle: {id: 'admin.permission_policies.edit.who.attributes_title', defaultMessage: 'User attribute requirements'},
-    attributesSubtitle: {id: 'admin.permission_policies.edit.who.attributes_subtitle', defaultMessage: 'Select attributes and values that users must have for this policy'},
+    attributesTitle: {id: 'admin.permission_policies.edit.who.attributes_title', defaultMessage: 'Attribute requirements'},
+    attributesSubtitle: {id: 'admin.permission_policies.edit.who.attributes_subtitle', defaultMessage: 'Select the attributes and values this policy requires'},
+    tableHelp: {id: 'admin.permission_policies.edit.table_help_text', defaultMessage: 'Each row is a single condition that must be met to comply with the policy. All rules are combined with logical AND operator (`&&`).'},
 });
 
 const botText = defineMessages({

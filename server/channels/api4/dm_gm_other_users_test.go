@@ -18,7 +18,7 @@ import (
 const (
 	dmGmStartRecipientDeniedErrorID = "api.channel.dm_gm_start.recipient_denied.app_error"
 	dmGmWriteRecipientDeniedErrorID = "api.channel.dm_gm_write_access.recipient_denied.app_error"
-	dmGmStartRecipientDeniedText    = "You can't start a conversation with these people."
+	dmGmStartRecipientDeniedText    = "You can't start this conversation."
 )
 
 // installDMGMOtherUserRule governs every action and answers Start and Write the way a
