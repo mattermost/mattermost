@@ -763,8 +763,8 @@ func (es *ElasticsearchInterfaceImpl) SearchPosts(channels model.ChannelList, se
 		Fields: map[string]types.HighlightField{
 			"message":     {},
 			"attachments": {},
-			"url":         {},
-			"hashtag":     {},
+			"urls":        {},
+			"hashtags":    {},
 		},
 		Encoder: &highlighterencoder.Html,
 	}
