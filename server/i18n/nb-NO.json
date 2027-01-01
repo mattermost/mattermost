@@ -2770,7 +2770,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Denne lisensen støtter bare {{.Users}} brukere, mens systemet ditt har {{.Count}} unike brukere. Unike brukere telles separat etter e-postadresse. Du finner totalt antall brukere under Rapporter -> Vis statistikk."
+    "translation": "Denne lisensen støtter bare {{.Users}} brukere, mens systemet ditt har {{.Count}} unike brukere. Unike brukere telles separat etter e-postadresse. Du finner totalt antall brukere under Systemkonsoll > Rapportering > Systemstatistikk."
   },
   {
     "id": "api.license.add_license.wrong_environment_production.app_error",
@@ -4362,7 +4362,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Et personlig tilgangstoken ble lagt til på kontoen din på {{ .SiteURL }}. Slike tokener kan brukes til å få tilgang til {{.SiteName}} med kontoen din."
+    "translation": "Et personlig tilgangstoken ble lagt til på kontoen din på {{ .SiteURL }}. Det kan brukes til å få tilgang til {{.SiteName}} med kontoen din."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -5342,7 +5342,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} ble deaktivert. Vedkommende administrerte følgende botkontoer, som nå er deaktivert.\n\n{{.BotNames}}{{else}}{{.UserName}} ble deaktivert. Vedkommende administrerte {{.NumBots}} botkontoer, som nå er deaktivert, blant annet følgende:\n\n{{.BotNames}}{{end}}Du kan overta eierskapet til hver bot ved å aktivere den under **Integrasjoner > Botkontoer** og opprette nye tokener for boten.\n\nFor mer informasjon, se [dokumentasjonen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) vår.{{else}}{{if .printAllBots}}{{.UserName}} ble deaktivert. Vedkommende administrerte følgende botkontoer, som fortsatt er aktivert.\n\n{{.BotNames}}\n{{else}}{{.UserName}} ble deaktivert. Vedkommende administrerte {{.NumBots}} botkontoer, som fortsatt er aktivert, blant annet følgende:\n\n{{.BotNames}}{{end}}Vi anbefaler på det sterkeste at du overtar eierskapet til hver bot ved å aktivere den på nytt under **Integrasjoner > Botkontoer** og opprette nye tokener for boten.\n\nFor mer informasjon, se [dokumentasjonen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) vår.\n\nHvis du vil at botkontoer skal deaktiveres automatisk når eieren deaktiveres, setter du «Deaktiver botkontoer når eieren deaktiveres» til true under **Systemkonsoll > Integrasjoner > Botkontoer**.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} ble deaktivert. Vedkommende administrerte følgende botkonto, som nå er deaktivert.\n\n{{.BotNames}}Du kan overta eierskapet til boten ved å aktivere den under **Integrasjoner > Botkontoer** og opprette nye tokener for boten.\n\nFor mer informasjon, se [dokumentasjonen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) vår.{{else}}{{.UserName}} ble deaktivert. Vedkommende administrerte følgende botkonto, som fortsatt er aktivert.\n\n{{.BotNames}}\nVi anbefaler på det sterkeste at du overtar eierskapet til boten ved å aktivere den på nytt under **Integrasjoner > Botkontoer** og opprette nye tokener for boten.\n\nFor mer informasjon, se [dokumentasjonen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) vår.\n\nHvis du vil at botkontoer skal deaktiveres automatisk når eieren deaktiveres, setter du «Deaktiver botkontoer når eieren deaktiveres» til true under **Systemkonsoll > Integrasjoner > Botkontoer**.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} ble deaktivert. Vedkommende administrerte {{.NumBots}} botkontoer, som nå er deaktivert, blant annet følgende:\n\n{{.BotNames}}Du kan overta eierskapet til hver bot ved å aktivere den under **Integrasjoner > Botkontoer** og opprette nye tokener for boten.\n\nFor mer informasjon, se [dokumentasjonen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) vår.{{else}}{{.UserName}} ble deaktivert. Vedkommende administrerte {{.NumBots}} botkontoer, som fortsatt er aktivert, blant annet følgende:\n\n{{.BotNames}}\nVi anbefaler på det sterkeste at du overtar eierskapet til hver bot ved å aktivere den på nytt under **Integrasjoner > Botkontoer** og opprette nye tokener for boten.\n\nFor mer informasjon, se [dokumentasjonen](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) vår.\n\nHvis du vil at botkontoer skal deaktiveres automatisk når eieren deaktiveres, setter du «Deaktiver botkontoer når eieren deaktiveres» til true under **Systemkonsoll > Integrasjoner > Botkontoer**.{{end}}"
+    }
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -14238,10 +14241,6 @@
     "translation": "Kan ikke sende e-posten for tilbakestilling av passord fordi e-post ikke er konfigurert på denne serveren. Kontakt systemadministratoren din."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "For mange ressurser i én evaluering av tilgangskontroll; grensen er {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Henting av den nyeste Mattermost-versjonen er deaktivert. Slå på «Se etter sikkerhets- og versjonsoppdateringer» for å tillate det."
   },
@@ -16030,7 +16029,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanaltilgangshandlinger i en tillatelsespolicy kan bare gjelde rollene Systembruker, Systemgjest, Systemadministrator eller Botkontoer."
+    "translation": "Kanaltilgangshandlinger i en tillatelsespolicy kan bare gjelde rollene Medlemmer, Gjestebrukere, Systemadministratorer eller Botkontoer."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16452,7 +16451,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Lagrede verdier som allerede bryter denne regelen (antall: {{.Count}}), for eksempel på {{.Examples}}. Endre disse verdiene først."
+    "translation": {
+      "one": "{{.Count}} lagret verdi bryter allerede denne regelen, på {{.Examples}}. Endre den verdien først.",
+      "other": "{{.Count}} lagrede verdier bryter allerede denne regelen, for eksempel på {{.Examples}}. Endre disse verdiene først."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16464,7 +16466,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Verdier som viser til et slettet alternativ (antall: {{.Count}}), for eksempel på {{.Examples}}. Rett eller tøm dem før du låser feltet."
+    "translation": {
+      "one": "{{.Count}} verdi viser til et slettet alternativ, på {{.Examples}}. Rett eller tøm den før du låser feltet.",
+      "other": "{{.Count}} verdier viser til et slettet alternativ, for eksempel på {{.Examples}}. Rett eller tøm dem før du låser feltet."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16480,7 +16485,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Hvis disse rangeringene endres, havner lagrede verdier utenfor verdibegrensningene (antall: {{.Count}}), for eksempel på {{.Examples}}. Endre disse verdiene først."
+    "translation": {
+      "one": "Hvis disse rangeringene endres, havner {{.Count}} lagret verdi utenfor verdibegrensningene, på {{.Examples}}. Endre den verdien først.",
+      "other": "Hvis disse rangeringene endres, havner {{.Count}} lagrede verdier utenfor verdibegrensningene, for eksempel på {{.Examples}}. Endre disse verdiene først."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16488,7 +16496,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Underliggende verdier ville havne utenfor verdibegrensningene etter denne endringen (antall: {{.Count}}), for eksempel på {{.Examples}}. Endre disse verdiene først."
+    "translation": {
+      "one": "{{.Count}} underliggende verdi ville havne utenfor verdibegrensningene etter denne endringen, på {{.Examples}}. Endre den verdien først.",
+      "other": "{{.Count}} underliggende verdier ville havne utenfor verdibegrensningene etter denne endringen, for eksempel på {{.Examples}}. Endre disse verdiene først."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16536,7 +16547,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Kan ikke tilbakekalle avgrensede sesjoner (antall: {{.Count}})."
+    "translation": {
+      "one": "Kan ikke tilbakekalle {{.Count}} avgrenset sesjon.",
+      "other": "Kan ikke tilbakekalle {{.Count}} avgrensede sesjoner."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16613,5 +16627,489 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Kan ikke oppdatere innlegget fordi det ikke ble oppgitt noe innlegg."
+  },
+  {
+    "id": "api.acknowledgement.save.archived_channel.app_error",
+    "translation": "Du kan ikke lagre en bekreftelse i en arkivert kanal."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Kan ikke legge til brukeren i denne kanaltypen."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Kan ikke fjerne brukeren fra denne kanaltypen."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Kan ikke kjøre kommandoen i en slettet kanal."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Feil under henting av gjeldende kanal."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Feil under henting av gjeldende kanal."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Feil under oppdatering av gjeldende kanal."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Generer en lenke for å laste ned en eksport."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Feil under henting av gjeldende kanal."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Denne kanalen administreres av grupper. Denne brukeren er ikke med i en gruppe som er synkronisert med denne kanalen."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[skrivebeskyttet] - 'Y' eller 'N'. Standard er 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Kan ikke behandle forespørselen. Forespørselsinnholdet inneholder for mange verdier eller nøster dem for dypt."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Kan ikke lagre utkast i en slettet kanal."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Jobbtypen til jobben du prøver å hente, har ingen definerte tillatelser."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Kan ikke hente en prøvelisens. Prøv igjen, eller kontakt support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Det er ikke aktivert å legge til passnøkler."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Passnøkler er ikke aktivert."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Passnøkler krever en Enterprise-lisens eller høyere."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Innlogging med passnøkkel er slått av på denne serveren."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Passnøkler er ikke tilgjengelige med nettstedets URL (Site URL) for denne serveren."
+  },
+  {
+    "id": "api.plugin.install.file_too_large.app_error",
+    "translation": "Plugin-pakken er for stor. Plugins som installeres fra en URL, er begrenset til 1 GB, eller til «Maksimal filstørrelse» når den er satt høyere."
+  },
+  {
+    "id": "api.plugin.upload.file_too_large.app_error",
+    "translation": "Den opplastede pluginen er for stor. Opplasting av plugins er begrenset til 1 GB, eller til «Maksimal filstørrelse» når den er satt høyere."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Kan ikke publisere innlegg i en slettet kanal."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Kan ikke slette et innlegg i en slettet kanal."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Kan ikke oppdatere et innlegg i en slettet kanal."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Kan ikke oppdatere et innlegg i en slettet kanal."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Lisensen din støtter ikke sletting av tillatelsesskjemaer."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Lisensen din støtter ikke oppdatering av tillatelsesskjemaer."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Kunne ikke invitere den eksterne serveren til kanalen."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Dette teamet administreres av grupper. Denne brukeren er ikke med i en gruppe som er synkronisert med dette teamet."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Ugyldig drivernavn for filinnstillinger. Må være 'local' eller 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Kan ikke invitere gjestebrukere til denne kanalen fordi den har tilgangsbegrensninger basert på brukerattributter."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Ugyldig oppdatering av teammedlem: En gjest kan ikke gjøres til teammedlem eller teamadministrator. Forfrem gjesten til bruker først."
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "En passnøkkel med navnet «{{ .PasskeyName }}» ble lagt til på kontoen din på {{ .SiteURL }}. Hvis det ikke var du som la den til, logger du inn, fjerner den under Profil > Sikkerhet og kontakter systemadministratoren din."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Passnøkkel lagt til på kontoen din"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Passnøkkel lagt til på kontoen din"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "En passnøkkel med navnet «{{ .PasskeyName }}» ble fjernet fra kontoen din på {{ .SiteURL }}. Hvis det ikke var du som fjernet den, logger du inn, kontrollerer passnøklene dine under Profil > Sikkerhet og kontakter systemadministratoren din."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "En systemadministrator fjernet passnøkkelen med navnet «{{ .PasskeyName }}» fra kontoen din på {{ .SiteURL }}. Du kan ikke lenger logge inn med den. Kontakt systemadministratoren din hvis du har spørsmål."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Passnøkkel fjernet fra kontoen din"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Passnøkkel fjernet fra kontoen din"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Denne serveren tillater ikke åpen registrering. Snakk med administratoren din for å få en invitasjon."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Kan ikke konvertere brukeren til gjest fordi vedkommende allerede er gjest."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Innloggingen mislyktes fordi kontoen din er deaktivert. Kontakt en administrator."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Innloggingen mislyktes fordi eksterne brukere ikke har lov til å logge inn."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Kan ikke konvertere gjesten til vanlig bruker fordi vedkommende ikke er gjest."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Serveren slås av og tar ikke imot nye WebSocket-tilkoblinger."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Ugyldig ressursidentifikator for tilgangsevaluering."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "En forespørsel om evaluering av tilgangskontroll må inneholde minst én evaluering."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "For mange evalueringer i én forespørsel om tilgangskontroll; grensen er {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Forespørselen om evaluering av tilgangskontroll er ugyldig."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Feil under henting av felles team for kanalen."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Kan ikke opprette standard teammedlemskap fordi det allerede finnes."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Kunne ikke søke etter granskere blant systemadministratorene."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Kunne ikke søke etter granskere blant teamadministratorene."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Kunne ikke søke etter teamgranskere."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Kan ikke hente alle jobber etter type og status."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Kunne ikke generere et visuelt AST fra uttrykket."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Kunne ikke initialisere attributtløseren for lagring av policyen."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Kunne ikke initialisere attributtløseren for simulering av policyen."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Denne passnøkkelen er allerede registrert på en konto på denne serveren."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Kan ikke starte innlogging med passnøkkel."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Kan ikke starte registrering av passnøkkel."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Kan ikke starte bekreftelse av passnøkkel."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Denne passnøkkelforespørselen er utløpt eller ikke lenger gyldig. Start på nytt."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Denne passnøkkelforespørselen er ikke lenger gyldig. Start på nytt."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Denne passnøkkelen kunne ikke brukes til å logge inn. Logg inn på en annen måte, og kontroller passnøklene dine under Profil > Sikkerhet."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Kan ikke laste inn hvilke brukere som har en passnøkkel."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Kan ikke slette passnøkkelen."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Kan ikke fullføre innlogging med passnøkkel."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Kan ikke fullføre registrering av passnøkkel."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Kan ikke fullføre bekreftelse av passnøkkel."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Kan ikke laste inn passnøklene dine."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Passnøkkelen kunne ikke bekreftes. Prøv igjen."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Du har nådd maksimalt antall passnøkler. Slett en for å legge til en ny."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Navnet på passnøkkelen er for langt."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Du har ingen passnøkkel for denne kontoen ennå."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Fant ikke passnøkkelen."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Hvis du vil legge til en passnøkkel, må du først logge ut og logge inn igjen, og deretter prøve på nytt."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Kan ikke endre navn på passnøkkelen."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Passnøkkelen ble slettet, men noen sesjoner den startet, kunne ikke logges ut. Kontroller de aktive sesjonene dine under Profil > Sikkerhet."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Kan ikke lagre passnøkkelen."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Kan ikke starte registrering av passnøkkel."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Passnøkler er ikke tilgjengelige på denne serveren."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Denne passnøkkelen er ikke registrert på denne serveren."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Kan ikke fullføre innlogging med passnøkkel."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Denne kontoen kan ikke ha passnøkler."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Kunne ikke evaluere policyen for tilgangskontroll."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Kan ikke hente innlegget fordi det ligger utenfor grensen i Cloud-abonnementet."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Versjonen av den forhåndspakkede pluginen kunne ikke tolkes."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Kan ikke koble fra dette feltet fordi malen maskerer alternativverdier. Fjern maskeringen i malen først."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Eksporten av passnøkkeldekning er klar. CSV-filen er vedlagt nedenfor."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Du har startet en eksport av passnøkkeldekning for alle brukere som kan legge til en passnøkkel å logge inn med. Når eksporten er fullført, får du en CSV-fil levert i denne direktemeldingen."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Det oppstod en feil under søk etter passnøkkelsesjoner."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Kan ikke logge ut sesjoner som er startet med en passnøkkel (antall: {{.Count}})."
+  },
+  {
+    "id": "app.team.get_by_scheme.app_error",
+    "translation": "Kan ikke hente teamene for det angitte skjemaet."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Kunne ikke tolke verdien {{.Value}} som int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Oppsett av {{.Backend}}-klienten mislyktes."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Indekseringsarbeideren kunne ikke initialisere bulk-prosessoren."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Den eldste enheten (bruker, kanal eller innlegg) kunne ikke hentes fra databasen."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} er ikke startet."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Kunne ikke legge til søkefeltene for omtaler i de eksisterende {{.Backend}}-indeksene for innlegg. Kontroller at alle innleggsindekser godtar mapping-oppdateringer, og start deretter Mattermost på nytt. Hvis feilen rapporterer en mapping-konflikt, sletter du innleggsindeksene i {{.Backend}}-klyngen, starter Mattermost på nytt og bygger dem opp igjen med «Indekser nå» i systemkonsollen."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP er deaktivert, eller lisensen støtter ikke AD/LDAP."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Kan ikke behandle importen: filen finnes ikke."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Signaturbekreftelsen av utløser-ID-en for den interaktive dialogen mislyktes."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Bare åpne eller private kanaler kan skjules fra kanallisten."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Innstillingen CollapsedThreads må være disabled, default_on eller default_off."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Ugyldig lytteadresse for tjenesteinnstillinger. Må angis."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Innstillingen PasskeyEnrollmentPrompt må være after_login eller never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Ugyldig totalt antall vedvarende varsler per innlegg. Må være et positivt tall."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Standard mørkt tema må være indigo eller onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Standard lyst tema må være denim, sapphire eller quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Passnøkkelen må ha et opprettelsestidspunkt."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Passnøkkelen har en ugyldig legitimasjons-ID."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Ugyldig passnøkkel-ID."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Navnet på passnøkkelen må være mellom 1 og 64 tegn."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Passnøkkelen må ha en offentlig nøkkel."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Passnøkkelen har et ugyldig brukerhåndtak."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Ugyldig bruker-ID for passnøkkelen."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Ugyldig nøkkel, må være lengre enn {{.Min}} og maksimalt {{.Max}} tegn."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Ugyldig plugin-ID, må være lengre enn {{.Min}} og maksimalt {{.Max}} tegn."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Kunne ikke tolke medietypen for innkommende webhook {{.hook_id}}."
   }
 ]

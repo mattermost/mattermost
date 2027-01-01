@@ -533,5 +533,24 @@
   "Identity Provider": {
     "target": "доставчик на идентичност",
     "note": "As in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpMetadataUrlTitle` and 21 more. Departs from 'доставчик на самоличност' in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 5 more, the minority rendering. Other renderings, in `api.admin.saml.invalid_xml_missing_keydescriptor.app_error` and `api.admin.saml.invalid_xml_missing_ssoservices.app_error`, are one-offs."
+  },
+  "passkey": {
+    "target": "ключ за достъп",
+    "note": "No precedent in the catalogs: no locale catalog translates the passkey strings yet. „Ключ за достъп“ is what Google and Windows call a passkey in Bulgarian. Masculine; plural ключове за достъп, definite ключът за достъп (e.g. „влизане с ключ за достъп“). Not „маркер за достъп“ (personal access token) or парола."
+  },
+  "passkey coverage": {
+    "target": "покритие с ключове за достъп",
+    "note": "No precedent in the catalogs. Покритие here is the share of users who have a passkey, not test or insurance coverage. Neuter; definite покритието с ключове за достъп (e.g. „експорт на покритието с ключове за достъп“)."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "сървър за търсене",
+    "note": "As in `ent.elasticsearch.indexer.do_job.bulk_failures.error`. The `admin.elasticsearch.*` strings reworded to it, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.enableSearchingDescription`, still say „сървъра Elasticsearch“: their translations predate the rename. Definite: сървърът/сървъра за търсене. No product name; not търсачка, which the catalog uses for the search engine (`health.rule.es_server_error.message`)."
+  },
+  "secure connection": {
+    "target": "защитена връзка",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `admin.secure_connections.accept_invite.prompt` and 38 more. Departs from the minority „сигурна връзка“ in `admin.secure_connections.details.saving_changes`, `api.command_remote.add_remote.error` and 12 more. Feminine; definite защитената връзка, plural защитени връзки. Only for the shared-channels link, not a TLS connection."
   }
 }

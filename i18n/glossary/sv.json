@@ -533,5 +533,24 @@
   "Identity Provider": {
     "target": "identitetsleverantör",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileTitle` and 6 more. Departs from the English left in `admin.saml.idpCertificateFileRemoveDesc`, `admin.saml.privateKeyFileFileRemoveDesc` and 22 more: a sentence that translates around the term should translate the term too, and several of the System Console's SAML settings already say 'identitetsleverantör'."
+  },
+  "passkey": {
+    "target": "lösennyckel",
+    "note": "No precedent in the catalogs: no translated string mentions passkeys yet. Lösennyckel is the word iOS and macOS use in Swedish; plain nyckel would blur with säkerhetsnyckel, the hardware device that can hold one. en lösennyckel, lösennyckeln, plural lösennycklar. Not lösenord (password)."
+  },
+  "passkey coverage": {
+    "target": "täckning med lösennycklar",
+    "note": "No precedent in the catalogs: `admin.passkeys.coverageTitle` and `app.report.start_passkey_coverage_export.started_export` have no translations yet. en täckning, täckningen: the share of users who have a lösennyckel; its CSV export is exporten av täckning med lösennycklar."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "sökserver",
+    "note": "No translation uses it yet: the translations of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.usernameDescription` and the other search server strings predate the rename and still say Elasticsearch-servern; `ent.elasticsearch.test_config.reenter_password` has no translation. Built from sök- as in `admin.elasticsearch.enableSearchingDescription` (Sökresultat) and server. en sökserver, sökservern, plural sökservrar; no product name."
+  },
+  "secure connection": {
+    "target": "säker anslutning",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and 48 more. Common gender: en säker anslutning, den säkra anslutningen, plural säkra anslutningar; not the neuter 'det säkra anslutningen' of `api.remote_cluster.save_not_unique.app_error`. The slash command `/secure-connection` stays in English, unlike `api.command_share.remote_id.help`."
   }
 }

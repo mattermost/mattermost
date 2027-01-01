@@ -1073,7 +1073,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Ta licencja zezwala na tylko {{.Users}} użytkowników, podczas gdy Twój system ma {{.Count}} unikalnych użytkowników. Unikalni użytkownicy zliczani są na podstawie adresu email. Możesz zobaczyć całkowitę liczbę użytkowników w Raporty serwisu -> Zobacz statystyki."
+    "translation": "Ta licencja obsługuje tylko {{.Users}} użytkowników, podczas gdy Twój system ma {{.Count}} unikalnych użytkowników. Unikalni użytkownicy są liczeni według adresu e-mail. Całkowitą liczbę użytkowników możesz zobaczyć w sekcji Konsola systemowa > Raportowanie > Statystyki systemu."
   },
   {
     "id": "api.marshal_error",
@@ -1609,7 +1609,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Osobisty token dostępu został dodany do Twojego konta na {{ .SiteURL }}. Można ich użyć, aby uzyskać dostęp do {{.SiteName}} na swoim koncie."
+    "translation": "Osobisty token dostępu został dodany do Twojego konta na {{ .SiteURL }}. Można go użyć, aby uzyskać dostęp do {{.SiteName}} za pomocą Twojego konta."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -14106,10 +14106,6 @@
     "translation": "Nie można wysłać e-maila do resetowania hasła, ponieważ poczta e-mail nie jest skonfigurowana na tym serwerze. Skontaktuj się z administratorem systemu."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Zbyt wiele zasobów w jednej ocenie kontroli dostępu; limit wynosi {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Sprawdzanie najnowszego wydania Mattermost jest wyłączone. Włącz ustawienie „Sprawdzaj aktualizacje bezpieczeństwa i wydań”, aby na to zezwolić."
   },
@@ -15900,7 +15896,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Działania dostępu do kanałów w polityce uprawnień mogą dotyczyć tylko roli członka, gościa, administratora systemu lub kont botów."
+    "translation": "Działania dostępu do kanałów w polityce uprawnień mogą dotyczyć tylko roli Członkowie, Użytkownicy będący gośćmi, Administratorzy systemu lub Konta botów."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16290,7 +16286,12 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał następującymi kontami botów, które zostały teraz wyłączone.\n\n{{.BotNames}}{{else}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał kontami botów (liczba: {{.NumBots}}), które zostały teraz wyłączone, w tym następującymi:\n\n{{.BotNames}}{{end}}Możesz przejąć własność każdego bota, włączając go w sekcji **Integracje > Konta botów** i tworząc dla niego nowe tokeny.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał następującymi kontami botów, które są nadal włączone.\n\n{{.BotNames}}\n{{else}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał kontami botów (liczba: {{.NumBots}}), które są nadal włączone, w tym następującymi:\n\n{{.BotNames}}{{end}}Zdecydowanie zalecamy przejęcie własności każdego bota przez ponowne włączenie go w sekcji **Integracje > Konta botów** i utworzenie dla niego nowych tokenów.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJeśli chcesz, aby konta botów były automatycznie wyłączane po dezaktywacji właściciela, ustaw opcję „Wyłącz konta botów jeśli właściciel jest dezaktywowany” w sekcji **Konsola systemowa > Integracje > Konta botów** na true.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał następującym kontem bota, które zostało teraz wyłączone.\n\n{{.BotNames}}Możesz przejąć własność bota, włączając go w sekcji **Integracje > Konta botów** i tworząc dla niego nowe tokeny.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał następującym kontem bota, które jest nadal włączone.\n\n{{.BotNames}}\nZdecydowanie zalecamy przejęcie własności bota przez ponowne włączenie go w sekcji **Integracje > Konta botów** i utworzenie dla niego nowych tokenów.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJeśli chcesz, aby konta botów były automatycznie wyłączane po dezaktywacji właściciela, włącz opcję „Wyłącz konta botów jeśli właściciel jest dezaktywowany” w sekcji **Konsola systemowa > Integracje > Konta botów**.{{end}}",
+      "few": "{{if .disableBotsSetting}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał {{.NumBots}} kontami botów, które zostały teraz wyłączone, w tym następującymi:\n\n{{.BotNames}}Możesz przejąć własność każdego bota, włączając go w sekcji **Integracje > Konta botów** i tworząc dla niego nowe tokeny.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał {{.NumBots}} kontami botów, które są nadal włączone, w tym następującymi:\n\n{{.BotNames}}\nZdecydowanie zalecamy przejęcie własności każdego bota przez ponowne włączenie go w sekcji **Integracje > Konta botów** i utworzenie dla niego nowych tokenów.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJeśli chcesz, aby konta botów były automatycznie wyłączane po dezaktywacji właściciela, włącz opcję „Wyłącz konta botów jeśli właściciel jest dezaktywowany” w sekcji **Konsola systemowa > Integracje > Konta botów**.{{end}}",
+      "many": "{{if .disableBotsSetting}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał {{.NumBots}} kontami botów, które zostały teraz wyłączone, w tym następującymi:\n\n{{.BotNames}}Możesz przejąć własność każdego bota, włączając go w sekcji **Integracje > Konta botów** i tworząc dla niego nowe tokeny.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał {{.NumBots}} kontami botów, które są nadal włączone, w tym następującymi:\n\n{{.BotNames}}\nZdecydowanie zalecamy przejęcie własności każdego bota przez ponowne włączenie go w sekcji **Integracje > Konta botów** i utworzenie dla niego nowych tokenów.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJeśli chcesz, aby konta botów były automatycznie wyłączane po dezaktywacji właściciela, włącz opcję „Wyłącz konta botów jeśli właściciel jest dezaktywowany” w sekcji **Konsola systemowa > Integracje > Konta botów**.{{end}}",
+      "other": "{{if .disableBotsSetting}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał {{.NumBots}} kontami botów, które zostały teraz wyłączone, w tym następującymi:\n\n{{.BotNames}}Możesz przejąć własność każdego bota, włączając go w sekcji **Integracje > Konta botów** i tworząc dla niego nowe tokeny.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}Użytkownik {{.UserName}} został dezaktywowany. Zarządzał {{.NumBots}} kontami botów, które są nadal włączone, w tym następującymi:\n\n{{.BotNames}}\nZdecydowanie zalecamy przejęcie własności każdego bota przez ponowne włączenie go w sekcji **Integracje > Konta botów** i utworzenie dla niego nowych tokenów.\n\nWięcej informacji znajdziesz w naszej [dokumentacji](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJeśli chcesz, aby konta botów były automatycznie wyłączane po dezaktywacji właściciela, włącz opcję „Wyłącz konta botów jeśli właściciel jest dezaktywowany” w sekcji **Konsola systemowa > Integracje > Konta botów**.{{end}}"
+    }
   },
   {
     "id": "app.data_spillage.exposure.checksum_notification",
@@ -16342,7 +16343,12 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Zapisane wartości naruszają już tę regułę (liczba: {{.Count}}), na przykład dla: {{.Examples}}. Najpierw zmień te wartości."
+    "translation": {
+      "one": "{{.Count}} zapisana wartość już narusza tę regułę, dla: {{.Examples}}. Najpierw zmień tę wartość.",
+      "few": "{{.Count}} zapisane wartości już naruszają tę regułę, na przykład dla: {{.Examples}}. Najpierw zmień te wartości.",
+      "many": "{{.Count}} zapisanych wartości już narusza tę regułę, na przykład dla: {{.Examples}}. Najpierw zmień te wartości.",
+      "other": "Zapisane wartości naruszają już tę regułę (liczba: {{.Count}}), na przykład dla: {{.Examples}}. Najpierw zmień te wartości."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16354,7 +16360,12 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Niektóre wartości wskazują usuniętą opcję (liczba: {{.Count}}), na przykład dla: {{.Examples}}. Popraw lub wyczyść je przed zablokowaniem pola."
+    "translation": {
+      "one": "{{.Count}} wartość wskazuje usuniętą opcję, dla: {{.Examples}}. Popraw lub wyczyść ją przed zablokowaniem pola.",
+      "few": "{{.Count}} wartości wskazują usuniętą opcję, na przykład dla: {{.Examples}}. Popraw lub wyczyść je przed zablokowaniem pola.",
+      "many": "{{.Count}} wartości wskazuje usuniętą opcję, na przykład dla: {{.Examples}}. Popraw lub wyczyść je przed zablokowaniem pola.",
+      "other": "Niektóre wartości wskazują usuniętą opcję (liczba: {{.Count}}), na przykład dla: {{.Examples}}. Popraw lub wyczyść je przed zablokowaniem pola."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16370,7 +16381,12 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Zmiana tych rang sprawiłaby, że zapisane wartości (liczba: {{.Count}}) naruszałyby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości."
+    "translation": {
+      "one": "Zmiana tych rang sprawiłaby, że {{.Count}} zapisana wartość naruszałaby ograniczenia, dla: {{.Examples}}. Najpierw zmień tę wartość.",
+      "few": "Zmiana tych rang sprawiłaby, że {{.Count}} zapisane wartości naruszałyby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości.",
+      "many": "Zmiana tych rang sprawiłaby, że {{.Count}} zapisanych wartości naruszałoby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości.",
+      "other": "Zmiana tych rang sprawiłaby, że zapisane wartości (liczba: {{.Count}}) naruszałyby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16378,7 +16394,12 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Po tej zmianie wartości podrzędne (liczba: {{.Count}}) naruszałyby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości."
+    "translation": {
+      "one": "Po tej zmianie {{.Count}} wartość podrzędna naruszałaby ograniczenia, dla: {{.Examples}}. Najpierw zmień tę wartość.",
+      "few": "Po tej zmianie {{.Count}} wartości podrzędne naruszałyby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości.",
+      "many": "Po tej zmianie {{.Count}} wartości podrzędnych naruszałoby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości.",
+      "other": "Po tej zmianie wartości podrzędne (liczba: {{.Count}}) naruszałyby ograniczenia, na przykład dla: {{.Examples}}. Najpierw zmień te wartości."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16426,7 +16447,12 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Nie można odwołać niektórych sesji o ograniczonym zakresie (liczba: {{.Count}})."
+    "translation": {
+      "one": "Nie można odwołać {{.Count}} sesji o ograniczonym zakresie.",
+      "few": "Nie można odwołać {{.Count}} sesji o ograniczonym zakresie.",
+      "many": "Nie można odwołać {{.Count}} sesji o ograniczonym zakresie.",
+      "other": "Nie można odwołać niektórych sesji o ograniczonym zakresie (liczba: {{.Count}})."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16507,5 +16533,637 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Nie można zaktualizować posta, ponieważ nie przekazano żadnego posta."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Nie można dodać użytkownika do kanału tego typu."
+  },
+  {
+    "id": "api.channel.create_group.bad_size.app_error",
+    "translation": "Kanały wiadomości grupowych muszą zawierać co najmniej 3 i nie więcej niż 8 użytkowników."
+  },
+  {
+    "id": "api.channel.join_channel.post_and_forget",
+    "translation": "%v dołączył do kanału."
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v został usunięty z kanału."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Nie można usunąć użytkownika z kanału tego typu."
+  },
+  {
+    "id": "api.channel.restore_channel.unarchived",
+    "translation": "{{.Username}} cofnął archiwizację kanału."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Nie można uruchomić polecenia w zarchiwizowanym kanale."
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "Nie masz odpowiednich uprawnień do edycji nagłówka kanału."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Błąd podczas pobierania aktualnego kanału."
+  },
+  {
+    "id": "api.command_channel_purpose.permission.app_error",
+    "translation": "Nie masz odpowiednich uprawnień do edycji celu kanału."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Błąd podczas pobierania aktualnego kanału."
+  },
+  {
+    "id": "api.command_channel_rename.permission.app_error",
+    "translation": "Nie masz odpowiednich uprawnień do zmiany nazwy kanału."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Błąd podczas aktualizowania aktualnego kanału."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Wygeneruj link do pobrania eksportu."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Błąd podczas pobierania aktualnego kanału."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Ten kanał jest zarządzany przez grupy. Ten użytkownik nie należy do żadnej grupy zsynchronizowanej z tym kanałem."
+  },
+  {
+    "id": "api.command_remove.permission.app_error",
+    "translation": "Nie masz odpowiednich uprawnień do usunięcia członka."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' lub 'N'. Domyślnie 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Nie można przetworzyć żądania. Treść żądania zawiera zbyt wiele wartości lub zagnieżdża je zbyt głęboko."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Nie można zapisać wersji roboczej w zarchiwizowanym kanale."
+  },
+  {
+    "id": "api.email_batching.add_notification_email_to_batch.disabled.app_error",
+    "translation": "Grupowanie wiadomości e-mail zostało wyłączone przez administratora systemu."
+  },
+  {
+    "id": "api.file.get_file.public_invalid.app_error",
+    "translation": "Link publiczny wydaje się nieprawidłowy."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Typ zadania, które próbujesz pobrać, nie ma zdefiniowanych uprawnień."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Nie można uzyskać licencji próbnej. Spróbuj ponownie lub skontaktuj się z support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Dodawanie kluczy dostępu nie jest włączone."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Klucze dostępu nie są włączone."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Klucze dostępu wymagają licencji Enterprise lub wyższej."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Logowanie się kluczem dostępu jest wyłączone na tym serwerze."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Klucze dostępu nie są dostępne przy obecnym ustawieniu URL strony tego serwera."
+  },
+  {
+    "id": "api.plugin.upload.file.app_error",
+    "translation": "Nie można otworzyć pliku w żądaniu multipart/form."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} i @{{.LastUsername}} nie otrzymali powiadomienia o tej wzmiance, ponieważ nie są członkami kanału."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} nie otrzymał powiadomienia o tej wzmiance, ponieważ nie jest członkiem kanału."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Nie można publikować w zarchiwizowanym kanale."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Nie można usunąć postu w zarchiwizowanym kanale."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Nie można zaktualizować postu w zarchiwizowanym kanale."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Nie można zaktualizować postu w zarchiwizowanym kanale."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Twoja licencja nie obsługuje usuwania schematów uprawnień."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Twoja licencja nie obsługuje aktualizowania schematów uprawnień."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Nie udało się zaprosić zdalnego obszaru roboczego do kanału."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Ten zespół jest zarządzany przez grupy. Ten użytkownik nie należy do żadnej grupy zsynchronizowanej z tym zespołem."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Nieprawidłowa nazwa sterownika w ustawieniach plików. Musi to być 'local' lub 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Nie można zaprosić gości do tego kanału, ponieważ ma on ograniczenia dostępu oparte na atrybutach użytkowników."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "Nie można dodać użytkownika, ponieważ domena powiązana z kontem nie jest dozwolona. Skontaktuj się z administratorem systemu, aby uzyskać więcej informacji."
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "Nie można dodać użytkownika, ponieważ domena powiązana z kontem nie jest dozwolona. Skontaktuj się z administratorem systemu, aby uzyskać więcej informacji."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Nieprawidłowa aktualizacja członka zespołu: gość nie może zostać członkiem ani administratorem zespołu. Najpierw awansuj go na użytkownika."
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Klucz dostępu o nazwie \"{{ .PasskeyName }}\" został dodany do Twojego konta na {{ .SiteURL }}. Jeśli to nie Ty go dodałeś, zaloguj się, usuń go w sekcji Profil > Bezpieczeństwo i skontaktuj się z administratorem systemu."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Do Twojego konta dodano klucz dostępu"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Do Twojego konta dodano klucz dostępu"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Klucz dostępu o nazwie \"{{ .PasskeyName }}\" został usunięty z Twojego konta na {{ .SiteURL }}. Jeśli to nie Ty go usunąłeś, zaloguj się, sprawdź swoje klucze dostępu w sekcji Profil > Bezpieczeństwo i skontaktuj się z administratorem systemu."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Administrator systemu usunął klucz dostępu o nazwie \"{{ .PasskeyName }}\" z Twojego konta na {{ .SiteURL }}. Nie możesz już logować się za jego pomocą. W razie pytań skontaktuj się z administratorem systemu."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Z Twojego konta usunięto klucz dostępu"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Z Twojego konta usunięto klucz dostępu"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Ten serwer nie zezwala na otwartą rejestrację. Skontaktuj się z administratorem, aby otrzymać zaproszenie."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Nie można przekształcić użytkownika w gościa, ponieważ jest już gościem."
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "Błąd podczas pobierania punktu końcowego z dokumentu wykrywania (Discovery Document)."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Logowanie nie powiodło się, ponieważ Twoje konto zostało dezaktywowane. Skontaktuj się z administratorem."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Logowanie nie powiodło się, ponieważ zdalni użytkownicy nie mogą się logować."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Nie można przekształcić gościa w zwykłego użytkownika, ponieważ nie jest on gościem."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Serwer jest wyłączany i nie przyjmuje nowych połączeń WebSocket."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Nieprawidłowy identyfikator zasobu do oceny dostępu."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Żądanie ocen kontroli dostępu musi zawierać co najmniej jedną ocenę."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Zbyt wiele ocen w jednym żądaniu kontroli dostępu; limit wynosi {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Żądanie ocen kontroli dostępu jest nieprawidłowe."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Błąd podczas pobierania wspólnych zespołów dla kanału."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Nie można utworzyć domyślnego członkostwa w zespole, ponieważ już istnieje."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Nie udało się wyszukać recenzentów spośród administratorów systemu."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Nie udało się wyszukać recenzentów spośród administratorów zespołu."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Nie udało się wyszukać recenzentów zespołu."
+  },
+  {
+    "id": "app.import.validate_team_import_data.name_reserved.error",
+    "translation": "Nazwa zespołu zawiera zastrzeżone słowa."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Brak wymaganej właściwości użytkownika: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Nie można pobrać wszystkich zadań według typu i statusu."
+  },
+  {
+    "id": "app.notification.subject.direct.full",
+    "translation": "[{{.SiteName}}] Nowa wiadomość bezpośrednia od {{.SenderDisplayName}} z {{.Month}} {{.Day}}, {{.Year}}"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Nie można wygenerować wizualnego AST z wyrażenia."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Nie można zainicjować mechanizmu rozpoznawania atrybutów podczas zapisywania polityki."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Nie można zainicjować mechanizmu rozpoznawania atrybutów na potrzeby symulacji polityki."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Ten klucz dostępu jest już zarejestrowany dla konta na tym serwerze."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Nie można rozpocząć logowania kluczem dostępu."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Nie można rozpocząć rejestracji klucza dostępu."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Nie można rozpocząć weryfikacji klucza dostępu."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "To żądanie klucza dostępu wygasło lub nie jest już ważne. Zacznij od nowa."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "To żądanie klucza dostępu nie jest już ważne. Zacznij od nowa."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Nie można było użyć tego klucza dostępu do zalogowania. Zaloguj się w inny sposób i sprawdź swoje klucze dostępu w sekcji Profil > Bezpieczeństwo."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Nie można wczytać informacji o tym, którzy użytkownicy mają klucz dostępu."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Nie można usunąć klucza dostępu."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Nie można dokończyć logowania kluczem dostępu."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Nie można dokończyć rejestracji klucza dostępu."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Nie można dokończyć weryfikacji klucza dostępu."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Nie można wczytać twoich kluczy dostępu."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Nie można zweryfikować klucza dostępu. Spróbuj ponownie."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Osiągnięto maksymalną liczbę kluczy dostępu. Usuń jeden, aby dodać kolejny."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Nazwa klucza dostępu jest za długa."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Nie masz jeszcze klucza dostępu dla tego konta."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Nie znaleziono klucza dostępu."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Aby dodać klucz dostępu, najpierw wyloguj się i zaloguj ponownie, a potem spróbuj jeszcze raz."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Nie można zmienić nazwy klucza dostępu."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Klucz dostępu został usunięty, ale nie udało się wylogować niektórych sesji, które rozpoczął. Sprawdź swoje aktywne sesje w sekcji Profil > Bezpieczeństwo."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Nie można zapisać klucza dostępu."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Nie można rozpocząć rejestracji klucza dostępu."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Klucze dostępu nie są obsługiwane na tym serwerze."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Ten klucz dostępu nie jest zarejestrowany na tym serwerze."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Nie można dokończyć logowania kluczem dostępu."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "To konto nie może mieć kluczy dostępu."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Nie udało się ocenić polityki kontroli dostępu."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Nie można pobrać posta, ponieważ wykracza on poza limit planu chmurowego."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Nie można przetworzyć wersji wtyczki dołączonej do serwera."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Nie można odłączyć tego pola, ponieważ jego szablon maskuje wartości opcji. Najpierw usuń maskowanie z szablonu."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Eksport pokrycia kluczami dostępu jest gotowy. Plik CSV jest załączony poniżej."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Rozpoczęto eksport pokrycia kluczami dostępu obejmujący wszystkich użytkowników, którzy mogą dodać klucz dostępu do logowania. Po zakończeniu eksportu plik CSV zostanie dostarczony w tej wiadomości bezpośredniej."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Wystąpił błąd podczas wyszukiwania sesji rozpoczętych kluczem dostępu."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Nie można wylogować {{.Count}} sesji rozpoczętych kluczem dostępu."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Nie można pobrać znanych użytkowników z bazy danych."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Nie udało się przekształcić wartości {{.Value}} na int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Nie udało się skonfigurować klienta {{.Backend}}."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "Nie udało się utworzyć szablonu {{.Backend}} dla postów. Sprawdź, czy wymagana wtyczka analysis-icu jest zainstalowana na każdym węźle {{.Backend}}, a następnie uruchom ponownie {{.Backend}}"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Proces roboczy indeksowania nie mógł zainicjować procesora operacji zbiorczych."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Nie udało się pobrać z bazy danych najstarszego obiektu (użytkownika, kanału lub posta)."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} nie jest uruchomiony."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Nie udało się dodać pól wyszukiwania wzmianek do istniejących indeksów postów {{.Backend}}. Upewnij się, że każdy indeks postów akceptuje aktualizacje mapowań, a następnie uruchom ponownie Mattermost. Jeśli błąd zgłasza konflikt mapowania, usuń indeksy postów w klastrze {{.Backend}}, uruchom ponownie Mattermost i odbuduj je za pomocą opcji Indeksuj teraz w Konsoli systemowej."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP jest wyłączone lub licencja nie obsługuje AD/LDAP."
+  },
+  {
+    "id": "ent.ldap.do_login.user_not_registered.app_error",
+    "translation": "Użytkownik nie jest zarejestrowany na serwerze AD/LDAP."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Nie można zmigrować użytkowników AD/LDAP przy użyciu wskazanego pola. Wykryto zduplikowany wpis. Usuń wszystkie duplikaty i spróbuj ponownie."
+  },
+  {
+    "id": "health.rule.intune_ldap_id_not_aad_object_id.remediation",
+    "translation": "Ustaw atrybut ID AD/LDAP na `msDS-aadObjectId`, atrybut Microsoft Entra ID Domain Services przechowujący identyfikator obiektu Entra ID. Nie używaj `objectGUID`: zawiera on inną wartość i nie będzie pasować. Możesz też wyłączyć ustawienie „Nadpisz dane powiązania SAML informacjami z AD/LDAP”, aby synchronizacja zachowała identyfikator SAML."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Nie można przetworzyć importu: plik nie istnieje."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Weryfikacja podpisu ID wywołania dla interaktywnego dialogu nie powiodła się."
+  },
+  {
+    "id": "model.access_policy.is_valid.id.app_error",
+    "translation": "Nieprawidłowy identyfikator polityki."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Tylko kanały publiczne lub prywatne mogą być ukryte na liście kanałów."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "Ustawienie CollapsedThreads musi mieć wartość disabled, default_on lub default_off."
+  },
+  {
+    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
+    "translation": "Lista dozwolonych URI przekierowań DCR zawiera nieprawidłowy wzorzec. Każdy wzorzec musi być prawidłowym URI ze schematem i hostem (na przykład https://example.com/** lub cursor://app/callback) i nie może być pusty ani składać się wyłącznie z białych znaków."
+  },
+  {
+    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
+    "translation": "Niestandardowy schemat URL {{.Scheme}} jest nieprawidłowy. Niestandardowe schematy URL muszą zaczynać się od litery i zawierać tylko litery, cyfry, plus (+), kropkę (.) i łącznik (-)."
+  },
+  {
+    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
+    "translation": "Nieprawidłowy rozmiar bufora masowych emaili dla ustawień e-mail. Musi być zerem lub liczbą dodatnią."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Nieprawidłowa nazwa sterownika dla ustawień plików. Musi być 'local', 'amazons3' lub 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.file_salt.app_error",
+    "translation": "Nieprawidłowa sól linków publicznych dla ustawień plików. Musi mieć co najmniej 32 znaki."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Nieprawidłowy typ proxy obrazów. Musi być 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Nieprawidłowy adres nasłuchiwania dla ustawień usługi. Musi być ustawiony."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Ustawienie GlobalRelaySettings.CustomerType eksportu wiadomości musi mieć jedną z wartości: 'A9', 'A10' lub 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.notification_settings.invalid_target",
+    "translation": "Określono nieprawidłowy cel zdarzenia flagowania."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "Ustawienie PasskeyEnrollmentPrompt musi mieć wartość after_login lub never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Nieprawidłowa łączna liczba trwałych powiadomień na post. Musi być liczbą dodatnią."
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "URL strony musi być prawidłowym adresem URL i zaczynać się od http:// lub https://."
+  },
+  {
+    "id": "model.config.is_valid.sql_data_src.app_error",
+    "translation": "Nieprawidłowe źródło danych dla ustawień SQL. Musi być ustawione."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Domyślny ciemny motyw musi mieć wartość indigo lub onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Domyślny jasny motyw musi mieć wartość denim, sapphire lub quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Klucz dostępu musi mieć czas utworzenia."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Klucz dostępu ma nieprawidłowy identyfikator poświadczenia."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Nieprawidłowy identyfikator klucza dostępu."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Nazwa klucza dostępu musi mieć od 1 do 64 znaków."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Klucz dostępu musi mieć klucz publiczny."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Klucz dostępu ma nieprawidłowy uchwyt użytkownika (user handle)."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Nieprawidłowy identyfikator użytkownika klucza dostępu."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Nieprawidłowy klucz, musi mieć więcej niż {{.Min}} i co najwyżej {{.Max}} znaków."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Nieprawidłowy identyfikator wtyczki, musi mieć więcej niż {{.Min}} i co najwyżej {{.Max}} znaków."
+  },
+  {
+    "id": "model.reaction.is_valid.post_id.app_error",
+    "translation": "Nieprawidłowy identyfikator posta."
+  },
+  {
+    "id": "model.team_member.is_valid.user_id.app_error",
+    "translation": "Nieprawidłowy identyfikator użytkownika."
+  },
+  {
+    "id": "model.user.is_valid.email.app_error",
+    "translation": "Nieprawidłowy email."
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "Nazwa użytkownika musi zaczynać się od litery i zawierać od 3 do 22 małych znaków, na które składają się cyfry, litery oraz symbole \".\", \"-\" i \"_\"."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Wersja 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Nie udało się przetworzyć typu nośnika (Content-Type) dla webhooka przychodzącego {{.hook_id}}."
   }
 ]

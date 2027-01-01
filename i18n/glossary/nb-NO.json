@@ -547,5 +547,25 @@
   "Identity Provider": {
     "target": "identitetsleverandør",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 27 more. Departs from the English left in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error` and 2 more."
+  },
+  "passkey": {
+    "target": "passnøkkel",
+    "note": "No precedent in the catalogs. 'passnøkkel' is the word Apple's iOS and macOS use in Norwegian. Not 'tilgangsnøkkel', which Google uses but the catalogs already give to the S3 access key (`admin.image.amazonS3SecretDescription`). Masculine: passnøkkelen, passnøkler, passnøklene."
+  },
+  "passkey coverage": {
+    "target": "passnøkkeldekning",
+    "note": "No precedent in the catalogs; compounded from 'passnøkkel' and 'dekning' in the sense of share covered. Definite 'passnøkkeldekningen'; panel label 'Passnøkkeldekning:'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch",
+    "note": "Compounds take a hyphen: 'OpenSearch-serveren'."
+  },
+  "search server": {
+    "target": "søkeserver",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password` ('søkeserveren'). The translations of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.purgeIndexesHelpText` and other admin.elasticsearch.* keys predate the rename and still say 'Elasticsearch-serveren'. Masculine: søkeserveren, søkeservere."
+  },
+  "secure connection": {
+    "target": "sikker tilkobling",
+    "note": "As in `admin.permissions.permission.manage_secure_connections.name`, `api.command_remote.add_remote.error` and over 40 more. Departs from the minority 'sikker forbindelse' in `admin.secure_connections.confirm.delete.title` and 3 more. Masculine: den sikre tilkoblingen, sikre tilkoblinger."
   }
 }

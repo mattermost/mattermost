@@ -1102,7 +1102,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "De licentie ondersteund {{.Users}} gebruikers, wanneer het systeem {{.Count}} unieke gebruikers heeft. Unieke gebruikers worden geteld op basis het e-mail adress. Het totaal aantal gebruikers is te zien bij 'Server Overzichten' -> 'Bekijk statistieken'."
+    "translation": "Deze licentie ondersteunt slechts {{.Users}} gebruikers, terwijl je systeem {{.Count}} unieke gebruikers heeft. Unieke gebruikers worden afzonderlijk geteld op basis van hun e-mailadres. Je kunt het totale aantal gebruikers bekijken onder Systeemconsole > Rapportage > Systeemstatistieken."
   },
   {
     "id": "api.marshal_error",
@@ -1640,7 +1640,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Een persoonlijk toegangstoken was toegevoegd aan je account op {{ .SiteURL }}. Dit kan nu gebruikt worden om toegang te krijgen tot {{.SiteName}} met je acccount."
+    "translation": "Er is een persoonlijk toegangstoken toegevoegd aan je account op {{ .SiteURL }}. Het kan worden gebruikt om met je account toegang te krijgen tot {{.SiteName}}."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -4748,7 +4748,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} werden uitgeschakeld. Ze beheerden volgende bot accouts die nu uitgeschakeld zijn.\n\n{{.BotNames}}{{else}}{{.UserName}} werden uitgeschakeld. Zij beheerden {{.NumBots}} volgende bot accouts die nu uitgeschakeld zijn :\n\n{{.BotNames}}{{end}} Je kan eigenaar worden van elke bot door deze in te schakelen bij **Integratie> Bot Accounts** en nieuwe tokens te generen voor de bot.\n\nVoor verdere informatie, bekijk onze [documentatie](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} werd uitgeschakeld. Ze beheerden volgende bot accounts die nog steeds actief zijn.\n\n{{.BotNames}}\n{{else}}{{.UserName}} werd uitgeschakeld. Ze beheerden {{.NumBots}} volgende bot accounts die nog steeds actief zijn:\n\n{{.BotNames}}{{end}} We raden ten stelligste aan dat je eigenaar wordt van elke bot door deze opnieuw in te schakelen bij **Integraties > Bot Accounts** en nieuwe tokens aan te maken voor de bot.\n\nVoor verdere informatie, bekijk onze [documentatie](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nAls je automatisch bot accounts wil uitschakelen als je een gebruiker deactiveert, stel dan “Schakel bot accounts uit na gebruikersdeactivatie. in bij **Systeem console > Integratie's > Bot Accounts** .{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} is gedeactiveerd. Deze gebruiker beheerde het volgende botaccount, dat nu is uitgeschakeld.\n\n{{.BotNames}}Je kunt eigenaar worden van de bot door deze in te schakelen bij **Integraties > Bot-accounts** en nieuwe tokens voor de bot aan te maken.\n\nZie onze [documentatie](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) voor meer informatie.{{else}}{{.UserName}} is gedeactiveerd. Deze gebruiker beheerde het volgende botaccount, dat nog steeds is ingeschakeld.\n\n{{.BotNames}}\nWe raden je sterk aan eigenaar te worden van de bot door deze opnieuw in te schakelen bij **Integraties > Bot-accounts** en nieuwe tokens voor de bot aan te maken.\n\nZie onze [documentatie](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) voor meer informatie.\n\nAls je wilt dat botaccounts automatisch worden uitgeschakeld nadat de eigenaar is gedeactiveerd, stel dan “Bot-accounts uitschakelen als eigenaar gedeactiveerd is” in op waar bij **Systeemconsole > Integraties > Bot-accounts**.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} is gedeactiveerd. Deze gebruiker beheerde {{.NumBots}} botaccounts die nu zijn uitgeschakeld, waaronder de volgende:\n\n{{.BotNames}}Je kunt eigenaar worden van elke bot door deze in te schakelen bij **Integraties > Bot-accounts** en nieuwe tokens voor de bot aan te maken.\n\nZie onze [documentatie](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) voor meer informatie.{{else}}{{.UserName}} is gedeactiveerd. Deze gebruiker beheerde {{.NumBots}} botaccounts die nog steeds zijn ingeschakeld, waaronder de volgende:\n\n{{.BotNames}}\nWe raden je sterk aan eigenaar te worden van elke bot door deze opnieuw in te schakelen bij **Integraties > Bot-accounts** en nieuwe tokens voor de bot aan te maken.\n\nZie onze [documentatie](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled) voor meer informatie.\n\nAls je wilt dat botaccounts automatisch worden uitgeschakeld nadat de eigenaar is gedeactiveerd, stel dan “Bot-accounts uitschakelen als eigenaar gedeactiveerd is” in op waar bij **Systeemconsole > Integraties > Bot-accounts**.{{end}}"
+    }
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -14049,10 +14052,6 @@
     "translation": "Kan de e-mail om je wachtwoord opnieuw in te stellen niet versturen, omdat e-mail niet is geconfigureerd op deze server. Neem contact op met je systeembeheerder."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Te veel bronnen in één evaluatie van toegangscontrole; de limiet is {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Controleren op de nieuwste Mattermost-release is uitgeschakeld. Schakel Controleren op beveiligings- en releaseupdates in om dit toe te staan."
   },
@@ -15829,7 +15828,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Kanaaltoegangsacties in een rechtenbeleid kunnen alleen gelden voor de rol Systeemgebruiker, Systeemgast, Systeembeheerder of Bot-accounts."
+    "translation": "Kanaaltoegangsacties in een rechtenbeleid kunnen alleen gelden voor de rol Leden, Gastgebruikers, Systeembeheerders of Botaccounts."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16263,7 +16262,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Aantal opgeslagen waarden dat deze regel al overtreedt: {{.Count}} (bijvoorbeeld bij {{.Examples}}). Wijzig die waarden eerst."
+    "translation": {
+      "one": "{{.Count}} opgeslagen waarde overtreedt deze regel al, bij {{.Examples}}. Wijzig die waarde eerst.",
+      "other": "{{.Count}} opgeslagen waarden overtreden deze regel al, bijvoorbeeld bij {{.Examples}}. Wijzig die waarden eerst."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16275,7 +16277,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Aantal waarden dat naar een verwijderde optie verwijst: {{.Count}} (bijvoorbeeld bij {{.Examples}}). Herstel of wis ze voordat je het veld vergrendelt."
+    "translation": {
+      "one": "{{.Count}} waarde verwijst naar een verwijderde optie, bij {{.Examples}}. Herstel of wis deze voordat je het veld vergrendelt.",
+      "other": "{{.Count}} waarden verwijzen naar een verwijderde optie, bijvoorbeeld bij {{.Examples}}. Herstel of wis ze voordat je het veld vergrendelt."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16291,7 +16296,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Door deze rangorde te wijzigen, zouden opgeslagen waarden buiten de grenzen vallen (aantal: {{.Count}}, bijvoorbeeld bij {{.Examples}}). Wijzig die waarden eerst."
+    "translation": {
+      "one": "Door deze rangorde te wijzigen, zou {{.Count}} opgeslagen waarde buiten de grenzen vallen, bij {{.Examples}}. Wijzig die waarde eerst.",
+      "other": "Door deze rangorde te wijzigen, zouden {{.Count}} opgeslagen waarden buiten de grenzen vallen, bijvoorbeeld bij {{.Examples}}. Wijzig die waarden eerst."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16299,7 +16307,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Na deze wijziging zouden onderliggende waarden buiten de grenzen vallen (aantal: {{.Count}}, bijvoorbeeld bij {{.Examples}}). Wijzig die waarden eerst."
+    "translation": {
+      "one": "Na deze wijziging zou {{.Count}} onderliggende waarde buiten de grenzen vallen, bij {{.Examples}}. Wijzig die waarde eerst.",
+      "other": "Na deze wijziging zouden {{.Count}} onderliggende waarden buiten de grenzen vallen, bijvoorbeeld bij {{.Examples}}. Wijzig die waarden eerst."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16347,7 +16358,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Aantal beperkte sessies dat niet kon worden ingetrokken: {{.Count}}."
+    "translation": {
+      "one": "Kan {{.Count}} beperkte sessie niet intrekken.",
+      "other": "Kan {{.Count}} beperkte sessies niet intrekken."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16444,5 +16458,661 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Kan het bericht niet bijwerken, omdat er geen bericht is opgegeven."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Kan de gebruiker niet aan dit type kanaal toevoegen."
+  },
+  {
+    "id": "api.channel.create_direct_channel.invalid_user.app_error",
+    "translation": "Ongeldige gebruikers-ID voor het aanmaken van een privé-berichtkanaal."
+  },
+  {
+    "id": "api.channel.delete_channel.archived",
+    "translation": "%v heeft het kanaal gearchiveerd."
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%v heeft het kanaal verlaten."
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v is uit het kanaal verwijderd."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Kan de gebruiker niet uit dit type kanaal verwijderen."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Kan geen opdracht uitvoeren in een verwijderd kanaal."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Fout bij het ophalen van het huidige kanaal."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Fout bij het ophalen van het huidige kanaal."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Fout bij het bijwerken van het huidige kanaal."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Genereer een link om een export te downloaden."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Fout bij het ophalen van het huidige kanaal."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Dit kanaal wordt beheerd door groepen. Deze gebruiker maakt geen deel uit van een groep die met dit kanaal is gesynchroniseerd."
+  },
+  {
+    "id": "api.command_join.fail.app_error",
+    "translation": "Er is een fout opgetreden tijdens het deelnemen aan het kanaal."
+  },
+  {
+    "id": "api.command_join.list.app_error",
+    "translation": "Er is een fout opgetreden bij het weergeven van de kanalen."
+  },
+  {
+    "id": "api.command_msg.dm_fail.app_error",
+    "translation": "Er is een fout opgetreden bij het aanmaken van het privé-bericht."
+  },
+  {
+    "id": "api.command_share.channel_status_id",
+    "translation": "Status voor kanaal-ID `{{.ChannelId}}`"
+  },
+  {
+    "id": "api.command_share.desc",
+    "translation": "Deelt het huidige kanaal met een externe Mattermost-instantie."
+  },
+  {
+    "id": "api.command_share.fetch_remote.error",
+    "translation": "Fout bij het ophalen van beveiligde verbindingen: {{.Error}}"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' of 'N'. Standaard 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Kan het verzoek niet verwerken. De inhoud van het verzoek bevat te veel waarden of nest ze te diep."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Kan het concept niet opslaan in een verwijderd kanaal."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "De e-mailinstellingen bevatten waarden die niet zijn ingesteld."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Voor het taaktype van de taak die je probeert op te halen zijn geen rechten gedefinieerd."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Kan geen proeflicentie verkrijgen. Probeer het opnieuw of neem contact op met support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Het toevoegen van toegangssleutels is niet ingeschakeld."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Toegangssleutels zijn niet ingeschakeld."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Voor toegangssleutels is een Enterprise-licentie of hoger vereist."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Aanmelden met een toegangssleutel is uitgeschakeld op deze server."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Toegangssleutels zijn niet beschikbaar met de site-URL van deze server."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} en @{{.LastUsername}} hebben geen melding van deze vermelding ontvangen omdat ze geen lid zijn van het kanaal."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} heeft geen melding van deze vermelding ontvangen omdat die geen lid is van het kanaal."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Kan geen bericht plaatsen in een verwijderd kanaal."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Kan geen bericht verwijderen in een verwijderd kanaal."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Kan geen bericht bijwerken in een verwijderd kanaal."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Kan geen bericht bijwerken in een verwijderd kanaal."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Je licentie ondersteunt het verwijderen van toegangsrechtenschema's niet."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Je licentie ondersteunt het bijwerken van toegangsrechtenschema's niet."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Kan de externe server niet uitnodigen voor het kanaal."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Dit team wordt beheerd door groepen. Deze gebruiker maakt geen deel uit van een groep die met dit team is gesynchroniseerd."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Ongeldige drivernaam voor bestandsinstellingen. Moet 'local' of 'amazons3' zijn."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Kan geen gastgebruikers uitnodigen voor dit kanaal, omdat het toegangsbeperkingen heeft op basis van gebruikersattributen."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.disabled.app_error",
+    "translation": "Het aanmaken van teams is uitgeschakeld. Vraag je systeembeheerder om meer informatie."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "De gebruiker kan niet worden toegevoegd, omdat het domein dat aan het account is gekoppeld niet is toegestaan. Neem contact op met je systeembeheerder voor meer informatie."
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "De gebruiker kan niet worden toegevoegd, omdat het domein dat aan het account is gekoppeld niet is toegestaan. Neem contact op met je systeembeheerder voor meer informatie."
+  },
+  {
+    "id": "api.team.remove_user_from_team.removed",
+    "translation": "%v is uit het team verwijderd."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Ongeldige wijziging van teamlid: een gast kan geen teamlid of teambeheerder worden. Promoveer de gast eerst tot gebruiker."
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Er is een toegangssleutel met de naam \"{{ .PasskeyName }}\" toegevoegd aan je account op {{ .SiteURL }}. Als je deze niet hebt toegevoegd, meld je dan aan, verwijder de toegangssleutel onder Profiel > Beveiliging en neem contact op met je systeembeheerder."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Toegangssleutel toegevoegd aan je account"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Toegangssleutel toegevoegd aan je account"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Er is een toegangssleutel met de naam \"{{ .PasskeyName }}\" verwijderd uit je account op {{ .SiteURL }}. Als je deze niet hebt verwijderd, meld je dan aan, controleer je toegangssleutels onder Profiel > Beveiliging en neem contact op met je systeembeheerder."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Een systeembeheerder heeft de toegangssleutel met de naam \"{{ .PasskeyName }}\" verwijderd uit je account op {{ .SiteURL }}. Je kunt je er niet meer mee aanmelden. Neem contact op met je systeembeheerder als je vragen hebt."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Toegangssleutel verwijderd uit je account"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Toegangssleutel verwijderd uit je account"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Deze server staat geen open registratie toe. Neem contact op met je beheerder om een uitnodiging te ontvangen."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Kan de gebruiker niet omzetten naar een gast, omdat die al een gast is."
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "Fout bij het ophalen van het endpoint uit het Discovery Document."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Aanmelden is mislukt omdat je account is gedeactiveerd. Neem contact op met een beheerder."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Aanmelden is mislukt omdat externe gebruikers zich niet mogen aanmelden."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Kan de gast niet omzetten naar een gewone gebruiker, omdat het account geen gast is."
+  },
+  {
+    "id": "api.user.saml.not_available.app_error",
+    "translation": "SAML 2.0 is niet geconfigureerd of wordt niet ondersteund op deze server."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "De server wordt afgesloten en accepteert geen nieuwe WebSocket-verbindingen."
+  },
+  {
+    "id": "api.webhook.create_outgoing.permissions.app_error",
+    "translation": "Onvoldoende rechten om een uitgaande webhook aan te maken."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Ongeldige resource-ID voor de toegangsevaluatie."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Een aanvraag voor evaluaties van toegangscontrole moet ten minste één evaluatie bevatten."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Te veel evaluaties in één aanvraag voor toegangscontrole; de limiet is {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "De aanvraag voor evaluaties van toegangscontrole is ongeldig."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Fout bij het ophalen van de gemeenschappelijke teams voor het kanaal."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Kan het standaard teamlidmaatschap niet aanmaken omdat het al bestaat."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Zoeken naar beoordelaars onder systeembeheerders is mislukt."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Zoeken naar beoordelaars onder teambeheerders is mislukt."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Zoeken naar teambeoordelaars is mislukt."
+  },
+  {
+    "id": "app.export.export_attachment.create_file.error",
+    "translation": "Aanmaken van een bestand tijdens de export is mislukt."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Verplichte gebruikerseigenschap ontbreekt: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Kan niet alle taken ophalen op type en status."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Kan geen visuele AST genereren uit de expressie."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Kan de attribuutresolver niet initialiseren voor het opslaan van het beleid."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Kan de attribuutresolver niet initialiseren voor de beleidssimulatie."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Deze toegangssleutel is al geregistreerd bij een account op deze server."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Kan aanmelden met toegangssleutel niet starten."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Kan registratie van toegangssleutel niet starten."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Kan verificatie van toegangssleutel niet starten."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Deze toegangssleutelaanvraag is verlopen of niet meer geldig. Begin opnieuw."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Deze toegangssleutelaanvraag is niet meer geldig. Begin opnieuw."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Deze toegangssleutel kon niet worden gebruikt om je aan te melden. Meld je op een andere manier aan en controleer je toegangssleutels onder Profiel > Beveiliging."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Kan niet laden welke gebruikers een toegangssleutel hebben."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Kan de toegangssleutel niet verwijderen."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Kan aanmelden met toegangssleutel niet voltooien."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Kan registratie van toegangssleutel niet voltooien."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Kan verificatie van toegangssleutel niet voltooien."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Kan je toegangssleutels niet laden."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "De toegangssleutel kon niet worden geverifieerd. Probeer het opnieuw."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Je hebt het maximale aantal toegangssleutels bereikt. Verwijder er een om een andere toe te voegen."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "De naam van de toegangssleutel is te lang."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Je hebt nog geen toegangssleutel voor dit account."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Toegangssleutel niet gevonden."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Meld je eerst af en weer aan om een toegangssleutel toe te voegen, en probeer het daarna opnieuw."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Kan de naam van de toegangssleutel niet wijzigen."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "De toegangssleutel is verwijderd, maar sommige sessies die ermee zijn gestart konden niet worden afgemeld. Controleer je actieve sessies onder Profiel > Beveiliging."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Kan de toegangssleutel niet opslaan."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Kan registratie van toegangssleutel niet starten."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Toegangssleutels zijn niet beschikbaar op deze server."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Deze toegangssleutel is niet geregistreerd op deze server."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Kan aanmelden met toegangssleutel niet voltooien."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Dit account kan geen toegangssleutels hebben."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Evalueren van het toegangscontrolebeleid is mislukt."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Kan het bericht niet ophalen omdat het buiten de limiet van het cloudabonnement valt."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "De versie van de meegeleverde plugin kon niet worden verwerkt."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Kan dit veld niet ontkoppelen omdat het sjabloon ervan optiewaarden maskeert. Verwijder eerst de maskering van het sjabloon."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Je export van de dekking met toegangssleutels is klaar. Het CSV-bestand is hieronder bijgevoegd."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Je hebt een export van de dekking met toegangssleutels gestart, met elke gebruiker die een toegangssleutel zou kunnen toevoegen om zich mee aan te melden. Wanneer de export is voltooid, ontvang je een CSV-bestand in dit privé-bericht."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Er is een fout opgetreden bij het zoeken naar sessies die met een toegangssleutel zijn gestart."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Aantal met een toegangssleutel gestarte sessies dat niet kon worden afgemeld: {{.Count}}."
+  },
+  {
+    "id": "app.team.join_user_to_team.max_accounts.app_error",
+    "translation": "Dit team heeft het maximale aantal toegestane accounts bereikt. Neem contact op met je systeembeheerder om een hogere limiet in te stellen."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Kan bekende gebruikers niet ophalen uit de database."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Kan de waarde {{.Value}} niet verwerken als int64."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "Instellen van {{.Backend}}-client is mislukt."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "Aanmaken van {{.Backend}}-sjabloon voor berichten is mislukt. Controleer of de vereiste plugin analysis-icu op elke {{.Backend}}-node is geïnstalleerd en start {{.Backend}} daarna opnieuw"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Indexeerproces kon de bulkprocessor niet initialiseren."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "De oudste entiteit (gebruiker, kanaal of bericht) kon niet uit de database worden opgehaald."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} is niet gestart."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Toevoegen van de zoekvelden voor vermeldingen aan de bestaande {{.Backend}}-berichtindexen is mislukt. Zorg dat elke berichtindex mapping-updates accepteert en start Mattermost daarna opnieuw. Als de fout een mappingconflict meldt, verwijder dan de berichtindexen op het {{.Backend}}-cluster, start Mattermost opnieuw en bouw ze opnieuw op met Nu indexeren in de systeemconsole."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP is uitgeschakeld of de licentie ondersteunt AD/LDAP niet."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "Kan AD/LDAP-gebruikers niet migreren met het opgegeven veld. Dubbele waarde gedetecteerd. Verwijder alle duplicaten en probeer het opnieuw."
+  },
+  {
+    "id": "ent.saml.do_login.empty_response.app_error",
+    "translation": "We hebben een leeg antwoord ontvangen van de identiteitsprovider."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Fout bij het importeren: bestand bestaat niet."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Verificatie van de handtekening van de trigger-ID voor het interactieve dialoogvenster is mislukt."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Alleen openbare of privé-kanalen kunnen worden verborgen in de kanalenlijst."
+  },
+  {
+    "id": "model.config.is_valid.cluster_email_batching.app_error",
+    "translation": "Kan e-mailbundeling niet inschakelen als clustering is ingeschakeld."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "De instelling CollapsedThreads moet disabled, default_on of default_off zijn."
+  },
+  {
+    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
+    "translation": "De lijst met toegestane DCR-omleidings-URI's bevat een ongeldig patroon. Elk patroon moet een geldige URI zijn met een URL-protocol en host (bijvoorbeeld https://example.com/** of cursor://app/callback) en mag niet leeg zijn of alleen uit witruimte bestaan."
+  },
+  {
+    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
+    "translation": "Ongeldige buffergrootte voor e-mailbundeling in de e-mailinstellingen. Moet nul of een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.email_batching_interval.app_error",
+    "translation": "Ongeldig interval voor e-mailbundeling in de e-mailinstellingen. Moet 30 seconden of meer zijn."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Ongeldige stuurprogrammanaam voor bestandsinstellingen. Moet 'local', 'amazons3' of 'azureblob' zijn."
+  },
+  {
+    "id": "model.config.is_valid.file_salt.app_error",
+    "translation": "Ongeldige salt voor publieke links in de bestandsinstellingen. Moet minstens 32 tekens lang zijn."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Ongeldig type afbeeldingsproxy. Moet 'local' zijn."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Ongeldig luisteradres voor service-instellingen. Moet ingesteld zijn."
+  },
+  {
+    "id": "model.config.is_valid.login_attempts.app_error",
+    "translation": "Ongeldig maximum aantal aanmeldpogingen voor service-instellingen. Moet een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.max_notify_per_channel.app_error",
+    "translation": "Ongeldig maximum aantal meldingen per kanaal voor teaminstellingen. Moet een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.notification_settings.invalid_target",
+    "translation": "Ongeldig doel voor markeringsgebeurtenis gespecificeerd."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "De instelling PasskeyEnrollmentPrompt moet after_login of never zijn."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Ongeldig totaal aantal blijvende meldingen per bericht. Moet een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.sql_data_src.app_error",
+    "translation": "Ongeldige gegevensbron voor SQL-instellingen. Moet ingesteld zijn."
+  },
+  {
+    "id": "model.config.is_valid.sql_idle.app_error",
+    "translation": "Ongeldig maximum aantal vrije verbindingen voor SQL-instellingen. Moet een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.sql_max_conn.app_error",
+    "translation": "Ongeldig maximum aantal open verbindingen voor SQL-instellingen. Moet een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.sql_query_timeout.app_error",
+    "translation": "Ongeldige query-timeout voor SQL-instellingen. Moet een positief getal zijn."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Het standaard donkere thema moet indigo of onyx zijn."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Het standaard lichte thema moet denim, sapphire of quartz zijn."
+  },
+  {
+    "id": "model.config.is_valid.websocket_url.app_error",
+    "translation": "WebSocket-URL moet een geldige URL zijn en beginnen met ws:// of wss://."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Toegangssleutel moet een aanmaaktijd hebben."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Toegangssleutel heeft een ongeldige credential-ID."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Ongeldige ID van toegangssleutel."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "De naam van een toegangssleutel moet tussen 1 en 64 tekens lang zijn."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Toegangssleutel moet een openbare sleutel hebben."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Toegangssleutel heeft een ongeldige gebruikershandle."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Ongeldige gebruikers-ID van toegangssleutel."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Ongeldige sleutel, moet meer dan {{.Min}} en maximaal {{.Max}} tekens lang zijn."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Ongeldige plugin-ID, moet meer dan {{.Min}} en maximaal {{.Max}} tekens lang zijn."
+  },
+  {
+    "id": "model.user.is_valid.email.app_error",
+    "translation": "Ongeldige e-mail."
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "Gebruikersnaam moet met een letter beginnen en tussen 3 en 22 tekens lang zijn, bestaande uit cijfers, kleine letters en de symbolen \".\", \"-\" en \"_\"."
+  },
+  {
+    "id": "store.sql_user.get_for_login.app_error",
+    "translation": "Er is geen bestaand account gevonden dat overeenkomt met je aanmeldgegevens. Voor dit team is mogelijk een uitnodiging van de teameigenaar nodig om lid te worden."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Versie 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Kan het mediatype voor inkomende webhook {{.hook_id}} niet verwerken."
   }
 ]

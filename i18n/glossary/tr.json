@@ -521,5 +521,24 @@
   "Identity Provider": {
     "target": "kimlik hizmeti sağlayıcı",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 31 more."
+  },
+  "passkey": {
+    "target": "geçiş anahtarı",
+    "note": "No precedent in the catalogs. Geçiş anahtarı is the word iOS, macOS, Android, Chrome and Windows use in Turkish for passkeys. Plural 'geçiş anahtarları'; accusative 'geçiş anahtarını'. Not parola, and not 'güvenlik anahtarı', the hardware key that can hold one."
+  },
+  "passkey coverage": {
+    "target": "geçiş anahtarı kapsamı",
+    "note": "No precedent in the catalogs. Built from 'geçiş anahtarı' and kapsam in its coverage sense: how many users have a passkey. Inflect the head noun: 'geçiş anahtarı kapsamını', 'geçiş anahtarı kapsamı dışa aktarması' for the CSV export."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "arama sunucusu",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password` ('Arama sunucusunun adresi'). `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.passwordDescription` and 7 more still say 'Elasticsearch sunucusu': their translations predate the rename to this generic name. Plural 'arama sunucuları'."
+  },
+  "secure connection": {
+    "target": "güvenli bağlantı",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and about 50 more, consistent across both catalogs. Plural 'güvenli bağlantılar'; accusative 'güvenli bağlantıyı'. The TLS sense, as in `admin.image.amazonS3SSLDescription`, is not this term."
   }
 }

@@ -520,5 +520,24 @@
   "Identity Provider": {
     "target": "nhà cung cấp danh tính",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 27 more. Departs from 'nhà cung cấp (dịch vụ) nhận dạng' in `admin.saml.idpDescriptorUrlTitle`, `ent.saml.configure.not_encrypted_response.app_error` and 1 more, the minority rendering."
+  },
+  "passkey": {
+    "target": "mã khóa",
+    "note": "No precedent in the catalogs. 'Mã khóa' is the word iOS and macOS use in Vietnamese for passkeys. Not Google's 'khóa truy cập', which the catalog already uses for the Amazon S3 access key (`admin.image.amazonS3IdTitle`). Not 'mật khẩu' (password), and not 'khóa bảo mật', the hardware key that can hold one."
+  },
+  "passkey coverage": {
+    "target": "mức độ phủ mã khóa",
+    "note": "No precedent in the catalogs. Built from 'mã khóa' and 'mức độ phủ' (coverage): how many users have a passkey. The CSV export: 'bản xuất mức độ phủ mã khóa'."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "máy chủ tìm kiếm",
+    "note": "No translation uses it yet: `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.passwordDescription` and 4 more say 'máy chủ Elasticsearch', as their translations predate the rename to this generic name. Built from 'tìm kiếm' as in 'tìm kiếm cơ sở dữ liệu' (`admin.elasticsearch.enableSearchingDescription`) and 'máy chủ'."
+  },
+  "secure connection": {
+    "target": "kết nối an toàn",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and about 50 more. Departs from 'kết nối bảo mật' in `api.command_remote.add_remote.error` and `api.command_share.channel_remote_id_not_exists`, the only two that use it."
   }
 }

@@ -533,5 +533,24 @@
   "Identity Provider": {
     "target": "identiteitsprovider",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 12 more. Departs from the English left in `admin.saml.idpCertificateFileTitle`, `admin.saml.privateKeyFileFileDesc` and 13 more: a sentence that translates around the term should translate the term too. Departs from 'Identiteitsaanbieder' in `ent.saml.do_login.invalid_signature.app_error` and `ent.saml.do_login.invalid_time.app_error`."
+  },
+  "passkey": {
+    "target": "toegangssleutel",
+    "note": "No precedent in the catalogs: no translated string mentions passkeys yet. Toegangssleutel is the word iOS, macOS, Android and Chrome use in Dutch (Windows says wachtwoordsleutel). De toegangssleutel, plural toegangssleutels. The storage settings also say toegangssleutel for a cloud access key (`admin.image.amazonS3SecretDescription`, `admin.image.azureAuthModeDescription`); that is a different thing, so leave those strings alone."
+  },
+  "passkey coverage": {
+    "target": "dekking met toegangssleutels",
+    "note": "No precedent in the catalogs: `admin.passkeys.coverageTitle` and `app.report.start_passkey_coverage_export.started_export` have no translations yet. De dekking: the share of users who have a toegangssleutel; its CSV export is de export van de dekking met toegangssleutels."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "zoekserver",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`. De zoekserver, plural zoekservers. The translations of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.testHelpText` and the other search server strings predate the rename and still say Elasticsearch-server; use zoekserver, with no product name."
+  },
+  "secure connection": {
+    "target": "beveiligde verbinding",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and 50 more. De beveiligde verbinding, plural beveiligde verbindingen. For its ID write 'ID van de beveiligde verbinding', not the 'beveiligde verbinding-id' of `api.context.remote_id_invalid.app_error`."
   }
 }

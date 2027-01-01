@@ -547,5 +547,24 @@
   "Identity Provider": {
     "target": "pružatelj identiteta",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 16 more. Departs from 'pružatelj usluge identifikacije' in `api.admin.saml.failure_get_metadata_from_idp.app_error`, `api.admin.saml.failure_parse_idp_certificate.app_error` and 13 more: the SAML settings in the System Console, where the admin configures it, all say 'pružatelj identiteta'."
+  },
+  "passkey": {
+    "target": "pristupni ključ",
+    "note": "No precedent in the catalogs: no passkey string has a Croatian translation yet. 'Pristupni ključ' is the word Croatian iOS/macOS, Android and Chrome use for passkeys. Masculine; plural 'pristupni ključevi', genitive plural 'pristupnih ključeva'. The only other 'pristupni ključ' in the catalogs is the Amazon S3 access key (`admin.image.amazonS3SecretTitle`), a separate storage setting. Never 'lozinka'."
+  },
+  "passkey coverage": {
+    "target": "pokrivenost pristupnim ključevima",
+    "note": "No precedent in the catalogs: the admin.passkeys.coverage.* strings have no Croatian translation yet. Built from 'pristupni ključ' and 'pokrivenost', the share of users who have one. Feminine; decline only 'pokrivenost' ('izvoz pokrivenosti pristupnim ključevima')."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "server za pretragu",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`, with 'server' as everywhere in the catalogs and 'pretraga' as in 'rezultati pretrage'. The System Console Search strings, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.testHelpText`, still say 'Elasticsearch server' because their translations predate the rename. Masculine; decline only 'server' ('sa serverom za pretragu'); 'External search server' → 'Vanjski server za pretragu'."
+  },
+  "secure connection": {
+    "target": "sigurna veza",
+    "note": "As in `api.command_remote.add_remote.error`, `admin.secure_connections.confirm.delete.title` and about 50 more; the catalogs are consistent. Feminine ('sigurne veze', plural 'sigurne veze', instrumental plural 'sigurnim vezama')."
   }
 }

@@ -1007,7 +1007,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "이 라이선스는 시스템에 {{.Count}}명의 고유 사용자들이 있을 때, {{.Users}}명의 사용자를 지원합니다. 고유 사용자는 이메일 주소로 구분됩니다. 사용자 수는 리포팅 -> 사이트 통계에서 확인할 수 있습니다."
+    "translation": "이 라이선스는 {{.Users}}명의 사용자만 지원하지만, 시스템의 고유 사용자는 {{.Count}}명입니다. 고유 사용자는 이메일 주소별로 구분하여 계산됩니다. 전체 사용자 수는 시스템 콘솔 > 리포팅 > 시스템 통계에서 확인할 수 있습니다."
   },
   {
     "id": "api.marshal_error",
@@ -1475,7 +1475,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "{{ .SiteURL }} 에서 당신의 계정에 개인 엑세스 토큰이 발급되었습니다. 당신의 계정으로 {{.SiteName}} 에 접속할 수 있도록 사용이 가능합니다."
+    "translation": "{{ .SiteURL }}의 내 계정에 개인 액세스 토큰이 추가되었습니다. 이 토큰으로 내 계정을 사용해 {{.SiteName}}에 액세스할 수 있습니다."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -3535,7 +3535,9 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}}이/가 비황성화 되었습니다. 그는 아래 봇 계정들을 관리 중 이었으며 지금 모든 봇 계정도 비활성화 되었습니다.\n\n{{.BotNames}}{{else}}{{.UserName}} 이/가 비황성화 되었습니다. 그들은 {{.NumBots}} 개 봇 계정을 관리 중이었으며 지금 모든 봇 계정도 비활성화 되었습니다:\n\n{{.BotNames}}{{end}} 각각 봇을 직접 관리하려면 **통합관리 > 봇 계정** 메뉴로 이동해서 신규 토큰을 발급하세요.\n\n더 자세한 설명은 관련 [문서](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)를 통해서 확인하세요.{{else}}{{if .printAllBots}}{{.UserName}} 이/가 비황성화 되었습니다. 그는 아래 봇 계정들을 관리 중이었으며, 봇 계정들이 아직 활성화된 상태입니다.\n\n{{.BotNames}}\n{{else}}{{.UserName}} 이/가 비황성화 되었습니다. 그들은 {{.NumBots}} 개 봇 계정을 관리 중이었으며, 봇 계정들이 아직 활성화된 상태입니다.\n\n{{.BotNames}}{{end}} **통합관리 > 봇 계정** 에서 각 봇을 다시 활성화하고 봇을 위한 새로운 토큰을 생성하여 각 봇의 소유권을 갖는 것을 강력히 권장합니다.\n\n더 자세한 설명은 관련 [문서](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)를 통해서 확인하세요.\n\n소유자 비활성화 후 봇 계정을 자동으로 비활성화하려면 **시스템 콘솔 > 통합 > 봇 계정**에서 \"소유자 비활성화 시 봇 계정 비활성화\"를 true로 설정하세요{{end}}"
+    "translation": {
+      "other": "{{if .disableBotsSetting}}{{.UserName}} 님이 비활성화되었습니다. 이 사용자가 관리하던 봇 계정 {{.NumBots}}개가 이제 비활성화되었으며, 여기에는 다음 봇 계정이 포함됩니다.\n\n{{.BotNames}}**통합 > 봇 계정**에서 각 봇을 활성화하고 봇의 새 토큰을 생성하면 봇의 소유권을 가져올 수 있습니다.\n\n자세한 내용은 [문서](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)를 참조하세요.{{else}}{{.UserName}} 님이 비활성화되었습니다. 이 사용자가 관리하던 봇 계정 {{.NumBots}}개는 아직 활성화되어 있으며, 여기에는 다음 봇 계정이 포함됩니다.\n\n{{.BotNames}}\n**통합 > 봇 계정**에서 각 봇을 다시 활성화하고 봇의 새 토큰을 생성하여 봇의 소유권을 가져오실 것을 강력히 권장합니다.\n\n자세한 내용은 [문서](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)를 참조하세요.\n\n소유자가 비활성화된 후 봇 계정이 자동으로 비활성화되도록 하려면 **시스템 콘솔 > 통합 > 봇 계정**에서 “소유자 비활성화 시 봇 계정 비활성화”를 true로 설정하세요.{{end}}"
+    }
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -12872,10 +12874,6 @@
     "translation": "이 서버에 이메일이 구성되어 있지 않아 비밀번호 재설정 이메일을 보낼 수 없습니다. 시스템 관리자에게 문의하세요."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "한 번의 액세스 제어 평가에 포함된 리소스가 너무 많습니다. 최대 {{.Max}}개까지 가능합니다."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "최신 Mattermost 릴리스 확인이 비활성화되어 있습니다. 허용하려면 보안 및 릴리스 업데이트 확인을 켜세요."
   },
@@ -14659,7 +14657,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "권한 정책의 채널 접근 작업은 시스템 사용자, 시스템 게스트, 시스템 관리자 또는 봇 계정 역할에만 적용할 수 있습니다."
+    "translation": "권한 정책의 채널 액세스 작업은 구성원, 게스트 사용자, 시스템 관리자 또는 봇 계정 역할에만 적용할 수 있습니다."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -15083,7 +15081,9 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "저장된 값 {{.Count}}개가 이미 이 규칙을 위반합니다(예: {{.Examples}}). 먼저 해당 값을 변경하세요."
+    "translation": {
+      "other": "저장된 값 {{.Count}}개가 이미 이 규칙을 위반합니다(예: {{.Examples}}). 먼저 해당 값을 변경하세요."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -15095,7 +15095,9 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "값 {{.Count}}개가 삭제된 옵션을 가리키고 있습니다(예: {{.Examples}}). 필드를 잠그기 전에 해당 값을 수정하거나 지우세요."
+    "translation": {
+      "other": "값 {{.Count}}개가 삭제된 옵션을 가리키고 있습니다(예: {{.Examples}}). 필드를 잠그기 전에 해당 값을 수정하거나 지우세요."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -15111,7 +15113,9 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "이 순위를 변경하면 저장된 값 {{.Count}}개가 값 제약을 벗어나게 됩니다(예: {{.Examples}}). 먼저 해당 값을 변경하세요."
+    "translation": {
+      "other": "이 순위를 변경하면 저장된 값 {{.Count}}개가 값 제약을 벗어나게 됩니다(예: {{.Examples}}). 먼저 해당 값을 변경하세요."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -15119,7 +15123,9 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "이 변경 후 하위에 있는 값 {{.Count}}개가 값 제약을 벗어나게 됩니다(예: {{.Examples}}). 먼저 해당 값을 변경하세요."
+    "translation": {
+      "other": "이 변경 후 하위에 있는 값 {{.Count}}개가 값 제약을 벗어나게 됩니다(예: {{.Examples}}). 먼저 해당 값을 변경하세요."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -15167,7 +15173,9 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "범위가 지정된 세션 {{.Count}}개를 해지할 수 없습니다."
+    "translation": {
+      "other": "범위가 지정된 세션 {{.Count}}개를 해지할 수 없습니다."
+    }
   },
   {
     "id": "app.user_access_token.revoke_non_compliant.no_policy.app_error",
@@ -15252,5 +15260,1829 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "게시물이 제공되지 않아 게시물을 업데이트할 수 없습니다."
+  },
+  {
+    "id": "api.admin.upload_brand_image.parse.app_error",
+    "translation": "멀티파트 폼을 구문 분석할 수 없습니다."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "이 유형의 채널에는 사용자를 추가할 수 없습니다."
+  },
+  {
+    "id": "api.channel.create_channel.max_channel_limit.app_error",
+    "translation": "현재 팀에는 채널을 {{.MaxChannelsPerTeam}}개보다 많이 만들 수 없습니다."
+  },
+  {
+    "id": "api.channel.create_group.bad_user.app_error",
+    "translation": "제공된 사용자 중 하나가 존재하지 않습니다."
+  },
+  {
+    "id": "api.channel.delete_channel.archived",
+    "translation": "%v 님이 채널을 보관했습니다."
+  },
+  {
+    "id": "api.channel.delete_channel.cannot.app_error",
+    "translation": "기본 채널({{.Channel}})은 삭제할 수 없습니다."
+  },
+  {
+    "id": "api.channel.join_channel.permissions.app_error",
+    "translation": "작업을 할 수 있는 권한이 없습니다."
+  },
+  {
+    "id": "api.channel.join_channel.post_and_forget",
+    "translation": "%v 님이 채널에 참여했습니다."
+  },
+  {
+    "id": "api.channel.leave.direct.app_error",
+    "translation": "쪽지 채널에서는 나갈 수 없습니다."
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%v 님이 채널에서 나갔습니다."
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v 님이 채널에서 제거되었습니다."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "이 유형의 채널에서는 사용자를 제거할 수 없습니다."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "삭제된 채널에서는 명령어를 실행할 수 없습니다."
+  },
+  {
+    "id": "api.command.team_mismatch.app_error",
+    "translation": "명령어를 다른 팀으로 옮기도록 업데이트할 수 없습니다."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "현재 채널을 찾는 중 오류가 발생하였습니다."
+  },
+  {
+    "id": "api.command_channel_purpose.direct_group.app_error",
+    "translation": "쪽지 채널에는 채널 목적을 설정할 수 없습니다. 대신 /header를 사용하여 채널 헤더를 설정하세요."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "현재 채널을 찾는 중 오류가 발생하였습니다."
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "쪽지 채널의 이름은 바꿀 수 없습니다."
+  },
+  {
+    "id": "api.command_channel_rename.too_long.app_error",
+    "translation": "채널 이름은 {{.Length}}자 이하여야 합니다."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "현재 채널을 업데이트하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.command_echo.high_volume.app_error",
+    "translation": "에코 요청이 너무 많아 요청을 처리할 수 없습니다."
+  },
+  {
+    "id": "api.command_expand_collapse.fail.app_error",
+    "translation": "미리보기를 펼치는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "내보내기 파일을 다운로드할 링크를 생성합니다."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "현재 채널을 찾는 중 오류가 발생하였습니다."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "이 채널은 그룹에서 관리합니다. 이 사용자는 이 채널과 동기화된 그룹에 속해 있지 않습니다."
+  },
+  {
+    "id": "api.command_invite.missing_message.app_error",
+    "translation": "사용자 이름 또는 채널이 누락되었습니다."
+  },
+  {
+    "id": "api.command_join.fail.app_error",
+    "translation": "채널에 가입 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.command_join.missing.app_error",
+    "translation": "채널을 찾을 수 없습니다."
+  },
+  {
+    "id": "api.command_msg.missing.app_error",
+    "translation": "사용자를 찾을 수 없습니다."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' 또는 'N'. 기본값은 'N'"
+  },
+  {
+    "id": "api.command_shortcuts.unsupported.app_error",
+    "translation": "이 기기에서는 바로 가기 키 명령어를 지원하지 않습니다."
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "요청을 처리할 수 없습니다. 요청 본문에 값이 너무 많거나 너무 깊게 중첩되어 있습니다."
+  },
+  {
+    "id": "api.custom_profile_attributes.invalid_field_patch",
+    "translation": "잘못된 사용자 속성 필드 패치"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "삭제된 채널에는 초안을 저장할 수 없습니다."
+  },
+  {
+    "id": "api.emoji.create.other_user.app_error",
+    "translation": "잘못된 사용자 ID"
+  },
+  {
+    "id": "api.emoji.upload.open.app_error",
+    "translation": "이모지를 만들 수 없습니다. 첨부된 이미지를 여는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.file.get_file.public_invalid.app_error",
+    "translation": "공개 링크가 유효하지 않은 것 같습니다."
+  },
+  {
+    "id": "api.file.get_file_preview.no_preview.app_error",
+    "translation": "파일에 미리보기 이미지가 없습니다."
+  },
+  {
+    "id": "api.file.get_file_thumbnail.no_thumbnail.app_error",
+    "translation": "파일에 썸네일 이미지가 없습니다."
+  },
+  {
+    "id": "api.file.get_public_link.disabled.app_error",
+    "translation": "공개 링크가 비활성화되었습니다."
+  },
+  {
+    "id": "api.file.read_file.reading_local.app_error",
+    "translation": "로컬 서버 파일 저장소에서 읽는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "이메일 설정에 설정되지 않은 값이 있습니다."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "조회하려는 작업의 작업 유형에 권한이 정의되어 있지 않습니다."
+  },
+  {
+    "id": "api.license.add_license.array.app_error",
+    "translation": "요청의 'license' 아래 배열이 비어 있습니다."
+  },
+  {
+    "id": "api.license.add_license.no_file.app_error",
+    "translation": "요청의 'license' 아래에 파일이 없습니다."
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "워크스페이스에서 이미 평가판 라이선스를 적용했으므로 새 평가판 라이선스를 적용하지 못했습니다. 평가판 기간을 연장하려면 [영업팀에 문의하세요](https://mattermost.com/contact-us/)."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "평가판 라이선스를 받을 수 없습니다. 다시 시도하거나 support@mattermost.com으로 문의하세요."
+  },
+  {
+    "id": "api.oauth.allow_oauth.redirect_callback.app_error",
+    "translation": "invalid_request: 제공된 redirect_uri가 등록된 callback_url과 일치하지 않습니다."
+  },
+  {
+    "id": "api.oauth.get_access_token.internal.app_error",
+    "translation": "server_error: 데이터베이스에 액세스하는 중 내부 서버 오류가 발생했습니다."
+  },
+  {
+    "id": "api.oauth.invalid_state_token.app_error",
+    "translation": "잘못된 상태 토큰입니다."
+  },
+  {
+    "id": "api.oauth.revoke_access_token.del_session.app_error",
+    "translation": "DB에서 세션을 삭제하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.oauth.revoke_access_token.del_token.app_error",
+    "translation": "DB에서 액세스 토큰을 삭제하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.oauth.revoke_access_token.get.app_error",
+    "translation": "삭제하기 전에 DB에서 액세스 토큰을 가져오는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "패스키 추가가 활성화되어 있지 않습니다."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "패스키가 활성화되어 있지 않습니다."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "패스키를 사용하려면 Enterprise 이상의 라이선스가 필요합니다."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "이 서버에서는 패스키 로그인이 꺼져 있습니다."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "이 서버의 사이트 URL에서는 패스키를 사용할 수 없습니다."
+  },
+  {
+    "id": "api.plugin.upload.array.app_error",
+    "translation": "multipart/form 요청의 파일 배열이 비어 있습니다."
+  },
+  {
+    "id": "api.plugin.upload.file.app_error",
+    "translation": "multipart/form 요청의 파일을 열 수 없습니다."
+  },
+  {
+    "id": "api.plugin.upload.no_file.app_error",
+    "translation": "multipart/form 요청에 파일이 없습니다."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "삭제된 채널에는 게시할 수 없습니다."
+  },
+  {
+    "id": "api.post.create_post.channel_root_id.app_error",
+    "translation": "RootId 매개변수에 대한 ChannelId가 잘못되었습니다."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "삭제된 채널의 게시물은 삭제할 수 없습니다."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "삭제된 채널의 게시물은 업데이트할 수 없습니다."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "삭제된 채널의 게시물은 업데이트할 수 없습니다."
+  },
+  {
+    "id": "api.post.update_post.system_message.app_error",
+    "translation": "시스템 메시지는 업데이트할 수 없습니다."
+  },
+  {
+    "id": "api.post_get_post_by_id.get.app_error",
+    "translation": "게시물을 가져올 수 없습니다."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "현재 라이선스는 권한 스키마 삭제를 지원하지 않습니다."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "현재 라이선스는 권한 스키마 업데이트를 지원하지 않습니다."
+  },
+  {
+    "id": "api.status.user_not_found.app_error",
+    "translation": "사용자를 찾을 수 없습니다."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "이 팀은 그룹에서 관리합니다. 이 사용자는 이 팀과 동기화된 그룹에 속해 있지 않습니다."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "파일 설정의 드라이버 이름이 잘못되었습니다. 'local' 또는 'amazons3'이어야 합니다."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "이 채널에는 사용자 속성 기반 액세스 제한이 있어 게스트 사용자를 초대할 수 없습니다."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.disabled.app_error",
+    "translation": "팀 생성이 비활성화되었습니다. 자세한 내용은 시스템 관리자에게 문의하세요."
+  },
+  {
+    "id": "api.team.remove_team_icon.get_team.app_error",
+    "translation": "팀을 불러오는 도중 문제가 발생했습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.array.app_error",
+    "translation": "요청의 'image' 속성에 빈 배열이 전달되었습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.decode.app_error",
+    "translation": "팀 아이콘을 디코딩할 수 없습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.encode.app_error",
+    "translation": "팀 아이콘을 인코딩할 수 없습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.get_team.app_error",
+    "translation": "팀을 불러오는 도중 문제가 발생했습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.no_file.app_error",
+    "translation": "요청의 'image' 속성 아래에 파일이 없습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.open.app_error",
+    "translation": "이미지 파일을 열 수 없습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.parse.app_error",
+    "translation": "멀티파트 폼을 구문 분석할 수 없습니다."
+  },
+  {
+    "id": "api.team.set_team_icon.write_file.app_error",
+    "translation": "팀 아이콘을 저장할 수 없습니다."
+  },
+  {
+    "id": "api.team.team_icon.update.app_error",
+    "translation": "팀 아이콘을 업데이트하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "잘못된 팀 구성원 업데이트: 게스트를 팀 구성원이나 팀 관리자로 지정할 수 없습니다. 먼저 게스트를 사용자로 승격하세요."
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "이메일을 업데이트했습니다"
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "Mattermost 라이선스를 갱신할 시기가 되었습니다"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "{{ .SiteURL }}의 내 계정에 이름이 \"{{ .PasskeyName }}\"인 패스키가 추가되었습니다. 직접 추가하지 않았다면 로그인한 후 프로필 > 보안에서 이 패스키를 제거하고 시스템 관리자에게 문의하세요."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "계정에 패스키가 추가되었습니다"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] 계정에 패스키가 추가되었습니다"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "{{ .SiteURL }}의 내 계정에서 이름이 \"{{ .PasskeyName }}\"인 패스키가 제거되었습니다. 직접 제거하지 않았다면 로그인한 후 프로필 > 보안에서 패스키를 확인하고 시스템 관리자에게 문의하세요."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "시스템 관리자가 {{ .SiteURL }}의 내 계정에서 이름이 \"{{ .PasskeyName }}\"인 패스키를 제거했습니다. 이제 이 패스키로 로그인할 수 없습니다. 궁금한 점이 있으면 시스템 관리자에게 문의하세요."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "계정에서 패스키가 제거되었습니다"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] 계정에서 패스키가 제거되었습니다"
+  },
+  {
+    "id": "api.user.activate_mfa.email_and_ldap_only.app_error",
+    "translation": "이 계정 유형에서는 MFA를 사용할 수 없습니다."
+  },
+  {
+    "id": "api.user.authorize_oauth_user.missing.app_error",
+    "translation": "액세스 토큰이 없습니다."
+  },
+  {
+    "id": "api.user.authorize_oauth_user.token_failed.app_error",
+    "translation": "토큰 요청에 실패했습니다."
+  },
+  {
+    "id": "api.user.check_user_password.invalid.app_error",
+    "translation": "비밀번호가 올바르지 않아 로그인에 실패했습니다."
+  },
+  {
+    "id": "api.user.create_profile_image.default_font.app_error",
+    "translation": "기본 프로필 이미지 글꼴을 만들 수 없습니다."
+  },
+  {
+    "id": "api.user.create_profile_image.encode.app_error",
+    "translation": "기본 프로필 이미지를 인코딩할 수 없습니다."
+  },
+  {
+    "id": "api.user.create_profile_image.initial.app_error",
+    "translation": "기본 프로필 사진에 사용자 이니셜을 추가할 수 없습니다."
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "이 서버는 공개 가입을 허용하지 않습니다. 초대를 받으려면 관리자에게 문의하세요."
+  },
+  {
+    "id": "api.user.create_user.signup_link_expired.app_error",
+    "translation": "가입 링크가 만료되었습니다."
+  },
+  {
+    "id": "api.user.create_user.signup_link_invalid.app_error",
+    "translation": "유효하지 않은 가입 링크입니다."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "이미 게스트인 사용자이므로 게스트로 전환할 수 없습니다."
+  },
+  {
+    "id": "api.user.email_to_ldap.not_available.app_error",
+    "translation": "이 서버에서는 AD/LDAP을 사용할 수 없습니다."
+  },
+  {
+    "id": "api.user.ldap_to_email.not_available.app_error",
+    "translation": "이 서버에서는 AD/LDAP을 사용할 수 없습니다."
+  },
+  {
+    "id": "api.user.ldap_to_email.not_ldap_account.app_error",
+    "translation": "이 사용자 계정은 AD/LDAP을 사용하지 않습니다."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "계정이 비활성화되어 로그인에 실패했습니다. 관리자에게 문의하세요."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "원격 사용자는 로그인할 수 없으므로 로그인에 실패했습니다."
+  },
+  {
+    "id": "api.user.login_ldap.not_available.app_error",
+    "translation": "이 서버에서는 AD/LDAP을 사용할 수 없습니다."
+  },
+  {
+    "id": "api.user.oauth_to_email.context.app_error",
+    "translation": "컨텍스트의 user_id가 제공된 사용자의 ID와 일치하지 않아 비밀번호 업데이트에 실패했습니다."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "게스트가 아닌 사용자이므로 일반 사용자로 전환할 수 없습니다."
+  },
+  {
+    "id": "api.user.reset_password.invalid_link.app_error",
+    "translation": "비밀번호 재설정 링크가 유효하지 않은 것 같습니다."
+  },
+  {
+    "id": "api.user.reset_password.link_expired.app_error",
+    "translation": "비밀번호 재설정 링크가 만료되었습니다."
+  },
+  {
+    "id": "api.user.reset_password.sso.app_error",
+    "translation": "SSO 계정의 비밀번호는 재설정할 수 없습니다."
+  },
+  {
+    "id": "api.user.send_password_reset.send.app_error",
+    "translation": "비밀번호 재설정 이메일을 보내지 못했습니다."
+  },
+  {
+    "id": "api.user.send_password_reset.sso.app_error",
+    "translation": "SSO 계정의 비밀번호는 재설정할 수 없습니다."
+  },
+  {
+    "id": "api.user.update_password.context.app_error",
+    "translation": "컨텍스트의 user_id가 요청 속성의 user_id와 일치하지 않아 비밀번호 업데이트에 실패했습니다."
+  },
+  {
+    "id": "api.user.update_password.failed.app_error",
+    "translation": "비밀번호 업데이트에 실패했습니다."
+  },
+  {
+    "id": "api.user.update_password.oauth.app_error",
+    "translation": "사용자가 OAuth 서비스를 통해 로그인했으므로 비밀번호 업데이트에 실패했습니다."
+  },
+  {
+    "id": "api.user.update_password.valid_account.app_error",
+    "translation": "유효한 계정을 찾을 수 없어 비밀번호 업데이트에 실패했습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.array.app_error",
+    "translation": "요청의 'image' 속성에 빈 배열이 전달되었습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.decode.app_error",
+    "translation": "프로필 이미지를 디코딩할 수 없습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.encode.app_error",
+    "translation": "프로필 이미지를 인코딩할 수 없습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.no_file.app_error",
+    "translation": "요청의 'image' 속성 아래에 파일이 없습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.open.app_error",
+    "translation": "이미지 파일을 열 수 없습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.parse.app_error",
+    "translation": "멀티파트 폼을 구문 분석할 수 없습니다."
+  },
+  {
+    "id": "api.user.upload_profile_user.upload_profile.app_error",
+    "translation": "프로필 이미지를 업로드할 수 없습니다."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "서버가 종료 중이므로 새 WebSocket 연결을 받지 않습니다."
+  },
+  {
+    "id": "api.webhook.create_outgoing.permissions.app_error",
+    "translation": "나가는 웹훅을 만들 권한이 없습니다."
+  },
+  {
+    "id": "api.webhook.create_outgoing.triggers.app_error",
+    "translation": "trigger_words 또는 channel_id 중 하나를 설정해야 합니다."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "액세스 평가에 사용할 리소스 식별자가 잘못되었습니다."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "액세스 제어 평가 요청에는 평가가 하나 이상 포함되어야 합니다."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "한 번의 액세스 제어 요청에 포함된 평가가 너무 많습니다. 최대 {{.Max}}개까지 가능합니다."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "액세스 제어 평가 요청이 올바르지 않습니다."
+  },
+  {
+    "id": "app.channel.create_channel.no_team_id.app_error",
+    "translation": "채널을 만들려면 팀 ID를 지정해야 합니다."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "채널의 공통 팀을 가져오는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "기본 팀 멤버십이 이미 존재하므로 만들 수 없습니다."
+  },
+  {
+    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
+    "translation": "속성 필드를 사용자 속성 필드로 변환할 수 없습니다"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "시스템 관리자 검토자를 검색하지 못했습니다."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "팀 관리자 검토자를 검색하지 못했습니다."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "팀 검토자를 검색하지 못했습니다."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "필수 사용자 속성이 없습니다: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "유형 및 상태별로 모든 작업을 가져올 수 없습니다."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "표현식에서 시각적 AST를 생성할 수 없습니다."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "정책 저장을 위한 속성 리졸버를 초기화할 수 없습니다."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "정책 시뮬레이션을 위한 속성 리졸버를 초기화할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "이 패스키는 이미 이 서버의 계정에 등록되어 있습니다."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "패스키 로그인을 시작할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "패스키 등록을 시작할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "패스키 확인을 시작할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "이 패스키 요청이 만료되었거나 더 이상 유효하지 않습니다. 다시 시작하세요."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "이 패스키 요청은 더 이상 유효하지 않습니다. 다시 시작하세요."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "이 패스키로 로그인할 수 없습니다. 다른 방법으로 로그인한 후 프로필 > 보안에서 패스키를 확인하세요."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "패스키가 있는 사용자 정보를 불러올 수 없습니다."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "패스키를 삭제할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "패스키 로그인을 완료할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "패스키 등록을 완료할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "패스키 확인을 완료할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "패스키를 불러올 수 없습니다."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "패스키를 확인할 수 없습니다. 다시 시도하세요."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "패스키 최대 개수에 도달했습니다. 다른 패스키를 추가하려면 하나를 삭제하세요."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "패스키 이름이 너무 깁니다."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "이 계정에는 아직 패스키가 없습니다."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "패스키를 찾을 수 없습니다."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "패스키를 추가하려면 먼저 로그아웃했다가 다시 로그인한 다음 다시 시도하세요."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "패스키 이름을 바꿀 수 없습니다."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "패스키는 삭제되었지만 이 패스키로 시작된 일부 세션을 로그아웃하지 못했습니다. 프로필 > 보안에서 활성 세션을 확인하세요."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "패스키를 저장할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "패스키 등록을 시작할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "이 서버에서는 패스키를 사용할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "이 패스키는 이 서버에 등록되어 있지 않습니다."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "패스키 로그인을 완료할 수 없습니다."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "이 계정은 패스키를 가질 수 없습니다."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "액세스 제어 정책을 평가하지 못했습니다."
+  },
+  {
+    "id": "app.plugin.config.app_error",
+    "translation": "구성에 플러그인 상태를 저장하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "app.plugin.deactivate.app_error",
+    "translation": "플러그인을 비활성화할 수 없습니다."
+  },
+  {
+    "id": "app.plugin.extract.app_error",
+    "translation": "플러그인 번들을 추출하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "app.plugin.filesystem.app_error",
+    "translation": "파일 시스템 오류가 발생했습니다."
+  },
+  {
+    "id": "app.plugin.get_plugins.app_error",
+    "translation": "활성 플러그인을 가져올 수 없습니다."
+  },
+  {
+    "id": "app.plugin.get_statuses.app_error",
+    "translation": "플러그인 상태를 가져올 수 없습니다."
+  },
+  {
+    "id": "app.plugin.manifest.app_error",
+    "translation": "추출된 플러그인의 매니페스트를 찾을 수 없습니다."
+  },
+  {
+    "id": "app.plugin.not_installed.app_error",
+    "translation": "플러그인이 설치되어 있지 않습니다."
+  },
+  {
+    "id": "app.plugin.remove.app_error",
+    "translation": "플러그인을 삭제할 수 없습니다."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "클라우드 요금제의 한도를 넘은 게시물이므로 가져올 수 없습니다."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "사전 패키지된 플러그인의 버전을 구문 분석할 수 없습니다."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "템플릿이 옵션 값을 마스킹하므로 이 필드의 연결을 해제할 수 없습니다. 먼저 템플릿의 마스킹을 제거하세요."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "패스키 등록 현황 내보내기가 준비되었습니다. CSV 파일이 아래에 첨부되어 있습니다."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "패스키를 추가해 로그인할 수 있는 모든 사용자에 대한 패스키 등록 현황 내보내기를 시작했습니다. 내보내기가 완료되면 이 쪽지로 CSV 파일이 전달됩니다."
+  },
+  {
+    "id": "app.save_config.app_error",
+    "translation": "구성을 저장하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "패스키 세션을 찾는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "패스키로 시작된 세션 {{.Count}}개를 로그아웃할 수 없습니다."
+  },
+  {
+    "id": "app.system_install_date.parse_int.app_error",
+    "translation": "설치 날짜를 구문 분석하지 못했습니다."
+  },
+  {
+    "id": "app.team.join_user_to_team.max_accounts.app_error",
+    "translation": "이 팀은 허용된 최대 계정 수에 도달했습니다. 한도를 늘리려면 시스템 관리자에게 문의하세요."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "데이터베이스에서 알려진 사용자를 가져올 수 없습니다."
+  },
+  {
+    "id": "app.user_access_token.invalid_or_missing",
+    "translation": "토큰이 잘못되었거나 없습니다."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "{{.Value}} 값을 int64로 구문 분석하지 못했습니다."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "{{.Backend}} 클라이언트를 설정하지 못했습니다."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "게시물용 {{.Backend}} 템플릿을 만들지 못했습니다. 모든 {{.Backend}} 노드에 필수 플러그인 \"analysis-icu\"가 설치되어 있는지 확인한 후 {{.Backend}}를 다시 시작하세요"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "색인 작업자가 벌크 프로세서를 초기화하지 못했습니다."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "데이터베이스에서 가장 오래된 엔터티(사용자, 채널 또는 게시물)를 가져올 수 없습니다."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}}이(가) 시작되지 않았습니다."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "검색 색인을 새로 고치지 못했습니다"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "기존 {{.Backend}} 게시물 색인에 멘션 검색 필드를 추가하지 못했습니다. 모든 게시물 색인이 매핑 업데이트를 허용하는지 확인한 후 Mattermost를 다시 시작하세요. 오류에 매핑 충돌이 표시되면 {{.Backend}} 클러스터의 게시물 색인을 삭제하고 Mattermost를 다시 시작한 다음 시스템 콘솔의 지금 색인하기로 색인을 다시 만드세요."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "Mattermost 라이선스가 색인 검색을 지원하지 않습니다."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "검색 서버 URL 또는 사용자 이름이 변경되었습니다. 연결을 테스트하려면 비밀번호를 다시 입력하세요."
+  },
+  {
+    "id": "ent.ldap.app_error",
+    "translation": "LDAP 인터페이스가 nil입니다."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP이 비활성화되었거나 라이선스가 AD/LDAP을 지원하지 않습니다."
+  },
+  {
+    "id": "ent.ldap.do_login.invalid_password.app_error",
+    "translation": "잘못된 비밀번호입니다."
+  },
+  {
+    "id": "ent.ldap.do_login.matched_to_many_users.app_error",
+    "translation": "입력한 사용자 이름이 여러 사용자와 일치합니다."
+  },
+  {
+    "id": "ent.ldap.do_login.search_ldap_server.app_error",
+    "translation": "AD/LDAP 서버를 검색하지 못했습니다."
+  },
+  {
+    "id": "ent.ldap.do_login.unable_to_connect.app_error",
+    "translation": "AD/LDAP 서버에 연결할 수 없습니다."
+  },
+  {
+    "id": "ent.ldap.do_login.user_not_registered.app_error",
+    "translation": "AD/LDAP 서버에 등록되지 않은 사용자입니다."
+  },
+  {
+    "id": "ent.ldap.syncronize.get_all.app_error",
+    "translation": "AD/LDAP을 사용하여 모든 사용자를 가져올 수 없습니다."
+  },
+  {
+    "id": "ent.ldap.syncronize.get_all_groups.app_error",
+    "translation": "그룹을 가져오는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "크기 제한을 초과했습니다. 최대 페이지 크기 설정을 늘려 보세요. 자세한 내용은 https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded 를 참조하세요."
+  },
+  {
+    "id": "ent.ldap.validate_filter.app_error",
+    "translation": "잘못된 AD/LDAP 필터입니다."
+  },
+  {
+    "id": "ent.saml.do_login.empty_response.app_error",
+    "translation": "ID 공급자로부터 빈 응답을 받았습니다."
+  },
+  {
+    "id": "ent.saml.service_disable.app_error",
+    "translation": "SAML 2.0이 설정되지 않았거나 해당 서버에서 지원하지 않습니다."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "가져오기를 처리할 수 없습니다: 파일이 존재하지 않습니다."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "대화형 대화 상자의 트리거 ID 서명을 확인하지 못했습니다."
+  },
+  {
+    "id": "mfa.activate.bad_token.app_error",
+    "translation": "유효하지 않은 MFA 토큰입니다."
+  },
+  {
+    "id": "mfa.generate_qr_code.create_code.app_error",
+    "translation": "QR 코드를 생성하는 중 오류가 발생했습니다."
+  },
+  {
+    "id": "mfa.validate_token.authenticate.app_error",
+    "translation": "유효하지 않은 MFA 토큰입니다."
+  },
+  {
+    "id": "model.access.is_valid.access_token.app_error",
+    "translation": "잘못된 액세스 토큰입니다."
+  },
+  {
+    "id": "model.access.is_valid.client_id.app_error",
+    "translation": "잘못된 클라이언트 ID"
+  },
+  {
+    "id": "model.access.is_valid.redirect_uri.app_error",
+    "translation": "잘못된 리디렉션 URI입니다."
+  },
+  {
+    "id": "model.access.is_valid.refresh_token.app_error",
+    "translation": "잘못된 갱신 토큰입니다."
+  },
+  {
+    "id": "model.access.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID"
+  },
+  {
+    "id": "model.authorize.is_valid.auth_code.app_error",
+    "translation": "잘못된 인증 코드입니다."
+  },
+  {
+    "id": "model.authorize.is_valid.client_id.app_error",
+    "translation": "잘못된 클라이언트 ID"
+  },
+  {
+    "id": "model.authorize.is_valid.create_at.app_error",
+    "translation": "CreateAt 값은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.authorize.is_valid.expires.app_error",
+    "translation": "ExpiresIn 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.authorize.is_valid.redirect_uri.app_error",
+    "translation": "잘못된 리디렉션 URI입니다."
+  },
+  {
+    "id": "model.authorize.is_valid.response_type.app_error",
+    "translation": "잘못된 응답 유형입니다."
+  },
+  {
+    "id": "model.authorize.is_valid.scope.app_error",
+    "translation": "잘못된 범위입니다."
+  },
+  {
+    "id": "model.authorize.is_valid.state.app_error",
+    "translation": "잘못된 상태 값입니다."
+  },
+  {
+    "id": "model.authorize.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID"
+  },
+  {
+    "id": "model.bot.is_valid.create_at.app_error",
+    "translation": "잘못된 생성 시간(CreateAt)입니다."
+  },
+  {
+    "id": "model.bot.is_valid.creator_id.app_error",
+    "translation": "잘못된 생성자 ID입니다."
+  },
+  {
+    "id": "model.bot.is_valid.description.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.bot.is_valid.update_at.app_error",
+    "translation": "잘못된 수정 시간(UpdateAt)입니다."
+  },
+  {
+    "id": "model.bot.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.bot.is_valid.username.app_error",
+    "translation": "잘못된 사용자 이름입니다."
+  },
+  {
+    "id": "model.channel.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.channel.is_valid.creator_id.app_error",
+    "translation": "잘못된 생성자 ID입니다."
+  },
+  {
+    "id": "model.channel.is_valid.display_name.app_error",
+    "translation": "잘못된 표시 이름입니다."
+  },
+  {
+    "id": "model.channel.is_valid.header.app_error",
+    "translation": "잘못된 채널 헤더입니다."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "공개 채널 또는 비공개 채널만 채널 목록에서 숨길 수 있습니다."
+  },
+  {
+    "id": "model.channel.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.channel.is_valid.name.app_error",
+    "translation": "채널 이름은 16진수 형식일 수 없습니다. 다른 채널 이름을 입력하세요."
+  },
+  {
+    "id": "model.channel.is_valid.purpose.app_error",
+    "translation": "잘못된 채널 목적입니다."
+  },
+  {
+    "id": "model.channel.is_valid.type.app_error",
+    "translation": "잘못된 유형입니다."
+  },
+  {
+    "id": "model.channel.is_valid.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.channel_bookmark.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.channel_id.app_error",
+    "translation": "잘못된 채널 ID입니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.email_value.app_error",
+    "translation": "잘못된 이메일 알림 값입니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.ignore_channel_mentions_value.app_error",
+    "translation": "잘못된 채널 멘션 무시 상태입니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.notify_level.app_error",
+    "translation": "잘못된 알림 수준입니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.push_level.app_error",
+    "translation": "잘못된 푸시 알림 수준입니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.unread_level.app_error",
+    "translation": "잘못된 읽지 않음 표시 수준입니다."
+  },
+  {
+    "id": "model.channel_member.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.cluster.is_valid.create_at.app_error",
+    "translation": "CreateAt 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.cluster.is_valid.hostname.app_error",
+    "translation": "호스트 이름을 설정해야 합니다."
+  },
+  {
+    "id": "model.cluster.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.cluster.is_valid.last_ping_at.app_error",
+    "translation": "LastPingAt 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.cluster.is_valid.name.app_error",
+    "translation": "ClusterName 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.cluster.is_valid.type.app_error",
+    "translation": "Type 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.command.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.command.is_valid.description.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.command.is_valid.display_name.app_error",
+    "translation": "잘못된 제목입니다."
+  },
+  {
+    "id": "model.command.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.command.is_valid.method.app_error",
+    "translation": "잘못된 메서드입니다."
+  },
+  {
+    "id": "model.command.is_valid.team_id.app_error",
+    "translation": "잘못된 팀 ID입니다."
+  },
+  {
+    "id": "model.command.is_valid.token.app_error",
+    "translation": "잘못된 토큰입니다."
+  },
+  {
+    "id": "model.command.is_valid.trigger.app_error",
+    "translation": "잘못된 트리거 단어입니다."
+  },
+  {
+    "id": "model.command.is_valid.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.command.is_valid.url.app_error",
+    "translation": "잘못된 URL입니다."
+  },
+  {
+    "id": "model.command.is_valid.url_http.app_error",
+    "translation": "잘못된 URL입니다. 유효한 URL이어야 하며 http:// 또는 https://로 시작해야 합니다."
+  },
+  {
+    "id": "model.command.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.command_hook.channel_id.app_error",
+    "translation": "잘못된 채널 ID입니다."
+  },
+  {
+    "id": "model.command_hook.command_id.app_error",
+    "translation": "잘못된 명령어 ID입니다."
+  },
+  {
+    "id": "model.command_hook.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.command_hook.id.app_error",
+    "translation": "잘못된 명령어 훅 ID입니다."
+  },
+  {
+    "id": "model.command_hook.root_id.app_error",
+    "translation": "잘못된 루트 ID입니다."
+  },
+  {
+    "id": "model.command_hook.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.compliance.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.compliance.is_valid.desc.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.compliance.is_valid.end_at.app_error",
+    "translation": "종료 날짜(To)는 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.compliance.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.compliance.is_valid.start_at.app_error",
+    "translation": "시작 날짜(From)는 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.compliance.is_valid.start_end_at.app_error",
+    "translation": "종료 날짜(To)는 시작 날짜(From)보다 이후여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.cluster_email_batching.app_error",
+    "translation": "클러스터링이 활성화되어 있으면 이메일 일괄 전송을 활성화할 수 없습니다."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads 설정은 'disabled', 'default_on' 또는 'default_off' 중 하나여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "파일 보존 기간(일)은 0보다 작을 수 없습니다."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "메시지 보존 기간(일)은 0보다 작을 수 없습니다."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "검색 AggregatePostsAfterDays 설정은 1 이상의 숫자여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "인덱싱이 활성화되어 있으면 검색 ConnectionUrl 설정을 지정해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "검색 실시간 인덱싱 배치 크기는 1 이상이어야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "검색 PostsAggregatorJobStartTime 설정은 \"hh:mm\" 형식의 시간이어야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "검색 요청 시간 제한은 1초 이상이어야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "파일 설정의 드라이버 이름이 잘못되었습니다. 'local', 'amazons3' 또는 'azureblob' 중 하나여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "잘못된 이미지 프록시 유형입니다. 'local'이어야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.ldap_security.app_error",
+    "translation": "AD/LDAP 설정의 연결 보안 값이 잘못되었습니다. '', 'TLS' 또는 'STARTTLS' 중 하나여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "서비스 설정의 수신 대기 주소가 잘못되었습니다. 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.localization.available_locales.app_error",
+    "translation": "사용 가능한 언어에는 클라이언트 기본 언어가 포함되어야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.max_notify_per_channel.app_error",
+    "translation": "팀 설정의 채널당 최대 알림 수가 잘못되었습니다. 양수여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.batch_size.app_error",
+    "translation": "메시지 내보내기 작업의 BatchSize 값은 양의 정수여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.enable.app_error",
+    "translation": "메시지 내보내기 작업의 EnableExport 설정은 'true' 또는 'false'여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.export_type.app_error",
+    "translation": "메시지 내보내기 작업의 ExportFormat 값은 'actiance', 'csv' 또는 'globalrelay' 중 하나여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "메시지 내보내기 작업의 ExportFormat 값이 'globalrelay'로 설정되어 있지만 GlobalRelaySettings 항목이 없습니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "메시지 내보내기의 GlobalRelaySettings.CustomerType 값은 'A9', 'A10' 또는 'CUSTOM' 중 하나로 설정해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.email_address.app_error",
+    "translation": "메시지 내보내기 작업의 GlobalRelaySettings.EmailAddress 값은 유효한 이메일 주소로 설정해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "메시지 내보내기 작업의 GlobalRelaySettings.SmtpPassword 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "메시지 내보내기 작업의 GlobalRelaySettings.SmtpUsername 값을 설정해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt 설정은 'after_login' 또는 'never'여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "게시물당 영구 알림의 총 횟수가 잘못되었습니다. 양수여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "ID 공급자 발급자 URL은 비워 둘 수 없습니다."
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "사이트 URL은 유효한 URL이어야 하며 http:// 또는 https://로 시작해야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "SQL 설정의 드라이버 이름이 잘못되었습니다. 'postgres'여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.sql_query_timeout.app_error",
+    "translation": "SQL 설정의 쿼리 시간 제한이 잘못되었습니다. 양수여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.teammate_name_display.app_error",
+    "translation": "잘못된 팀원 이름 표시 값입니다. 'full_name', 'nickname_full_name' 또는 'username' 중 하나여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "기본 어두운 테마는 'indigo' 또는 'onyx'여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "기본 밝은 테마는 'denim', 'sapphire' 또는 'quartz'여야 합니다."
+  },
+  {
+    "id": "model.config.is_valid.tls_overwrite_cipher.app_error",
+    "translation": "TLS 암호화 방식 재정의에 잘못된 값이 전달되었습니다. 유효한 값은 문서를 참조하세요."
+  },
+  {
+    "id": "model.config.is_valid.websocket_url.app_error",
+    "translation": "Websocket URL은 유효한 URL이어야 하며 ws:// 또는 wss://로 시작해야 합니다."
+  },
+  {
+    "id": "model.emoji.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.emoji.id.app_error",
+    "translation": "잘못된 이모지 ID입니다."
+  },
+  {
+    "id": "model.emoji.name.app_error",
+    "translation": "이름은 1~64자의 영문 소문자 또는 숫자여야 합니다."
+  },
+  {
+    "id": "model.emoji.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.emoji.user_id.app_error",
+    "translation": "잘못된 생성자 ID입니다."
+  },
+  {
+    "id": "model.group.create_at.app_error",
+    "translation": "그룹의 생성 시간(CreateAt) 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group.description.app_error",
+    "translation": "그룹의 설명 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group.display_name.app_error",
+    "translation": "그룹의 표시 이름 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group.name.app_error",
+    "translation": "그룹의 이름 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group.remote_id.app_error",
+    "translation": "그룹의 원격 ID 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group.source.app_error",
+    "translation": "그룹의 소스 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group.update_at.app_error",
+    "translation": "그룹의 수정 시간(UpdateAt) 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group_member.group_id.app_error",
+    "translation": "그룹 멤버의 그룹 ID 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group_member.user_id.app_error",
+    "translation": "그룹 멤버의 사용자 ID 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group_syncable.group_id.app_error",
+    "translation": "그룹 동기화 대상의 그룹 ID 속성이 잘못되었습니다."
+  },
+  {
+    "id": "model.group_syncable.syncable_id.app_error",
+    "translation": "그룹 동기화 대상(팀 또는 채널)의 ID가 잘못되었습니다."
+  },
+  {
+    "id": "model.incoming_hook.channel_id.app_error",
+    "translation": "잘못된 채널 ID입니다."
+  },
+  {
+    "id": "model.incoming_hook.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.incoming_hook.description.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.incoming_hook.display_name.app_error",
+    "translation": "잘못된 제목입니다."
+  },
+  {
+    "id": "model.incoming_hook.icon_url.app_error",
+    "translation": "잘못된 게시물 아이콘입니다."
+  },
+  {
+    "id": "model.incoming_hook.parse_data.app_error",
+    "translation": "수신 데이터를 해석할 수 없습니다."
+  },
+  {
+    "id": "model.incoming_hook.team_id.app_error",
+    "translation": "잘못된 팀 ID입니다."
+  },
+  {
+    "id": "model.incoming_hook.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.incoming_hook.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.incoming_hook.username.app_error",
+    "translation": "잘못된 사용자 이름입니다."
+  },
+  {
+    "id": "model.job.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.job.is_valid.id.app_error",
+    "translation": "잘못된 작업 ID입니다."
+  },
+  {
+    "id": "model.job.is_valid.status.app_error",
+    "translation": "잘못된 작업 상태입니다."
+  },
+  {
+    "id": "model.job.is_valid.type.app_error",
+    "translation": "잘못된 작업 유형입니다."
+  },
+  {
+    "id": "model.link_metadata.is_valid.data.app_error",
+    "translation": "링크 메타데이터의 데이터는 비어 있을 수 없습니다."
+  },
+  {
+    "id": "model.link_metadata.is_valid.data_type.app_error",
+    "translation": "링크 메타데이터의 데이터가 지정된 유형과 일치하지 않습니다."
+  },
+  {
+    "id": "model.link_metadata.is_valid.timestamp.app_error",
+    "translation": "링크 메타데이터의 타임스탬프는 0이 아니어야 하며 가장 가까운 정시로 반올림되어야 합니다."
+  },
+  {
+    "id": "model.link_metadata.is_valid.type.app_error",
+    "translation": "잘못된 링크 메타데이터 유형입니다."
+  },
+  {
+    "id": "model.link_metadata.is_valid.url.app_error",
+    "translation": "링크 메타데이터 URL을 설정해야 합니다."
+  },
+  {
+    "id": "model.oauth.is_valid.app_id.app_error",
+    "translation": "잘못된 앱 ID입니다."
+  },
+  {
+    "id": "model.oauth.is_valid.client_secret.app_error",
+    "translation": "잘못된 클라이언트 시크릿입니다."
+  },
+  {
+    "id": "model.oauth.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.oauth.is_valid.creator_id.app_error",
+    "translation": "잘못된 생성자 ID입니다."
+  },
+  {
+    "id": "model.oauth.is_valid.description.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.oauth.is_valid.name.app_error",
+    "translation": "잘못된 이름입니다."
+  },
+  {
+    "id": "model.oauth.is_valid.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.outgoing_hook.icon_url.app_error",
+    "translation": "잘못된 아이콘입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.callback.app_error",
+    "translation": "잘못된 콜백 URL입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.channel_id.app_error",
+    "translation": "잘못된 채널 ID입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.content_type.app_error",
+    "translation": "content_type 값이 잘못되었습니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.description.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.display_name.app_error",
+    "translation": "잘못된 제목입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.team_id.app_error",
+    "translation": "잘못된 팀 ID입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.token.app_error",
+    "translation": "잘못된 토큰입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.trigger_words.app_error",
+    "translation": "잘못된 트리거 단어입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.url.app_error",
+    "translation": "잘못된 콜백 URL입니다. 각 URL은 유효한 URL이어야 하며 http:// 또는 https://로 시작해야 합니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.words.app_error",
+    "translation": "잘못된 트리거 단어입니다."
+  },
+  {
+    "id": "model.outgoing_hook.username.app_error",
+    "translation": "잘못된 사용자 이름입니다."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "패스키에는 생성 시간이 있어야 합니다."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "패스키의 자격 증명 ID가 잘못되었습니다."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "잘못된 패스키 ID입니다."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "패스키 이름은 1자에서 64자 사이여야 합니다."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "패스키에는 공개 키가 있어야 합니다."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "패스키의 사용자 핸들이 잘못되었습니다."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "잘못된 패스키 사용자 ID입니다."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "잘못된 키입니다. {{.Min}}자 초과 {{.Max}}자 이하여야 합니다."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "잘못된 플러그인 ID입니다. {{.Min}}자 초과 {{.Max}}자 이하여야 합니다."
+  },
+  {
+    "id": "model.post.is_valid.channel_id.app_error",
+    "translation": "잘못된 채널 ID입니다."
+  },
+  {
+    "id": "model.post.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.post.is_valid.filenames.app_error",
+    "translation": "잘못된 파일 이름입니다."
+  },
+  {
+    "id": "model.post.is_valid.hashtags.app_error",
+    "translation": "잘못된 해시태그입니다."
+  },
+  {
+    "id": "model.post.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.post.is_valid.original_id.app_error",
+    "translation": "잘못된 원본 ID입니다."
+  },
+  {
+    "id": "model.post.is_valid.props.app_error",
+    "translation": "잘못된 프로퍼티입니다."
+  },
+  {
+    "id": "model.post.is_valid.root_id.app_error",
+    "translation": "잘못된 루트 ID입니다."
+  },
+  {
+    "id": "model.post.is_valid.type.app_error",
+    "translation": "잘못된 유형입니다."
+  },
+  {
+    "id": "model.post.is_valid.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.post.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.preference.is_valid.category.app_error",
+    "translation": "잘못된 카테고리입니다."
+  },
+  {
+    "id": "model.preference.is_valid.id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.preference.is_valid.name.app_error",
+    "translation": "잘못된 이름입니다."
+  },
+  {
+    "id": "model.preference.is_valid.theme.app_error",
+    "translation": "잘못된 테마입니다."
+  },
+  {
+    "id": "model.preference.is_valid.value.app_error",
+    "translation": "값이 너무 깁니다."
+  },
+  {
+    "id": "model.reaction.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.reaction.is_valid.emoji_name.app_error",
+    "translation": "잘못된 이모지 이름입니다."
+  },
+  {
+    "id": "model.reaction.is_valid.post_id.app_error",
+    "translation": "잘못된 게시물 ID입니다."
+  },
+  {
+    "id": "model.reaction.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.team.is_valid.characters.app_error",
+    "translation": "이름은 2자 이상의 영문 소문자 또는 숫자여야 합니다."
+  },
+  {
+    "id": "model.team.is_valid.company.app_error",
+    "translation": "잘못된 회사 이름입니다."
+  },
+  {
+    "id": "model.team.is_valid.create_at.app_error",
+    "translation": "생성 시간(CreateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.team.is_valid.description.app_error",
+    "translation": "잘못된 설명입니다."
+  },
+  {
+    "id": "model.team.is_valid.domains.app_error",
+    "translation": "잘못된 허용 도메인입니다."
+  },
+  {
+    "id": "model.team.is_valid.email.app_error",
+    "translation": "잘못된 이메일입니다."
+  },
+  {
+    "id": "model.team.is_valid.id.app_error",
+    "translation": "잘못된 ID입니다."
+  },
+  {
+    "id": "model.team.is_valid.name.app_error",
+    "translation": "잘못된 이름입니다."
+  },
+  {
+    "id": "model.team.is_valid.type.app_error",
+    "translation": "잘못된 유형입니다."
+  },
+  {
+    "id": "model.team.is_valid.update_at.app_error",
+    "translation": "수정 시간(UpdateAt)은 유효한 시간이어야 합니다."
+  },
+  {
+    "id": "model.team.is_valid.url.app_error",
+    "translation": "잘못된 URL 식별자입니다."
+  },
+  {
+    "id": "model.team_member.is_valid.team_id.app_error",
+    "translation": "잘못된 팀 ID입니다."
+  },
+  {
+    "id": "model.team_member.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "잘못된 사용자: 인증 데이터는 사용자가 이메일/비밀번호가 아닌 외부 인증 서비스로 인증하는 경우에만 설정할 수 있습니다."
+  },
+  {
+    "id": "model.user.is_valid.email.app_error",
+    "translation": "잘못된 이메일입니다."
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "사용자 이름은 영문자로 시작해야 하며, 숫자, 영문 소문자 및 기호 \".\", \"-\", \"_\"로 이루어진 3~22자여야 합니다."
+  },
+  {
+    "id": "model.user_access_token.is_valid.description.app_error",
+    "translation": "잘못된 설명입니다. 255자 이하여야 합니다."
+  },
+  {
+    "id": "model.user_access_token.is_valid.id.app_error",
+    "translation": "ID 값이 잘못되었습니다."
+  },
+  {
+    "id": "model.user_access_token.is_valid.token.app_error",
+    "translation": "잘못된 액세스 토큰입니다."
+  },
+  {
+    "id": "model.user_access_token.is_valid.user_id.app_error",
+    "translation": "잘못된 사용자 ID입니다."
+  },
+  {
+    "id": "model.utils.decode_json.app_error",
+    "translation": "디코딩할 수 없습니다."
+  },
+  {
+    "id": "plugin_api.get_file_link.disabled.app_error",
+    "translation": "공개 링크가 비활성화되었습니다."
+  },
+  {
+    "id": "store.sql_bot.get.missing.app_error",
+    "translation": "봇이 존재하지 않습니다."
+  },
+  {
+    "id": "store.sql_channel.get.existing.app_error",
+    "translation": "기존 채널을 찾을 수 없습니다."
+  },
+  {
+    "id": "store.sql_channel.save.archived_channel.app_error",
+    "translation": "보관된 채널은 수정할 수 없습니다."
+  },
+  {
+    "id": "store.sql_channel.save.direct_channel.app_error",
+    "translation": "쪽지 채널을 만들려면 SaveDirectChannel을 사용하세요."
+  },
+  {
+    "id": "store.sql_channel.save_channel.existing.app_error",
+    "translation": "기존 채널에는 'update'를 호출해야 합니다."
+  },
+  {
+    "id": "store.sql_channel.save_channel.exists.app_error",
+    "translation": "같은 팀에 같은 이름의 채널이 이미 있습니다."
+  },
+  {
+    "id": "store.sql_channel.save_direct_channel.not_direct.app_error",
+    "translation": "쪽지 채널이 아닌 채널을 SaveDirectChannel로 생성하려고 했습니다."
+  },
+  {
+    "id": "store.sql_command.save.get.app_error",
+    "translation": "명령어를 가져올 수 없습니다."
+  },
+  {
+    "id": "store.sql_team.save_member.exists.app_error",
+    "translation": "해당 ID의 팀 멤버가 이미 있습니다."
+  },
+  {
+    "id": "store.sql_user.get_for_login.app_error",
+    "translation": "입력한 자격 증명과 일치하는 기존 계정을 찾을 수 없습니다. 이 팀에 가입하려면 팀 소유자의 초대가 필요할 수 있습니다."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "27 버전 이상"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15 이상"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11 이상"
+  },
+  {
+    "id": "web.get_access_token.internal_saving.app_error",
+    "translation": "사용자 액세스 데이터를 업데이트할 수 없습니다."
+  },
+  {
+    "id": "web.incoming_webhook.channel.app_error",
+    "translation": "채널을 찾을 수 없습니다."
+  },
+  {
+    "id": "web.incoming_webhook.invalid.app_error",
+    "translation": "잘못된 웹훅입니다."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "들어오는 웹훅 {{.hook_id}}의 미디어 유형을 구문 분석하지 못했습니다."
+  },
+  {
+    "id": "web.incoming_webhook.parse.app_error",
+    "translation": "수신 데이터를 해석할 수 없습니다."
+  },
+  {
+    "id": "web.incoming_webhook.text.app_error",
+    "translation": "지정된 텍스트가 없습니다."
   }
 ]

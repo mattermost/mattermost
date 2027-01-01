@@ -552,5 +552,24 @@
   "Identity Provider": {
     "target": "poskytovatel identity",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 25 more. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.do_login.empty_response.app_error` and 1 more. Departs from 'poskytovatel služeb identity' in `admin.saml.idpCertificateFileTitle`. Other renderings, in `ent.saml.configure.not_encrypted_response.app_error`, are one-offs."
+  },
+  "passkey": {
+    "target": "přístupový klíč",
+    "note": "No precedent in the catalogs: no passkey string has a Czech translation yet. 'Přístupový klíč' is the word Czech Windows, macOS/iOS, Android and Chrome use for passkeys. Masculine inanimate ('přístupového klíče', plural 'přístupové klíče'). The only other 'přístupový klíč' in the catalogs is the Amazon S3 access key (`admin.image.amazonS3SecretTitle`), a separate storage setting. Never 'heslo'."
+  },
+  "passkey coverage": {
+    "target": "pokrytí přístupovými klíči",
+    "note": "No precedent in the catalogs: the admin.passkeys.coverage.* strings have no Czech translation yet. Built from 'přístupový klíč' and 'pokrytí', the share of users who have one. Neuter; inflect only 'pokrytí' ('export pokrytí přístupovými klíči')."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "server pro vyhledávání",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`. The System Console Search strings, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.testHelpText`, still say 'server Elasticsearch' because their translations predate the rename. Masculine; inflect only 'server' ('k serveru pro vyhledávání'); 'External search server' → 'Externí server pro vyhledávání'."
+  },
+  "secure connection": {
+    "target": "zabezpečené připojení",
+    "note": "As in `api.command_remote.add_remote.error`, `admin.secure_connections.confirm.delete.title` and 46 more. Departs from 'zabezpečené spojení', the minority, in `admin.permissions.permission.manage_secure_connections.name` and `admin.secure_connections.accept_invite.prompt`. Neuter ('zabezpečeného připojení', plural 'zabezpečená připojení')."
   }
 }

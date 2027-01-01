@@ -530,5 +530,24 @@
   "Identity Provider": {
     "target": "Identitätsanbieter",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 21 more. Departs from 'Identitätsprovider' in `ent.saml.do_login.empty_response.app_error` and `model.config.is_valid.saml_idp_descriptor_url.app_error`, the minority rendering. Departs from the English left in `ent.saml.build_request.app_error`, `ent.saml.configure.certificate_parse_error.app_error` and 6 more. Masculine: der Identitätsanbieter."
+  },
+  "passkey": {
+    "target": "Passkey",
+    "note": "No precedent in the catalogs: no translated string mentions passkeys yet. Passkey is the word Windows, macOS, iOS, Android and Chrome use in German. Masculine: der Passkey, Plural die Passkeys. Not Passwort, and not Sicherheitsschlüssel, the hardware device that can hold one."
+  },
+  "passkey coverage": {
+    "target": "Passkey-Abdeckung",
+    "note": "No precedent in the catalogs: `admin.passkeys.coverageTitle` and `app.report.start_passkey_coverage_export.started_export` have no translations yet. Feminine: die Passkey-Abdeckung, the share of users who have a Passkey; its CSV export is der Export der Passkey-Abdeckung."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "Such-Server",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password` (des Such-Servers). Masculine: der Such-Server, Plural Such-Server. The translations of `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.testHelpText` and the other search server strings predate the rename and still say Elasticsearch-Server; use Such-Server, with no product name."
+  },
+  "secure connection": {
+    "target": "sichere Verbindung",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and 45 more. Feminine: die sichere Verbindung, Plural sichere Verbindungen; its ID is die ID der sicheren Verbindung. Departs from 'gesicherte Verbindung' in `api.remote_cluster.save.app_error`, `api.remote_cluster.update.app_error` and 5 more, the minority rendering."
   }
 }

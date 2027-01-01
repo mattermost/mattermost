@@ -516,5 +516,24 @@
   "Identity Provider": {
     "target": "provedor de identidade",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 29 more. Departs from 'Provedor Identidade', missing 'de', in `admin.saml.idpDescriptorUrlTitle`. Departs from `admin.saml.remove.idp_certificate`, which says 'Provedor de Serviço', the service provider, by mistake."
+  },
+  "passkey": {
+    "target": "chave de acesso",
+    "note": "No precedent in the catalogs: no pt-BR string translates passkey yet. Chave de acesso is the word Google (Android, Chrome) and Microsoft (Windows, Edge) use for passkeys in pt-BR. Feminine; plural chaves de acesso. The same words name the Amazon S3 access key in `admin.image.amazonS3SecretTitle`; context tells them apart."
+  },
+  "passkey coverage": {
+    "target": "cobertura de chaves de acesso",
+    "note": "No precedent in the catalogs: no pt-BR string translates passkey coverage yet. Built from cobertura, the share of users with a passkey, and the passkey target. Feminine: a cobertura de chaves de acesso."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "servidor de pesquisa",
+    "note": "Search is pesquisa, the catalogs' usual word, as in `search_bar.search_box` and `admin.health_dashboard.area.search`; server is servidor. No translation says servidor de pesquisa yet: `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.purgeIndexesHelpText` and the other admin.elasticsearch strings predate the rename and still say servidor Elasticsearch. Masculine; plural servidores de pesquisa."
+  },
+  "secure connection": {
+    "target": "conexão segura",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.name.help` and 52 more. Feminine; plural conexões seguras."
   }
 }

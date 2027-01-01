@@ -1082,7 +1082,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Lisansta yalnızca {{.Users}} kullanıcı destekleniyor. Ancak sisteminizde {{.Count}} tekil kullanıcı var. Tekil kullanıcı sayısı farklı e-posta adreslerine göre belirlenir. Toplam kullanıcı sayısını Site raporları -> İstatistikleri görüntüle bölümünden görebilirsiniz."
+    "translation": "Lisansta yalnızca {{.Users}} kullanıcı destekleniyor. Ancak sisteminizde {{.Count}} tekil kullanıcı var. Tekil kullanıcı sayısı farklı e-posta adreslerine göre belirlenir. Toplam kullanıcı sayısını Sistem panosu > Raporlama > Sistem istatistikleri bölümünden görebilirsiniz."
   },
   {
     "id": "api.marshal_error",
@@ -1628,7 +1628,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "{{ .SiteURL }}. sitesindeki hesabınıza bir kişisel erişim kodu eklendi. Bu kod kullanılarak {{.SiteName}} sitesindeki hesabınıza erişilebilir."
+    "translation": "{{ .SiteURL }} sitesindeki hesabınıza bir kişisel erişim kodu eklendi. Bu kod kullanılarak {{.SiteName}} sitesindeki hesabınıza erişilebilir."
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -4616,7 +4616,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} kullanımdan kaldırılmış. Bunlar şu anda kullanımdan kaldırılmış şu bot hesaplarını yönetiyor.\n\n{{.BotNames}}{{else}}{{.UserName}} kullanımdan kaldırılmış. Bunlar şu anda kullanımdan kaldırılmış şu {{.NumBots}} bot hesaplarını yönetiyor:\n\n{{.BotNames}}{{end}}Bu bot hesaplarının sahipliğini almak için, hesapları **Bütünleştirmeler > Bot Hesapları** bölümünden kullanıma alın ve bot hesapları için yeni kodlar oluşturun.\n\nAyrıntılı bilgi almak için [belgelere bakabilirsiniz](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} kullanımdan kaldırılmış Bunlar şu anda hala etkin olan şu bot hesaplarını yönetiyor.\n\n{{.BotNames}}\n{{else}}{{.UserName}} kullanımdan kaldırılmış. Bunlar şu anda hala kullanımda olan şu {{.NumBots}} bot hesaplarını yönetiyor:\n\n{{.BotNames}}{{end}}Bu bot hesaplarının sahipliğini almak için, hesapları **Bütünleştirmeler > Bot Hesapları** bölümünden yeniden kullanıma almanız ve bot hesapları için yeni kodlar oluşturmanız önemle önerilir.\n\nAyrıntılı bilgi almak için [belgelere bakabilirsiniz](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nKullanıcıların kullanımdan kaldırılmasından sonra bot hesaplarının da otomatik olarak kullanımdan kaldırılmasını istiyorsanız, **Sistem panosu > Bütünleştirmeler > Bot hesapları** bölümünden “Kullanıcı hesabı kullanımdan kaldırıldığında bot hesapları da kullanımdan kaldırılsın” seçeneğini açın.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} etkisizleştirildi. Bu kullanıcının yönettiği aşağıdaki bot hesabı da kullanımdan kaldırıldı.\n\n{{.BotNames}}Botun sahipliğini almak için botu **Bütünleştirmeler > Bot hesapları** bölümünden kullanıma alın ve bot için yeni kodlar oluşturun.\n\nAyrıntılı bilgi almak için [belgelere bakabilirsiniz](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} etkisizleştirildi. Bu kullanıcının yönettiği aşağıdaki bot hesabı hâlâ kullanımda.\n\n{{.BotNames}}\nBotun sahipliğini almak için botu **Bütünleştirmeler > Bot hesapları** bölümünden yeniden kullanıma almanız ve bot için yeni kodlar oluşturmanız önemle önerilir.\n\nAyrıntılı bilgi almak için [belgelere bakabilirsiniz](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSahibi etkisizleştirildiğinde bot hesaplarının otomatik olarak kullanımdan kaldırılmasını istiyorsanız, **Sistem panosu > Bütünleştirmeler > Bot hesapları** bölümünden “Sahibi kullanımdan kaldırılan bot hesapları da kullanımdan kaldırılsın” seçeneğini açın.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} etkisizleştirildi. Bu kullanıcının yönettiği {{.NumBots}} bot hesabı da kullanımdan kaldırıldı. Bu hesaplar arasında şunlar bulunuyor:\n\n{{.BotNames}}Her bir botun sahipliğini almak için botu **Bütünleştirmeler > Bot hesapları** bölümünden kullanıma alın ve bot için yeni kodlar oluşturun.\n\nAyrıntılı bilgi almak için [belgelere bakabilirsiniz](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} etkisizleştirildi. Bu kullanıcının yönettiği {{.NumBots}} bot hesabı hâlâ kullanımda. Bu hesaplar arasında şunlar bulunuyor:\n\n{{.BotNames}}\nHer bir botun sahipliğini almak için botu **Bütünleştirmeler > Bot hesapları** bölümünden yeniden kullanıma almanız ve bot için yeni kodlar oluşturmanız önemle önerilir.\n\nAyrıntılı bilgi almak için [belgelere bakabilirsiniz](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nSahibi etkisizleştirildiğinde bot hesaplarının otomatik olarak kullanımdan kaldırılmasını istiyorsanız, **Sistem panosu > Bütünleştirmeler > Bot hesapları** bölümünden “Sahibi kullanımdan kaldırılan bot hesapları da kullanımdan kaldırılsın” seçeneğini açın.{{end}}"
+    }
   },
   {
     "id": "app.channel.get_more_channels.get.app_error",
@@ -14093,10 +14096,6 @@
     "translation": "Bu sunucuda e-posta yapılandırılmadığından parola sıfırlama e-postası gönderilemedi. Lütfen sistem yöneticinizle görüşün."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Tek bir erişim denetimi değerlendirmesinde çok fazla kaynak var. Sınır: {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "En son Mattermost sürümünün denetlenmesi kapatılmış. Buna izin vermek için \"Güvenlik ve sürüm güncellemeleri denetlensin\" ayarını açın."
   },
@@ -15885,7 +15884,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "İzin ilkesindeki kanal erişimi eylemleri yalnızca Sistem kullanıcısı, Sistem konuğu, Sistem yöneticisi ya da Bot hesapları rolüne uygulanabilir."
+    "translation": "İzin ilkesindeki kanal erişimi eylemleri yalnızca Üyeler, Konuk kullanıcılar, Sistem yöneticileri ya da Bot hesapları rolüne uygulanabilir."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16311,7 +16310,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Kaydedilmiş {{.Count}} değer zaten bu kurala uymuyor (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+    "translation": {
+      "one": "Kaydedilmiş {{.Count}} değer zaten bu kurala uymuyor (şurada: {{.Examples}}). Önce bu değeri değiştirin.",
+      "other": "Kaydedilmiş {{.Count}} değer zaten bu kurala uymuyor (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16323,7 +16325,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}} değer silinmiş bir seçeneği belirtiyor (örneğin şunlarda: {{.Examples}}). Alanı kilitlemeden önce bu değerleri düzeltin ya da temizleyin."
+    "translation": {
+      "one": "{{.Count}} değer silinmiş bir seçeneği belirtiyor (şurada: {{.Examples}}). Alanı kilitlemeden önce bu değeri düzeltin ya da temizleyin.",
+      "other": "{{.Count}} değer silinmiş bir seçeneği belirtiyor (örneğin şunlarda: {{.Examples}}). Alanı kilitlemeden önce bu değerleri düzeltin ya da temizleyin."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16339,7 +16344,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Bu sıraların değiştirilmesi, kaydedilmiş {{.Count}} değeri sınırların dışına çıkarır (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+    "translation": {
+      "one": "Bu sıraların değiştirilmesi, kaydedilmiş {{.Count}} değeri sınırların dışına çıkarır (şurada: {{.Examples}}). Önce bu değeri değiştirin.",
+      "other": "Bu sıraların değiştirilmesi, kaydedilmiş {{.Count}} değeri sınırların dışına çıkarır (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16347,7 +16355,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Bu değişiklikten sonra bu değerin altında kalan {{.Count}} değer sınırların dışına çıkar (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+    "translation": {
+      "one": "Bu değişiklikten sonra bu değerin altında kalan {{.Count}} değer sınırların dışına çıkar (şurada: {{.Examples}}). Önce bu değeri değiştirin.",
+      "other": "Bu değişiklikten sonra bu değerin altında kalan {{.Count}} değer sınırların dışına çıkar (örneğin şunlarda: {{.Examples}}). Önce bu değerleri değiştirin."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16395,7 +16406,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "{{.Count}} kapsamlı oturum kapatılamadı."
+    "translation": {
+      "one": "{{.Count}} sınırlı kapsamlı oturum kapatılamadı.",
+      "other": "{{.Count}} sınırlı kapsamlı oturum kapatılamadı."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16472,5 +16486,633 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Bir ileti belirtilmediğinden ileti güncellenemedi."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Kullanıcı bu kanal türüne eklenemez."
+  },
+  {
+    "id": "api.channel.delete_channel.archived",
+    "translation": "%v kanalı arşivledi."
+  },
+  {
+    "id": "api.channel.delete_channel.type.invalid",
+    "translation": "Doğrudan ileti ya da grup iletisi kanalları silinemez"
+  },
+  {
+    "id": "api.channel.join_channel.post_and_forget",
+    "translation": "%v kanala katıldı."
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%v kanaldan ayrıldı."
+  },
+  {
+    "id": "api.channel.remove_channel_member.type.app_error",
+    "translation": "Kullanıcı kanaldan çıkarılamaz."
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v kanaldan çıkarıldı."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Kullanıcı bu kanal türünden çıkarılamaz."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Silinmiş kanalda komut yürütülemez."
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "Kanal başlığını düzenlemek için gerekli izinlere sahip değilsiniz."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Geçerli kanal alınırken sorun çıktı."
+  },
+  {
+    "id": "api.command_channel_purpose.direct_group.app_error",
+    "translation": "Doğrudan ileti kanalları için amaç ayarlanamaz. Bunun yerine başlığı ayarlamak için /header komutunu kullanın."
+  },
+  {
+    "id": "api.command_channel_purpose.permission.app_error",
+    "translation": "Kanal amacını düzenlemek için gerekli izinlere sahip değilsiniz."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Geçerli kanal alınırken sorun çıktı."
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "Doğrudan ileti kanalları yeniden adlandırılamaz."
+  },
+  {
+    "id": "api.command_channel_rename.permission.app_error",
+    "translation": "Kanalı yeniden adlandırmak için gerekli izinlere sahip değilsiniz."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Geçerli kanal güncellenirken sorun çıktı."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Bir dışa aktarma dosyasını indirmek için bağlantı oluşturur."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Geçerli kanal alınırken sorun çıktı."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Bu kanal gruplar tarafından yönetiliyor. Bu kullanıcı bu kanal ile eşitlenmiş bir grubun üyesi değil."
+  },
+  {
+    "id": "api.command_remove.permission.app_error",
+    "translation": "Üyeyi çıkarmak için gerekli izinlere sahip değilsiniz."
+  },
+  {
+    "id": "api.command_share.fetch_remote.error",
+    "translation": "Güvenli bağlantılar alınırken sorun çıktı: {{.Error}}"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' ya da 'N'. Varsayılan: 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "İstek işlenemedi. İstek içeriğinde çok fazla değer var ya da değerler çok derin iç içe geçmiş."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Silinmiş kanala taslak kaydedilemez."
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "E-posta ayarlarında ayarlanmamış değerler var."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Almaya çalıştığınız görevin görev türü için tanımlanmış izinler yok."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Deneme lisansı alınamadı. Lütfen yeniden deneyin ya da support@mattermost.com adresine yazın."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Geçiş anahtarı ekleme özelliği açılmamış."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Geçiş anahtarları özelliği açılmamış."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Geçiş anahtarları için Enterprise ya da üzeri bir lisans gereklidir."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Bu sunucuda geçiş anahtarı ile oturum açma özelliği kapalı."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Bu sunucunun site adresi ile geçiş anahtarları kullanılamıyor."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} ve @{{.LastUsername}} kanalda bulunmadıklarından bu anma için bildirim almadılar."
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} kanalda bulunmadığından bu anma için bildirim almadı."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Silinmiş kanala ileti gönderilemez."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Silinmiş bir kanaldaki ileti silinemez."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Silinmiş bir kanaldaki ileti güncellenemez."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Silinmiş bir kanaldaki ileti güncellenemez."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Lisansınızda izin şemalarını silme özelliği bulunmuyor."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Lisansınızda izin şemalarını güncelleme özelliği bulunmuyor."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Uzak taraf kanala davet edilemedi."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Bu takım gruplar tarafından yönetiliyor. Bu kullanıcı bu takım ile eşitlenmiş bir grubun üyesi değil."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Dosya ayarları için sürücü adı geçersiz. 'local' ya da 'amazons3' olmalıdır."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Kullanıcı özniteliklerine dayalı erişim kısıtlamaları olduğundan bu kanala konuk kullanıcılar davet edilemez."
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "Hesap ile ilişkili etki alanına izin verilmediğinden kullanıcı eklenemez. Ayrıntılı bilgi almak için sistem yöneticiniz ile görüşün."
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "Hesap ile ilişkili etki alanına izin verilmediğinden kullanıcı eklenemez. Ayrıntılı bilgi almak için sistem yöneticiniz ile görüşün."
+  },
+  {
+    "id": "api.team.remove_user_from_team.removed",
+    "translation": "%v takımdan çıkarıldı."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Takım üyesi güncellemesi geçersiz: Bir konuk takım üyesi ya da takım yöneticisi yapılamaz. Lütfen önce konuğu kullanıcı rolüne yükseltin."
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
+    "translation": "GitHub, Jira ve Zoom gibi araçlarla işlerinizi kolaylaştırın. Sunduğumuz tüm bütünleştirmeleri şuradan keşfedin"
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "E-posta adresinizi güncellediniz"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "{{ .SiteURL }} sitesindeki hesabınıza \"{{ .PasskeyName }}\" adlı bir geçiş anahtarı eklendi. Bunu siz eklemediyseniz oturum açın, geçiş anahtarını Profil > Güvenlik bölümünden kaldırın ve sistem yöneticiniz ile görüşün."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Hesabınıza bir geçiş anahtarı eklendi"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Hesabınıza bir geçiş anahtarı eklendi"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "{{ .SiteURL }} sitesindeki hesabınızdan \"{{ .PasskeyName }}\" adlı bir geçiş anahtarı kaldırıldı. Bunu siz kaldırmadıysanız oturum açın, geçiş anahtarlarınızı Profil > Güvenlik bölümünden denetleyin ve sistem yöneticiniz ile görüşün."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Bir sistem yöneticisi, {{ .SiteURL }} sitesindeki hesabınızdan \"{{ .PasskeyName }}\" adlı geçiş anahtarını kaldırdı. Artık bu geçiş anahtarıyla oturum açamazsınız. Sorularınız varsa sistem yöneticiniz ile görüşün."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Hesabınızdan bir geçiş anahtarı kaldırıldı"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Hesabınızdan bir geçiş anahtarı kaldırıldı"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Bu sunucuda herkes hesap açamaz. Bir çağrı almak için lütfen yöneticiniz ile görüşün."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Kullanıcı zaten konuk olduğundan konuk hesabına dönüştürülemedi."
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "OpenID keşif belgesinden (Discovery Document) uç nokta alınamadı."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Hesabınız etkisizleştirilmiş olduğundan oturum açılamadı. Lütfen bir yönetici ile görüşün."
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "Uzak kullanıcıların oturum açmasına izin verilmediğinden oturum açılamadı."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Kullanıcı konuk olmadığından normal kullanıcıya dönüştürülemedi."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Sunucu kapatılıyor ve yeni WebSocket bağlantılarını kabul etmiyor."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Erişim değerlendirmesi için kaynak tanımlayıcısı geçersiz."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Bir erişim denetimi değerlendirmeleri isteğinde en az bir değerlendirme bulunmalıdır."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Tek bir erişim denetimi isteğinde çok fazla değerlendirme var. Sınır: {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Erişim denetimi değerlendirmeleri isteği geçersiz."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Kanalın ortak takımları alınamadı."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Varsayılan takım üyeliği zaten var olduğundan oluşturulamadı."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Sistem yöneticisi inceleyicileri aranamadı."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Takım yöneticisi inceleyicileri aranamadı."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Takım inceleyicileri aranamadı."
+  },
+  {
+    "id": "app.export.export_attachment.create_file.error",
+    "translation": "Dışa aktarma sırasında dosya oluşturulamadı."
+  },
+  {
+    "id": "app.import.import_channel.scheme_deleted.error",
+    "translation": "Bir kanal silinmiş bir şemayı kullanacak şekilde ayarlanamaz."
+  },
+  {
+    "id": "app.import.import_team.scheme_deleted.error",
+    "translation": "Bir takım silinmiş bir şemayı kullanacak şekilde ayarlanamaz."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Zorunlu kullanıcı özelliği eksik: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Tüm görevler türe ve duruma göre alınamadı."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "İfadeden görsel AST oluşturulamadı."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "İlke kaydı için öznitelik çözümleyici başlatılamadı."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "İlke benzetimi için öznitelik çözümleyici başlatılamadı."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Bu geçiş anahtarı bu sunucuda zaten bir hesaba kaydedilmiş."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Geçiş anahtarıyla oturum açma başlatılamadı."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Geçiş anahtarı kaydı başlatılamadı."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Geçiş anahtarı doğrulaması başlatılamadı."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Bu geçiş anahtarı isteğinin süresi geçmiş ya da istek artık geçerli değil. Yeniden başlayın."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Bu geçiş anahtarı isteği artık geçerli değil. Yeniden başlayın."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Bu geçiş anahtarıyla oturum açılamadı. Başka bir yöntemle oturum açın ve geçiş anahtarlarınızı Profil > Güvenlik bölümünden denetleyin."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Geçiş anahtarı olan kullanıcılar yüklenemedi."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Geçiş anahtarı silinemedi."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Geçiş anahtarıyla oturum açma tamamlanamadı."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Geçiş anahtarı kaydı tamamlanamadı."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Geçiş anahtarı doğrulaması tamamlanamadı."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Geçiş anahtarlarınız yüklenemedi."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Geçiş anahtarı doğrulanamadı. Yeniden deneyin."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "En fazla geçiş anahtarı sayısına ulaştınız. Başka bir geçiş anahtarı eklemek için birini silin."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Geçiş anahtarı adı çok uzun."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Bu hesap için henüz bir geçiş anahtarınız yok."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Geçiş anahtarı bulunamadı."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Bir geçiş anahtarı eklemek için önce oturumunuzu kapatıp yeniden açın, sonra yeniden deneyin."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Geçiş anahtarının adı değiştirilemedi."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Geçiş anahtarı silindi ancak başlattığı bazı oturumlar kapatılamadı. Etkin oturumlarınızı Profil > Güvenlik bölümünden denetleyin."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Geçiş anahtarı kaydedilemedi."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Geçiş anahtarı kaydı başlatılamadı."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Bu sunucuda geçiş anahtarları kullanılamaz."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Bu geçiş anahtarı bu sunucuda kayıtlı değil."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Geçiş anahtarıyla oturum açma tamamlanamadı."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Bu hesabın geçiş anahtarı olamaz."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Erişim denetimi ilkesi değerlendirilemedi."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "İleti, bulut tarifesinin sınırının dışında kaldığından alınamıyor."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Önceden paketlenmiş uygulama ekinin sürümü işlenemedi."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Bu alanın şablonu seçenek değerlerini maskelediğinden alanın bağlantısı kaldırılamaz. Önce şablondaki maskelemeyi kaldırın."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Geçiş anahtarı kapsamı dışa aktarımınız hazır. CSV dosyası aşağıda ekli."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Oturum açmak için geçiş anahtarı ekleyebilecek tüm kullanıcıların geçiş anahtarı kapsamı dışa aktarımını başlattınız. Dışa aktarma işlemi tamamlandığında, bu doğrudan iletide size bir CSV dosyası iletilecek."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Geçiş anahtarı oturumları aranırken bir sorun çıktı."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "Geçiş anahtarıyla başlatılan {{.Count}} oturum kapatılamadı."
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "Bilinen kullanıcılar veritabanından alınamadı."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "{{.Value}} değeri int64 türüne dönüştürülemedi."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "{{.Backend}} istemcisi ayarlanamadı."
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "İletiler için {{.Backend}} şablonu oluşturulamadı. Gerekli analysis-icu uygulama ekinin her {{.Backend}} düğümünde kurulu olduğunu doğrulayın, sonra {{.Backend}} hizmetini yeniden başlatın"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Dizine ekleme işlemi toplu işlemciyi başlatamadı."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "En eski varlık (kullanıcı, kanal ya da ileti) veritabanından alınamadı."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} başlatılmamış."
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Var olan {{.Backend}} ileti dizinlerine anma arama alanları eklenemedi. Tüm ileti dizinlerinin eşleme güncellemelerini kabul ettiğinden emin olun, sonra Mattermost sunucusunu yeniden başlatın. Hata bir eşleme çakışması bildiriyorsa, {{.Backend}} kümesindeki ileti dizinlerini silin, Mattermost sunucusunu yeniden başlatın ve dizinleri sistem panosundaki Şimdi dizine ekle seçeneği ile yeniden oluşturun."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP kapalı ya da lisans AD/LDAP özelliğini desteklemiyor."
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "AD/LDAP kullanıcıları belirtilen alan ile aktarılamadı. Yinelenen bir kayıt bulundu. Lütfen tüm yinelenen kayıtları kaldırıp yeniden deneyin."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "İçe aktarılamadı: Dosya bulunamadı."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Etkileşimli pencere için tetikleyici kimliğinin imzası doğrulanamadı."
+  },
+  {
+    "id": "migrations.worker.run_migration.unknown_key",
+    "translation": "Aktarım anahtarı bilinmediğinden aktarım görevi yürütülemedi."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Kanal listesinden yalnızca herkese açık ya da özel kanallar gizlenebilir."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads seçeneği disabled, default_on ya da default_off olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Dosya saklama günleri 0 değerinden küçük olamaz."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "İleti saklama günleri 0 değerinden küçük olamaz."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Dosya ayarları için sürücü adı geçersiz. 'local', 'amazons3' ya da 'azureblob' olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Görsel vekil sunucusu türü geçersiz. 'local' olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Hizmet ayarları için dinlenecek adres geçersiz. Bir değer ayarlanmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.login_attempts.app_error",
+    "translation": "Hizmet ayarları için en fazla oturum açma girişimi sayısı geçersiz. Pozitif bir sayı olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.max_notify_per_channel.app_error",
+    "translation": "Takım ayarları için kanal başına en fazla bildirim sayısı geçersiz. Pozitif bir sayı olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt seçeneği after_login ya da never olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "İleti başına toplam kalıcı bildirim sayısı geçersiz. Pozitif bir sayı olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "Site adresi geçerli bir adres olmalı ve http:// ya da https:// ile başlamalıdır."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Varsayılan koyu tema indigo ya da onyx olmalıdır."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Varsayılan açık tema denim, sapphire ya da quartz olmalıdır."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Geçiş anahtarının bir oluşturulma zamanı olmalıdır."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Geçiş anahtarının kimlik bilgisi kimliği geçersiz."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Geçiş anahtarı kimliği geçersiz."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Geçiş anahtarı adı 1 ile 64 karakter arasında olmalıdır."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Geçiş anahtarının bir ortak anahtarı olmalıdır."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Geçiş anahtarının kullanıcı tanıtıcısı geçersiz."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Geçiş anahtarı kullanıcı kimliği geçersiz."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Anahtar geçersiz. {{.Min}} karakterden uzun ve en fazla {{.Max}} karakter uzunluğunda olmalıdır."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Uygulama eki kimliği geçersiz. {{.Min}} karakterden uzun ve en fazla {{.Max}} karakter uzunluğunda olmalıdır."
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "Sürüm 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.get_access_token.internal_saving.app_error",
+    "translation": "Kullanıcı erişim verileri güncellenemedi."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "{{.hook_id}} gelen internet kancasının ortam türü işlenemedi."
   }
 ]

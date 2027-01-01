@@ -1083,7 +1083,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "该许可证仅支持 {{.Users}} 位用户，但您的系统有 {{.Count}} 位唯一用户。唯一用户按邮箱地址计算。您可以在站点报告 > 查看统计中查看总数。"
+    "translation": "该许可证仅支持 {{.Users}} 位用户，但您的系统有 {{.Count}} 位唯一用户。唯一用户按邮箱地址区分计数。您可以在 系统控制台 > 报告 > 系统统计 中查看用户总数。"
   },
   {
     "id": "api.marshal_error",
@@ -1639,7 +1639,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "个人访问令牌添加到了您在 {{ .SiteURL }} 的账号。它们可以用来以您的账号访问 {{.SiteName}}。"
+    "translation": "已向您在 {{ .SiteURL }} 上的账号添加了一个个人访问令牌。它可用于以您的账号访问 {{.SiteName}}。"
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -4987,7 +4987,9 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} 已停用。他们管理以下已停用的机器人账号。\n\n{{.BotNames}}{{else}}{{.UserName}} 已停用。他们管理 {{.NumBots}} 个已停用的机器人账号，其中包括：\n\n{{.BotNames}}{{end}}您可以在**集成 > 机器人账号**启用并创建新的令牌以获取所有权。\n\n更多详情，参见我们的[文档](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{if .printAllBots}}{{.UserName}} 已停用。他们管理以下机器人账号。\n\n{{.BotNames}}\n{{else}}{{.UserName}} 已停用。他们管理 {{.NumBots}} 个机器人账号，其中包括：\n\n{{.BotNames}}{{end}}我们强烈推荐您在**集成 > 机器人账号**启用并创建新的令牌以获取所有权。\n\n更多详情，参见我们的[文档](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n如果您想在用户被停用后自动停用机器人账号，在**系统控制台 > 集成 > 机器人账号**中设置“在用户停用后自动停用机器人账号”为是。{{end}}"
+    "translation": {
+      "other": "{{if .disableBotsSetting}}{{.UserName}} 已停用。其管理的 {{.NumBots}} 个机器人账号现已停用，包括以下账号：\n\n{{.BotNames}}您可以在**集成 > 机器人账号**中启用每个机器人并为其创建新令牌，以获取其所有权。\n\n更多信息，请参阅我们的[文档](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{.UserName}} 已停用。其管理的 {{.NumBots}} 个机器人账号仍处于启用状态，包括以下账号：\n\n{{.BotNames}}\n我们强烈建议您在**集成 > 机器人账号**中重新启用每个机器人并为其创建新令牌，以获取其所有权。\n\n更多信息，请参阅我们的[文档](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n如果您希望在拥有者被停用后自动停用其机器人账号，请在**系统控制台 > 集成 > 机器人账号**中将“当拥有者被停用时停用机器人账号”设置为是。{{end}}"
+    }
   },
   {
     "id": "app.bot.getbot.internal_error",
@@ -14044,10 +14046,6 @@
     "translation": "无法发送密码重置邮件，因为此服务器未配置邮件。请联系您的系统管理员。"
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "单次访问控制评估中的资源过多；上限为 {{.Max}}。"
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "检查最新 Mattermost 版本的功能已禁用。请开启“检查安全和版本更新”以允许此操作。"
   },
@@ -15831,7 +15829,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "权限策略上的频道访问操作只能应用于系统用户、系统访客、系统管理员或机器人账号角色。"
+    "translation": "权限策略上的频道访问操作只能应用于成员、访客用户、系统管理员或机器人账号角色。"
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16259,7 +16257,9 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "已有 {{.Count}} 个已存储的值违反此规则，例如 {{.Examples}} 上的值。请先更改这些值。"
+    "translation": {
+      "other": "已有 {{.Count}} 个已存储的值违反此规则，例如 {{.Examples}} 上的值。请先更改这些值。"
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16271,7 +16271,9 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "有 {{.Count}} 个值引用了已删除的选项，例如 {{.Examples}} 上的值。请先修正或清除这些值，然后再锁定该字段。"
+    "translation": {
+      "other": "有 {{.Count}} 个值引用了已删除的选项，例如 {{.Examples}} 上的值。请先修正或清除这些值，然后再锁定该字段。"
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16287,7 +16289,9 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "更改这些等级会使 {{.Count}} 个已存储的值超出取值限制，例如 {{.Examples}} 上的值。请先更改这些值。"
+    "translation": {
+      "other": "更改这些等级会使 {{.Count}} 个已存储的值超出取值限制，例如 {{.Examples}} 上的值。请先更改这些值。"
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16295,7 +16299,9 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "此更改后，其下的 {{.Count}} 个值将超出取值限制，例如 {{.Examples}} 上的值。请先更改这些值。"
+    "translation": {
+      "other": "此更改后，其下的 {{.Count}} 个值将超出取值限制，例如 {{.Examples}} 上的值。请先更改这些值。"
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16343,7 +16349,9 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "无法撤销 {{.Count}} 个限定范围的会话。"
+    "translation": {
+      "other": "无法撤销 {{.Count}} 个限定范围的会话。"
+    }
   },
   {
     "id": "ent.intune.login.not_configured.app_error",
@@ -16424,5 +16432,657 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "无法更新消息，因为未提供消息。"
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "无法将用户添加到此类型的频道。"
+  },
+  {
+    "id": "api.channel.delete_channel.archived",
+    "translation": "%v 归档了此频道。"
+  },
+  {
+    "id": "api.channel.join_channel.post_and_forget",
+    "translation": "%v 加入了频道。"
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%v 离开了频道。"
+  },
+  {
+    "id": "api.channel.remove_member.removed",
+    "translation": "%v 已被移出频道。"
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "无法从此类型的频道中移除用户。"
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "无法在已删除的频道中执行命令。"
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "您没有编辑频道标题的相应权限。"
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "获取当前频道错误。"
+  },
+  {
+    "id": "api.command_channel_purpose.direct_group.app_error",
+    "translation": "无法为私信频道设置频道用途。请改用 /header 设置频道标题。"
+  },
+  {
+    "id": "api.command_channel_purpose.permission.app_error",
+    "translation": "您没有编辑频道用途的相应权限。"
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "获取当前频道错误。"
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "无法重命名私信频道。"
+  },
+  {
+    "id": "api.command_channel_rename.permission.app_error",
+    "translation": "您没有重命名此频道的相应权限。"
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "更新当前频道时出错。"
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "生成用于下载导出文件的链接。"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "获取当前频道错误。"
+  },
+  {
+    "id": "api.command_remove.permission.app_error",
+    "translation": "您没有移除该成员的相应权限。"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[只读] - 'Y' 或 'N'，默认为 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "无法处理请求。请求消息体包含的值过多或嵌套过深。"
+  },
+  {
+    "id": "api.data_spillage.report.open.app_error",
+    "translation": "无法打开生成的被标记消息报告文件。"
+  },
+  {
+    "id": "api.data_spillage.report.stat.app_error",
+    "translation": "无法读取被标记消息报告文件的信息。"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "无法将草稿保存到已删除的频道。"
+  },
+  {
+    "id": "api.emoji.upload.open.app_error",
+    "translation": "无法创建表情符。尝试打开附加的图片时遇到错误。"
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "邮件设置中有未设置的值。"
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "您尝试获取的作业所属的作业类型未定义权限。"
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "无法获取试用许可证。请重试或联系 support@mattermost.com。"
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "未启用添加通行密钥功能。"
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "未启用通行密钥。"
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "通行密钥需要 Enterprise 或更高级别的许可证。"
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "此服务器已关闭通行密钥登录。"
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "此服务器的站点 URL 无法使用通行密钥。"
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} 和 @{{.LastUsername}} 不在此频道中，因此未收到此提及的通知。"
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} 不在此频道中，因此未收到此提及的通知。"
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "无法在已删除的频道中发布消息。"
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "无法删除已删除频道中的消息。"
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "无法更新已删除频道中的消息。"
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "无法更新已删除频道中的消息。"
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "您的许可证不支持删除权限方案。"
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "您的许可证不支持更新权限方案。"
+  },
+  {
+    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
+    "translation": "在端口 %s 上监听时无法将端口 80 转发到端口 443：如果使用代理服务器，请禁用 Forward80To443"
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "此团队由组管理。此用户不属于已同步到此团队的组。"
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "文件设置的驱动名称无效。必须为 'local' 或 'amazons3'。"
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "无法邀请访客用户加入此频道，因为该频道设有基于用户属性的访问限制。"
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "团队成员更新无效：访客不能被设为团队成员或团队管理员。请先将其提升为用户。"
+  },
+  {
+    "id": "api.templates.invite_team_and_channel_subject",
+    "translation": "[{{ .SiteName }}] {{ .SenderName }} 邀请您加入 {{ .TeamDisplayName }} 团队的 {{ .ChannelName }} 频道"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "名为“{{ .PasskeyName }}”的通行密钥已添加到您在 {{ .SiteURL }} 上的账号。如果这不是您添加的，请登录，在 个人资料 > 安全 中将其移除，并联系您的系统管理员。"
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "已向您的账号添加通行密钥"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] 已向您的账号添加通行密钥"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "名为“{{ .PasskeyName }}”的通行密钥已从您在 {{ .SiteURL }} 上的账号中移除。如果这不是您移除的，请登录，在 个人资料 > 安全 中检查您的通行密钥，并联系您的系统管理员。"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "系统管理员已从您在 {{ .SiteURL }} 上的账号中移除名为“{{ .PasskeyName }}”的通行密钥。您将无法再使用它登录。如有疑问，请联系您的系统管理员。"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "已从您的账号中移除通行密钥"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] 已从您的账号中移除通行密钥"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "此服务器不允许公开注册。请联系您的管理员获取邀请。"
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "无法将该用户转换为访客，因为其已经是访客。"
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "登录失败，因为您的账号已被停用。请联系管理员。"
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "登录失败，因为不允许远程用户登录。"
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "无法将该访客转换为普通用户，因为其不是访客。"
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "服务器正在关闭，不再接受新的 WebSocket 连接。"
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "用于访问评估的资源标识符无效。"
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "访问控制评估请求必须至少包含一项评估。"
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "单个访问控制请求中的评估项过多；上限为 {{.Max}}。"
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "访问控制评估请求无效。"
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "获取频道的共同团队时出错。"
+  },
+  {
+    "id": "app.channel.move_channel.members_do_not_match.error",
+    "translation": "只有当频道的所有成员都已是目标团队的成员时，才能移动该频道。"
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "无法创建默认团队成员身份，因为该成员身份已存在。"
+  },
+  {
+    "id": "app.data_spillage.report.close.app_error",
+    "translation": "无法关闭被标记消息报告文件。"
+  },
+  {
+    "id": "app.data_spillage.report.sync.app_error",
+    "translation": "无法将被标记消息报告文件同步到磁盘。"
+  },
+  {
+    "id": "app.data_spillage.report.tempfile.app_error",
+    "translation": "无法为被标记消息报告创建临时文件。"
+  },
+  {
+    "id": "app.data_spillage.report.write_edit_yaml.app_error",
+    "translation": "无法将编辑历史条目写入被标记消息报告。"
+  },
+  {
+    "id": "app.data_spillage.report.write_metadata_yaml.app_error",
+    "translation": "无法将元数据写入被标记消息报告。"
+  },
+  {
+    "id": "app.data_spillage.report.write_post_yaml.app_error",
+    "translation": "无法将消息详情写入被标记消息报告。"
+  },
+  {
+    "id": "app.data_spillage.report.write_review_yaml.app_error",
+    "translation": "无法将内容审核详情写入被标记消息报告。"
+  },
+  {
+    "id": "app.data_spillage.report.zip_close.app_error",
+    "translation": "无法关闭被标记消息报告压缩包。"
+  },
+  {
+    "id": "app.data_spillage.report.zip_copy.app_error",
+    "translation": "无法将附件内容复制到被标记消息报告压缩包中。"
+  },
+  {
+    "id": "app.data_spillage.report.zip_create.app_error",
+    "translation": "无法在被标记消息报告压缩包中创建条目。"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "搜索系统管理员审核员失败。"
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "搜索团队管理员审核员失败。"
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "搜索团队审核员失败。"
+  },
+  {
+    "id": "app.import.import_team.scheme_deleted.error",
+    "translation": "无法将团队设置为使用已删除的方案。"
+  },
+  {
+    "id": "app.import.validate_team_import_data.name_reserved.error",
+    "translation": "团队名包含保留字。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "缺少用户必需属性：“username”。"
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "无法按类型和状态获取所有作业。"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "无法从表达式生成可视化 AST。"
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "无法初始化用于保存策略的属性解析器。"
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "无法初始化用于策略模拟的属性解析器。"
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "此通行密钥已注册到此服务器上的某个账号。"
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "无法开始通行密钥登录。"
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "无法开始注册通行密钥。"
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "无法开始验证通行密钥。"
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "此通行密钥请求已过期或不再有效。请重新开始。"
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "此通行密钥请求不再有效。请重新开始。"
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "无法使用此通行密钥登录。请使用其他方式登录，并在 个人资料 > 安全 中检查您的通行密钥。"
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "无法加载拥有通行密钥的用户信息。"
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "无法删除通行密钥。"
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "无法完成通行密钥登录。"
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "无法完成通行密钥注册。"
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "无法完成通行密钥验证。"
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "无法加载您的通行密钥。"
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "无法验证此通行密钥。请重试。"
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "您的通行密钥数量已达上限。请先删除一个，再添加新的通行密钥。"
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "通行密钥名称过长。"
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "此账号还没有通行密钥。"
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "未找到通行密钥。"
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "要添加通行密钥，请先退出登录并重新登录，然后重试。"
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "无法重命名通行密钥。"
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "通行密钥已删除，但由其建立的部分会话无法退出登录。请在 个人资料 > 安全 中检查您的活动会话。"
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "无法保存通行密钥。"
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "无法开始注册通行密钥。"
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "此服务器上无法使用通行密钥。"
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "此通行密钥未在此服务器上注册。"
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "无法完成通行密钥登录。"
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "此账号不能拥有通行密钥。"
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "评估访问控制策略失败。"
+  },
+  {
+    "id": "app.plugin.get_statuses.app_error",
+    "translation": "无法获取插件状态。"
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "无法获取此消息，因为它已超出云套餐的限制。"
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "无法解析预打包插件的版本。"
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "无法取消关联此字段，因为其模板会屏蔽选项值。请先移除模板的屏蔽设置。"
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "您的通行密钥覆盖率导出已准备就绪。CSV 文件附在下方。"
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "您已开始导出通行密钥覆盖率，导出内容包含所有可以添加通行密钥用于登录的用户。导出完成后，CSV 文件将通过此私信发送给您。"
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "查找通行密钥会话时遇到错误。"
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "无法将 {{.Count}} 个使用通行密钥建立的会话退出登录。"
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "无法从数据库获取已知用户。"
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "无法将值 {{.Value}} 解析为 int64。"
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "设置 {{.Backend}} 客户端失败。"
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "无法为消息创建 {{.Backend}} 模板。请确认每个 {{.Backend}} 节点上都已安装所需的“analysis-icu”插件，然后重启 {{.Backend}}"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "索引工作进程初始化批量处理器失败。"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "无法从数据库中获取最早的实体（用户、频道或消息）。"
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} 未启动。"
+  },
+  {
+    "id": "ent.elasticsearch.purge_index.delete_failed",
+    "translation": "删除搜索索引失败"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "无法将提及搜索字段添加到现有的 {{.Backend}} 消息索引。请确保每个消息索引都接受映射更新，然后重启 Mattermost。如果错误报告映射冲突，请删除 {{.Backend}} 集群上的消息索引，重启 Mattermost，然后在系统控制台中使用“立刻索引”重建这些索引。"
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "您的 Mattermost 许可证不支持索引搜索。"
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP 已禁用，或许可证不支持 AD/LDAP。"
+  },
+  {
+    "id": "ent.saml.do_login.empty_response.app_error",
+    "translation": "我们从身份提供者收到了空响应。"
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "无法处理导入：文件不存在。"
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "交互式对话框的触发器 ID 签名验证失败。"
+  },
+  {
+    "id": "migrations.worker.run_migration.unknown_key",
+    "translation": "由于迁移键未知，无法运行迁移作业。"
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "只有公共频道或私有频道可以从频道列表中隐藏。"
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads 设置必须为“disabled”、“default_on”或“default_off”。"
+  },
+  {
+    "id": "model.config.is_valid.dcr_redirect_uri_allowlist.app_error",
+    "translation": "DCR 重定向 URI 允许列表包含无效的模式。每个模式都必须是包含协议和主机的有效 URI（例如 https://example.com/** 或 cursor://app/callback ），且不能为空或仅包含空白字符。"
+  },
+  {
+    "id": "model.config.is_valid.file_salt.app_error",
+    "translation": "文件设置的公共链接盐值无效。必须为 32 个或更多字符。"
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "图片代理类型无效。必须为 'local'。"
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "服务设置的监听地址无效。必须进行设置。"
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "消息导出 GlobalRelaySettings.CustomerType 必须设置为 'A9'、'A10' 或 'CUSTOM' 之一。"
+  },
+  {
+    "id": "model.config.is_valid.notification_settings.invalid_target",
+    "translation": "指定的标记事件目标无效。"
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt 设置必须为“after_login”或“never”。"
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "每条消息的持久通知总数无效。必须为正数。"
+  },
+  {
+    "id": "model.config.is_valid.sql_max_conn.app_error",
+    "translation": "SQL 设置的最大打开连接数无效。必须为正数。"
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "默认深色主题必须为“indigo”或“onyx”。"
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "默认浅色主题必须为“denim”、“sapphire”或“quartz”。"
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "通行密钥必须有创建时间。"
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "通行密钥的凭据 ID 无效。"
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "通行密钥 ID 无效。"
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "通行密钥名称必须为 1 到 64 个字符。"
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "通行密钥必须有公钥。"
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "通行密钥的用户句柄无效。"
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "通行密钥的用户 ID 无效。"
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "键无效，长度必须大于 {{.Min}} 个字符且不超过 {{.Max}} 个字符。"
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "插件 ID 无效，长度必须大于 {{.Min}} 个字符且不超过 {{.Max}} 个字符。"
+  },
+  {
+    "id": "plugin.api.update_post.mm_blocks_actions.app_error",
+    "translation": "插件消息更新中的 mm_blocks_actions 无效。"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "版本 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "无法解析传入 Webhook {{.hook_id}} 的媒体类型。"
   }
 ]

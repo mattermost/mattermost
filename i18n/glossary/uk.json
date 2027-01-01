@@ -532,5 +532,24 @@
   "Identity Provider": {
     "target": "постачальник ідентифікаційної інформації",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 10 more. Departs from 'постачальник ідентифікаційних даних' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.verifyAudienceDescription` and 6 more. Departs from 'постачальник ідентифікації' in `api.admin.saml.failure_parse_idp_certificate.app_error`, `api.admin.saml.invalid_idp_certificate_file.app_error` and 10 more: most of the System Console's SAML settings, where the admin configures it, say 'постачальник ідентифікаційної інформації', and the errors about it should name it the same way. Departs from 'постачальник облікових записів' in `ent.saml.do_login.empty_response.app_error`: an identity provider vouches for identities, it does not supply accounts."
+  },
+  "passkey": {
+    "target": "ключ доступу",
+    "note": "No precedent in the catalogs: no locale catalog translates the passkey strings yet. \"Ключ доступу\" is what Google and Windows call a passkey in Ukrainian. Masculine; plural \"ключі доступу\", e.g. \"увійти за допомогою ключа доступу\". Not \"токен доступу\" (personal access token) or \"пароль\"."
+  },
+  "passkey coverage": {
+    "target": "охоплення ключами доступу",
+    "note": "No precedent in the catalogs. \"Охоплення\" is the share of users who have a passkey; avoid \"покриття\", which reads as test or insurance coverage. Neuter; decline \"охоплення\" only: \"експорт охоплення ключами доступу\"."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "сервер пошуку",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`. The `admin.elasticsearch.*` strings reworded to it, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.enableSearchingDescription`, still say \"сервер Elasticsearch\": their translations predate the rename. Decline \"сервер\" only: \"до сервера пошуку\". No product name."
+  },
+  "secure connection": {
+    "target": "безпечне з'єднання",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `admin.secure_connections.accept_invite.prompt` and 39 more. Departs from the minority \"захищене з'єднання\" in `admin.permissions.permission.manage_secure_connections.name`, `api.command_remote.invite.help` and 10 more. Neuter; plural \"безпечні з'єднання\". Only for the shared-channels link, not a TLS connection."
   }
 }

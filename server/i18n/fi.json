@@ -3087,7 +3087,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "Tämä lisenssi tukee vain {{.Users}} käyttäjää, kun järjestelmässäsi on {{.Count}} uniikkia käyttäjää. Uniikit käyttäjät lasketaan sähköpostiosoitteen perusteella. Näet käyttäjämäärät kohdasta Sivuston raportit -> Katso tilastoja."
+    "translation": "Tämä lisenssi tukee vain {{.Users}} käyttäjää, kun järjestelmässäsi on {{.Count}} uniikkia käyttäjää. Uniikit käyttäjät lasketaan sähköpostiosoitteen perusteella. Näet käyttäjien kokonaismäärän kohdasta Järjestelmäkonsoli > Raportointi > Järjestelmän tilastot."
   },
   {
     "id": "api.license.add_license.save_active.app_error",
@@ -3686,7 +3686,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "Henkilökohtainen access token on lisätty tiliisi osoitteessa {{ .SiteURL }}. Sillä voidaan käyttää palvelua {{.SiteName}} tilisi kanssa."
+    "translation": "Tiliisi osoitteessa {{ .SiteURL }} lisättiin henkilökohtainen käyttöoikeustunnus. Sillä voidaan käyttää palvelua {{.SiteName}} tililläsi."
   },
   {
     "id": "api.templates.signin_change_email.subject",
@@ -7620,7 +7620,10 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} deaktivoitiin. Hän hallinnoi seuraavia bottitilejä, jotka on nyt poistettu käytöstä.\n\n{{.BotNames}}{{else}}{{.UserName}} deaktivoitiin. Hän hallinnoi {{.NumBots}} bottitiliä, jotka on nyt poistettu käytöstä, mukaan lukien seuraavat:\n\n{{.BotNames}}{{end}}Voit ottaa kunkin botin omistukseesi ottamalla sen käyttöön kohdassa **Integraatiot > Bottitilit** ja luomalla botille uudet tunnukset.\n\nLisätietoja on [dokumentaatiossamme](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{if .printAllBots}}{{.UserName}} deaktivoitiin. Hän hallinnoi seuraavia bottitilejä, jotka ovat edelleen käytössä.\n\n{{.BotNames}}\n{{else}}{{.UserName}} deaktivoitiin. Hän hallinnoi {{.NumBots}} bottitiliä, jotka ovat edelleen käytössä, mukaan lukien seuraavat:\n\n{{.BotNames}}{{end}}Suosittelemme vahvasti, että otat kunkin botin omistukseesi ottamalla sen uudelleen käyttöön kohdassa **Integraatiot > Bottitilit** ja luomalla botille uudet tunnukset.\n\nLisätietoja on [dokumentaatiossamme](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJos haluat, että bottitilit poistetaan käytöstä automaattisesti omistajan deaktivoinnin jälkeen, aseta asetus ”Poista bottitilit käytöstä, kun omistaja deaktivoidaan” kohdassa **Järjestelmäkonsoli > Integraatiot > Bottitilit** arvoon tosi.{{end}}"
+    "translation": {
+      "one": "{{if .disableBotsSetting}}{{.UserName}} deaktivoitiin. Hän hallinnoi seuraavaa bottitiliä, joka on nyt poistettu käytöstä.\n\n{{.BotNames}}Voit ottaa botin omistukseesi ottamalla sen käyttöön kohdassa **Integraatiot > Bottitilit** ja luomalla botille uudet tunnukset.\n\nLisätietoja on [dokumentaatiossamme](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} deaktivoitiin. Hän hallinnoi seuraavaa bottitiliä, joka on edelleen käytössä.\n\n{{.BotNames}}\nSuosittelemme vahvasti, että otat botin omistukseesi ottamalla sen uudelleen käyttöön kohdassa **Integraatiot > Bottitilit** ja luomalla botille uudet tunnukset.\n\nLisätietoja on [dokumentaatiossamme](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJos haluat, että bottitilit poistetaan käytöstä automaattisesti omistajan deaktivoinnin jälkeen, aseta asetus ”Poista bottitilit käytöstä, kun omistaja deaktivoidaan” kohdassa **Järjestelmäkonsoli > Integraatiot > Bottitilit** arvoon tosi.{{end}}",
+      "other": "{{if .disableBotsSetting}}{{.UserName}} deaktivoitiin. Hän hallinnoi {{.NumBots}} bottitiliä, jotka on nyt poistettu käytöstä, mukaan lukien seuraavat:\n\n{{.BotNames}}Voit ottaa kunkin botin omistukseesi ottamalla sen käyttöön kohdassa **Integraatiot > Bottitilit** ja luomalla botille uudet tunnukset.\n\nLisätietoja on [dokumentaatiossamme](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).{{else}}{{.UserName}} deaktivoitiin. Hän hallinnoi {{.NumBots}} bottitiliä, jotka ovat edelleen käytössä, mukaan lukien seuraavat:\n\n{{.BotNames}}\nSuosittelemme vahvasti, että otat kunkin botin omistukseesi ottamalla sen uudelleen käyttöön kohdassa **Integraatiot > Bottitilit** ja luomalla botille uudet tunnukset.\n\nLisätietoja on [dokumentaatiossamme](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled).\n\nJos haluat, että bottitilit poistetaan käytöstä automaattisesti omistajan deaktivoinnin jälkeen, aseta asetus ”Poista bottitilit käytöstä, kun omistaja deaktivoidaan” kohdassa **Järjestelmäkonsoli > Integraatiot > Bottitilit** arvoon tosi.{{end}}"
+    }
   },
   {
     "id": "app.bot.get_system_bot.empty_admin_list.app_error",
@@ -14166,10 +14169,6 @@
     "translation": "Salasanan palautussähköpostia ei voi lähettää, koska sähköpostia ei ole määritetty tällä palvelimella. Ota yhteyttä järjestelmänvalvojaan."
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "Liian monta resurssia yhdessä pääsynhallinnan arvioinnissa; enimmäismäärä on {{.Max}}."
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "Uusimman Mattermost-version tarkistaminen on poistettu käytöstä. Salli se ottamalla käyttöön asetus \"Tarkista tietoturva- ja versiopäivitykset\"."
   },
@@ -15954,7 +15953,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "Käyttöoikeuskäytännön kanavan käyttötoimintoja voi soveltaa vain järjestelmäkäyttäjän, järjestelmävieraan, järjestelmänvalvojan tai Bottitilit-rooliin."
+    "translation": "Käyttöoikeuskäytännön kanavan käyttötoimintoja voi soveltaa vain rooleihin Jäsenet, Vieraskäyttäjät, Järjestelmänvalvojat tai Bottitilit."
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16376,7 +16375,10 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "Tallennettuja arvoja, jotka jo rikkovat tämän säännön: {{.Count}}, esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+    "translation": {
+      "one": "{{.Count}} tallennettu arvo rikkoo jo tämän säännön kohteessa {{.Examples}}. Muuta ensin tämä arvo.",
+      "other": "{{.Count}} tallennettua arvoa rikkoo jo tämän säännön, esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16388,7 +16390,10 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "Arvoja, jotka viittaavat poistettuun vaihtoehtoon: {{.Count}}, esimerkiksi kohteissa {{.Examples}}. Korjaa tai tyhjennä ne ennen kentän lukitsemista."
+    "translation": {
+      "one": "{{.Count}} arvo viittaa poistettuun vaihtoehtoon kohteessa {{.Examples}}. Korjaa tai tyhjennä se ennen kentän lukitsemista.",
+      "other": "{{.Count}} arvoa viittaa poistettuun vaihtoehtoon, esimerkiksi kohteissa {{.Examples}}. Korjaa tai tyhjennä ne ennen kentän lukitsemista."
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16404,7 +16409,10 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "Näiden järjestysarvojen muuttaminen veisi tallennettuja arvoja rajojen ulkopuolelle (yhteensä {{.Count}}), esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+    "translation": {
+      "one": "Näiden järjestysarvojen muuttaminen veisi {{.Count}} tallennetun arvon rajojen ulkopuolelle kohteessa {{.Examples}}. Muuta ensin tämä arvo.",
+      "other": "Näiden järjestysarvojen muuttaminen veisi {{.Count}} tallennettua arvoa rajojen ulkopuolelle, esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16412,7 +16420,10 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "Tämän muutoksen jälkeen sen alaisia arvoja olisi rajojen ulkopuolella (yhteensä {{.Count}}), esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+    "translation": {
+      "one": "Tämän muutoksen jälkeen {{.Count}} sen alainen arvo olisi rajojen ulkopuolella kohteessa {{.Examples}}. Muuta ensin tämä arvo.",
+      "other": "Tämän muutoksen jälkeen {{.Count}} sen alaista arvoa olisi rajojen ulkopuolella, esimerkiksi kohteissa {{.Examples}}. Muuta ensin nämä arvot."
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16460,7 +16471,10 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "Rajattuja istuntoja ei voitu kumota (yhteensä {{.Count}})."
+    "translation": {
+      "one": "{{.Count}} rajatun istunnon kumoaminen epäonnistui.",
+      "other": "{{.Count}} rajatun istunnon kumoaminen epäonnistui."
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16541,5 +16555,561 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "Viestiä ei voitu päivittää, koska viestiä ei annettu."
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "Käyttäjää ei voi lisätä tämäntyyppiseen kanavaan."
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "Käyttäjää ei voi poistaa tämäntyyppisestä kanavasta."
+  },
+  {
+    "id": "api.channel.update_channel_scheme.scheme_scope.error",
+    "translation": "Mallia ei voi asettaa kanavalle, koska annettu malli ei ole kanavamalli."
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "Komentoa ei voi suorittaa poistetussa kanavassa."
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "Virhe noudettaessa nykyistä kanavaa."
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "Virhe noudettaessa nykyistä kanavaa."
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "Virhe päivitettäessä nykyistä kanavaa."
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "Luo latauslinkki vientitiedostoon."
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "Virhe noudettaessa nykyistä kanavaa."
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "Tätä kanavaa hallitaan ryhmien kautta. Tämä käyttäjä ei kuulu mihinkään tähän kanavaan synkronoituun ryhmään."
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' tai 'N'. Oletus on 'N'"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "Pyyntöä ei voi käsitellä. Pyynnön rungossa on liian monta arvoa tai liian syvälle sisäkkäisiä arvoja."
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "Luonnosta ei voi tallentaa poistettuun kanavaan."
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "Haettavan työn työtyypille ei ole määritetty käyttöoikeuksia."
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "Kokeilulisenssin hankkiminen epäonnistui. Yritä uudelleen tai ota yhteyttä osoitteeseen support@mattermost.com."
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "Pääsyavainten lisääminen ei ole käytössä."
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "Pääsyavaimet eivät ole käytössä."
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "Pääsyavaimet edellyttävät Enterprise-lisenssiä tai korkeampaa."
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "Kirjautuminen pääsyavaimella on poistettu käytöstä tällä palvelimella."
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "Pääsyavaimet eivät ole käytettävissä tämän palvelimen sivuston URL-osoitteella."
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "Poistettuun kanavaan ei voi lähettää viestejä."
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "Viestiä ei voi poistaa poistetussa kanavassa."
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "@all-ilmoitukset on poistettu käytöstä kanavissa, joissa on yli {{.Users}} käyttäjää. Ota yhteyttä järjestelmänvalvojaan saadaksesi lisätietoja."
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "@channel-ilmoitukset on poistettu käytöstä kanavissa, joissa on yli {{.Users}} käyttäjää. Ota yhteyttä järjestelmänvalvojaan saadaksesi lisätietoja."
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "@here-ilmoitukset on poistettu käytöstä kanavissa, joissa on yli {{.Users}} käyttäjää. Ota yhteyttä järjestelmänvalvojaan saadaksesi lisätietoja."
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "Viestiä ei voi päivittää poistetussa kanavassa."
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "Viestiä ei voi päivittää poistetussa kanavassa."
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "Lisenssisi ei tue käyttöoikeusmallien poistamista."
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "Lisenssisi ei tue käyttöoikeusmallien päivittämistä."
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "Etäpalvelinta ei voitu kutsua kanavaan."
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "Tätä tiimiä hallitaan ryhmien kautta. Tämä käyttäjä ei kuulu mihinkään tähän tiimiin synkronoituun ryhmään."
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "Tiedostoasetusten ajurin nimi on virheellinen. Sen on oltava 'local' tai 'amazons3'."
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "Vieraskäyttäjiä ei voi kutsua tähän kanavaan, koska sillä on käyttäjäattribuutteihin perustuvia pääsyrajoituksia."
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "Virheellinen tiimin jäsenen päivitys: Vierasta ei voi tehdä tiimin jäseneksi tai tiimin ylläpitäjäksi. Ylennä hänet ensin käyttäjäksi."
+  },
+  {
+    "id": "api.team.update_team_scheme.scheme_scope.error",
+    "translation": "Mallia ei voi asettaa tiimille, koska annettu malli ei ole tiimimalli."
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "Tiliisi osoitteessa {{ .SiteURL }} lisättiin pääsyavain nimeltä \"{{ .PasskeyName }}\". Jos et lisännyt sitä, kirjaudu sisään, poista se kohdassa Profiili > Turvallisuus ja ota yhteyttä järjestelmänvalvojaan."
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "Tiliisi lisättiin pääsyavain"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] Tiliisi lisättiin pääsyavain"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "Tililtäsi osoitteessa {{ .SiteURL }} poistettiin pääsyavain nimeltä \"{{ .PasskeyName }}\". Jos et poistanut sitä, kirjaudu sisään, tarkista pääsyavaimesi kohdassa Profiili > Turvallisuus ja ota yhteyttä järjestelmänvalvojaan."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "Järjestelmänvalvoja poisti pääsyavaimen nimeltä \"{{ .PasskeyName }}\" tililtäsi osoitteessa {{ .SiteURL }}. Et voi enää kirjautua sisään sillä. Ota yhteyttä järjestelmänvalvojaan, jos sinulla on kysyttävää."
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "Tililtäsi poistettiin pääsyavain"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] Tililtäsi poistettiin pääsyavain"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "Tämä palvelin ei salli avointa rekisteröitymistä. Pyydä kutsu järjestelmänvalvojalta."
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "Käyttäjää ei voi muuntaa vieraaksi, koska hän on jo vieras."
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "Kirjautuminen epäonnistui, koska tilisi on deaktivoitu. Ota yhteyttä järjestelmänvalvojaan."
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "Vierasta ei voi muuntaa tavalliseksi käyttäjäksi, koska hän ei ole vieras."
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "Palvelin on sammumassa eikä hyväksy uusia WebSocket-yhteyksiä."
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "Virheellinen resurssitunniste pääsyn arviointia varten."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "Pääsynhallinnan arviointipyynnössä on oltava vähintään yksi arviointi."
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "Liian monta arviointia yhdessä pääsynhallintapyynnössä; enimmäismäärä on {{.Max}}."
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "Pääsynhallinnan arviointipyyntö ei ole kelvollinen."
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "Virhe haettaessa kanavan yhteisiä tiimejä."
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "Oletustiimijäsenyyttä ei voitu luoda, koska se on jo olemassa."
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "Tarkastajina toimivien järjestelmänvalvojien haku epäonnistui."
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "Tarkastajina toimivien tiimin ylläpitäjien haku epäonnistui."
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "Tiimin tarkastajien haku epäonnistui."
+  },
+  {
+    "id": "app.import.preflight.ldap_id_attribute_empty.error",
+    "translation": "Vienti sisältää AD/LDAP-käyttäjiä, mutta AD/LDAP-asetusta ”ID-attribuutti” ei ole määritetty tällä palvelimella, joten heitä ei voida yhdistää hakemistotileihinsä."
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "Pakollinen käyttäjän ominaisuus puuttuu: username."
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "Kaikkia töitä ei voitu hakea tyypin ja tilan mukaan."
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "Lausekkeesta ei voitu luoda visuaalista AST-esitystä."
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "Attribuuttien selvittäjää ei voitu alustaa käytännön tallentamista varten."
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "Attribuuttien selvittäjää ei voitu alustaa käytännön simulointia varten."
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "Tämä pääsyavain on jo rekisteröity tämän palvelimen tilille."
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "Pääsyavaimella kirjautumista ei voitu aloittaa."
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "Pääsyavaimen rekisteröintiä ei voitu aloittaa."
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "Pääsyavaimen vahvistamista ei voitu aloittaa."
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "Tämä pääsyavainpyyntö on vanhentunut tai ei ole enää voimassa. Aloita alusta."
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "Tämä pääsyavainpyyntö ei ole enää voimassa. Aloita alusta."
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "Tällä pääsyavaimella ei voitu kirjautua sisään. Kirjaudu sisään muulla tavalla ja tarkista pääsyavaimesi kohdassa Profiili > Turvallisuus."
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "Tietoa siitä, kenellä käyttäjillä on pääsyavain, ei voitu ladata."
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "Pääsyavainta ei voitu poistaa."
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "Pääsyavaimella kirjautumista ei voitu viimeistellä."
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "Pääsyavaimen rekisteröintiä ei voitu viimeistellä."
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "Pääsyavaimen vahvistamista ei voitu viimeistellä."
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "Pääsyavaimiasi ei voitu ladata."
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "Pääsyavainta ei voitu vahvistaa. Yritä uudelleen."
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "Sinulla on jo enimmäismäärä pääsyavaimia. Poista yksi, jotta voit lisätä uuden."
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "Pääsyavaimen nimi on liian pitkä."
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "Tällä tilillä ei ole vielä pääsyavainta."
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "Pääsyavainta ei löytynyt."
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "Jos haluat lisätä pääsyavaimen, kirjaudu ensin ulos ja uudelleen sisään ja yritä sitten uudelleen."
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "Pääsyavaimen nimeä ei voitu muuttaa."
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "Pääsyavain poistettiin, mutta joitakin sillä aloitettuja istuntoja ei voitu kirjata ulos. Tarkista aktiiviset istuntosi kohdassa Profiili > Turvallisuus."
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "Pääsyavainta ei voitu tallentaa."
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "Pääsyavaimen rekisteröintiä ei voitu aloittaa."
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "Pääsyavaimet eivät ole käytettävissä tällä palvelimella."
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "Tätä pääsyavainta ei ole rekisteröity tälle palvelimelle."
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "Pääsyavaimella kirjautumista ei voitu viimeistellä."
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "Tälle tilille ei voi lisätä pääsyavaimia."
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "Pääsynhallintakäytännön arviointi epäonnistui."
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Viestiä ei voi hakea, koska se on Cloud-paketin rajan ulkopuolella."
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "Esipakatun lisäosan versiota ei voitu jäsentää."
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "Tämän kentän linkitystä ei voi poistaa, koska sen malli peittää vaihtoehtojen arvoja. Poista ensin mallin peittäminen."
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Pääsyavainten kattavuuden vienti on valmis. CSV-tiedosto on liitteenä alla."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "Olet aloittanut pääsyavainten kattavuuden viennin kaikista käyttäjistä, jotka voisivat lisätä pääsyavaimen sisäänkirjautumista varten. Kun vienti on valmis, CSV-tiedosto toimitetaan sinulle tähän suoraviestiin."
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "Pääsyavaimella aloitettujen istuntojen hakemisessa tapahtui virhe."
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "{{.Count}} pääsyavaimella aloitetun istunnon uloskirjaus epäonnistui."
+  },
+  {
+    "id": "app.team.get_by_scheme.app_error",
+    "translation": "Annettua käyttöoikeusmallia käyttäviä tiimejä ei voitu hakea."
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "Arvon {{.Value}} jäsentäminen int64-tyypiksi epäonnistui."
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "{{.Backend}}-asiakkaan luominen epäonnistui."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "Indeksointiprosessi ei voinut alustaa joukkokäsittelijää (bulk processor)."
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "Vanhinta kohdetta (käyttäjää, kanavaa tai viestiä) ei voitu hakea tietokannasta."
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} ei ole käynnissä."
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "Hakuindeksien päivittäminen epäonnistui"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "Mainintahaun kenttien lisääminen olemassa oleviin {{.Backend}}-viesti-indekseihin epäonnistui. Varmista, että jokainen viesti-indeksi hyväksyy kenttämääritysten (mapping) päivitykset, ja käynnistä Mattermost sitten uudelleen. Jos virhe ilmoittaa kenttämääritysten ristiriidasta, poista viesti-indeksit {{.Backend}}-klusterista, käynnistä Mattermost uudelleen ja rakenna indeksit uudelleen Järjestelmäkonsolin Indeksoi nyt -toiminnolla."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "Mattermost-lisenssisi ei tue indeksoitua hakua."
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "Hakupalvelimen URL-osoite tai käyttäjänimi on muuttunut. Kirjoita salasana uudelleen, jotta voit testata yhteyden."
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP ei ole käytössä tai lisenssi ei tue AD/LDAP:tä."
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "Tuontia ei voitu käsitellä: tiedostoa ei ole olemassa."
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Interaktiivisen dialogin liipaisu-ID:n allekirjoituksen vahvistus epäonnistui."
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "Vain julkiset tai yksityiset kanavat voi piilottaa kanavaluettelosta."
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads-asetuksen arvon on oltava disabled, default_on tai default_off."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.file_retention_days_too_low.app_error",
+    "translation": "Tiedostojen säilytyspäivät eivät voi olla alle 0."
+  },
+  {
+    "id": "model.config.is_valid.data_retention.message_retention_days_too_low.app_error",
+    "translation": "Viestien säilytyspäivät eivät voi olla alle 0."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "Haun AggregatePostsAfterDays-asetuksen on oltava luku, joka on vähintään 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "Haun ConnectionUrl-asetus on annettava, kun indeksointi on käytössä."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "Haun reaaliaikaisen indeksoinnin eräkoon on oltava vähintään 1."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "Haun PostsAggregatorJobStartTime-asetuksen on oltava aika muodossa \"hh:mm\"."
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "Haun pyynnön aikakatkaisun on oltava vähintään 1 sekunti."
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "Virheellinen tiedostoasetusten ajurin nimi. Arvon on oltava 'local', 'amazons3' tai 'azureblob'."
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "Virheellinen kuvavälityspalvelimen tyyppi. Arvon on oltava 'local'."
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "Palveluasetusten kuunteluosoite on virheellinen. Se on asetettava."
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.customer_type.app_error",
+    "translation": "Viestien viennin GlobalRelaySettings.CustomerType-asetuksen arvon on oltava 'A9', 'A10' tai 'CUSTOM'."
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt-asetuksen arvon on oltava after_login tai never."
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "Pysyvien ilmoitusten kokonaismäärä viestiä kohden on virheellinen. Arvon on oltava positiivinen luku."
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "Identiteetintarjoajan myöntäjä-URL ei voi olla tyhjä merkkijono."
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "Virheellinen SQL-asetusten ajurin nimi. Arvon on oltava 'postgres'."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "Oletusarvoisen tumman teeman on oltava indigo tai onyx."
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "Oletusarvoisen vaalean teeman on oltava denim, sapphire tai quartz."
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "Pääsyavaimella on oltava luontiaika."
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "Pääsyavaimen tunnistetiedon tunniste (credential ID) on virheellinen."
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "Virheellinen pääsyavaimen tunniste."
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "Pääsyavaimen nimen on oltava 1–64 merkkiä pitkä."
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "Pääsyavaimella on oltava julkinen avain."
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "Pääsyavaimen käyttäjäkahva (user handle) on virheellinen."
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "Virheellinen pääsyavaimen käyttäjätunniste."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "Virheellinen avain, pituuden on oltava yli {{.Min}} ja enintään {{.Max}} merkkiä."
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "Virheellinen lisäosan tunniste, pituuden on oltava yli {{.Min}} ja enintään {{.Max}} merkkiä."
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "Saapuvan webhookin {{.hook_id}} mediatyypin jäsentäminen epäonnistui."
   }
 ]

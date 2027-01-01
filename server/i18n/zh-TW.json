@@ -1087,7 +1087,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "此授權只支援 {{.Users}} 位使用者，而您的系統有 {{.Count}} 位使用者。使用者人數是根據電子郵件地址計算的，可以到「站台報告 -> 檢視統計」確認。"
+    "translation": "此授權只支援 {{.Users}} 位使用者，而您的系統有 {{.Count}} 位不重複使用者。不重複使用者是依電子郵件地址分別計算的。您可以在「系統控制台 > 報告 > 系統統計」查看使用者總數。"
   },
   {
     "id": "api.marshal_error",
@@ -1619,7 +1619,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "在 {{ .SiteURL }} 上的帳號已增加個人存取 Token。它們可用來以您的帳號名義存取 {{.SiteName}}。"
+    "translation": "您在 {{ .SiteURL }} 上的帳號已新增個人存取 Token。此 Token 可用來以您的帳號名義存取 {{.SiteName}}。"
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -13996,10 +13996,6 @@
     "translation": "此伺服器未設定電子郵件，因此無法傳送密碼重設電子郵件。請聯絡您的系統管理員。"
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "單次存取控制評估中的資源過多；上限為 {{.Max}}。"
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "已停用檢查最新的 Mattermost 版本。請開啟「檢查安全性與版本更新」以允許此功能。"
   },
@@ -15783,7 +15779,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "權限政策上的頻道存取動作只能套用於系統使用者、系統訪客、系統管理員或機器人帳號角色。"
+    "translation": "權限政策上的頻道存取動作只能套用於成員、訪客使用者、系統管理員或機器人帳號角色。"
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16159,7 +16155,9 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} 已被停用。此使用者管理的下列機器人帳號現已停用。\n\n{{.BotNames}}{{else}}{{.UserName}} 已被停用。此使用者管理的 {{.NumBots}} 個機器人帳號現已停用，包括下列帳號：\n\n{{.BotNames}}{{end}}您可以在**整合 > 機器人帳號**中啟用各個機器人並為其建立新的 Token，以取得其擁有權。\n\n如需更多資訊，請參閱我們的[說明文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{if .printAllBots}}{{.UserName}} 已被停用。此使用者管理的下列機器人帳號仍為啟用狀態。\n\n{{.BotNames}}\n{{else}}{{.UserName}} 已被停用。此使用者管理的 {{.NumBots}} 個機器人帳號仍為啟用狀態，包括下列帳號：\n\n{{.BotNames}}{{end}}我們強烈建議您在**整合 > 機器人帳號**中重新啟用各個機器人並為其建立新的 Token，以取得其擁有權。\n\n如需更多資訊，請參閱我們的[說明文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n若希望擁有者被停用後自動停用機器人帳號，請在**系統控制台 > 整合 > 機器人帳號**中將「當擁有者被停權時停用機器人帳號」設為 true。{{end}}"
+    "translation": {
+      "other": "{{if .disableBotsSetting}}{{.UserName}} 已被停用。此使用者管理的 {{.NumBots}} 個機器人帳號現已停用，包括下列帳號：\n\n{{.BotNames}}您可以在**整合 > 機器人帳號**中啟用各個機器人並為其建立新的 Token，以取得其擁有權。\n\n如需更多資訊，請參閱我們的[說明文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。{{else}}{{.UserName}} 已被停用。此使用者管理的 {{.NumBots}} 個機器人帳號仍為啟用狀態，包括下列帳號：\n\n{{.BotNames}}\n我們強烈建議您在**整合 > 機器人帳號**中重新啟用各個機器人並為其建立新的 Token，以取得其擁有權。\n\n如需更多資訊，請參閱我們的[說明文件](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)。\n\n若希望擁有者被停用後自動停用機器人帳號，請在**系統控制台 > 整合 > 機器人帳號**中將「當擁有者被停權時停用機器人帳號」設為 true。{{end}}"
+    }
   },
   {
     "id": "app.data_spillage.exposure.checksum_notification",
@@ -16211,7 +16209,9 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "已有 {{.Count}} 個已儲存的值違反此規則，例如 {{.Examples}} 上的值。請先變更這些值。"
+    "translation": {
+      "other": "已有 {{.Count}} 個已儲存的值違反此規則，例如 {{.Examples}} 上的值。請先變更這些值。"
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16223,7 +16223,9 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "有 {{.Count}} 個值指向已刪除的選項，例如 {{.Examples}} 上的值。請先修正或清除這些值，再鎖定此欄位。"
+    "translation": {
+      "other": "有 {{.Count}} 個值指向已刪除的選項，例如 {{.Examples}} 上的值。請先修正或清除這些值，再鎖定此欄位。"
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16239,7 +16241,9 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "變更這些排名會使 {{.Count}} 個已儲存的值超出取值限制，例如 {{.Examples}} 上的值。請先變更這些值。"
+    "translation": {
+      "other": "變更這些排名會使 {{.Count}} 個已儲存的值超出取值限制，例如 {{.Examples}} 上的值。請先變更這些值。"
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16247,7 +16251,9 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "此變更後，其下有 {{.Count}} 個值將超出取值限制，例如 {{.Examples}} 上的值。請先變更這些值。"
+    "translation": {
+      "other": "此變更後，其下有 {{.Count}} 個值將超出取值限制，例如 {{.Examples}} 上的值。請先變更這些值。"
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16295,7 +16301,9 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "無法撤銷 {{.Count}} 個有範圍限制的工作階段。"
+    "translation": {
+      "other": "無法撤銷 {{.Count}} 個有範圍限制的工作階段。"
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16372,5 +16380,709 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "無法更新訊息，因為未提供訊息。"
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "無法將使用者加入此類型的頻道。"
+  },
+  {
+    "id": "api.channel.delete_channel.archived",
+    "translation": "%v 已封存此頻道。"
+  },
+  {
+    "id": "api.channel.delete_channel.type.invalid",
+    "translation": "無法刪除私人訊息或群組訊息頻道"
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "無法從此類型的頻道移除使用者。"
+  },
+  {
+    "id": "api.channel.rename_channel.cant_rename_group_messages.app_error",
+    "translation": "您無法重新命名群組訊息頻道。"
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "無法在已刪除的頻道中執行命令。"
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "您沒有編輯頻道標題的適當權限。"
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "取得目前頻道時發生錯誤。"
+  },
+  {
+    "id": "api.command_channel_purpose.permission.app_error",
+    "translation": "您沒有編輯頻道用途的適當權限。"
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "取得目前頻道時發生錯誤。"
+  },
+  {
+    "id": "api.command_channel_rename.permission.app_error",
+    "translation": "您沒有重新命名頻道的適當權限。"
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "更新目前頻道時發生錯誤。"
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "產生用於下載匯出檔案的連結。"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "取得目前頻道時發生錯誤。"
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "此頻道由群組管理。此使用者不屬於與此頻道同步的群組。"
+  },
+  {
+    "id": "api.command_invite.missing_message.app_error",
+    "translation": "缺少使用者名稱和/或頻道。"
+  },
+  {
+    "id": "api.command_join.missing.app_error",
+    "translation": "找不到該頻道。"
+  },
+  {
+    "id": "api.command_msg.missing.app_error",
+    "translation": "找不到使用者。"
+  },
+  {
+    "id": "api.command_settings.desc",
+    "translation": "開啟設定對話框"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[唯讀] - 「Y」或「N」。預設為「N」"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "無法處理請求。請求主體包含過多的值，或巢狀層級過深。"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "無法將草稿儲存至已刪除的頻道。"
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "電子郵件設定中有未設定的值。"
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "您嘗試取得的工作，其工作類型未定義權限。"
+  },
+  {
+    "id": "api.license.request-trial.can-start-trial.not-allowed",
+    "translation": "無法套用新的試用授權，因為您的工作區已套用過試用授權。如果您想延長試用期，請[聯絡我們的銷售團隊](https://mattermost.com/contact-us/)。"
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "無法取得試用授權。請再試一次，或聯絡 support@mattermost.com。"
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "未啟用新增密碼金鑰。"
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "未啟用密碼金鑰。"
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "密碼金鑰需要 Enterprise 或更高等級的授權。"
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "此伺服器已關閉使用密碼金鑰登入。"
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "此伺服器的網站網址無法使用密碼金鑰。"
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.multiple",
+    "translation": "@{{.Usernames}} 與 @{{.LastUsername}} 不在此頻道中，因此未收到此提及的通知。"
+  },
+  {
+    "id": "api.post.check_for_out_of_channel_mentions.message.one",
+    "translation": "@{{.Username}} 不在此頻道中，因此未收到此提及的通知。"
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "無法在已刪除的頻道中發布訊息。"
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "無法刪除已刪除頻道中的訊息。"
+  },
+  {
+    "id": "api.post.disabled_all",
+    "translation": "成員超過 {{.Users}} 位的頻道已停用 @all 通知。如需更多資訊，請聯絡您的系統管理員。"
+  },
+  {
+    "id": "api.post.disabled_channel",
+    "translation": "成員超過 {{.Users}} 位的頻道已停用 @channel 通知。如需更多資訊，請聯絡您的系統管理員。"
+  },
+  {
+    "id": "api.post.disabled_here",
+    "translation": "成員超過 {{.Users}} 位的頻道已停用 @here 通知。如需更多資訊，請聯絡您的系統管理員。"
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "無法更新已刪除頻道中的訊息。"
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "無法更新已刪除頻道中的訊息。"
+  },
+  {
+    "id": "api.roles.patch_roles.license.error",
+    "translation": "您的授權不支援進階權限。"
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "您的授權不支援刪除權限策略。"
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "您的授權不支援更新權限策略。"
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "此團隊由群組管理。此使用者不屬於與此團隊同步的群組。"
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "檔案設定的驅動程式名稱無效。必須為「local」或「amazons3」。"
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "無法邀請訪客使用者至此頻道，因為此頻道有基於使用者屬性的存取限制。"
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.disabled.app_error",
+    "translation": "已停用團隊建立功能。詳情請詢問您的系統管理員。"
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "無效的團隊成員更新：無法將訪客設為團隊成員或團隊管理員。請先將其升級為使用者。"
+  },
+  {
+    "id": "api.templates.email_change_verify_body.title",
+    "translation": "您已成功更新電子郵件地址"
+  },
+  {
+    "id": "api.templates.invite_body.button",
+    "translation": "立即加入"
+  },
+  {
+    "id": "api.templates.license_up_for_renewal_title",
+    "translation": "您的 Mattermost 授權即將需要續約"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "您在 {{ .SiteURL }} 的帳號已新增名為「{{ .PasskeyName }}」的密碼金鑰。如果這不是您新增的，請登入並在「個人檔案 > 安全性」中移除它，然後聯絡系統管理員。"
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "已新增密碼金鑰至您的帳號"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] 已新增密碼金鑰至您的帳號"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "您在 {{ .SiteURL }} 的帳號已移除名為「{{ .PasskeyName }}」的密碼金鑰。如果這不是您移除的，請登入並在「個人檔案 > 安全性」中檢查您的密碼金鑰，然後聯絡系統管理員。"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "系統管理員已從您在 {{ .SiteURL }} 的帳號移除名為「{{ .PasskeyName }}」的密碼金鑰。您已無法再使用它登入。如有疑問，請聯絡系統管理員。"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "已從您的帳號移除密碼金鑰"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] 已從您的帳號移除密碼金鑰"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "此伺服器不允許開放註冊。請聯絡管理員以取得邀請。"
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "無法將此使用者轉換為訪客，因為該使用者已經是訪客。"
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "登入失敗，您的帳號已被停用。請聯絡管理員。"
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "登入失敗，遠端使用者不允許登入。"
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "無法將此訪客轉換為一般使用者，因為該帳號不是訪客。"
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "伺服器正在關閉，不接受新的 WebSocket 連線。"
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "存取評估的資源識別碼無效。"
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "存取控制評估要求必須至少包含一項評估。"
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "單次存取控制要求中的評估項目過多；上限為 {{.Max}}。"
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "存取控制評估要求無效。"
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "取得頻道的共同團隊時發生錯誤。"
+  },
+  {
+    "id": "app.channel.move_channel.members_do_not_match.error",
+    "translation": "除非頻道的所有成員都已是目標團隊的成員，否則無法移動頻道。"
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "由於預設團隊成員身份已存在，無法建立。"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "搜尋系統管理員審核者失敗。"
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "搜尋團隊管理員審核者失敗。"
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "搜尋團隊審核者失敗。"
+  },
+  {
+    "id": "app.import.validate_team_import_data.name_reserved.error",
+    "translation": "團隊名稱包含保留字。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "缺少必要的使用者屬性：username。"
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "無法根據類型與狀態取得所有工作。"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "無法從運算式產生視覺化 AST。"
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "儲存政策時無法初始化屬性解析器。"
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "模擬政策時無法初始化屬性解析器。"
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "此密碼金鑰已註冊至此伺服器上的某個帳號。"
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "無法開始使用密碼金鑰登入。"
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "無法開始註冊密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "無法開始驗證密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "此密碼金鑰要求已過期或不再有效。請重新開始。"
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "此密碼金鑰要求已不再有效。請重新開始。"
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "無法使用此密碼金鑰登入。請改用其他方式登入，並在「個人檔案 > 安全性」中檢查您的密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "無法載入哪些使用者擁有密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "無法刪除密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "無法完成密碼金鑰登入。"
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "無法完成密碼金鑰註冊。"
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "無法完成密碼金鑰驗證。"
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "無法載入您的密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "無法驗證此密碼金鑰。請再試一次。"
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "您的密碼金鑰數量已達上限。請刪除一個後再新增。"
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "密碼金鑰名稱過長。"
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "此帳號還沒有密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "找不到密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "若要新增密碼金鑰，請先登出並重新登入，然後再試一次。"
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "無法重新命名密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "密碼金鑰已刪除，但由它啟動的部分工作階段無法登出。請在「個人檔案 > 安全性」中檢查您的使用中工作階段。"
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "無法儲存密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "無法開始註冊密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "此伺服器無法使用密碼金鑰。"
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "此密碼金鑰未在此伺服器上註冊。"
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "無法完成密碼金鑰登入。"
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "此帳號無法擁有密碼金鑰。"
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "評估存取控制政策失敗。"
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "此訊息已超出雲端方案的限制，無法取得。"
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "無法解析預先封裝的擴充程式版本。"
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "無法取消連結此欄位，因為其範本會遮罩選項值。請先移除範本的遮罩。"
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "您的密碼金鑰覆蓋率匯出已準備好。CSV 檔案已附於下方。"
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "您已開始匯出密碼金鑰覆蓋率，內容涵蓋所有可新增密碼金鑰用於登入的使用者。匯出完成後，CSV 檔案將透過此私人訊息傳送給您。"
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "尋找密碼金鑰工作階段時發生錯誤。"
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "無法登出 {{.Count}} 個以密碼金鑰啟動的工作階段。"
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "無法從資料庫取得已知的使用者。"
+  },
+  {
+    "id": "app.user.update_active.user_limit.exceeded",
+    "translation": "無法啟用使用者。伺服器超過安全使用者數量上限。ERROR_SAFETY_LIMITS_EXCEEDED。"
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "無法將值 {{.Value}} 解析為 int64。"
+  },
+  {
+    "id": "ent.cluster.save_config.error",
+    "translation": "啟用高可用性時，除非在設定檔中停用 ReadOnlyConfig，否則系統控制台會設為唯讀。"
+  },
+  {
+    "id": "ent.data_retention.generic.license.error",
+    "translation": "您的授權不支援資料保留。"
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "設定 {{.Backend}} 用戶端失敗。"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "索引工作者初始化批次處理器失敗。"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "無法從資料庫取得最舊的項目（使用者、頻道或訊息）。"
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}} 尚未啟動。"
+  },
+  {
+    "id": "ent.elasticsearch.purge_index.delete_failed",
+    "translation": "刪除搜尋索引失敗"
+  },
+  {
+    "id": "ent.elasticsearch.refresh_indexes.refresh_failed",
+    "translation": "重新整理搜尋索引失敗"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "無法將提及搜尋欄位新增至現有的 {{.Backend}} 訊息索引。請確認每個訊息索引都接受映射更新，然後重新啟動 Mattermost。如果錯誤回報映射衝突，請刪除 {{.Backend}} 叢集上的訊息索引，重新啟動 Mattermost，然後在系統控制台中使用「開始索引」重建索引。"
+  },
+  {
+    "id": "ent.elasticsearch.test_config.license.error",
+    "translation": "您的 Mattermost 授權不支援索引搜尋。"
+  },
+  {
+    "id": "ent.elasticsearch.test_config.reenter_password",
+    "translation": "搜尋伺服器的連線地址或使用者名稱已變更。請重新輸入密碼以測試連線。"
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAP 已停用，或授權不支援 AD/LDAP。"
+  },
+  {
+    "id": "ent.ldap.syncronize.search_failure_size_exceeded.app_error",
+    "translation": "超過大小限制。請嘗試調高「最大分頁大小」設定。詳細資訊請參閱 https://docs.mattermost.com/onboard/ad-ldap.html#i-see-the-log-error-ldap-result-code-4-size-limit-exceeded 。"
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "無法處理匯入：檔案不存在。"
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "互動式對話框觸發 ID 的簽章驗證失敗。"
+  },
+  {
+    "id": "migrations.worker.run_migration.unknown_key",
+    "translation": "由於移轉鍵不明，無法執行移轉工作。"
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "只有公開或私人頻道可以從頻道列表中隱藏。"
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads 設定必須為 disabled、default_on 或 default_off。"
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.aggregate_posts_after_days.app_error",
+    "translation": "搜尋的 AggregatePostsAfterDays 設定必須是大於或等於 1 的數字。"
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.bulk_indexing_batch_size.app_error",
+    "translation": "搜尋的批次索引批次大小必須至少為 {{.BatchSize}}。"
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.connection_url.app_error",
+    "translation": "啟用索引時，必須提供搜尋的 ConnectionUrl 設定。"
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.live_indexing_batch_size.app_error",
+    "translation": "搜尋的即時索引批次大小必須至少為 1。"
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.posts_aggregator_job_start_time.app_error",
+    "translation": "搜尋的 PostsAggregatorJobStartTime 設定必須是「hh:mm」格式的時間。"
+  },
+  {
+    "id": "model.config.is_valid.elastic_search.request_timeout_seconds.app_error",
+    "translation": "搜尋要求逾時必須至少為 1 秒。"
+  },
+  {
+    "id": "model.config.is_valid.email_batching_buffer_size.app_error",
+    "translation": "電子郵件設定中的批次郵件緩衝區大小無效。必須為零或正數。"
+  },
+  {
+    "id": "model.config.is_valid.email_batching_interval.app_error",
+    "translation": "電子郵件設定中的批次郵件間隔無效。必須為 30 秒以上。"
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "檔案設定中的驅動程式名稱無效。必須為「local」、「amazons3」或「azureblob」。"
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "圖片代理類型無效。必須為「local」。"
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "服務設定中的監聽位址無效。此項目必須設定。"
+  },
+  {
+    "id": "model.config.is_valid.max_notify_per_channel.app_error",
+    "translation": "團隊設定中的每頻道通知數量上限無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt 設定必須為 after_login 或 never。"
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "每則訊息的持續性通知總數無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.rate_mem.app_error",
+    "translation": "速率限制設定中的記憶體儲存大小無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.rate_sec.app_error",
+    "translation": "速率限制設定中的每秒次數無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.saml_idp_descriptor_url.app_error",
+    "translation": "身分識別提供者核發者網址不得為空字串。"
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "網站網址必須是有效的網址，並以 http:// 或 https:// 開頭。"
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "SQL 設定中的驅動程式名稱無效。必須為「postgres」。"
+  },
+  {
+    "id": "model.config.is_valid.sql_idle.app_error",
+    "translation": "SQL 設定中的最大閒置連線數無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.sql_max_conn.app_error",
+    "translation": "SQL 設定中的最大開啟連線數無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.sql_query_timeout.app_error",
+    "translation": "SQL 設定中的查詢逾時無效。必須為正數。"
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "預設深色主題必須為 indigo 或 onyx。"
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "預設淺色主題必須為 denim、sapphire 或 quartz。"
+  },
+  {
+    "id": "model.config.is_valid.websocket_url.app_error",
+    "translation": "WebSocket 網址必須是有效的網址，並以 ws:// 或 wss:// 開頭。"
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "密碼金鑰必須有建立時間。"
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "密碼金鑰的憑證 ID 無效。"
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "密碼金鑰 ID 無效。"
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "密碼金鑰名稱必須介於 1 到 64 個字元之間。"
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "密碼金鑰必須有公開金鑰。"
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "密碼金鑰的使用者識別代碼無效。"
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "密碼金鑰的使用者 ID 無效。"
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "鍵無效，長度必須大於 {{.Min}} 且最多 {{.Max}} 個字元。"
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "擴充程式 ID 無效，長度必須大於 {{.Min}} 且最多 {{.Max}} 個字元。"
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "使用者無效：只有在使用者以外部驗證服務（而非電子郵件/密碼）進行驗證時，才能設定驗證資料。"
+  },
+  {
+    "id": "store.sql_user.get_for_login.app_error",
+    "translation": "找不到符合您憑證的現有帳號。此團隊可能需要團隊擁有者的邀請才能加入。"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "27 版或更新"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15 或更新"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.windows",
+    "translation": "Windows 11 或更新"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "無法解析送入的 Webhook {{.hook_id}} 的媒體類型。"
   }
 ]

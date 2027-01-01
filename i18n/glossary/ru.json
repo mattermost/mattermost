@@ -535,5 +535,24 @@
   "Identity Provider": {
     "target": "поставщик удостоверений",
     "note": "As in `admin.saml.verifyAudienceDescription`, `api.admin.saml.failure_get_metadata_from_idp.app_error` and 8 more. Departs from 'поставщик учетных записей' in `admin.saml.idpDescriptorUrlDesc`, `admin.saml.idpDescriptorUrlTitle` and 5 more: an identity provider vouches for identities, it does not supply accounts. Departs from 'провайдер идентификации' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 4 more. Departs from 'Удостоверяющий центр', a certificate authority, in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 1 more. Departs from the English left in `api.admin.saml.invalid_xml_missing_idpssodescriptors.app_error`, `api.admin.saml.invalid_xml_missing_ssoservices.app_error` and 1 more. Departs from the other one-off renderings in `ent.saml.do_login.invalid_signature.app_error`, `ent.saml.do_login.invalid_time.app_error` and 2 more."
+  },
+  "passkey": {
+    "target": "ключ доступа",
+    "note": "No precedent in the catalogs: no locale catalog translates the passkey strings yet. \"Ключ доступа\" is what Google and Windows call a passkey in Russian. Masculine; plural \"ключи доступа\", e.g. \"войти с помощью ключа доступа\". Not \"токен доступа\" (personal access token) or \"пароль\". The S3 \"ключ доступа\" in `admin.image.amazonS3SecretTitle` is a different term, an API access key."
+  },
+  "passkey coverage": {
+    "target": "охват ключами доступа",
+    "note": "No precedent in the catalogs. \"Охват\" is the share of users who have a passkey; avoid \"покрытие\", which reads as test or insurance coverage. Decline \"охват\" only: \"экспорт охвата ключами доступа\"."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "поисковый сервер",
+    "note": "As in `ent.elasticsearch.test_config.reenter_password`. The `admin.elasticsearch.*` strings reworded to it, such as `admin.elasticsearch.connectionUrlDescription` and `admin.elasticsearch.enableSearchingDescription`, still say \"сервер Elasticsearch\": their translations predate the rename. Both words decline: \"к поисковому серверу\". No product name, and not \"поисковая система\" (search engine)."
+  },
+  "secure connection": {
+    "target": "безопасное соединение",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `admin.secure_connections.accept_invite.prompt` and 40 more. Departs from the minority \"защищенное соединение\" in `api.command_remote.name.help` and `admin.secure_connections.details.saving_changes_error`, and \"безопасное подключение\" in `admin.permissions.permission.manage_secure_connections.name`. Neuter; plural \"безопасные соединения\". Only for the shared-channels link, not a TLS connection."
   }
 }

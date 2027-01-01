@@ -503,5 +503,24 @@
   "Identity Provider": {
     "target": "身分識別提供者",
     "note": "As in `admin.saml.idpCertificateFileDesc`, `admin.saml.idpCertificateFileRemoveDesc` and 18 more. Departs from '身份識別提供者' in `admin.saml.idpMetadataUrlTitle`, `admin.saml.privateKeyFileFileDesc` and 10 more: 身分 is the standard Taiwan form, which most strings already use."
+  },
+  "passkey": {
+    "target": "密碼金鑰",
+    "note": "No precedent in the catalogs. 密碼金鑰 is the word Android, Chrome and Windows use in Traditional Chinese (Apple writes 通行密鑰), and 金鑰 is the catalogs' word for a key, as in `add_oauth_app.clientSecret`."
+  },
+  "passkey coverage": {
+    "target": "密碼金鑰覆蓋率",
+    "note": "No precedent in the catalogs: the passkey coverage strings have no translations yet. 覆蓋率 here is the share of active users who have a passkey."
+  },
+  "OpenSearch": {
+    "target": "OpenSearch"
+  },
+  "search server": {
+    "target": "搜尋伺服器",
+    "note": "搜尋 as in `search_bar.search` and `search_header.search`; 伺服器 as in every server string. Departs from Elasticsearch 伺服器 in `admin.elasticsearch.connectionUrlDescription`, `admin.elasticsearch.passwordDescription` and the other admin.elasticsearch.* settings: their translations predate the rename to search server."
+  },
+  "secure connection": {
+    "target": "安全連線",
+    "note": "As in `admin.secure_connections.confirm.delete.title`, `api.command_remote.remove.help` and about 55 more."
   }
 }

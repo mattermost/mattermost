@@ -1615,7 +1615,7 @@
   },
   {
     "id": "api.templates.user_access_token_body.info",
-    "translation": "{{ .SiteURL }}のあなたのアカウントにパーソナルアクセストークンが追加されました。 {{.SiteName}}へあなたのアカウントでアクセスするために利用できます。"
+    "translation": "{{ .SiteURL }}のあなたのアカウントにパーソナルアクセストークンが追加されました。このトークンを使用すると、あなたのアカウントで{{.SiteName}}にアクセスできます。"
   },
   {
     "id": "api.templates.user_access_token_body.title",
@@ -4631,7 +4631,9 @@
   },
   {
     "id": "app.bot.get_disable_bot_sysadmin_message",
-    "translation": "{{if .disableBotsSetting}}{{if .printAllBots}}{{.UserName}} は無効化されています。現在無効化されている以下の Bot アカウントを管理していました。\n\n{{.BotNames}}{{else}}{{.UserName}} は無効化されています。 現在無効化されている以下の Bot アカウントを含む {{.NumBots}} 個の Bot アカウントを管理していました: \n\n{{.BotNames}}{{end}} **統合機能 > Botアカウント** からBotを有効にし、Bot用のトークンを新たに作成することで、これらのBotを引き継ぐことができます。\n\n詳しくは[説明文書](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)を参照してください。{{else}}{{if .printAllBots}}{{.UserName}} は無効化されています。現在も有効化されている以下の Bot アカウントを管理していました。\n\n{{.BotNames}}\n{{else}}{{.UserName}} は無効化されています。以下を含む現在も有効な {{.NumBots}} 個の Bot アカウントを管理していました:\n\n{{.BotNames}}{{end}}**統合機能 > Botアカウント** から各Botを再度有効化し、Bot用のトークンを新たに生成してBotを引き継ぐことを強く推奨します。\n\n詳しくは[説明文書](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)を参照してください。\n\nユーザーが無効化された際に自動でBotも無効化したい場合、**システムコンソール > 統合機能 > Botアカウント** の \"所有者が無効化された際にBotアカウントを無効化する\" を true にしてください。{{end}}"
+    "translation": {
+      "other": "{{if .disableBotsSetting}}{{.UserName}} は無効化されました。このユーザーが管理していた、以下を含む {{.NumBots}} 個の Bot アカウントは無効化されています:\n\n{{.BotNames}}**統合機能 > Botアカウント** から各Botを有効にし、Bot用のトークンを新たに作成することで、Botを引き継ぐことができます。\n\n詳しくは[説明文書](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)を参照してください。{{else}}{{.UserName}} は無効化されました。このユーザーが管理していた、以下を含む {{.NumBots}} 個の Bot アカウントは現在も有効です:\n\n{{.BotNames}}\n**統合機能 > Botアカウント** から各Botを再度有効化し、Bot用のトークンを新たに作成してBotを引き継ぐことを強く推奨します。\n\n詳しくは[説明文書](https://docs.mattermost.com/developer/bot-accounts.html#what-happens-when-a-user-who-owns-bot-accounts-is-disabled)を参照してください。\n\nオーナーが無効化された際にBotアカウントを自動で無効化するには、**システムコンソール > 統合機能 > Botアカウント** の「オーナーが無効化された際にBotアカウントを無効化する」を true に設定してください。{{end}}"
+    }
   },
   {
     "id": "app.bot.createbot.internal_error",
@@ -13924,10 +13926,6 @@
     "translation": "このサーバーで電子メールが設定されていないため、パスワードを初期化するための電子メールを送信できません。システム管理者に連絡してください。"
   },
   {
-    "id": "app.access_control.plugin.batch_too_large.app_error",
-    "translation": "1回のアクセス制御の評価に含まれるリソースが多すぎます。上限は {{.Max}} 件です。"
-  },
-  {
     "id": "app.admin.get_latest_version.disabled.app_error",
     "translation": "最新のMattermostリリースの確認は無効になっています。確認を許可するには、「セキュリティーとリリースの更新を確認する」を有効にしてください。"
   },
@@ -15707,7 +15705,7 @@
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_policy_role.app_error",
-    "translation": "権限ポリシーのチャンネルアクセスのアクションは、システムユーザー、システムゲスト、システム管理者、Botアカウントのいずれかのロールにのみ適用できます。"
+    "translation": "権限ポリシーのチャンネルアクセスのアクションは、「メンバー」「ゲストユーザー」「システム管理者」「Botアカウント」のいずれかのロールにのみ適用できます。"
   },
   {
     "id": "model.access_policy.is_valid.actions.channel_access_rule_role.app_error",
@@ -16063,7 +16061,7 @@
   },
   {
     "id": "api.license.add_license.unique_users.app_error",
-    "translation": "このライセンスがサポートするのは{{.Users}}ユーザーまでですが、システムには{{.Count}}人の重複しないユーザーがいます。重複しないユーザーは電子メールアドレスごとに数えられます。総ユーザー数は サイトレポート -> 統計を表示 で確認できます。"
+    "translation": "このライセンスがサポートするのは{{.Users}}ユーザーまでですが、システムには{{.Count}}人の重複しないユーザーがいます。重複しないユーザーは電子メールアドレスごとに数えられます。総ユーザー数は システムコンソール > レポート > システムの統計 で確認できます。"
   },
   {
     "id": "api.plugin.install.file_too_large.app_error",
@@ -16143,7 +16141,9 @@
   },
   {
     "id": "app.property_field.bounds_stored_values.app_error",
-    "translation": "{{.Count}}件の保存済みの値が既にこのルールに違反しています (例: {{.Examples}})。先にそれらの値を変更してください。"
+    "translation": {
+      "other": "{{.Count}}件の保存済みの値が既にこのルールに違反しています (例: {{.Examples}})。先にそれらの値を変更してください。"
+    }
   },
   {
     "id": "app.property_field.change_policy_conflict.app_error",
@@ -16155,7 +16155,9 @@
   },
   {
     "id": "app.property_field.mutability_deleted_options.app_error",
-    "translation": "{{.Count}}件の値が削除済みのオプションを指定しています (例: {{.Examples}})。フィールドをロックする前に、それらの値を修正するかクリアしてください。"
+    "translation": {
+      "other": "{{.Count}}件の値が削除済みのオプションを指定しています (例: {{.Examples}})。フィールドをロックする前に、それらの値を修正するかクリアしてください。"
+    }
   },
   {
     "id": "app.property_field.option_delete_container_values.app_error",
@@ -16171,7 +16173,9 @@
   },
   {
     "id": "app.property_field.option_ranks_stored_values.app_error",
-    "translation": "これらのランクを変更すると、{{.Count}}件の保存済みの値が値の制約から外れます (例: {{.Examples}})。先にそれらの値を変更してください。"
+    "translation": {
+      "other": "これらのランクを変更すると、{{.Count}}件の保存済みの値が値の制約から外れます (例: {{.Examples}})。先にそれらの値を変更してください。"
+    }
   },
   {
     "id": "app.property_value.bounds_breaches.app_error",
@@ -16179,7 +16183,9 @@
   },
   {
     "id": "app.property_value.bounds_contained_values.app_error",
-    "translation": "この変更後、配下の{{.Count}}件の値が値の制約から外れます (例: {{.Examples}})。先にそれらの値を変更してください。"
+    "translation": {
+      "other": "この変更後、配下の{{.Count}}件の値が値の制約から外れます (例: {{.Examples}})。先にそれらの値を変更してください。"
+    }
   },
   {
     "id": "app.property_value.bounds_contained_values_channel.app_error",
@@ -16227,7 +16233,9 @@
   },
   {
     "id": "app.session.revoke_scoped.app_error",
-    "translation": "{{.Count}}件のスコープ付きセッションを破棄できませんでした。"
+    "translation": {
+      "other": "{{.Count}}件のスコープ付きセッションを破棄できませんでした。"
+    }
   },
   {
     "id": "ent.saml.do_login.invalid_audience.app_error",
@@ -16308,5 +16316,773 @@
   {
     "id": "plugin.api.update_post.nil_post.app_error",
     "translation": "投稿が指定されていないため、投稿を更新できません。"
+  },
+  {
+    "id": "api.channel.add_user_to_channel.type.app_error",
+    "translation": "この種類のチャンネルにはユーザーを追加できません。"
+  },
+  {
+    "id": "api.channel.delete_channel.type.invalid",
+    "translation": "ダイレクトメッセージやグループメッセージのチャンネルは削除できません"
+  },
+  {
+    "id": "api.channel.join_channel.post_and_forget",
+    "translation": "%vがチャンネルに参加しました。"
+  },
+  {
+    "id": "api.channel.leave.left",
+    "translation": "%vがチャンネルから脱退しました。"
+  },
+  {
+    "id": "api.channel.remove_channel_member.type.app_error",
+    "translation": "チャンネルからユーザーを削除できません。"
+  },
+  {
+    "id": "api.channel.remove_user_from_channel.app_error",
+    "translation": "この種類のチャンネルからはユーザーを削除できません。"
+  },
+  {
+    "id": "api.command.execute_command.deleted.error",
+    "translation": "削除されたチャンネルではコマンドを実行できません。"
+  },
+  {
+    "id": "api.command_channel_header.permission.app_error",
+    "translation": "チャンネルヘッダーを編集するための適切な権限がありません。"
+  },
+  {
+    "id": "api.command_channel_purpose.channel.app_error",
+    "translation": "現在のチャンネルを取得する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_channel_purpose.direct_group.app_error",
+    "translation": "ダイレクトメッセージのチャンネルには目的を設定できません。代わりに /header を使用してヘッダーを設定してください。"
+  },
+  {
+    "id": "api.command_channel_purpose.permission.app_error",
+    "translation": "チャンネルの目的を編集するための適切な権限がありません。"
+  },
+  {
+    "id": "api.command_channel_rename.channel.app_error",
+    "translation": "現在のチャンネルを取得する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_channel_rename.direct_group.app_error",
+    "translation": "ダイレクトメッセージのチャンネルの名前は変更できません。"
+  },
+  {
+    "id": "api.command_channel_rename.permission.app_error",
+    "translation": "チャンネルの名前を変更するための適切な権限がありません。"
+  },
+  {
+    "id": "api.command_channel_rename.update_channel.app_error",
+    "translation": "現在のチャンネルを更新する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_exportlink.desc",
+    "translation": "エクスポートをダウンロードするためのリンクを生成します。"
+  },
+  {
+    "id": "api.command_invite.channel.app_error",
+    "translation": "現在のチャンネルを取得する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_invite.channel_constrained_user_denied",
+    "translation": "このチャンネルはグループによって管理されています。このユーザーは、このチャンネルに同期されているグループに所属していません。"
+  },
+  {
+    "id": "api.command_join.fail.app_error",
+    "translation": "チャンネルに参加する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_join.list.app_error",
+    "translation": "チャンネルの一覧を取得する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_msg.dm_fail.app_error",
+    "translation": "ダイレクトメッセージを作成する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_msg.fail.app_error",
+    "translation": "ユーザーにメッセージを送信する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.command_remove.permission.app_error",
+    "translation": "メンバーを削除するための適切な権限がありません。"
+  },
+  {
+    "id": "api.command_share.channel_status_id",
+    "translation": "チャンネルID `{{.ChannelId}}` の状態"
+  },
+  {
+    "id": "api.command_share.fetch_remote.error",
+    "translation": "安全な接続を取得できませんでした: {{.Error}}"
+  },
+  {
+    "id": "api.command_share.remote_id_invalid.error",
+    "translation": "安全な接続のIDが不正です: {{.Error}}"
+  },
+  {
+    "id": "api.command_share.remote_not_valid",
+    "translation": "招待を解除するには有効な安全な接続のIDを指定する必要があります"
+  },
+  {
+    "id": "api.command_share.share_read_only.hint",
+    "translation": "[readonly] - 'Y' または 'N'。デフォルトは 'N'"
+  },
+  {
+    "id": "api.command_share.uninvite_remote_id.help",
+    "translation": "招待を解除する安全な接続のIDです。"
+  },
+  {
+    "id": "api.context.request_body_too_complex.app_error",
+    "translation": "リクエストを処理できません。リクエスト本文に含まれる値が多すぎるか、入れ子が深すぎます。"
+  },
+  {
+    "id": "api.draft.create_draft.can_not_draft_to_deleted.error",
+    "translation": "削除されたチャンネルには下書きを保存できません。"
+  },
+  {
+    "id": "api.emoji.upload.open.app_error",
+    "translation": "絵文字を作成できません。添付された画像を開く際にエラーが発生しました。"
+  },
+  {
+    "id": "api.file.test_connection_email_settings_nil.app_error",
+    "translation": "電子メールの設定に未設定の値があります。"
+  },
+  {
+    "id": "api.file.upload_file.large_image_detailed.app_error",
+    "translation": "{{.Filename}}の大きさ({{.Width}} x {{.Height}} ピクセル)が制限を超えています。"
+  },
+  {
+    "id": "api.job.retrieve.nopermissions",
+    "translation": "取得しようとしているジョブの種類には、権限が定義されていません。"
+  },
+  {
+    "id": "api.license.request_trial_license.app_error",
+    "translation": "トライアルライセンスを取得できません。もう一度お試しいただくか、support@mattermost.com にお問い合わせください。"
+  },
+  {
+    "id": "api.passkey.enrollment_disabled.app_error",
+    "translation": "パスキーの追加は有効になっていません。"
+  },
+  {
+    "id": "api.passkey.feature_disabled.app_error",
+    "translation": "パスキーは有効になっていません。"
+  },
+  {
+    "id": "api.passkey.license.app_error",
+    "translation": "パスキーにはEnterpriseライセンス以上が必要です。"
+  },
+  {
+    "id": "api.passkey.login_disabled.app_error",
+    "translation": "このサーバーでは、パスキーによるログインは無効になっています。"
+  },
+  {
+    "id": "api.passkey.unavailable.app_error",
+    "translation": "このサーバーのサイトURLではパスキーを利用できません。"
+  },
+  {
+    "id": "api.post.create_post.can_not_post_to_deleted.error",
+    "translation": "削除されたチャンネルには投稿できません。"
+  },
+  {
+    "id": "api.post.delete_post.can_not_delete_post_in_deleted.error",
+    "translation": "削除されたチャンネルの投稿は削除できません。"
+  },
+  {
+    "id": "api.post.patch_post.can_not_update_post_in_deleted.error",
+    "translation": "削除されたチャンネルの投稿は更新できません。"
+  },
+  {
+    "id": "api.post.update_post.can_not_update_post_in_deleted.error",
+    "translation": "削除されたチャンネルの投稿は更新できません。"
+  },
+  {
+    "id": "api.scheme.delete_scheme.license.error",
+    "translation": "お使いのライセンスでは権限スキームの削除はサポートされていません。"
+  },
+  {
+    "id": "api.scheme.patch_scheme.license.error",
+    "translation": "お使いのライセンスでは権限スキームの更新はサポートされていません。"
+  },
+  {
+    "id": "api.server.start_server.forward80to443.enabled_but_listening_on_wrong_port",
+    "translation": "ポート%sで待ち受けている間は、ポート80をポート443に転送できません: プロキシサーバーを使用している場合は Forward80To443 を無効にしてください"
+  },
+  {
+    "id": "api.shared_channel.invite_remote_to_channel_error",
+    "translation": "リモートをチャンネルに招待できませんでした。"
+  },
+  {
+    "id": "api.team.add_members.user_denied",
+    "translation": "このチームはグループによって管理されています。このユーザーは、このチームに同期されているグループに所属していません。"
+  },
+  {
+    "id": "api.team.get_team_icon.filesettings_no_driver.app_error",
+    "translation": "ファイル設定のドライバー名が不正です。'local' または 'amazons3' である必要があります。"
+  },
+  {
+    "id": "api.team.invite_guests.policy_enforced_channel.app_error",
+    "translation": "このチャンネルにはユーザー属性に基づくアクセス制限があるため、ゲストユーザーを招待できません。"
+  },
+  {
+    "id": "api.team.is_team_creation_allowed.domain.app_error",
+    "translation": "アカウントに関連付けられたドメインが許可されていないため、ユーザーを追加できません。詳しくはシステム管理者に連絡してください。"
+  },
+  {
+    "id": "api.team.join_user_to_team.allowed_domains.app_error",
+    "translation": "アカウントに関連付けられたドメインが許可されていないため、ユーザーを追加できません。詳しくはシステム管理者に連絡してください。"
+  },
+  {
+    "id": "api.team.update_team_member_roles.guest.app_error",
+    "translation": "チームメンバーの更新が不正です: ゲストをチームメンバーやチーム管理者にすることはできません。まずゲストをユーザーに昇格させてください。"
+  },
+  {
+    "id": "api.templates.cloud_welcome_email.add_apps_sub_info",
+    "translation": "GitHub、Jira、Zoomなどのツールで作業を効率化しましょう。提供しているすべての統合機能はこちらでご覧いただけます:"
+  },
+  {
+    "id": "api.templates.passkey_added_body.info",
+    "translation": "「{{ .PasskeyName }}」という名前のパスキーが、{{ .SiteURL }}のあなたのアカウントに追加されました。追加した覚えがない場合は、ログインして プロフィール > セキュリティー でそのパスキーを削除し、システム管理者に連絡してください。"
+  },
+  {
+    "id": "api.templates.passkey_added_body.title",
+    "translation": "パスキーがあなたのアカウントに追加されました"
+  },
+  {
+    "id": "api.templates.passkey_added_subject",
+    "translation": "[{{ .SiteName }}] パスキーがあなたのアカウントに追加されました"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info",
+    "translation": "「{{ .PasskeyName }}」という名前のパスキーが、{{ .SiteURL }}のあなたのアカウントから削除されました。削除した覚えがない場合は、ログインして プロフィール > セキュリティー でパスキーを確認し、システム管理者に連絡してください。"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.info_admin",
+    "translation": "システム管理者が、{{ .SiteURL }}のあなたのアカウントから「{{ .PasskeyName }}」という名前のパスキーを削除しました。このパスキーではログインできなくなります。ご不明な点がある場合は、システム管理者に連絡してください。"
+  },
+  {
+    "id": "api.templates.passkey_removed_body.title",
+    "translation": "パスキーがあなたのアカウントから削除されました"
+  },
+  {
+    "id": "api.templates.passkey_removed_subject",
+    "translation": "[{{ .SiteName }}] パスキーがあなたのアカウントから削除されました"
+  },
+  {
+    "id": "api.user.create_user.no_open_server",
+    "translation": "このサーバーではオープンな利用登録は許可されていません。招待を受けるには、管理者に連絡してください。"
+  },
+  {
+    "id": "api.user.demote_user_to_guest.already_guest.app_error",
+    "translation": "このユーザーは既にゲストであるため、ゲストに変換できません。"
+  },
+  {
+    "id": "api.user.get_authorization_code.endpoint.app_error",
+    "translation": "Discovery Document からエンドポイントを取得する際にエラーが発生しました。"
+  },
+  {
+    "id": "api.user.login.inactive.app_error",
+    "translation": "アカウントが無効化されているため、ログインできませんでした。管理者に連絡してください。"
+  },
+  {
+    "id": "api.user.login.remote_users.login.error",
+    "translation": "リモートユーザーはログインを許可されていないため、ログインできませんでした。"
+  },
+  {
+    "id": "api.user.login_by_oauth.not_available.app_error",
+    "translation": "OAuth 2.0 を通じた {{.Service}} SSOはこのサーバーでは利用できません。"
+  },
+  {
+    "id": "api.user.promote_guest_to_user.no_guest.app_error",
+    "translation": "このユーザーはゲストではないため、通常のユーザーに変換できません。"
+  },
+  {
+    "id": "api.web_socket.connect.draining.app_error",
+    "translation": "サーバーはシャットダウン中のため、新しいWebSocket接続を受け付けていません。"
+  },
+  {
+    "id": "app.access_control.invalid_resource.app_error",
+    "translation": "アクセス評価のリソース識別子が不正です。"
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_empty.app_error",
+    "translation": "アクセス制御の評価リクエストには、少なくとも1つの評価を含める必要があります。"
+  },
+  {
+    "id": "app.access_control.plugin.evaluations_too_large.app_error",
+    "translation": "1回のアクセス制御リクエストに含まれる評価が多すぎます。上限は {{.Max}} 件です。"
+  },
+  {
+    "id": "app.access_control.plugin.invalid_evaluations_request.app_error",
+    "translation": "アクセス制御の評価リクエストが不正です。"
+  },
+  {
+    "id": "app.channel.get_common_teams.app_error",
+    "translation": "チャンネルの共通のチームを取得する際にエラーが発生しました。"
+  },
+  {
+    "id": "app.create_basic_user.save_member.conflict.app_error",
+    "translation": "デフォルトのチームメンバーシップは既に存在するため、作成できません。"
+  },
+  {
+    "id": "app.custom_profile_attributes.property_field_conversion.app_error",
+    "translation": "プロパティフィールドをユーザー属性フィールドに変換できませんでした"
+  },
+  {
+    "id": "app.data_spillage.search_sysadmin_reviewers.app_error",
+    "translation": "システム管理者のレビュー担当者を検索できませんでした。"
+  },
+  {
+    "id": "app.data_spillage.search_team_admin_reviewers.app_error",
+    "translation": "チーム管理者のレビュー担当者を検索できませんでした。"
+  },
+  {
+    "id": "app.data_spillage.search_team_reviewers.app_error",
+    "translation": "チームのレビュー担当者を検索できませんでした。"
+  },
+  {
+    "id": "app.export.export_write_line.json_marshall.error",
+    "translation": "エクスポート用のJSONデータをマーシャリングする際にエラーが発生しました。"
+  },
+  {
+    "id": "app.import.import_channel.scheme_deleted.error",
+    "translation": "削除済みのスキームを使用するようにチャンネルを設定することはできません。"
+  },
+  {
+    "id": "app.import.import_team.scheme_deleted.error",
+    "translation": "削除済みのスキームを使用するようにチームを設定することはできません。"
+  },
+  {
+    "id": "app.import.validate_post_import_data.create_at_zero.error",
+    "translation": "投稿の CreateAt 設定値を0にすることはできません。"
+  },
+  {
+    "id": "app.import.validate_team_import_data.display_name_missing.error",
+    "translation": "必須のチーム設定値 display_name が存在しません。"
+  },
+  {
+    "id": "app.import.validate_team_import_data.name_reserved.error",
+    "translation": "チーム名に予約語が含まれています。"
+  },
+  {
+    "id": "app.import.validate_team_import_data.type_missing.error",
+    "translation": "必須のチーム設定値 \"type\" が存在しません。"
+  },
+  {
+    "id": "app.import.validate_user_import_data.username_missing.error",
+    "translation": "必須のユーザー設定値 \"username\" が存在しません。"
+  },
+  {
+    "id": "app.job.get_all_jobs_by_type_and_status.app_error",
+    "translation": "種類とステータスでジョブをすべて取得することができませんでした。"
+  },
+  {
+    "id": "app.pap.expression_to_visual_ast.app_error",
+    "translation": "式からビジュアルASTを生成できませんでした。"
+  },
+  {
+    "id": "app.pap.save_policy.resolver_error",
+    "translation": "ポリシーを保存するための属性リゾルバーを初期化できませんでした。"
+  },
+  {
+    "id": "app.pap.simulate.resolver_error",
+    "translation": "ポリシーをシミュレーションするための属性リゾルバーを初期化できませんでした。"
+  },
+  {
+    "id": "app.passkey.already_registered.app_error",
+    "translation": "このパスキーは、このサーバー上のアカウントに既に登録されています。"
+  },
+  {
+    "id": "app.passkey.begin_login.app_error",
+    "translation": "パスキーによるログインを開始できませんでした。"
+  },
+  {
+    "id": "app.passkey.begin_registration.app_error",
+    "translation": "パスキーの登録を開始できませんでした。"
+  },
+  {
+    "id": "app.passkey.begin_verification.app_error",
+    "translation": "パスキーの確認を開始できませんでした。"
+  },
+  {
+    "id": "app.passkey.ceremony_invalid.app_error",
+    "translation": "このパスキーのリクエストは期限切れか、既に無効になっています。最初からやり直してください。"
+  },
+  {
+    "id": "app.passkey.ceremony_stale.app_error",
+    "translation": "このパスキーのリクエストは既に無効になっています。最初からやり直してください。"
+  },
+  {
+    "id": "app.passkey.counter_regressed.app_error",
+    "translation": "このパスキーではログインできませんでした。別の方法でログインし、「プロフィール > セキュリティー」でパスキーを確認してください。"
+  },
+  {
+    "id": "app.passkey.coverage.app_error",
+    "translation": "パスキーを持っているユーザーを読み込めませんでした。"
+  },
+  {
+    "id": "app.passkey.delete.app_error",
+    "translation": "パスキーを削除できませんでした。"
+  },
+  {
+    "id": "app.passkey.finish_login.app_error",
+    "translation": "パスキーによるログインを完了できませんでした。"
+  },
+  {
+    "id": "app.passkey.finish_registration.app_error",
+    "translation": "パスキーの登録を完了できませんでした。"
+  },
+  {
+    "id": "app.passkey.finish_verification.app_error",
+    "translation": "パスキーの確認を完了できませんでした。"
+  },
+  {
+    "id": "app.passkey.get.app_error",
+    "translation": "パスキーを読み込めませんでした。"
+  },
+  {
+    "id": "app.passkey.invalid_credential.app_error",
+    "translation": "パスキーを検証できませんでした。もう一度お試しください。"
+  },
+  {
+    "id": "app.passkey.limit_reached.app_error",
+    "translation": "パスキーの数が上限に達しています。追加するには、いずれかを削除してください。"
+  },
+  {
+    "id": "app.passkey.name_too_long.app_error",
+    "translation": "パスキーの名前が長すぎます。"
+  },
+  {
+    "id": "app.passkey.none_registered.app_error",
+    "translation": "このアカウントにはまだパスキーがありません。"
+  },
+  {
+    "id": "app.passkey.not_found.app_error",
+    "translation": "パスキーが見つかりません。"
+  },
+  {
+    "id": "app.passkey.recent_login_required.app_error",
+    "translation": "パスキーを追加するには、一度ログアウトしてから再度ログインし、もう一度お試しください。"
+  },
+  {
+    "id": "app.passkey.rename.app_error",
+    "translation": "パスキーの名前を変更できませんでした。"
+  },
+  {
+    "id": "app.passkey.revoke_sessions.app_error",
+    "translation": "パスキーは削除されましたが、このパスキーで開始された一部のセッションをログアウトできませんでした。「プロフィール > セキュリティー」で有効なセッションを確認してください。"
+  },
+  {
+    "id": "app.passkey.save.app_error",
+    "translation": "パスキーを保存できませんでした。"
+  },
+  {
+    "id": "app.passkey.save_ceremony.app_error",
+    "translation": "パスキーの登録を開始できませんでした。"
+  },
+  {
+    "id": "app.passkey.unavailable.app_error",
+    "translation": "このサーバーではパスキーを利用できません。"
+  },
+  {
+    "id": "app.passkey.unknown_credential.app_error",
+    "translation": "このパスキーはこのサーバーに登録されていません。"
+  },
+  {
+    "id": "app.passkey.update_usage.app_error",
+    "translation": "パスキーによるログインを完了できませんでした。"
+  },
+  {
+    "id": "app.passkey.user_not_allowed.app_error",
+    "translation": "このアカウントではパスキーを使用できません。"
+  },
+  {
+    "id": "app.pdp.access_evaluation.app_error",
+    "translation": "アクセス制御ポリシーを評価できませんでした。"
+  },
+  {
+    "id": "app.post.cloud.get.app_error",
+    "translation": "Cloudプランの制限を超えているため、この投稿を取得できません。"
+  },
+  {
+    "id": "app.prepackaged-plugin.invalid_version.app_error",
+    "translation": "同梱プラグインのバージョンを解析できませんでした。"
+  },
+  {
+    "id": "app.property_field.update.unlink_masked_template.app_error",
+    "translation": "テンプレートがオプション値をマスクしているため、このフィールドのリンクを解除できません。先にテンプレートのマスクを解除してください。"
+  },
+  {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "パスキー登録状況のエクスポートの準備ができました。CSVファイルを以下に添付しています。"
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "パスキーを追加してログインに使用できるすべてのユーザーについて、パスキー登録状況のエクスポートを開始しました。エクスポートが完了すると、このダイレクトメッセージにCSVファイルが届きます。"
+  },
+  {
+    "id": "app.session.get_passkey_sessions.app_error",
+    "translation": "パスキーのセッションを検索する際にエラーが発生しました。"
+  },
+  {
+    "id": "app.session.revoke_passkey_sessions.app_error",
+    "translation": "パスキーで開始された{{.Count}}件のセッションをログアウトできませんでした。"
+  },
+  {
+    "id": "app.team.join_user_to_team.max_accounts.app_error",
+    "translation": "このチームは許可されたアカウント数の上限に達しています。上限を引き上げるには、システム管理者に連絡してください。"
+  },
+  {
+    "id": "app.user.get_known_users.get_users.app_error",
+    "translation": "データベースから既知のユーザーを取得できませんでした。"
+  },
+  {
+    "id": "common.parse_error_int64",
+    "translation": "値 {{.Value}} を int64 として解析できませんでした。"
+  },
+  {
+    "id": "ent.elasticsearch.create_client.connect_failed",
+    "translation": "{{.Backend}} クライアントのセットアップに失敗しました。"
+  },
+  {
+    "id": "ent.elasticsearch.create_template_posts_if_not_exists.template_create_failed",
+    "translation": "投稿用の {{.Backend}} テンプレートを作成できませんでした。必須の \"analysis-icu\" プラグインがすべての {{.Backend}} ノードにインストールされていることを確認してから、{{.Backend}} を再起動してください"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.create_bulk_processor.error",
+    "translation": "インデックス付与ワーカーがバルクプロセッサーを初期化できませんでした。"
+  },
+  {
+    "id": "ent.elasticsearch.indexer.do_job.get_oldest_entity.error",
+    "translation": "最も古いエンティティ (ユーザー、チャンネル、投稿) をデータベースから取得できませんでした。"
+  },
+  {
+    "id": "ent.elasticsearch.not_started.error",
+    "translation": "{{.Backend}}が起動されていません。"
+  },
+  {
+    "id": "ent.elasticsearch.start.post_mappings_update_failed",
+    "translation": "既存の {{.Backend}} の投稿インデックスにメンション検索用のフィールドを追加できませんでした。すべての投稿インデックスでマッピングの更新が可能なことを確認してから、Mattermost を再起動してください。マッピングの競合がエラーで報告されている場合は、{{.Backend}} クラスター上の投稿インデックスを削除し、Mattermost を再起動してから、システムコンソールの「インデックス付与を今すぐ開始する」でインデックスを再構築してください。"
+  },
+  {
+    "id": "ent.ldap.disabled.app_error",
+    "translation": "AD/LDAPが無効になっているか、ライセンスがAD/LDAPをサポートしていません。"
+  },
+  {
+    "id": "ent.migration.migratetoldap.duplicate_field",
+    "translation": "指定されたフィールドではAD/LDAPユーザーを移行できません。重複したエントリーが検出されました。重複をすべて削除してから、もう一度お試しください。"
+  },
+  {
+    "id": "import_process.worker.do_job.file_exists",
+    "translation": "インポートを処理できませんでした: ファイルが存在しません。"
+  },
+  {
+    "id": "interactive_message.decode_trigger_id.verify_signature_failed",
+    "translation": "Interactive DialogのTrigger IDの署名検証に失敗しました。"
+  },
+  {
+    "id": "migrations.worker.run_migration.unknown_key",
+    "translation": "不明な移行キーのため、移行ジョブを実行できませんでした。"
+  },
+  {
+    "id": "model.bot.is_valid.username.app_error",
+    "translation": "不正なユーザー名です。"
+  },
+  {
+    "id": "model.channel.is_valid.hidden_from_channel_list.app_error",
+    "translation": "チャンネル一覧から非表示にできるのは、公開チャンネルまたは非公開チャンネルのみです。"
+  },
+  {
+    "id": "model.config.is_valid.collapsed_threads.app_error",
+    "translation": "CollapsedThreads の設定は \"disabled\"、default_on、default_off のいずれかである必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.display.custom_url_schemes.app_error",
+    "translation": "カスタムURLスキーム {{.Scheme}} は不正です。カスタムURLスキームは英字で始まり、英字、数字、プラス (+)、ピリオド (.)、ハイフン (-) のみを含む必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.email_security.app_error",
+    "translation": "電子メール設定の接続セキュリティーが不正です。''、'TLS'、'STARTTLS' のいずれかである必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.file_driver.app_error",
+    "translation": "ファイル設定のドライバー名が不正です。'local'、'amazons3'、'azureblob' のいずれかである必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.file_salt.app_error",
+    "translation": "ファイル設定の公開リンクのソルトが不正です。32文字以上である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.image_proxy_type.app_error",
+    "translation": "画像プロキシーの種類が不正です。'local' である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.ldap_security.app_error",
+    "translation": "AD/LDAP設定の接続セキュリティーが不正です。''、'TLS'、'STARTTLS' のいずれかである必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.listen_address.app_error",
+    "translation": "サービス設定の接続待ちアドレスが不正です。設定する必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.login_attempts.app_error",
+    "translation": "サービス設定のログイン試行回数の最大値が不正です。正の数である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.config_missing.app_error",
+    "translation": "メッセージエクスポート処理の ExportFormat が 'globalrelay' に設定されていますが、GlobalRelaySettings がありません。"
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_password.app_error",
+    "translation": "メッセージエクスポート処理の GlobalRelaySettings.SmtpPassword を設定する必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.message_export.global_relay.smtp_username.app_error",
+    "translation": "メッセージエクスポート処理の GlobalRelaySettings.SmtpUsername を設定する必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.notification_settings.invalid_target",
+    "translation": "指定されたフラグ付けイベントの通知先が不正です。"
+  },
+  {
+    "id": "model.config.is_valid.passkey_enrollment_prompt.app_error",
+    "translation": "PasskeyEnrollmentPrompt の設定は after_login または \"never\" のいずれかである必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.persistent_notifications_count.app_error",
+    "translation": "投稿ごとの永続的な通知の合計回数が不正です。正の数である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.rate_mem.app_error",
+    "translation": "レート制限設定のメモリーストアのサイズが不正です。正の数である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.rate_sec.app_error",
+    "translation": "レート制限設定の1秒あたりのクエリー数が不正です。正の数である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.restrict_direct_message.app_error",
+    "translation": "ダイレクトメッセージの制限が不正です。'any' または 'team' である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.site_url.app_error",
+    "translation": "サイトURLは有効なURLで、\"http://\" または \"https://\" で始まる必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.sql_data_src.app_error",
+    "translation": "SQL設定のデータソースが不正です。設定する必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.sql_driver.app_error",
+    "translation": "SQL設定のドライバー名が不正です。'postgres' である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.sql_idle.app_error",
+    "translation": "SQL設定のアイドル接続の最大数が不正です。正の数である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.sql_max_conn.app_error",
+    "translation": "SQL設定のオープン接続の最大数が不正です。正の数である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_dark_theme.app_error",
+    "translation": "デフォルトのダークテーマは \"indigo\" または \"onyx\" である必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.theme_settings.default_light_theme.app_error",
+    "translation": "デフォルトのライトテーマは \"denim\"、\"sapphire\"、\"quartz\" のいずれかである必要があります。"
+  },
+  {
+    "id": "model.config.is_valid.websocket_url.app_error",
+    "translation": "WebSocket URLは有効なURLで、\"ws://\" または \"wss://\" で始まる必要があります。"
+  },
+  {
+    "id": "model.incoming_hook.icon_url.app_error",
+    "translation": "投稿アイコンが不正です。"
+  },
+  {
+    "id": "model.incoming_hook.username.app_error",
+    "translation": "不正なユーザー名です。"
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.content_type.app_error",
+    "translation": "content_type の値が不正です。"
+  },
+  {
+    "id": "model.outgoing_hook.is_valid.url.app_error",
+    "translation": "コールバックURLが不正です。各URLは有効なURLで、\"http://\" または \"https://\" で始まる必要があります。"
+  },
+  {
+    "id": "model.outgoing_hook.username.app_error",
+    "translation": "不正なユーザー名です。"
+  },
+  {
+    "id": "model.passkey.is_valid.create_at.app_error",
+    "translation": "パスキーには作成日時が必要です。"
+  },
+  {
+    "id": "model.passkey.is_valid.credential_id.app_error",
+    "translation": "パスキーのクレデンシャルIDが不正です。"
+  },
+  {
+    "id": "model.passkey.is_valid.id.app_error",
+    "translation": "パスキーIDが不正です。"
+  },
+  {
+    "id": "model.passkey.is_valid.name.app_error",
+    "translation": "パスキーの名前は1〜64文字である必要があります。"
+  },
+  {
+    "id": "model.passkey.is_valid.public_key.app_error",
+    "translation": "パスキーには公開鍵が必要です。"
+  },
+  {
+    "id": "model.passkey.is_valid.user_handle.app_error",
+    "translation": "パスキーのユーザーハンドルが不正です。"
+  },
+  {
+    "id": "model.passkey.is_valid.user_id.app_error",
+    "translation": "パスキーのユーザーIDが不正です。"
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.key.app_error",
+    "translation": "キーが不正です。{{.Min}}文字より長く、{{.Max}}文字以下である必要があります。"
+  },
+  {
+    "id": "model.plugin_key_value.is_valid.plugin_id.app_error",
+    "translation": "プラグインIDが不正です。{{.Min}}文字より長く、{{.Max}}文字以下である必要があります。"
+  },
+  {
+    "id": "model.user.is_valid.auth_data_type.app_error",
+    "translation": "不正なユーザーです: 認証データは、ユーザーが電子メールアドレスとパスワードではなく外部の認証サービスで認証している場合にのみ設定できます。"
+  },
+  {
+    "id": "model.user.is_valid.username.app_error",
+    "translation": "ユーザー名は英字で始まり、数字、英字、記号 \".\"、\"-\"、\"_\" からなる3〜22文字の小文字で構成する必要があります。"
+  },
+  {
+    "id": "model.user_access_token.is_valid.description.app_error",
+    "translation": "説明が不正です。255文字以下である必要があります。"
+  },
+  {
+    "id": "model.user_access_token.is_valid.id.app_error",
+    "translation": "idが不正な値です。"
+  },
+  {
+    "id": "store.sql_user.get_for_login.app_error",
+    "translation": "入力された認証情報に一致するアカウントが見つかりませんでした。このチームに参加するには、チームオーナーからの招待が必要な場合があります。"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_browser_version.safari",
+    "translation": "バージョン 27+"
+  },
+  {
+    "id": "web.error.unsupported_browser.min_os_version.mac",
+    "translation": "macOS 15+"
+  },
+  {
+    "id": "web.incoming_webhook.media_type.app_error",
+    "translation": "内向きのウェブフック {{.hook_id}} のメディアタイプを解析できませんでした。"
   }
 ]
