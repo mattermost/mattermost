@@ -6,6 +6,8 @@ package platform
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/healthcheck"
 )
@@ -20,9 +22,9 @@ func fileLog(enabled bool, level string) func(*model.Config) {
 func TestLoggingRules(t *testing.T) {
 	t.Parallel()
 
-	rules := []healthcheck.Rule{logDebugProd, logFileOff}
-	debugFiring := func(level string) want {
-		return firing("health.rule.log_debug_prod.message", map[string]string{"level": level})
+	rules := []healthcheck.Rule{logTraceProd, logFileOff}
+	traceFiring := func(level string) want {
+		return firing("health.rule.log_trace_prod.message", map[string]string{"level": level})
 	}
 
 	testCases := []struct {
@@ -33,38 +35,38 @@ func TestLoggingRules(t *testing.T) {
 		{
 			name:     "config section absent",
 			snapshot: &healthcheck.Snapshot{},
-			want:     map[string]want{"LOG_DEBUG_PROD": configUnknown, "LOG_FILE_OFF": configUnknown},
+			want:     map[string]want{"LOG_TRACE_PROD": configUnknown, "LOG_FILE_OFF": configUnknown},
 		},
 		{
 			name:     "defaults",
 			snapshot: configSnapshot(nil),
-			want:     map[string]want{"LOG_DEBUG_PROD": resolved, "LOG_FILE_OFF": resolved},
+			want:     map[string]want{"LOG_TRACE_PROD": resolved, "LOG_FILE_OFF": resolved},
 		},
 		{
 			name:     "file level DEBUG",
 			snapshot: configSnapshot(fileLog(true, "DEBUG")),
-			want:     map[string]want{"LOG_DEBUG_PROD": debugFiring("DEBUG"), "LOG_FILE_OFF": resolved},
+			want:     map[string]want{"LOG_TRACE_PROD": resolved, "LOG_FILE_OFF": resolved},
 		},
 		{
-			name:     "file level debug",
-			snapshot: configSnapshot(fileLog(true, "debug")),
-			want:     map[string]want{"LOG_DEBUG_PROD": debugFiring("debug"), "LOG_FILE_OFF": resolved},
+			name:     "file level TRACE",
+			snapshot: configSnapshot(fileLog(true, "TRACE")),
+			want:     map[string]want{"LOG_TRACE_PROD": traceFiring("TRACE"), "LOG_FILE_OFF": resolved},
 		},
 		{
 			name:     "file level trace",
 			snapshot: configSnapshot(fileLog(true, "trace")),
-			want:     map[string]want{"LOG_DEBUG_PROD": debugFiring("trace"), "LOG_FILE_OFF": resolved},
+			want:     map[string]want{"LOG_TRACE_PROD": traceFiring("trace"), "LOG_FILE_OFF": resolved},
 		},
 		{
 			name:     "file level INFO",
 			snapshot: configSnapshot(fileLog(true, "INFO")),
-			want:     map[string]want{"LOG_DEBUG_PROD": resolved, "LOG_FILE_OFF": resolved},
+			want:     map[string]want{"LOG_TRACE_PROD": resolved, "LOG_FILE_OFF": resolved},
 		},
 		{
-			name:     "file logging off with DEBUG",
-			snapshot: configSnapshot(fileLog(false, "DEBUG")),
+			name:     "file logging off with TRACE",
+			snapshot: configSnapshot(fileLog(false, "TRACE")),
 			want: map[string]want{
-				"LOG_DEBUG_PROD": resolved,
+				"LOG_TRACE_PROD": resolved,
 				"LOG_FILE_OFF":   firing("health.rule.log_file_off.message", nil),
 			},
 		},
@@ -73,14 +75,14 @@ func TestLoggingRules(t *testing.T) {
 			snapshot: configSnapshot(func(cfg *model.Config) {
 				cfg.LogSettings.EnableFile = nil
 			}),
-			want: map[string]want{"LOG_DEBUG_PROD": configUnknown, "LOG_FILE_OFF": configUnknown},
+			want: map[string]want{"LOG_TRACE_PROD": configUnknown, "LOG_FILE_OFF": configUnknown},
 		},
 		{
 			name: "file level unreadable",
 			snapshot: configSnapshot(func(cfg *model.Config) {
 				cfg.LogSettings.FileLevel = nil
 			}),
-			want: map[string]want{"LOG_DEBUG_PROD": configUnknown, "LOG_FILE_OFF": resolved},
+			want: map[string]want{"LOG_TRACE_PROD": configUnknown, "LOG_FILE_OFF": resolved},
 		},
 	}
 
@@ -90,6 +92,14 @@ func TestLoggingRules(t *testing.T) {
 			assertRules(t, rules, tc.snapshot, tc.want)
 		})
 	}
+}
+
+func TestLogDebugProdIsRetired(t *testing.T) {
+	t.Parallel()
+
+	_, registered := healthcheck.Builtin().Get("LOG_DEBUG_PROD")
+	assert.False(t, registered)
+	assert.True(t, healthcheck.Builtin().IsRetired("LOG_DEBUG_PROD"), "stored LOG_DEBUG_PROD findings must age out without logging a missing rule")
 }
 
 func TestLogWebhookPayloads(t *testing.T) {

@@ -25,11 +25,19 @@ export const LOG_WEBHOOK_PAYLOADS = {
     fire: {LogSettings: {EnableWebhookDebugging: true}},
 };
 
+export const LOG_TRACE_PROD = {
+    code: 'LOG_TRACE_PROD',
+    title: 'File logging at trace level',
+    fire: {LogSettings: {FileLevel: 'TRACE'}},
+    clear: {LogSettings: {FileLevel: 'DEBUG'}},
+};
+
 // Internal-only: evaluated and stored, but never returned to the product.
-export const LOG_DEBUG_PROD = {
-    code: 'LOG_DEBUG_PROD',
-    title: 'File logging at debug or trace level',
-    fire: {LogSettings: {FileLevel: 'DEBUG'}},
+export const PLUGINS_OFF = {
+    code: 'PLUGINS_OFF',
+    title: 'Plugins disabled',
+    fire: {PluginSettings: {Enable: false}},
+    clear: {PluginSettings: {Enable: true}},
 };
 
 // Never switched on by these specs.
@@ -131,11 +139,12 @@ export function registerSiteHealthHooks() {
 
     test.beforeEach(async ({pw}) => {
         const {adminClient} = await pw.getAdminClient();
-        const {ServiceSettings, LogSettings, SiteHealthSettings} = await adminClient.getConfig();
+        const {ServiceSettings, LogSettings, PluginSettings, SiteHealthSettings} = await adminClient.getConfig();
 
         savedConfig = {
             ServiceSettings: {ExtendSessionLengthWithActivity: ServiceSettings.ExtendSessionLengthWithActivity},
             LogSettings: {EnableWebhookDebugging: LogSettings.EnableWebhookDebugging, FileLevel: LogSettings.FileLevel},
+            PluginSettings: {Enable: PluginSettings.Enable},
             SiteHealthSettings: {EnableAutomaticChecks: SiteHealthSettings.EnableAutomaticChecks},
         };
     });
@@ -144,12 +153,13 @@ export function registerSiteHealthHooks() {
         const {adminClient} = await pw.getAdminClient();
         let findingConfigChanged = false;
         try {
-            const {ServiceSettings, LogSettings} = await adminClient.getConfig();
+            const {ServiceSettings, LogSettings, PluginSettings} = await adminClient.getConfig();
             findingConfigChanged =
                 ServiceSettings.ExtendSessionLengthWithActivity !==
                     savedConfig.ServiceSettings?.ExtendSessionLengthWithActivity ||
                 LogSettings.EnableWebhookDebugging !== savedConfig.LogSettings?.EnableWebhookDebugging ||
-                LogSettings.FileLevel !== savedConfig.LogSettings?.FileLevel;
+                LogSettings.FileLevel !== savedConfig.LogSettings?.FileLevel ||
+                PluginSettings.Enable !== savedConfig.PluginSettings?.Enable;
         } finally {
             await adminClient.patchConfig(savedConfig);
         }
@@ -161,7 +171,7 @@ export function registerSiteHealthHooks() {
 
         // Mutes are stored with the finding and outlive the test.
         const {evaluated_at: evaluatedAt, findings} = await adminClient.getHealthFindings({muted: 'included'});
-        const codes = [SESSION_EXTEND_OFF.code, LOG_WEBHOOK_PAYLOADS.code];
+        const codes = [SESSION_EXTEND_OFF.code, LOG_WEBHOOK_PAYLOADS.code, LOG_TRACE_PROD.code];
         for (const finding of findings.filter(({code, muted_at: mutedAt}) => codes.includes(code) && mutedAt)) {
             await adminClient.unmuteHealthFinding(finding.fingerprint);
         }

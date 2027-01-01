@@ -1806,7 +1806,7 @@ type LogSettings struct {
 
 func NewLogSettings() *LogSettings {
 	settings := &LogSettings{}
-	settings.SetDefaults()
+	settings.SetDefaults(false)
 	return settings
 }
 
@@ -1847,7 +1847,7 @@ func isValidLogLevelName(level string) bool {
 	return false
 }
 
-func (s *LogSettings) SetDefaults() {
+func (s *LogSettings) SetDefaults(isUpdate bool) {
 	if s.EnableConsole == nil {
 		s.EnableConsole = new(true)
 	}
@@ -1864,8 +1864,13 @@ func (s *LogSettings) SetDefaults() {
 		s.EnableFile = new(true)
 	}
 
+	// Existing installs keep INFO: their rotated log files have no maximum age.
 	if s.FileLevel == nil {
-		s.FileLevel = new("INFO")
+		if isUpdate {
+			s.FileLevel = new("INFO")
+		} else {
+			s.FileLevel = new("DEBUG")
+		}
 	}
 
 	if s.FileLocation == nil {
@@ -4653,7 +4658,7 @@ func (o *Config) SetDefaults() {
 	o.ThemeSettings.SetDefaults()
 	o.CacheSettings.SetDefaults()
 	o.ClusterSettings.SetDefaults()
-	o.LogSettings.SetDefaults()
+	o.LogSettings.SetDefaults(isUpdate)
 	o.PluginSettings.SetDefaults(o.LogSettings, o.MetricsSettings)
 	o.AnalyticsSettings.SetDefaults()
 	o.ComplianceSettings.SetDefaults()

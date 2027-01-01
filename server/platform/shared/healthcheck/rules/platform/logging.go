@@ -11,22 +11,31 @@ import (
 )
 
 func init() {
-	healthcheck.Register(logDebugProd, logFileOff, logWebhookPayloads, metricsOff)
+	healthcheck.Register(logTraceProd, logFileOff, logWebhookPayloads, metricsOff)
+	healthcheck.Retire("LOG_DEBUG_PROD")
+}
+
+// LOG_DEBUG_PROD findings stored before LOG_TRACE_PROD replaced it render these ids until
+// retention removes them.
+var _ = []string{
+	healthcheck.TranslationId("health.rule.log_debug_prod.title"),
+	healthcheck.TranslationId("health.rule.log_debug_prod.message"),
+	healthcheck.TranslationId("health.rule.log_debug_prod.remediation"),
 }
 
 const loggingConsolePath = "/admin_console/environment/logging"
 
-var logDebugProd = healthcheck.Rule{
-	Code:          "LOG_DEBUG_PROD",
+var logTraceProd = healthcheck.Rule{
+	Code:          "LOG_TRACE_PROD",
 	Area:          model.AreaPlatform,
 	Severity:      healthcheck.SeverityInfo,
-	TitleID:       healthcheck.TranslationId("health.rule.log_debug_prod.title"),
-	RemediationID: healthcheck.TranslationId("health.rule.log_debug_prod.remediation"),
+	TitleID:       healthcheck.TranslationId("health.rule.log_trace_prod.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.log_trace_prod.remediation"),
 	ConsolePath:   loggingConsolePath,
-	Surface:       healthcheck.SurfaceInternal,
+	Surface:       healthcheck.SurfaceProduct,
 	Volatility:    healthcheck.VolatilityStable,
 	Subject:       "LogSettings.FileLevel",
-	Eval:          healthcheck.Gate(fileLogging, healthcheck.ReasonConfigUnavailable, evalLogDebugProd),
+	Eval:          healthcheck.Gate(fileLogging, healthcheck.ReasonConfigUnavailable, evalLogTraceProd),
 }
 
 var logFileOff = healthcheck.Rule{
@@ -84,13 +93,13 @@ func evalLogWebhookPayloads(s *healthcheck.Snapshot) healthcheck.Result {
 	}
 }
 
-func evalLogDebugProd(s *healthcheck.Snapshot) healthcheck.Result {
+func evalLogTraceProd(s *healthcheck.Snapshot) healthcheck.Result {
 	level, ok := s.ConfigString(func(cfg *model.Config) *string { return cfg.LogSettings.FileLevel })
 	switch {
 	case !ok:
 		return healthcheck.Unknown(healthcheck.ReasonConfigUnavailable)
-	case strings.EqualFold(level, "debug"), strings.EqualFold(level, "trace"):
-		return healthcheck.Firing(healthcheck.TranslationId("health.rule.log_debug_prod.message")).WithDetail("level", level)
+	case strings.EqualFold(level, "trace"):
+		return healthcheck.Firing(healthcheck.TranslationId("health.rule.log_trace_prod.message")).WithDetail("level", level)
 	default:
 		return healthcheck.Resolved()
 	}

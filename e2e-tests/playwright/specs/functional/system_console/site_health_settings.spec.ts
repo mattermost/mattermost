@@ -7,7 +7,8 @@ import {duration, expect, hasCustomPermissionsSchemesLicense, test} from '@matte
 
 import {
     ENTERPRISE_TIER,
-    LOG_DEBUG_PROD,
+    LOG_TRACE_PROD,
+    PLUGINS_OFF,
     PROFESSIONAL_TIER,
     SESSION_EXTEND_OFF,
     formatLogFilterDate,
@@ -56,12 +57,13 @@ test('never shows internal-only findings', {tag: '@system_console'}, async ({pw}
 
     const {adminUser, adminClient} = await pw.initSetup();
 
-    // # Evaluate with file logging below debug, so the rule fires for the first time in the run under test
-    await adminClient.patchConfig({LogSettings: {FileLevel: 'INFO'}});
+    // # Evaluate with plugins enabled, so the rule fires for the first time in the run under test. The run logs
+    // # each change of state at debug level, so keep the file log at debug.
+    await adminClient.patchConfig({...PLUGINS_OFF.clear, ...LOG_TRACE_PROD.clear});
     await runHealthCheck(adminClient);
 
     const startedAt = Date.now();
-    await adminClient.patchConfig({...LOG_DEBUG_PROD.fire, ...SESSION_EXTEND_OFF.fire});
+    await adminClient.patchConfig({...PLUGINS_OFF.fire, ...SESSION_EXTEND_OFF.fire});
 
     const {systemConsolePage} = await pw.testBrowser.login(adminUser);
     const siteHealth = systemConsolePage.siteHealth;
@@ -70,7 +72,7 @@ test('never shows internal-only findings', {tag: '@system_console'}, async ({pw}
     await systemConsolePage.gotoSiteHealth();
     await siteHealth.runChecks();
 
-    // * Verify the rule fired: the run logs each change of state at debug level, which the file log now keeps
+    // * Verify the rule fired: the run logs each change of state at debug level, which the file log keeps
     await expect
         .poll(async () => {
             const logsByNode = await adminClient.getLogs({
@@ -78,21 +80,60 @@ test('never shows internal-only findings', {tag: '@system_console'}, async ({pw}
                 log_levels: [],
                 date_from: formatLogFilterDate(startedAt - 5000),
                 date_to: '',
-                fields: {msg: ['Health finding changed state'], code: [LOG_DEBUG_PROD.code], to: ['firing']},
+                fields: {msg: ['Health finding changed state'], code: [PLUGINS_OFF.code], to: ['firing']},
             });
             return Object.values(logsByNode).flat().length;
         })
         .toBeGreaterThan(0);
 
     // * Verify the findings API doesn't return it
-    expect(await getStoredFinding(adminClient, LOG_DEBUG_PROD.code)).toBeUndefined();
+    expect(await getStoredFinding(adminClient, PLUGINS_OFF.code)).toBeUndefined();
 
     // * Verify Open and Info list the product finding that fired with it, but not the internal one
     for (const tab of [siteHealth.openTab, siteHealth.infoTab]) {
         await tab.click();
         await expect(siteHealth.finding(SESSION_EXTEND_OFF.title).container).toBeVisible();
-        await expect(siteHealth.finding(LOG_DEBUG_PROD.title).container).not.toBeVisible();
+        await expect(siteHealth.finding(PLUGINS_OFF.title).container).not.toBeVisible();
     }
+});
+
+/**
+ * @objective Verify the file log level finding is shown to admins at trace level, and not at debug level,
+ * the default on new installations.
+ */
+test('shows a trace file log level, but not debug, to admins', {tag: '@system_console'}, async ({pw}) => {
+    await skipUnlessLicensed(pw, ENTERPRISE_TIER);
+
+    const {adminUser, adminClient} = await pw.initSetup();
+    await adminClient.patchConfig(LOG_TRACE_PROD.clear);
+
+    const {systemConsolePage} = await pw.testBrowser.login(adminUser);
+    const siteHealth = systemConsolePage.siteHealth;
+
+    // # Open Site health and run the checks with the file log at debug
+    await systemConsolePage.gotoSiteHealth();
+    await siteHealth.runChecks();
+
+    // * Verify no file log level finding is open
+    await expect(siteHealth.finding(LOG_TRACE_PROD.title).container).not.toBeVisible();
+    const atDebug = await getStoredFinding(adminClient, LOG_TRACE_PROD.code);
+    expect(atDebug?.state ?? 'resolved').toBe('resolved');
+
+    // # Set the file log to trace and run the checks again
+    await adminClient.patchConfig(LOG_TRACE_PROD.fire);
+    await siteHealth.runChecks();
+
+    // * Verify Open lists the finding under Info
+    const row = siteHealth.section('Info').finding(LOG_TRACE_PROD.title);
+    await expect(row.container).toBeVisible();
+    await expect(row.area).toHaveText('Platform');
+
+    // * Verify it says how to fix it and links to the logging settings
+    await row.expand();
+    await expect(row.remediation).toHaveText(
+        'If you are not actively troubleshooting, set LogSettings.FileLevel to DEBUG, which keeps the detail Mattermost Support needs.',
+    );
+    await expect(row.openSettingLink).toHaveAttribute('href', /\/admin_console\/environment\/logging$/);
 });
 
 /**

@@ -142,7 +142,7 @@ func TestRegistered(t *testing.T) {
 		{filestoreDiskLow, "FILESTORE_DISK_LOW", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, filestoreDiskSpaceSubject, false, true},
 		{filestoreDiskFull, "FILESTORE_DISK_FULL", healthcheck.SeverityCritical, healthcheck.SurfaceProduct, healthcheck.VolatilityThreshold, filestoreDiskSpaceSubject, false, true},
 		{filestoreUnreachable, "FILESTORE_UNREACHABLE", healthcheck.SeverityWarning, healthcheck.SurfaceProduct, healthcheck.VolatilityProbe, "FileSettings.DriverName", false, false},
-		{logDebugProd, "LOG_DEBUG_PROD", healthcheck.SeverityInfo, healthcheck.SurfaceInternal, healthcheck.VolatilityStable, "LogSettings.FileLevel", false, false},
+		{logTraceProd, "LOG_TRACE_PROD", healthcheck.SeverityInfo, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "LogSettings.FileLevel", false, false},
 		{logFileOff, "LOG_FILE_OFF", healthcheck.SeverityInfo, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "LogSettings.EnableFile", false, false},
 		{metricsOff, "METRICS_OFF", healthcheck.SeverityInfo, healthcheck.SurfaceProduct, healthcheck.VolatilityStable, "MetricsSettings.Enable", false, false},
 		{pluginsOff, "PLUGINS_OFF", healthcheck.SeverityInfo, healthcheck.SurfaceInternal, healthcheck.VolatilityStable, "PluginSettings.Enable", false, false},

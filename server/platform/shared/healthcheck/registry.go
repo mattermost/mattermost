@@ -13,14 +13,16 @@ import (
 )
 
 type Registry struct {
-	rules  []Rule
-	byCode map[string]Rule
+	rules   []Rule
+	byCode  map[string]Rule
+	retired map[string]struct{}
 }
 
 func NewRegistry() *Registry {
 	return &Registry{
-		rules:  []Rule{},
-		byCode: map[string]Rule{},
+		rules:   []Rule{},
+		byCode:  map[string]Rule{},
+		retired: map[string]struct{}{},
 	}
 }
 
@@ -29,6 +31,19 @@ func (r *Registry) Register(rules ...Rule) {
 		r.rules = append(r.rules, rule)
 		r.byCode[rule.Code] = rule
 	}
+}
+
+// Retire records the codes of rules that were removed or renamed. Their stored findings are no
+// longer evaluated and age out through retention without being reported as missing rules.
+func (r *Registry) Retire(codes ...string) {
+	for _, code := range codes {
+		r.retired[code] = struct{}{}
+	}
+}
+
+func (r *Registry) IsRetired(code string) bool {
+	_, ok := r.retired[code]
+	return ok
 }
 
 func (r *Registry) Rules() []Rule {
@@ -68,6 +83,9 @@ func (r *Registry) Validate() error {
 				validationErrs = append(validationErrs, fmt.Errorf("duplicate rule code %q", rule.Code))
 			}
 			seen[rule.Code] = struct{}{}
+			if r.IsRetired(rule.Code) {
+				validationErrs = append(validationErrs, fmt.Errorf("rule code %q is retired", rule.Code))
+			}
 		}
 
 		if rule.Eval == nil && rule.EvalNode == nil {
@@ -112,6 +130,10 @@ var builtinRegistry = NewRegistry()
 
 func Register(rules ...Rule) {
 	builtinRegistry.Register(rules...)
+}
+
+func Retire(codes ...string) {
+	builtinRegistry.Retire(codes...)
 }
 
 func Builtin() *Registry {

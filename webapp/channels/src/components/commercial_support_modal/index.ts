@@ -15,7 +15,8 @@ function mapStateToProps(state: GlobalState) {
     const license = getLicense(state);
     const isCloud = license.Cloud === 'true';
     const currentUser = getCurrentUser(state);
-    const showBannerWarning = (config.EnableFile !== 'true' || config.FileLevel !== 'DEBUG') && !(isCloud);
+    const fileLevel = config.FileLevel?.toUpperCase();
+    const showBannerWarning = (config.EnableFile !== 'true' || (fileLevel !== 'DEBUG' && fileLevel !== 'TRACE')) && !(isCloud);
     const packetContents = [
         {id: 'basic.contents', label: 'Basic contents', selected: true, mandatory: true},
         {id: 'basic.server.logs', label: 'Server logs', selected: true, mandatory: false},

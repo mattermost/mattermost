@@ -957,6 +957,41 @@ func TestConfigDefaultFileSettingsDirectory(t *testing.T) {
 	require.Equal(t, *c1.FileSettings.Directory, "./data/")
 }
 
+func TestConfigDefaultLogSettingsFileLevel(t *testing.T) {
+	for name, tc := range map[string]struct {
+		cfg      Config
+		expected string
+	}{
+		"new install": {
+			cfg:      Config{},
+			expected: "DEBUG",
+		},
+		"existing install": {
+			cfg:      Config{ServiceSettings: ServiceSettings{SiteURL: new("https://example.com")}},
+			expected: "INFO",
+		},
+		"existing install keeps its level": {
+			cfg: Config{
+				ServiceSettings: ServiceSettings{SiteURL: new("https://example.com")},
+				LogSettings:     LogSettings{FileLevel: new("ERROR")},
+			},
+			expected: "ERROR",
+		},
+		"new install keeps its level": {
+			cfg:      Config{LogSettings: LogSettings{FileLevel: new("INFO")}},
+			expected: "INFO",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			tc.cfg.SetDefaults()
+
+			assert.Equal(t, tc.expected, *tc.cfg.LogSettings.FileLevel)
+			assert.Equal(t, "DEBUG", *tc.cfg.LogSettings.ConsoleLevel)
+			assert.Nil(t, tc.cfg.LogSettings.isValid())
+		})
+	}
+}
+
 func TestConfigDefaultEmailNotificationContentsType(t *testing.T) {
 	c1 := Config{}
 	c1.SetDefaults()
@@ -3442,7 +3477,7 @@ func TestLogSettingsIsValid(t *testing.T) {
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			test.LogSettings.SetDefaults()
+			test.LogSettings.SetDefaults(false)
 
 			appErr := test.LogSettings.isValid()
 			if test.ExpectError {
@@ -5323,7 +5358,7 @@ func validateAdvancedLoggingJSON(audit bool, raw json.RawMessage) *AppError {
 		return settings.isValid()
 	}
 	settings := LogSettings{AdvancedLoggingJSON: raw}
-	settings.SetDefaults()
+	settings.SetDefaults(false)
 	return settings.isValid()
 }
 
