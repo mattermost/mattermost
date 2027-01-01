@@ -521,4 +521,69 @@ describe('useSubmit', () => {
         // hook itself must not run the callback on a successful submit.
         expect(afterOptimisticSubmit).not.toHaveBeenCalled();
     });
+
+    it('should report a completed submit through onSubmitted', async () => {
+        const onSubmitted = jest.fn();
+
+        const {result} = renderHookWithContext(() => useSubmit(
+            mockDraft,
+            mockPostError,
+            'channel_id',
+            '',
+            mockServerError,
+            mockLastBlurAt,
+            mockFocusTextbox,
+            mockSetServerError,
+            mockSetShowPreview,
+            mockHandleDraftChange,
+            mockPrioritySubmitCheck,
+            mockAfterOptimisticSubmit,
+            mockAfterSubmit,
+            false,
+            false,
+            'post_id',
+            undefined,
+            undefined,
+            onSubmitted,
+        ), getBaseState());
+
+        const [handleSubmit] = result.current;
+
+        await handleSubmit();
+
+        expect(onSubmitted).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not report a failed or skipped submit through onSubmitted', async () => {
+        const onSubmitted = jest.fn();
+        jest.mocked(onSubmit).mockReturnValueOnce(() => Promise.resolve({error: {message: 'nope', server_error_id: 'x', status_code: 500}}));
+
+        const {result} = renderHookWithContext(() => useSubmit(
+            mockDraft,
+            mockPostError,
+            'channel_id',
+            '',
+            mockServerError,
+            mockLastBlurAt,
+            mockFocusTextbox,
+            mockSetServerError,
+            mockSetShowPreview,
+            mockHandleDraftChange,
+            mockPrioritySubmitCheck,
+            mockAfterOptimisticSubmit,
+            mockAfterSubmit,
+            false,
+            false,
+            'post_id',
+            undefined,
+            undefined,
+            onSubmitted,
+        ), getBaseState());
+
+        const [handleSubmit] = result.current;
+
+        await handleSubmit();
+
+        expect(onSubmitted).not.toHaveBeenCalled();
+    });
 });
