@@ -52,7 +52,7 @@ class MockWebSocket {
     public readyState: WebSocket['readyState'] = WebSocket.CONNECTING;
 
     public onopen: (() => void) | null = null;
-    public onclose: (() => void) | null = null;
+    public onclose: ((evt?: CloseEvent) => void) | null = null;
     public onerror: (() => void) | null = null;
     public onmessage: ((evt: any) => void) | null = null;
 
@@ -660,5 +660,152 @@ describe('websocketclient', () => {
         expect(mockWebSocket.onclose).toBeTruthy();
 
         client.close();
+    });
+
+    describe('close code 1001 (Going Away)', () => {
+        test('should reconnect in 100-500ms with jitter and not count as failure', () => {
+            jest.useFakeTimers();
+            const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0.5);
+
+            const mockWebSocket = new MockWebSocket();
+            const newWebSocketFn = jest.fn((url: string) => {
+                mockWebSocket.url = url;
+                return mockWebSocket;
+            });
+
+            const closeListener = jest.fn();
+            const firstConnectListener = jest.fn();
+            const reconnectListener = jest.fn();
+
+            const client = new WebSocketClient({
+                newWebSocketFn,
+                minWebSocketRetryTime: 3000,
+                reconnectJitterRange: 2000,
+            });
+            client.addCloseListener(closeListener);
+            client.addFirstConnectListener(firstConnectListener);
+            client.addReconnectListener(reconnectListener);
+
+            client.initialize('mock.url');
+            mockWebSocket.open();
+            expect(newWebSocketFn).toHaveBeenCalledTimes(1);
+            expect(firstConnectListener).toHaveBeenCalledTimes(1);
+
+            // Simulate graceful shutdown close (1001)
+            mockWebSocket.readyState = WebSocket.CLOSED;
+            mockWebSocket.onclose?.(new CloseEvent('close', {code: 1001, wasClean: true}) as any);
+
+            // Notifies close listeners so the disconnect timestamp is recorded, without counting a failure
+            expect(closeListener).toHaveBeenCalledTimes(1);
+            expect(closeListener).toHaveBeenCalledWith(0);
+
+            // With Math.random() = 0.5, retryTime = 100 + 0.5 * 400 = 300ms
+            jest.advanceTimersByTime(299);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(1);
+
+            jest.advanceTimersByTime(1);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(2);
+
+            mockWebSocket.open();
+            expect(firstConnectListener).toHaveBeenCalledTimes(1);
+            expect(reconnectListener).toHaveBeenCalledTimes(1);
+
+            client.close();
+            randomSpy.mockRestore();
+            jest.useRealTimers();
+        });
+
+        test('should count as failure and use normal backoff if fast retry fails', () => {
+            jest.useFakeTimers();
+            const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0);
+
+            const mockWebSocket = new MockWebSocket();
+            const newWebSocketFn = jest.fn((url: string) => {
+                mockWebSocket.url = url;
+                return mockWebSocket;
+            });
+
+            const closeListener = jest.fn();
+            const reconnectListener = jest.fn();
+
+            const client = new WebSocketClient({
+                newWebSocketFn,
+                minWebSocketRetryTime: 3000,
+                reconnectJitterRange: 2000,
+            });
+            client.addCloseListener(closeListener);
+            client.addReconnectListener(reconnectListener);
+
+            client.initialize('mock.url');
+            mockWebSocket.open();
+
+            // 1001 close -> fast retry in 100ms
+            mockWebSocket.readyState = WebSocket.CLOSED;
+            mockWebSocket.onclose?.(new CloseEvent('close', {code: 1001, wasClean: true}) as any);
+
+            jest.advanceTimersByTime(100);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(2);
+
+            // Fast retry itself fails with 1006 -> should count as failure #1 and wait 3000ms
+            mockWebSocket.readyState = WebSocket.CLOSED;
+            mockWebSocket.onclose?.(new CloseEvent('close', {code: 1006, wasClean: false}) as any);
+            expect(closeListener).toHaveBeenLastCalledWith(1);
+
+            jest.advanceTimersByTime(2999);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(2);
+
+            jest.advanceTimersByTime(1);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(3);
+
+            mockWebSocket.open();
+            expect(reconnectListener).toHaveBeenCalledTimes(1);
+
+            client.close();
+            randomSpy.mockRestore();
+            jest.useRealTimers();
+        });
+
+        test('should back off normally when a fast retry is closed with 1001 again', () => {
+            jest.useFakeTimers();
+            const randomSpy = jest.spyOn(Math, 'random').mockReturnValue(0);
+
+            const mockWebSocket = new MockWebSocket();
+            const newWebSocketFn = jest.fn((url: string) => {
+                mockWebSocket.url = url;
+                return mockWebSocket;
+            });
+
+            const closeListener = jest.fn();
+
+            const client = new WebSocketClient({
+                newWebSocketFn,
+                minWebSocketRetryTime: 3000,
+                reconnectJitterRange: 2000,
+            });
+            client.addCloseListener(closeListener);
+
+            // Transport failures surface as 1001 in some native clients, so the server being unreachable
+            // must not turn into a tight retry loop.
+            client.initialize('mock.url');
+            mockWebSocket.readyState = WebSocket.CLOSED;
+            mockWebSocket.onclose?.(new CloseEvent('close', {code: 1001, wasClean: false}) as any);
+
+            jest.advanceTimersByTime(100);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(2);
+
+            mockWebSocket.readyState = WebSocket.CLOSED;
+            mockWebSocket.onclose?.(new CloseEvent('close', {code: 1001, wasClean: false}) as any);
+            expect(closeListener).toHaveBeenLastCalledWith(1);
+
+            jest.advanceTimersByTime(2999);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(2);
+
+            jest.advanceTimersByTime(1);
+            expect(newWebSocketFn).toHaveBeenCalledTimes(3);
+
+            client.close();
+            randomSpy.mockRestore();
+            jest.useRealTimers();
+        });
     });
 });

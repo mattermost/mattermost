@@ -23,6 +23,9 @@ export type WebSocketClientConfig = {
 // Custom close error codes must be in the range of 4000-4999
 const clientPingTimeoutErrCode = 4000;
 const clientSequenceMismatchErrCode = 4001;
+const goingAwayCloseCode = 1001;
+const goingAwayRetryTime = 100;
+const goingAwayJitterRange = 400;
 
 const defaultWebSocketClientConfig: WebSocketClientConfig = {
     maxWebSocketFails: 7,
@@ -49,6 +52,8 @@ export default class WebSocketClient {
     // server-sent event stream.
     private serverSequence: number;
     private connectFailCount: number;
+    private reconnectPending: boolean;
+    private goingAwayRetryPending: boolean;
     private responseCallbacks: {[x: number]: ((msg: any) => void)};
     private lastErrCode: string | null;
 
@@ -108,6 +113,8 @@ export default class WebSocketClient {
         this.responseSequence = 1;
         this.serverSequence = 0;
         this.connectFailCount = 0;
+        this.reconnectPending = false;
+        this.goingAwayRetryPending = false;
         this.responseCallbacks = {};
         this.connectionId = '';
         this.serverHostname = '';
@@ -233,7 +240,17 @@ export default class WebSocketClient {
                 console.log(`websocket closed: ${this.lastErrCode}`); //eslint-disable-line no-console
             }
 
-            this.connectFailCount++;
+            // Only one fast retry per episode: a 1001 right after a fast retry is treated as a failure,
+            // so transport errors that surface as 1001 back off instead of retrying in a tight loop.
+            const isGoingAway = !this.goingAwayRetryPending && event?.code === goingAwayCloseCode;
+            if (isGoingAway) {
+                this.goingAwayRetryPending = true;
+            }
+            this.reconnectPending = true;
+
+            if (!isGoingAway) {
+                this.connectFailCount++;
+            }
 
             this.closeCallback?.(this.connectFailCount);
             this.closeListeners.forEach((listener) => listener(this.connectFailCount));
@@ -241,21 +258,28 @@ export default class WebSocketClient {
             // Make sure we stop pinging if the connection is closed
             this.stopPingInterval();
 
-            // If we've failed a bunch of connections then start backing off
-            let retryTime = this.config.minWebSocketRetryTime;
-            if (this.connectFailCount > this.config.maxWebSocketFails) {
-                retryTime = retryTime * this.connectFailCount * this.connectFailCount;
-                if (retryTime > this.config.maxWebSocketRetryTime) {
-                    retryTime = this.config.maxWebSocketRetryTime;
+            let retryTime: number;
+            if (isGoingAway) {
+                retryTime = goingAwayRetryTime + (Math.random() * goingAwayJitterRange);
+            } else {
+                // If we've failed a bunch of connections then start backing off
+                retryTime = this.config.minWebSocketRetryTime;
+                if (this.connectFailCount > this.config.maxWebSocketFails) {
+                    retryTime = retryTime * this.connectFailCount * this.connectFailCount;
+                    if (retryTime > this.config.maxWebSocketRetryTime) {
+                        retryTime = this.config.maxWebSocketRetryTime;
+                    }
                 }
+
+                // Applying jitter to avoid thundering herd problems.
+                retryTime += Math.random() * this.config.reconnectJitterRange;
             }
 
-            // Applying jitter to avoid thundering herd problems.
-            retryTime += Math.random() * this.config.reconnectJitterRange;
-
             // If we already have a reconnect timeout waiting,
-            // we should let that handle the next connection.
-            if (this.reconnectTimeout) {
+            // we should let that handle the next connection unless this is a 1001 going-away close.
+            if (isGoingAway) {
+                this.clearReconnectTimeout();
+            } else if (this.reconnectTimeout) {
                 return;
             }
 
@@ -275,8 +299,9 @@ export default class WebSocketClient {
             }
 
             this.lastErrCode = null;
+            this.goingAwayRetryPending = false;
 
-            if (this.connectFailCount > 0) {
+            if (this.reconnectPending) {
                 console.log('websocket re-established connection'); //eslint-disable-line no-console
 
                 this.reconnectCallback?.();
@@ -285,6 +310,7 @@ export default class WebSocketClient {
                 this.firstConnectCallback?.();
                 this.firstConnectListeners.forEach((listener) => listener());
             }
+            this.reconnectPending = false;
 
             this.stopPingInterval();
 
@@ -552,6 +578,8 @@ export default class WebSocketClient {
 
     close() {
         this.connectFailCount = 0;
+        this.reconnectPending = false;
+        this.goingAwayRetryPending = false;
         this.responseSequence = 1;
         this.clearReconnectTimeout();
         this.lastErrCode = null;
