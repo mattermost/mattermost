@@ -62,7 +62,7 @@
         border-bottom: solid 1px rgba(var(--center-channel-color-rgb), 0.16);
         margin: 0;
 
-        span {
+        span:not(.more-modal__preference-checkbox span) {
             color: rgba(var(--center-channel-color-rgb), 0.75);
             font-size: 12px;
             line-height: 16px;
@@ -79,40 +79,14 @@
             align-items: center;
             justify-content: center;
 
-            .get-app__checkbox {
-                position: relative;
-                display: flex;
-                width: 16px;
-                height: 16px;
+            .more-modal__preference-checkbox {
+                width: auto;
                 align-items: center;
-                border: 1px solid rgba(var(--center-channel-color-rgb), 0.24);
-                border-radius: var(--radius-xs);
-                margin-right: 6px;
-                background-color: var(--center-channel-bg);
-
-                &.checked {
-                    border: none;
-                }
-
-                svg {
-                    position: absolute;
-                    top: 0;
-                    left: 0;
-                    width: 16px;
-                    height: 16px;
-                    fill: var(--button-bg);
-                }
+                color: rgba(var(--center-channel-color-rgb), 0.75);
             }
 
-            #hideJoinedPreferenceCheckbox,
-            #hideArchivedPreferenceCheckbox {
-                display: flex;
-                align-items: center;
-                cursor: pointer;
-            }
-
-            #hideArchivedPreferenceCheckbox {
-                margin-right: 16px;
+            .more-modal__preference-checkbox + .more-modal__preference-checkbox {
+                margin-left: 16px;
             }
 
             #menuWrapper {

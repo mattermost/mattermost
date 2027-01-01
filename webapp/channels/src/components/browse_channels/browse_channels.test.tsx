@@ -940,8 +940,8 @@ describe('components/BrowseChannels', () => {
         });
 
         // Starts checked (hidden by default); unchecking persists 'false'.
-        const hideArchived = screen.getByLabelText('Hide archived channels');
-        expect(hideArchived).toHaveAttribute('aria-checked', 'true');
+        const hideArchived = screen.getByRole('checkbox', {name: 'Hide archived channels'});
+        expect(hideArchived).toBeChecked();
 
         await user.click(hideArchived);
 
