@@ -5,9 +5,9 @@ import {expect, test} from '@mattermost/playwright-lib';
 import type {ChannelsPage} from '@mattermost/playwright-lib';
 
 const statuses = [
-    {menu: 'Away', label: 'Away', command: '/away', reply: 'You are now away'},
-    {menu: 'Offline', label: 'Offline', command: '/offline', reply: 'You are now offline'},
-    {menu: 'Online', label: 'Online', command: '/online', reply: 'You are now online'},
+    {item: 'away', label: 'Away'},
+    {item: 'offline', label: 'Offline'},
+    {item: 'online', label: 'Online'},
 ] as const;
 
 /**
@@ -27,7 +27,7 @@ test('account menu status changes show immediately', {tag: '@status'}, async ({p
     // # Set Away, Offline, then Online from the account menu
     for (const status of statuses) {
         const menu = await channelsPage.openUserAccountMenu();
-        await menu.container.getByRole('menuitem', {name: status.menu, exact: true}).click();
+        await menu[status.item].click();
 
         // * The account button describes the new status
         await expectStatus(channelsPage, status.label);

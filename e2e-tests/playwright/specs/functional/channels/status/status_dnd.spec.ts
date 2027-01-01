@@ -107,7 +107,7 @@ async function pickLastTime(page: Page) {
     await page.locator('#time_button').click();
     const timeMenu = page.locator('#expiryTimeMenu');
     await expect(timeMenu).toBeVisible();
-    await timeMenu.getByRole('menuitem').last().click();
+    await timeMenu.getByRole('menuitemradio').last().click();
 }
 
 function expectStatus(channelsPage: ChannelsPage, label: string) {
