@@ -30,8 +30,8 @@ func getSharedChannels(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -74,8 +74,8 @@ func getRemoteClusterInfo(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -111,8 +111,8 @@ func getSharedChannelRemotesByRemoteCluster(c *Context, w http.ResponseWriter, r
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -157,8 +157,8 @@ func inviteRemoteClusterToChannel(c *Context, w http.ResponseWriter, r *http.Req
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -213,8 +213,8 @@ func uninviteRemoteClusterToChannel(c *Context, w http.ResponseWriter, r *http.R
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -268,8 +268,8 @@ func getSharedChannelRemotes(c *Context, w http.ResponseWriter, r *http.Request)
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 

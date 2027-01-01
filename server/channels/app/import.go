@@ -337,9 +337,9 @@ func (a *App) bulkImport(rctx request.CTX, jsonlReader io.Reader, attachmentsRea
 		}
 
 		if lineNumber == 1 {
-			importDataFileVersion, appErr := processImportDataFileVersionLine(line)
-			if appErr != nil {
-				return lineNumber, appErr
+			importDataFileVersion, err := processImportDataFileVersionLine(line)
+			if err != nil {
+				return lineNumber, model.AsAppError(err)
 			}
 
 			if importDataFileVersion != 1 {
@@ -605,7 +605,7 @@ func rewriteChannelName(line *imports.LineImportData, sourceChannel, destChannel
 	}
 }
 
-func processImportDataFileVersionLine(line imports.LineImportData) (int, *model.AppError) {
+func processImportDataFileVersionLine(line imports.LineImportData) (int, error) {
 	if line.Type != "version" || line.Version == nil {
 		return -1, model.NewAppError("BulkImport", "app.import.process_import_data_file_version_line.invalid_version.error", nil, "", http.StatusBadRequest)
 	}

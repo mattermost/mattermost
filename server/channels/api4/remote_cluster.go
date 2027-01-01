@@ -35,8 +35,8 @@ func (api *API) InitRemoteCluster() {
 
 func remoteClusterPing(c *Context, w http.ResponseWriter, r *http.Request) {
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -82,19 +82,19 @@ func remoteClusterPing(c *Context, w http.ResponseWriter, r *http.Request) {
 
 func remoteClusterAcceptMessage(c *Context, w http.ResponseWriter, r *http.Request) {
 	// make sure remote cluster service is running.
-	service, appErr := c.App.GetRemoteClusterService()
-	if appErr != nil {
-		c.Err = appErr
+	service, err := c.App.GetRemoteClusterService()
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 
 	var frame model.RemoteClusterFrame
-	if err := json.NewDecoder(r.Body).Decode(&frame); err != nil {
+	if err = json.NewDecoder(r.Body).Decode(&frame); err != nil {
 		c.Err = model.NewAppError("remoteClusterAcceptMessage", "api.unmarshal_error", nil, "", http.StatusBadRequest).Wrap(err)
 		return
 	}
 
-	appErr = frame.IsValid()
+	appErr := frame.IsValid()
 	if appErr != nil {
 		c.Err = appErr
 		return
@@ -135,9 +135,9 @@ func remoteClusterAcceptMessage(c *Context, w http.ResponseWriter, r *http.Reque
 
 func remoteClusterConfirmInvite(c *Context, w http.ResponseWriter, r *http.Request) {
 	// make sure remote cluster service is running.
-	rcs, appErr := c.App.GetRemoteClusterService()
-	if appErr != nil {
-		c.Err = appErr
+	rcs, err := c.App.GetRemoteClusterService()
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -162,8 +162,8 @@ func remoteClusterConfirmInvite(c *Context, w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	rc, err := c.App.GetRemoteCluster(frame.RemoteId, false)
-	if err != nil {
+	rc, appErr := c.App.GetRemoteCluster(frame.RemoteId, false)
+	if appErr != nil {
 		c.SetInvalidRemoteIdError(frame.RemoteId)
 		return
 	}
@@ -333,8 +333,8 @@ func getRemoteClusters(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -379,8 +379,8 @@ func createRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -456,9 +456,9 @@ func remoteClusterAcceptInvite(c *Context, w http.ResponseWriter, r *http.Reques
 	}
 
 	// make sure remote cluster service is enabled.
-	rcs, appErr := c.App.GetRemoteClusterService()
-	if appErr != nil {
-		c.Err = appErr
+	rcs, err := c.App.GetRemoteClusterService()
+	if err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -535,8 +535,8 @@ func generateRemoteClusterInvite(c *Context, w http.ResponseWriter, r *http.Requ
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -594,8 +594,8 @@ func getRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -623,8 +623,8 @@ func patchRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 
@@ -676,8 +676,8 @@ func deleteRemoteCluster(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// make sure remote cluster service is enabled.
-	if _, appErr := c.App.GetRemoteClusterService(); appErr != nil {
-		c.Err = appErr
+	if _, err := c.App.GetRemoteClusterService(); err != nil {
+		c.SetError(err)
 		return
 	}
 

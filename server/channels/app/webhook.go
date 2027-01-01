@@ -1202,5 +1202,8 @@ func (a *App) HandleCommandWebhook(rctx request.CTX, hookID string, response *mo
 	}
 
 	_, err := a.HandleCommandResponse(rctx, cmd, args, response, false)
-	return err
+	if err != nil {
+		return model.AsAppError(err)
+	}
+	return nil
 }

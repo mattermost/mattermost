@@ -40,9 +40,9 @@ func getAgentsStatus(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func getAgents(c *Context, w http.ResponseWriter, r *http.Request) {
-	agents, appErr := c.App.GetAgents(c.AppContext, c.AppContext.Session().UserId)
-	if appErr != nil {
-		c.Err = model.NewAppError("Api4.getAgents", "app.agents.get_agents.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+	agents, err := c.App.GetAgents(c.AppContext, c.AppContext.Session().UserId)
+	if err != nil {
+		c.Err = model.NewAppError("Api4.getAgents", "app.agents.get_agents.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		return
 	}
 
@@ -58,9 +58,9 @@ func getAgents(c *Context, w http.ResponseWriter, r *http.Request) {
 }
 
 func getLLMServices(c *Context, w http.ResponseWriter, r *http.Request) {
-	services, appErr := c.App.GetLLMServices(c.AppContext, c.AppContext.Session().UserId)
-	if appErr != nil {
-		c.Err = model.NewAppError("Api4.getLLMServices", "app.agents.get_services.app_error", nil, "", http.StatusInternalServerError).Wrap(appErr)
+	services, err := c.App.GetLLMServices(c.AppContext, c.AppContext.Session().UserId)
+	if err != nil {
+		c.Err = model.NewAppError("Api4.getLLMServices", "app.agents.get_services.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		return
 	}
 

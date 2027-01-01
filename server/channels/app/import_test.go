@@ -337,17 +337,17 @@ func TestImportProcessImportDataFileVersionLine(t *testing.T) {
 		Version: new(1),
 	}
 	version, err := processImportDataFileVersionLine(data)
-	require.Nil(t, err, "Expected no error")
+	require.NoError(t, err, "Expected no error")
 	require.Equal(t, 1, version, "Expected version 1")
 
 	data.Type = "NotVersion"
 	_, err = processImportDataFileVersionLine(data)
-	require.NotNil(t, err, "Expected error on invalid version line.")
+	require.Error(t, err, "Expected error on invalid version line.")
 
 	data.Type = "version"
 	data.Version = nil
 	_, err = processImportDataFileVersionLine(data)
-	require.NotNil(t, err, "Expected error on invalid version line.")
+	require.Error(t, err, "Expected error on invalid version line.")
 }
 
 func GetAttachments(userID string, th *TestHelper, t *testing.T) []*model.FileInfo {

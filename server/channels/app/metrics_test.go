@@ -78,7 +78,7 @@ func TestMobileMetrics(t *testing.T) {
 			})
 		}
 
-		appErr := th.App.RegisterPerformanceReport(th.Context, &model.PerformanceReport{
+		err := th.App.RegisterPerformanceReport(th.Context, &model.PerformanceReport{
 			Version:  "0.1.0",
 			ClientID: "",
 			Labels: map[string]string{
@@ -89,7 +89,7 @@ func TestMobileMetrics(t *testing.T) {
 			Counters:   []*model.MetricSample{},
 			Histograms: histograms,
 		})
-		require.Nil(t, appErr)
+		require.NoError(t, err)
 
 		// After check
 		for _, tc := range ttcc {

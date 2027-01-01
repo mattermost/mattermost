@@ -281,7 +281,11 @@ func (a *App) ExecuteCommand(rctx request.CTX, args *model.CommandArgs) (*model.
 		return nil, appErr
 	} else if cmd != nil && response != nil {
 		response.TriggerId = clientTriggerId
-		return a.HandleCommandResponse(rctx, cmd, args, response, true)
+		resp, err := a.HandleCommandResponse(rctx, cmd, args, response, true)
+		if err != nil {
+			return resp, model.AsAppError(err)
+		}
+		return resp, nil
 	}
 
 	// Custom commands can override built ins
@@ -290,12 +294,20 @@ func (a *App) ExecuteCommand(rctx request.CTX, args *model.CommandArgs) (*model.
 		return nil, appErr
 	} else if cmd != nil && response != nil {
 		response.TriggerId = clientTriggerId
-		return a.HandleCommandResponse(rctx, cmd, args, response, false)
+		resp, err := a.HandleCommandResponse(rctx, cmd, args, response, false)
+		if err != nil {
+			return resp, model.AsAppError(err)
+		}
+		return resp, nil
 	}
 
 	cmd, response = a.tryExecuteBuiltInCommand(rctx, args, trigger, message)
 	if cmd != nil && response != nil {
-		return a.HandleCommandResponse(rctx, cmd, args, response, true)
+		resp, err := a.HandleCommandResponse(rctx, cmd, args, response, true)
+		if err != nil {
+			return resp, model.AsAppError(err)
+		}
+		return resp, nil
 	}
 
 	if len(trigger) > maxTriggerLen {
@@ -649,7 +661,7 @@ func (a *App) DoCommandRequest(rctx request.CTX, cmd *model.Command, p url.Value
 	return cmd, response, nil
 }
 
-func (a *App) HandleCommandResponse(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn bool) (*model.CommandResponse, *model.AppError) {
+func (a *App) HandleCommandResponse(rctx request.CTX, command *model.Command, args *model.CommandArgs, response *model.CommandResponse, builtIn bool) (*model.CommandResponse, error) {
 	trigger := ""
 	if args.Command != "" {
 		firstWord, _, _ := strings.Cut(args.Command, " ")

@@ -32,7 +32,7 @@ func (a *App) GetAIPluginBridgeStatus(rctx request.CTX) (bool, string) {
 }
 
 // GetAgents retrieves all available agents from the bridge API
-func (a *App) GetAgents(rctx request.CTX, userID string) ([]model.BridgeAgentInfo, *model.AppError) {
+func (a *App) GetAgents(rctx request.CTX, userID string) ([]model.BridgeAgentInfo, error) {
 	sessionUserID := ""
 	if session := rctx.Session(); session != nil {
 		sessionUserID = session.UserId
@@ -51,10 +51,10 @@ func (a *App) GetAgents(rctx request.CTX, userID string) ([]model.BridgeAgentInf
 }
 
 // GetUsersForAgents retrieves the User objects for all available agents
-func (a *App) GetUsersForAgents(rctx request.CTX, userID string) ([]*model.User, *model.AppError) {
-	agents, appErr := a.GetAgents(rctx, userID)
-	if appErr != nil {
-		return nil, appErr
+func (a *App) GetUsersForAgents(rctx request.CTX, userID string) ([]*model.User, error) {
+	agents, err := a.GetAgents(rctx, userID)
+	if err != nil {
+		return nil, err
 	}
 
 	if len(agents) == 0 {
@@ -80,7 +80,7 @@ func (a *App) GetUsersForAgents(rctx request.CTX, userID string) ([]*model.User,
 }
 
 // GetLLMServices retrieves all available LLM services from the bridge API
-func (a *App) GetLLMServices(rctx request.CTX, userID string) ([]model.BridgeServiceInfo, *model.AppError) {
+func (a *App) GetLLMServices(rctx request.CTX, userID string) ([]model.BridgeServiceInfo, error) {
 	sessionUserID := ""
 	if session := rctx.Session(); session != nil {
 		sessionUserID = session.UserId

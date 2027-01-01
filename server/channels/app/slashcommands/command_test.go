@@ -398,15 +398,17 @@ func TestHandleCommandResponse(t *testing.T) {
 	builtIn := true
 
 	_, err := th.App.HandleCommandResponse(th.Context, command, args, resp, builtIn)
-	require.NotNil(t, err)
-	require.Equal(t, err.Id, "api.command.execute_command.create_post_failed.app_error")
+	require.Error(t, err)
+	var appErr *model.AppError
+	require.ErrorAs(t, err, &appErr)
+	require.Equal(t, appErr.Id, "api.command.execute_command.create_post_failed.app_error")
 
 	resp = &model.CommandResponse{
 		Text: "message 1",
 	}
 
 	_, err = th.App.HandleCommandResponse(th.Context, command, args, resp, builtIn)
-	assert.Nil(t, err)
+	assert.NoError(t, err)
 
 	resp = &model.CommandResponse{
 		Text: "message 1",
@@ -422,8 +424,9 @@ func TestHandleCommandResponse(t *testing.T) {
 	}
 
 	_, err = th.App.HandleCommandResponse(th.Context, command, args, resp, builtIn)
-	require.NotNil(t, err)
-	require.Equal(t, err.Id, "api.command.execute_command.create_post_failed.app_error")
+	require.Error(t, err)
+	require.ErrorAs(t, err, &appErr)
+	require.Equal(t, appErr.Id, "api.command.execute_command.create_post_failed.app_error")
 
 	resp = &model.CommandResponse{
 		ExtraResponses: []*model.CommandResponse{
@@ -433,7 +436,7 @@ func TestHandleCommandResponse(t *testing.T) {
 	}
 
 	_, err = th.App.HandleCommandResponse(th.Context, command, args, resp, builtIn)
-	assert.Nil(t, err)
+	assert.NoError(t, err)
 }
 
 func TestDoCommandRequest(t *testing.T) {

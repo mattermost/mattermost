@@ -322,15 +322,18 @@ func TestPostStoreErrorClassificationCreateUpdateDelete(t *testing.T) {
 
 		reset()
 		tempPostMock.On("Get", mock.Anything, post.Id, true).Return(nil, notFound)
-		assert.Nil(t, th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, deleted))
-		appErr := th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, edited)
-		require.NotNil(t, appErr)
+		assert.NoError(t, th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, deleted))
+		err := th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, edited)
+		require.Error(t, err)
+		var appErr *model.AppError
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.post.get_post.app_error", appErr.Id)
 
 		reset()
 		tempPostMock.On("Get", mock.Anything, post.Id, true).Return(nil, plain)
-		appErr = th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, deleted)
-		require.NotNil(t, appErr)
+		err = th.App.processBroadcastHookForBurnOnRead(th.Context, "", post, deleted)
+		require.Error(t, err)
+		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "app.post.get_post.app_error", appErr.Id)
 	})
 }
