@@ -18,7 +18,6 @@ type Props = {
     className?: string;
     dataTestId?: string;
     dataPostId?: string;
-    ariaLabel?: string;
 };
 
 const isEligibleForClick = makeIsEligibleForClick('.hljs, code');
@@ -33,7 +32,6 @@ function Panel({
     className,
     dataTestId,
     dataPostId,
-    ariaLabel,
 }: Props) {
     const handleOnClick = (e: React.MouseEvent<HTMLElement>) => {
         if (isEligibleForClick(e)) {
@@ -41,12 +39,7 @@ function Panel({
         }
     };
 
-    const handleOnKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            onClick();
-        }
-    };
-
+    // Keyboard and screen reader users open the message through the title button in PanelHeader.
     return (
         <div
             data-testid={dataTestId}
@@ -61,11 +54,7 @@ function Panel({
             )}
             style={style}
             onClick={handleOnClick}
-            onKeyDown={handleOnKeyDown}
-            role='link'
-            tabIndex={0}
             ref={innerRef}
-            aria-label={ariaLabel}
         >
             {children}
         </div>

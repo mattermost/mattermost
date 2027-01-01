@@ -48,6 +48,19 @@ describe('components/AccessHistoryModal', () => {
         expect(screen.getByTestId('audit-table')).toBeInTheDocument();
     });
 
+    test('should let keyboard users focus the scrollable audit table region', () => {
+        renderWithContext(
+            <AccessHistoryModal
+                {...baseProps}
+                userAudits={['audit1', 'audit2'] as any}
+            />,
+        );
+
+        const region = screen.getByRole('region', {name: 'Access History'});
+        expect(region).toHaveAttribute('tabindex', '0');
+        expect(region).toContainElement(screen.getByTestId('audit-table'));
+    });
+
     test('should call getUserAudits on mount', () => {
         const actions = {
             getUserAudits: jest.fn(),

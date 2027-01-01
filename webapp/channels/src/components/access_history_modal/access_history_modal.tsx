@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {useEffect} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 import type {Audit} from '@mattermost/types/audits';
@@ -29,6 +29,8 @@ const AccessHistoryModal = ({
     onHide,
     userAudits,
 }: Props) => {
+    const {formatMessage} = useIntl();
+
     useEffect(() => {
         getUserAudits(currentUserId, 0, 200);
     }, [currentUserId, getUserAudits]);
@@ -63,6 +65,7 @@ const AccessHistoryModal = ({
             isStacked={true}
             compassDesign={true}
             ariaLabelledby='accessHistoryModalLabel'
+            bodyAriaLabel={formatMessage({id: 'access_history.title', defaultMessage: 'Access History'})}
         >
             <div className='access-history-modal__body'>
                 {content}

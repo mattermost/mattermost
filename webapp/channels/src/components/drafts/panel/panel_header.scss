@@ -45,6 +45,17 @@
         }
     }
 
+    &__title-button {
+        min-width: 0;
+        padding: 0;
+        border: none;
+        background: none;
+        color: inherit;
+        font-size: inherit;
+        line-height: inherit;
+        text-align: left;
+    }
+
     &__timestamp {
         padding-right: 8px;
         color: rgba(var(--center-channel-color-rgb), 0.75);

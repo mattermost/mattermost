@@ -30,6 +30,30 @@ describe('GenericModal', () => {
         expect(screen.getByText('Cancel')).toBeInTheDocument();
     });
 
+    test('bodyAriaLabel puts the scrollable body in the tab order as a labelled region', () => {
+        render(
+            wrapIntl(
+                <GenericModal
+                    {...baseProps}
+                    bodyAriaLabel='Long table'
+                >
+                    <table><tbody><tr><td>{'row'}</td></tr></tbody></table>
+                </GenericModal>,
+            ),
+        );
+
+        const region = screen.getByRole('region', {name: 'Long table'});
+        expect(region).toHaveAttribute('tabindex', '0');
+        expect(region).toContainElement(screen.getByRole('table'));
+    });
+
+    test('the body is not a region or a tab stop without bodyAriaLabel', () => {
+        render(wrapIntl(<GenericModal {...baseProps}>{'content'}</GenericModal>));
+
+        expect(screen.queryByRole('region')).not.toBeInTheDocument();
+        expect(screen.getByText('content').closest('.modal-body')).not.toHaveAttribute('tabindex');
+    });
+
     test('treats deprecated confirmButtonVariant="destructive" as destructive', () => {
         const props = {
             ...baseProps,
