@@ -57,7 +57,7 @@ export function verifyInvitationError(user: string, team: Cypress.Team, errorTex
             cy.get('.username-or-icon').should('contain', user);
             cy.get('.reason').should('have.text', errorText);
             if (verifyGuestBadge) {
-                cy.get('.username-or-icon .Tag').should('be.visible').and('have.text', 'GUEST');
+                cy.get('.username-or-icon [data-testid="guest-tag"]').should('be.visible').and('have.text', 'GUEST');
             }
         });
         cy.findByTestId('confirm-done').should('be.visible').and('not.be.disabled').click();
@@ -79,7 +79,7 @@ export function verifyInvitationSuccess(user: string, team: Cypress.Team, succes
             cy.get('.username-or-icon').should('contain', user);
             cy.get('.reason').should('have.text', successText);
             if (verifyGuestBadge) {
-                cy.get('.username-or-icon .Tag').should('be.visible').and('have.text', 'GUEST');
+                cy.get('.username-or-icon [data-testid="guest-tag"]').should('be.visible').and('have.text', 'GUEST');
             }
         });
         cy.findByTestId('confirm-done').should('be.visible').and('not.be.disabled').click();

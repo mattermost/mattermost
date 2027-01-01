@@ -84,7 +84,7 @@ describe('Guest Account - Guest User Experience', () => {
 
         // * Verify Guest Badge is not displayed at Search auto-complete
         cy.contains('.suggestion-list__item', guestUser.username).should('be.visible').within(($el) => {
-            cy.wrap($el).find('.Tag').should('not.exist');
+            cy.wrap($el).find('[data-testid="guest-tag"]').should('not.exist');
         });
     });
 });

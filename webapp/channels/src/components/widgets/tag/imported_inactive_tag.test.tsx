@@ -16,7 +16,9 @@ describe('components/widgets/tag/ImportedInactiveTag', () => {
         expect(text).toBeInTheDocument();
 
         const tag = text.parentElement;
-        expect(tag).toHaveClass('Tag', 'ImportedInactiveTag', 'Tag--xs');
+        expect(tag).toHaveClass('Tag', 'ImportedInactiveTag');
+        expect(tag).toHaveAttribute('data-testid', 'imported-inactive-tag');
+        expect(tag?.className).toMatch(/tag--size-small/);
     });
 
     test('should render with custom className', () => {
@@ -24,14 +26,15 @@ describe('components/widgets/tag/ImportedInactiveTag', () => {
 
         const text = screen.getByText('IMPORTED - INACTIVE');
         const tag = text.parentElement;
-        expect(tag).toHaveClass('Tag', 'ImportedInactiveTag', 'user-popover__role', 'Tag--xs');
+        expect(tag).toHaveClass('Tag', 'ImportedInactiveTag', 'user-popover__role');
     });
 
     test('should render with custom size', () => {
-        render(withIntl(<ImportedInactiveTag size='sm'/>));
+        render(withIntl(<ImportedInactiveTag size='medium'/>));
 
         const text = screen.getByText('IMPORTED - INACTIVE');
         const tag = text.parentElement;
-        expect(tag).toHaveClass('Tag', 'ImportedInactiveTag', 'Tag--sm');
+        expect(tag).toHaveClass('Tag', 'ImportedInactiveTag');
+        expect(tag?.className).toMatch(/tag--size-medium/);
     });
 });

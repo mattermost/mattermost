@@ -6,6 +6,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
+import type {TagSize} from '@mattermost/compass-ui/components/tag';
 import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile as UserProfileType} from '@mattermost/types/users';
 
@@ -14,8 +15,6 @@ import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 import {getRemoteDisplayName} from 'mattermost-redux/selectors/entities/shared_channels';
 import {getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
-
-import type {TagSize} from 'components/widgets/tag/tag';
 
 import type {GlobalState} from 'types/store';
 

@@ -16,7 +16,10 @@ describe('components/widgets/tag/BetaTag', () => {
         expect(betaText).toBeInTheDocument();
 
         const tag = betaText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BetaTag', 'Tag--xs', 'Tag--info');
+        expect(tag).toHaveClass('Tag', 'BetaTag');
+        expect(tag).toHaveAttribute('data-testid', 'beta-tag');
+        expect(tag?.className).toMatch(/tag--size-small/);
+        expect(tag?.className).toMatch(/tag--type-info_/);
     });
 
     test('should render BETA tag with custom className', () => {
@@ -26,26 +29,29 @@ describe('components/widgets/tag/BetaTag', () => {
         expect(betaText).toBeInTheDocument();
 
         const tag = betaText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BetaTag', 'test', 'Tag--xs', 'Tag--info');
+        expect(tag).toHaveClass('Tag', 'BetaTag', 'test');
     });
 
     test('should render BETA tag with custom size', () => {
-        render(withIntl(<BetaTag size={'sm'}/>));
+        render(withIntl(<BetaTag size='medium'/>));
 
         const betaText = screen.getByText('BETA');
         expect(betaText).toBeInTheDocument();
 
         const tag = betaText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BetaTag', 'Tag--sm', 'Tag--info');
+        expect(tag).toHaveClass('Tag', 'BetaTag');
+        expect(tag?.className).toMatch(/tag--size-medium/);
+        expect(tag?.className).toMatch(/tag--type-info_/);
     });
 
-    test('should render BETA tag with custom variant', () => {
-        render(withIntl(<BetaTag variant={'success'}/>));
+    test('should render BETA tag with custom type', () => {
+        render(withIntl(<BetaTag type='success'/>));
 
         const betaText = screen.getByText('BETA');
         expect(betaText).toBeInTheDocument();
 
         const tag = betaText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BetaTag', 'Tag--xs', 'Tag--success');
+        expect(tag).toHaveClass('Tag', 'BetaTag');
+        expect(tag?.className).toMatch(/tag--type-success/);
     });
 });

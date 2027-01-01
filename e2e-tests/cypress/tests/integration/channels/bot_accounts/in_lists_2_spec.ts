@@ -99,7 +99,7 @@ describe('Bots in lists', () => {
             cy.get('.more-modal__row--bot .status-wrapper .user-status-badge').should('not.exist');
 
             // * Verify bot badges
-            cy.get('.more-modal__row--bot .Tag').then(($tags) => {
+            cy.get('.more-modal__row--bot [data-testid="bot-tag"]').then(($tags) => {
                 $tags.toArray().forEach((tagEl) => {
                     cy.wrap(tagEl).then(() => tagEl.scrollIntoView());
                     cy.wrap(tagEl).should('be.visible').and('have.text', 'BOT');

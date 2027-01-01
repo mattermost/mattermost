@@ -6,6 +6,7 @@ import {FormattedMessage} from 'react-intl';
 import type {ConnectedComponent} from 'react-redux';
 import {Link} from 'react-router-dom';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
 import type {UserProfile} from '@mattermost/types/users';
@@ -15,7 +16,6 @@ import {Client4} from 'mattermost-redux/client';
 import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import ProfilePicture from 'components/profile_picture';
 import BotTag from 'components/widgets/tag/bot_tag';
-import Tag from 'components/widgets/tag/tag';
 
 import * as Utils from 'utils/utils';
 
@@ -155,7 +155,8 @@ export default class UserListRowWithError extends React.PureComponent<Props, Sta
                                 {this.props.user.is_bot && <BotTag/>}
                                 {this.props.user.remote_id && (
                                     <Tag
-                                        text={
+                                        className='Tag'
+                                        label={
                                             <FormattedMessage
                                                 id='admin.user_item.remoteUser'
                                                 defaultMessage='Remote user'

@@ -7,6 +7,7 @@ import type {JSX, ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
 import {StatusBadge} from '@mattermost/compass-ui/components/status-badge';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {isGuest} from 'mattermost-redux/utils/user_utils';
@@ -18,7 +19,6 @@ import AgentTag from 'components/widgets/tag/agent_tag';
 import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
 import ImportedInactiveTag from 'components/widgets/tag/imported_inactive_tag';
-import Tag from 'components/widgets/tag/tag';
 import Avatar from 'components/widgets/users/avatar';
 
 import {getStatusBadgeClassName, getStatusBadgeProps} from 'utils/status_badge';
@@ -195,7 +195,8 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                 className='suggestion-list__group-count'
             >
                 <Tag
-                    text={
+                    className='Tag'
+                    label={
                         <FormattedMessage
                             id='suggestion.group.members'
                             defaultMessage='{member_count} {member_count, plural, one {member} other {members}}'

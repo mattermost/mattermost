@@ -5,6 +5,8 @@ import React from 'react';
 import type {JSX, ReactNode} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
+import type {TagSize} from '@mattermost/compass-ui/components/tag';
 import type {Post} from '@mattermost/types/posts';
 
 import {ensureString} from 'mattermost-redux/utils/post_utils';
@@ -13,15 +15,13 @@ import AiGeneratedIndicator from 'components/post_view/ai_generated_indicator/ai
 import PostHeaderCustomStatus from 'components/post_view/post_header_custom_status/post_header_custom_status';
 import UserProfile from 'components/user_profile';
 import BotTag from 'components/widgets/tag/bot_tag';
-import Tag from 'components/widgets/tag/tag';
-import type {TagSize} from 'components/widgets/tag/tag';
 
 import {fromAutoResponder, hasAiGeneratedMetadata, isFromWebhook} from 'utils/post_utils';
 
 // The tags next to a name in the post header (BOT, GUEST, AUTOMATIC REPLY and
-// the imported-inactive tag) are 18px, like the attribute chips under the name;
-// everywhere else they keep their default size.
-const TAG_SIZE: TagSize = 'xs-plus';
+// the imported-inactive tag) are 18px, like the attribute chips under the name.
+// That is the compass Tag `small` size.
+const TAG_SIZE: TagSize = 'small';
 
 type Props = {
     post: Post;
@@ -144,8 +144,9 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             );
             botIndicator = (
                 <Tag
+                    className='Tag'
                     size={TAG_SIZE}
-                    text={
+                    label={
                         <FormattedMessage
                             id='post_info.auto_responder'
                             defaultMessage='AUTOMATIC REPLY'

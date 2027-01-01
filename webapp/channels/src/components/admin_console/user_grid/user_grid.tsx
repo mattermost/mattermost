@@ -4,6 +4,7 @@
 import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import type {ChannelMembership} from '@mattermost/types/channels';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
@@ -11,7 +12,6 @@ import type {UserProfile} from '@mattermost/types/users';
 import DataGrid from 'components/admin_console/data_grid/data_grid';
 import type {Row, Column} from 'components/admin_console/data_grid/data_grid';
 import type {FilterOptions} from 'components/admin_console/filter/filter';
-import Tag from 'components/widgets/tag/tag';
 
 import UserGridName from './user_grid_name';
 import UserGridRemove from './user_grid_remove';
@@ -199,8 +199,8 @@ export default class UserGrid extends React.PureComponent<Props, State> {
                     ),
                     new: includeUsers[user.id] ? (
                         <Tag
-                            className='NewUserBadge'
-                            text={(
+                            className='Tag NewUserBadge'
+                            label={(
                                 <FormattedMessage
                                     id='admin.user_grid.new'
                                     defaultMessage='New'

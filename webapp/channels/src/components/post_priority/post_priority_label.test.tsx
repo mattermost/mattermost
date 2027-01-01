@@ -13,13 +13,12 @@ describe('components/post_priority/PriorityLabel', () => {
     test.each([
         [PostPriority.URGENT, 'Urgent'],
         [PostPriority.IMPORTANT, 'Important'],
-    ])('a %s label keeps the default 16px size when none is passed', (priority, text) => {
+    ])('a %s label renders at the small size when none is passed', (priority, text) => {
         renderWithContext(<PriorityLabel priority={priority}/>);
 
         const label = screen.getByTestId('post-priority-label');
         expect(label).toHaveTextContent(text);
-        expect(label).toHaveClass('Tag--xs');
-        expect(label).not.toHaveClass('Tag--xs-plus');
+        expect(label.className).toMatch(/tag--size-small/);
     });
 
     test.each([
@@ -29,10 +28,10 @@ describe('components/post_priority/PriorityLabel', () => {
         renderWithContext(
             <PriorityLabel
                 priority={priority}
-                size='xs-plus'
+                size='medium'
             />,
         );
 
-        expect(screen.getByTestId('post-priority-label')).toHaveClass('Tag--xs-plus');
+        expect(screen.getByTestId('post-priority-label').className).toMatch(/tag--size-medium/);
     });
 });

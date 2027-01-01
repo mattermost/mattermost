@@ -10,6 +10,7 @@ import {
 } from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {getChannelMember} from 'mattermost-redux/selectors/entities/channels';
@@ -21,7 +22,6 @@ import {getRhsState} from 'selectors/rhs';
 import BotTag from 'components/widgets/tag/bot_tag';
 import GuestTag from 'components/widgets/tag/guest_tag';
 import ImportedInactiveTag from 'components/widgets/tag/imported_inactive_tag';
-import Tag from 'components/widgets/tag/tag';
 
 import type {A11yFocusEventDetail} from 'utils/constants';
 import {A11yCustomEventTypes} from 'utils/constants';
@@ -97,22 +97,22 @@ const ProfilePopoverTitle = ({
         roleTitle = (
             <BotTag
                 className='user-popover__role'
-                size={'sm'}
+                size='medium'
             />
         );
     } else if (isGuest(roles)) {
         roleTitle = (
             <GuestTag
                 className='user-popover__role'
-                size={'sm'}
+                size='medium'
             />
         );
     } else if (isSystemAdmin(roles)) {
         roleTitle = (
             <Tag
-                className='user-popover__role'
-                size={'sm'}
-                text={formatMessage({
+                className='Tag user-popover__role'
+                size='medium'
+                label={formatMessage({
                     id: 'user_profile.roleTitle.system_admin',
                     defaultMessage: 'System Admin',
                 })}
@@ -121,9 +121,9 @@ const ProfilePopoverTitle = ({
     } else if (isTeamAdmin) {
         roleTitle = (
             <Tag
-                className='user-popover__role'
-                size={'sm'}
-                text={formatMessage({
+                className='Tag user-popover__role'
+                size='medium'
+                label={formatMessage({
                     id: 'user_profile.roleTitle.team_admin',
                     defaultMessage: 'Team Admin',
                 })}
@@ -132,9 +132,9 @@ const ProfilePopoverTitle = ({
     } else if (isChannelAdmin) {
         roleTitle = (
             <Tag
-                className='user-popover__role'
-                size={'sm'}
-                text={formatMessage({
+                className='Tag user-popover__role'
+                size='medium'
+                label={formatMessage({
                     id: 'user_profile.roleTitle.channel_admin',
                     defaultMessage: 'Channel Admin',
                 })}
@@ -148,7 +148,7 @@ const ProfilePopoverTitle = ({
             {isImportedInactive && (
                 <ImportedInactiveTag
                     className='user-popover__role'
-                    size={'sm'}
+                    size='medium'
                 />
             )}
             <WithTooltip title={formatMessage({id: 'user_profile.close', defaultMessage: 'Close user profile popover'})}>

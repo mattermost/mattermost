@@ -16,7 +16,10 @@ describe('components/widgets/tag/BotTag', () => {
         expect(botText).toBeInTheDocument();
 
         const tag = botText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BotTag', 'Tag--xs');
+        expect(tag).toHaveClass('Tag', 'BotTag');
+        expect(tag).toHaveAttribute('data-testid', 'bot-tag');
+        expect(tag?.className).toMatch(/tag--size-small/);
+        expect(tag?.className).toMatch(/tag--casing-all-caps/);
     });
 
     test('should render BOT tag with custom className', () => {
@@ -26,24 +29,17 @@ describe('components/widgets/tag/BotTag', () => {
         expect(botText).toBeInTheDocument();
 
         const tag = botText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BotTag', 'test', 'Tag--xs');
+        expect(tag).toHaveClass('Tag', 'BotTag', 'test');
     });
 
     test('should render BOT tag with custom size', () => {
-        render(withIntl(<BotTag size={'sm'}/>));
+        render(withIntl(<BotTag size='medium'/>));
 
         const botText = screen.getByText('BOT');
         expect(botText).toBeInTheDocument();
 
         const tag = botText.parentElement;
-        expect(tag).toHaveClass('Tag', 'BotTag', 'Tag--sm');
-    });
-
-    test('should render BOT tag at the 18px size', () => {
-        render(withIntl(<BotTag size={'xs-plus'}/>));
-
-        const tag = screen.getByText('BOT').parentElement;
-        expect(tag).toHaveClass('Tag', 'BotTag', 'Tag--xs-plus');
-        expect(tag).not.toHaveClass('Tag--xs');
+        expect(tag).toHaveClass('Tag', 'BotTag');
+        expect(tag?.className).toMatch(/tag--size-medium/);
     });
 });

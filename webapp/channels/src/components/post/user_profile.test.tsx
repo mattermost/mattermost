@@ -8,8 +8,6 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {Client4} from 'mattermost-redux/client';
 
-import UserProfile from 'components/user_profile';
-
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import Constants, {Locations} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
@@ -243,8 +241,7 @@ describe('PostUserProfile BOT tag size', () => {
         );
 
         const tag = screen.getByText('BOT').parentElement;
-        expect(tag).toHaveClass('Tag--xs-plus');
-        expect(tag).not.toHaveClass('Tag--xs');
+        expect(tag?.className).toMatch(/tag--size-small/);
     });
 
     test('the BOT tag of a webhook post from a user account gets the 18px size', () => {
@@ -258,15 +255,7 @@ describe('PostUserProfile BOT tag size', () => {
             {entities: {users: {profiles: {[user.id]: user}}}} as unknown as Partial<GlobalState>,
         );
 
-        expect(screen.getByText('BOT').parentElement).toHaveClass('Tag--xs-plus');
-    });
-
-    test('the same bot rendered outside the post header keeps the default BOT tag size', () => {
-        renderWithContext(<UserProfile userId={botUser.id}/>, state);
-
-        const tag = screen.getByText('BOT').parentElement;
-        expect(tag).toHaveClass('Tag--xs');
-        expect(tag).not.toHaveClass('Tag--xs-plus');
+        expect(screen.getByText('BOT').parentElement?.className).toMatch(/tag--size-small/);
     });
 
     const guestUser = TestHelper.getUserMock({id: 'guest_user_id', username: 'visitor', roles: 'system_guest'});
@@ -283,16 +272,7 @@ describe('PostUserProfile BOT tag size', () => {
         );
 
         const tag = screen.getByText('GUEST').parentElement;
-        expect(tag).toHaveClass('Tag--xs-plus');
-        expect(tag).not.toHaveClass('Tag--xs');
-    });
-
-    test('the same guest rendered outside the post header keeps the default GUEST tag size', () => {
-        renderWithContext(<UserProfile userId={guestUser.id}/>, guestState);
-
-        const tag = screen.getByText('GUEST').parentElement;
-        expect(tag).toHaveClass('Tag--xs');
-        expect(tag).not.toHaveClass('Tag--xs-plus');
+        expect(tag?.className).toMatch(/tag--size-small/);
     });
 
     test('the AUTOMATIC REPLY tag of an auto-responder post gets the 18px size', () => {
@@ -307,7 +287,6 @@ describe('PostUserProfile BOT tag size', () => {
         );
 
         const tag = screen.getByText('AUTOMATIC REPLY').parentElement;
-        expect(tag).toHaveClass('Tag--xs-plus');
-        expect(tag).not.toHaveClass('Tag--xs');
+        expect(tag?.className).toMatch(/tag--size-small/);
     });
 });

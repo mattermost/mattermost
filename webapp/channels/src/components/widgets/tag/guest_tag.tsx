@@ -6,19 +6,18 @@ import React from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
+import {Tag} from '@mattermost/compass-ui/components/tag';
+import type {TagSize} from '@mattermost/compass-ui/components/tag';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
-
-import Tag from './tag';
-import type {TagSize} from './tag';
 
 type Props = {
     className?: string;
     size?: TagSize;
 };
 
-const GuestTag = ({className = '', size = 'xs'}: Props) => {
+const GuestTag = ({className = '', size = 'small'}: Props) => {
     const {formatMessage} = useIntl();
     const shouldHideTag = useSelector((state: GlobalState) => getConfig(state).HideGuestTags === 'true');
 
@@ -28,9 +27,10 @@ const GuestTag = ({className = '', size = 'xs'}: Props) => {
 
     return (
         <Tag
-            className={classNames('GuestTag', className)}
+            className={classNames('Tag', 'GuestTag', className)}
+            data-testid='guest-tag'
             size={size}
-            text={formatMessage({
+            label={formatMessage({
                 id: 'tag.default.guest',
                 defaultMessage: 'GUEST',
             })}

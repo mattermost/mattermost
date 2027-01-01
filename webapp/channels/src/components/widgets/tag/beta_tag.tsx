@@ -5,24 +5,25 @@ import classNames from 'classnames';
 import React from 'react';
 import {useIntl} from 'react-intl';
 
-import Tag from './tag';
-import type {TagSize, TagVariant} from './tag';
+import {Tag} from '@mattermost/compass-ui/components/tag';
+import type {TagSize, TagType} from '@mattermost/compass-ui/components/tag';
 
 type Props = {
     className?: string;
     size?: TagSize;
-    variant?: TagVariant;
+    type?: TagType;
 };
 
-const BetaTag = ({className = '', size = 'xs', variant = 'info'}: Props) => {
+const BetaTag = ({className = '', size = 'small', type = 'info'}: Props) => {
     const {formatMessage} = useIntl();
     return (
         <Tag
-            uppercase={true}
+            casing='all-caps'
             size={size}
-            variant={variant}
-            className={classNames('BetaTag', className)}
-            text={formatMessage({
+            type={type}
+            className={classNames('Tag', 'BetaTag', className)}
+            data-testid='beta-tag'
+            label={formatMessage({
                 id: 'tag.default.beta',
                 defaultMessage: 'BETA',
             })}

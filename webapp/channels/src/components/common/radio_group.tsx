@@ -5,8 +5,7 @@ import React from 'react';
 import type {ReactNode} from 'react';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
-
-import Tag from 'components/widgets/tag/tag';
+import {Tag} from '@mattermost/compass-ui/components/tag';
 
 type RadioGroupProps = {
     id: string;
@@ -62,8 +61,8 @@ const RadioButtonGroup = ({
                 </Radio>
                 {(badge && val === badge?.matchVal) &&
                     <Tag
-                        className={`radio-badge ${badge.extraClass ?? ''}`}
-                        text={badge.badgeContent}
+                        className={`Tag radio-badge ${badge.extraClass ?? ''}`}
+                        label={badge.badgeContent}
                     />
                 }
             </div>,

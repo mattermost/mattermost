@@ -342,8 +342,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
         const betaBadge = this.props.schema.isBeta && (
             <BetaTag
-                variant='default'
-                size='sm'
+                type='default'
+                size='medium'
                 className='admin-header-beta-badge'
             />
         );

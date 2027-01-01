@@ -709,7 +709,7 @@ function PostComponent(props: Props) {
             <span className='d-flex'>
                 <PriorityLabel
                     priority={post.metadata.priority.priority}
-                    size='xs-plus'
+                    size='small'
                 />
             </span>
         );
