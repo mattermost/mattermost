@@ -35,7 +35,7 @@ export function applyIntegrationGotoLocation(goToLocation: string | undefined): 
     if (siteURL && goToLocation.startsWith(siteURL)) {
         const rest = goToLocation.substring(siteURL.length);
         if (rest === '' || rest.startsWith('?') || rest.startsWith('#') || (isSingleSlashPath(rest) && !hasParentTraversal(rest))) {
-            getHistory().push(rest || '/');
+            getHistory().push(rest.startsWith('/') ? rest : `/${rest}`);
             return;
         }
     }

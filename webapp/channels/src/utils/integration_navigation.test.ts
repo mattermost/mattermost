@@ -50,8 +50,8 @@ describe('applyIntegrationGotoLocation', () => {
         expect(mockPush).toHaveBeenNthCalledWith(1, '/team/channels/town-square');
         expect(mockPush).toHaveBeenNthCalledWith(2, '/team/channels/off-topic');
         expect(mockPush).toHaveBeenNthCalledWith(3, '/');
-        expect(mockPush).toHaveBeenNthCalledWith(4, '?tab=1');
-        expect(mockPush).toHaveBeenNthCalledWith(5, '#section');
+        expect(mockPush).toHaveBeenNthCalledWith(4, '/?tab=1');
+        expect(mockPush).toHaveBeenNthCalledWith(5, '/#section');
         expect(openSpy).not.toHaveBeenCalled();
     });
 
@@ -93,8 +93,8 @@ describe('applyIntegrationGotoLocation', () => {
         applyIntegrationGotoLocation('https://example.com/chat?tab=2');
         applyIntegrationGotoLocation('https://example.com/chat#bottom');
         expect(mockPush).toHaveBeenNthCalledWith(1, '/team/channels/general');
-        expect(mockPush).toHaveBeenNthCalledWith(2, '?tab=2');
-        expect(mockPush).toHaveBeenNthCalledWith(3, '#bottom');
+        expect(mockPush).toHaveBeenNthCalledWith(2, '/?tab=2');
+        expect(mockPush).toHaveBeenNthCalledWith(3, '/#bottom');
     });
 
     it('ignores undefined and unsafe urls', () => {
