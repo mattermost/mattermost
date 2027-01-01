@@ -227,6 +227,35 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         jest.useRealTimers();
     });
 
+    describe('submit status announcement', () => {
+        const typeAndSend = async () => {
+            await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'hello');
+            await userEvent.click(screen.getByTestId('SendMessageButton'));
+        };
+
+        it('should not announce Message Sent when the submit fails', async () => {
+            mockedOnSubmit.mockImplementation((() => () => Promise.resolve({error: 'Comment could not be posted'})) as unknown as typeof onSubmit);
+
+            renderWithContext(<AdvancedTextEditor {...baseProps}/>, initialState);
+
+            await typeAndSend();
+
+            await waitFor(() => expect(mockedOnSubmit).toHaveBeenCalled());
+            expect(screen.getByTestId('message-status')).toHaveTextContent('');
+        });
+
+        it('should announce Message Sent once the submit succeeds, without a literal entity', async () => {
+            mockedOnSubmit.mockImplementation((() => () => Promise.resolve({data: true})) as unknown as typeof onSubmit);
+
+            renderWithContext(<AdvancedTextEditor {...baseProps}/>, initialState);
+
+            await typeAndSend();
+
+            await waitFor(() => expect(screen.getByTestId('message-status')).toHaveTextContent('Message Sent'));
+            expect(screen.getByTestId('message-status').textContent).not.toContain('&nbsp;');
+        });
+    });
+
     describe('keyDown behavior', () => {
         it('ESC should blur the input', async () => {
             jest.useFakeTimers();
