@@ -4,7 +4,7 @@
 import type {Moment} from 'moment-timezone';
 import moment from 'moment-timezone';
 import React, {useEffect, useMemo, useState, useCallback, useRef} from 'react';
-import type {DayModifiers, DayPickerProps} from 'react-day-picker';
+import type {DayPickerProps, Modifiers} from 'react-day-picker';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -387,7 +387,7 @@ const DateTimeInputContainer: React.FC<Props> = ({
 
     useEffect(setTimeAndOptions, [displayTime, timePickerInterval, allowPastDates, timezone, minDateTime, maxDateTime]);
 
-    const handleDayChange = (day: Date, modifiers: DayModifiers) => {
+    const handleDayChange = (day: Date, modifiers: Modifiers) => {
         // Use existing time if available, otherwise use current time in display timezone
         const getEffectiveTime = (): Moment => {
             if (displayTime) {
@@ -502,7 +502,7 @@ const DateTimeInputContainer: React.FC<Props> = ({
     }, [minDateTime, maxDateTime, allowPastDates, todayDateString]); // eslint-disable-line react-hooks/exhaustive-deps -- currentTime used inside but todayDateString tracks the relevant change (date only)
 
     const datePickerProps: DayPickerProps = {
-        initialFocus: isPopperOpen,
+        autoFocus: isPopperOpen,
         mode: 'single',
         selected: displayTime ? momentToLocalDate(displayTime) : undefined,
         defaultMonth: displayTime ? momentToLocalDate(displayTime) : new Date(),

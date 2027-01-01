@@ -14,11 +14,11 @@ import {
 import type {Locale} from 'date-fns';
 import React, {useCallback, useEffect, useState} from 'react';
 import {DayPicker} from 'react-day-picker';
-import type {DayPickerProps} from 'react-day-picker';
+import type {ChevronProps, DayPickerProps} from 'react-day-picker';
 
 import {getDatePickerLocalesForDateFns} from 'utils/utils';
 
-import 'react-day-picker/dist/style.css';
+import 'react-day-picker/style.css';
 import './date_picker.scss';
 
 type Props = {
@@ -31,6 +31,10 @@ type Props = {
     icon?: React.ReactNode;
     value?: string;
 };
+
+const Chevron = ({orientation = 'left'}: ChevronProps) => (
+    <i className={`icon icon-chevron-${orientation}`}/>
+);
 
 const DatePicker = ({children, datePickerProps, isPopperOpen, handlePopperOpenState, locale, label, icon, value}: Props) => {
     const [loadedLocales, setLoadedLocales] = useState<Record<string, Locale>>({});
@@ -57,18 +61,6 @@ const DatePicker = ({children, datePickerProps, isPopperOpen, handlePopperOpenSt
     useEffect(() => {
         setLoadedLocales(getDatePickerLocalesForDateFns(locale, loadedLocales));
     }, [loadedLocales, locale]);
-
-    const iconLeft = useCallback(() => {
-        return (
-            <i className='icon icon-chevron-left'/>
-        );
-    }, []);
-
-    const iconRight = useCallback(() => {
-        return (
-            <i className='icon icon-chevron-right'/>
-        );
-    }, []);
 
     const handleWrapperClick = useCallback((e: React.MouseEvent) => {
         // Prevent click from bubbling up to parent elements
@@ -121,10 +113,7 @@ const DatePicker = ({children, datePickerProps, isPopperOpen, handlePopperOpenSt
                             {...datePickerProps}
                             className='date-picker__popper'
                             locale={loadedLocales[locale]}
-                            components={{
-                                IconRight: iconRight,
-                                IconLeft: iconLeft,
-                            }}
+                            components={{Chevron}}
                         />
                     </div>
                 </FloatingFocusManager>

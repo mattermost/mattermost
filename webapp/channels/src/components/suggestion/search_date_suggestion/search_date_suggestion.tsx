@@ -4,6 +4,7 @@
 import type {Locale} from 'date-fns';
 import React, {useCallback, useEffect, useState} from 'react';
 import {DayPicker} from 'react-day-picker';
+import type {ChevronProps} from 'react-day-picker';
 
 import Constants from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
@@ -11,7 +12,7 @@ import * as Utils from 'utils/utils';
 
 import type {SuggestionProps} from '../suggestion';
 
-import 'react-day-picker/dist/style.css';
+import 'react-day-picker/style.css';
 
 type Props = SuggestionProps<never> & {
     currentDate?: Date;
@@ -20,19 +21,11 @@ type Props = SuggestionProps<never> & {
     preventClose?: () => void;
 };
 
-const IconLeft = () => {
-    return (
-        <i className='icon icon-chevron-left'/>
-    );
-};
+const Chevron = ({orientation = 'left'}: ChevronProps) => (
+    <i className={`icon icon-chevron-${orientation}`}/>
+);
 
-const IconRight = () => {
-    return (
-        <i className='icon icon-chevron-right'/>
-    );
-};
-
-const DAY_PICKER_ICONS = {IconRight, IconLeft};
+const DAY_PICKER_COMPONENTS = {Chevron};
 
 const SearchDateSuggestion = ({
     currentDate,
@@ -71,11 +64,11 @@ const SearchDateSuggestion = ({
             showOutsideDays={true}
             mode={'single'}
             locale={loadedLocales[locale]}
-            initialFocus={datePickerFocused}
+            autoFocus={datePickerFocused}
             onMonthChange={preventClose}
             id='searchDatePicker'
             selected={currentDate}
-            components={DAY_PICKER_ICONS}
+            components={DAY_PICKER_COMPONENTS}
         />
     );
 };
