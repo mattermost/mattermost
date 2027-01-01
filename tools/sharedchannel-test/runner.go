@@ -82,6 +82,9 @@ func (tr *TestRunner) Run(ctx context.Context) error {
 	if err := tr.runPostTests(ctx); err != nil {
 		tr.logger.Error("Post tests had errors", mlog.Err(err))
 	}
+	if err := tr.runFileTests(ctx); err != nil {
+		tr.logger.Error("File tests had errors", mlog.Err(err))
+	}
 	if err := tr.runReactionTests(ctx); err != nil {
 		tr.logger.Error("Reaction tests had errors", mlog.Err(err))
 	}
@@ -93,6 +96,9 @@ func (tr *TestRunner) Run(ctx context.Context) error {
 	}
 	if err := tr.runCatchUpTests(ctx); err != nil {
 		tr.logger.Error("Outage catch-up tests had errors", mlog.Err(err))
+	}
+	if err := tr.runNewAuthorFileTests(ctx); err != nil {
+		tr.logger.Error("New author file tests had errors", mlog.Err(err))
 	}
 	if err := tr.runCursorRewindTests(ctx); err != nil {
 		tr.logger.Error("Cursor rewind tests had errors", mlog.Err(err))
