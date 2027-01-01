@@ -2504,6 +2504,16 @@ func (a *App) parseAndFetchChannelIdByNameFromInFilter(rctx request.CTX, channel
 		if err != nil {
 			return nil, err
 		}
+		// Resolving the name can start a DM, so a user the searcher can't see is refused
+		// like an unknown one: the DM appearing or not would otherwise reveal how a Start
+		// rule judges that user.
+		canSee, appErr := a.UserCanSeeOtherUser(rctx, userID, user.Id)
+		if appErr != nil {
+			return nil, appErr
+		}
+		if !canSee {
+			return nil, model.NewAppError("parseAndFetchChannelIdByNameFromInFilter", "app.user.get_by_username.app_error", nil, "", http.StatusNotFound)
+		}
 		channel, err := a.getDirectChannel(rctx, userID, user.Id)
 		if err != nil {
 			return nil, err

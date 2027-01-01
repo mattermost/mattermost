@@ -96,6 +96,7 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 		c.Err = appErr
 		return
 	}
+	var auditRec *model.AuditRecord
 	// Fail closed on resource types we can't authorize: only channel and system
 	// permission decisions are exposed, so anything else is rejected rather than
 	// silently skipping the access check.
@@ -129,10 +130,19 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 				return
 			}
 		}
-		// Users named as context.other_user must be ones the session user can see, or the
-		// decision would reveal how a rule judges someone hidden from them.
-		if req.Context != nil && len(req.Context.OtherUserIDs) > 0 && !requireVisibleOtherUsers(c, req.Context.OtherUserIDs) {
-			return
+		if req.Context != nil && len(req.Context.OtherUserIDs) > 0 {
+			// The answer tells the caller how a recipient rule judges each named user, with
+			// no side effect, so each such request leaves a record, refused ones included.
+			auditRec = c.MakeAuditRecord(model.AuditEventSearchDMGMDecisionsForOtherUsers, model.AuditStatusFail)
+			defer c.LogAuditRec(auditRec)
+			model.AddEventParameterToAuditRec(auditRec, "other_user_ids", req.Context.OtherUserIDs)
+			model.AddEventParameterToAuditRec(auditRec, "actions", req.Actions)
+
+			// Users named as context.other_user must be ones the session user can see, or the
+			// decision would reveal how a rule judges someone hidden from them.
+			if !requireVisibleOtherUsers(c, req.Context.OtherUserIDs) {
+				return
+			}
 		}
 	default:
 		c.Err = model.NewAppError("searchAccessControlDecisionActions", "api.access_control.decision.unsupported_resource_type.app_error", map[string]any{"Type": req.Resource.Type}, "", http.StatusBadRequest)
@@ -143,6 +153,14 @@ func searchAccessControlDecisionActions(c *Context, w http.ResponseWriter, r *ht
 	if appErr != nil {
 		c.Err = appErr
 		return
+	}
+	if auditRec != nil {
+		allowed := make([]string, 0, len(resp.Results))
+		for _, result := range resp.Results {
+			allowed = append(allowed, result.Action.Name)
+		}
+		model.AddEventParameterToAuditRec(auditRec, "allowed_actions", allowed)
+		auditRec.Success()
 	}
 
 	js, err := json.Marshal(resp)

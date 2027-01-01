@@ -37,6 +37,8 @@ const (
 	AuditEventChannelMembershipRemoved = "channelMembershipRemoved" // user removed from a channel by its membership policy
 
 	AuditEventSessionAttributesChange = "sessionAttributesChange" // session attributes initially observed or changed during a session
+
+	AuditEventSearchDMGMDecisionsForOtherUsers = "searchDMGMDecisionsForOtherUsers" // the session user's direct and group message decisions asked for against named other users
 )
 
 // Audit & Certificates

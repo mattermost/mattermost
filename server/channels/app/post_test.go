@@ -7938,6 +7938,32 @@ func TestParseChannelFromInFilter(t *testing.T) {
 	})
 }
 
+func TestParseChannelFromInFilterHiddenUser(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	th.RemovePermissionFromRole(t, model.PermissionViewMembers.Id, model.SystemUserRoleId)
+	defer th.AddPermissionToRole(t, model.PermissionViewMembers.Id, model.SystemUserRoleId)
+	th.AddPermissionToRole(t, model.PermissionViewMembers.Id, model.TeamUserRoleId)
+	defer th.RemovePermissionFromRole(t, model.PermissionViewMembers.Id, model.TeamUserRoleId)
+
+	t.Run("a user the searcher can't see is refused and no DM is created", func(t *testing.T) {
+		hidden := th.CreateUser(t)
+
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@"+hidden.Username, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.Error(t, err)
+		assert.Nil(t, ch)
+
+		_, appErr := th.App.GetChannelByName(th.Context, model.GetDMNameFromIds(th.BasicUser.Id, hidden.Id), "", false)
+		require.NotNil(t, appErr, "searching a hidden user must not start a DM with them")
+	})
+
+	t.Run("a visible user on a shared team still resolves", func(t *testing.T) {
+		ch, err := th.App.parseAndFetchChannelIdByNameFromInFilter(th.Context, "@"+th.BasicUser2.Username, th.BasicUser.Id, th.BasicTeam.Id, false)
+		require.NoError(t, err)
+		assert.Equal(t, model.GetDMNameFromIds(th.BasicUser.Id, th.BasicUser2.Id), ch.Name)
+	})
+}
+
 func TestGetPostIdBeforeTime(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

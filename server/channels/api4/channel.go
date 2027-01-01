@@ -3694,6 +3694,14 @@ func convertGroupMessageToChannel(c *Context, w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// Only a member may convert, and membership comes before the access checks: they
+	// judge the caller against the members, so a non-member reaching them would learn
+	// how the rules judge the members of a conversation they aren't in.
+	if _, appErr := c.App.GetChannelMember(c.AppContext, c.Params.ChannelId, user.Id); appErr != nil {
+		c.Err = appErr
+		return
+	}
+
 	if !requireChannelWriteAccessByID(c, c.Params.ChannelId) {
 		return
 	}
