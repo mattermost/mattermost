@@ -464,7 +464,7 @@ test('MM-T5792 Editing policy to remove attribute rule with auto-add enabled', a
     const officeRowRemove = page
         .locator('.table-editor__row')
         .filter({hasText: 'Office'})
-        .getByRole('button', {name: 'Remove row'});
+        .getByRole('button', {name: /^Remove rule on /});
     await expect(officeRowRemove).toBeVisible({timeout: 15_000});
     await officeRowRemove.click();
     await page.waitForTimeout(500);

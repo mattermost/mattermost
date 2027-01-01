@@ -431,7 +431,7 @@ test.describe('Attribute-Value Masking - API Redaction and Delete', {tag: ['@aba
             const saveBtn = page.getByRole('button', {name: 'Save'});
 
             // Trash buttons on both masked rows must be DISABLED
-            const trashButtons = page.locator('button[aria-label="Remove row"]');
+            const trashButtons = page.locator('button.table-editor__row-remove');
             const firstTrash = trashButtons.first();
             if (await firstTrash.isVisible({timeout: 3000})) {
                 await expect(firstTrash).toBeDisabled();

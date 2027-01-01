@@ -221,7 +221,7 @@ test.describe('Attribute-Value Masking - Table Editor', {tag: ['@abac', '@abac_m
 
             // Row-remove (trash) button must be disabled on the masked row
             const removeRowBtn = page
-                .locator('button[aria-label="Remove row"], button.table-editor__row-remove')
+                .locator('button.table-editor__row-remove')
                 .first();
             await removeRowBtn.waitFor({state: 'visible', timeout: 5000});
             await expect(removeRowBtn).toBeDisabled();

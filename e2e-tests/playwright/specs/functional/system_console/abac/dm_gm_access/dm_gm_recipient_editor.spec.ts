@@ -78,8 +78,9 @@ test('builds and saves a recipient rule in simple mode', {tag: '@abac_dm_gm'}, a
     await page.getByTestId('valueSelectorMenuButton').first().click();
     await page.locator(`#user-attr-${department.id}`).click();
 
-    // * Verify the value is the user's attribute, and the group message notice shows
+    // * Verify the value is the user's attribute, the operator reads as a comparison, and the group message notice shows
     await expect(page.getByTestId('valueSelectorMenuButton').first()).toContainText('User: Department');
+    await expect(page.getByTestId('operatorSelectorMenuButton').first()).toContainText('is same as');
     await expect(page.getByText('Recipient rules check everyone in the conversation')).toBeVisible();
 
     // # Open the add-permission menu

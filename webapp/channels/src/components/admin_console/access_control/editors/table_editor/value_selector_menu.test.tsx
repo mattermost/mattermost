@@ -80,13 +80,13 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             fireEvent.click(screen.getByTestId('valueSelectorMenuButton'));
         }
 
-        test('shows both the VALUES options and the CHANNEL ATTRIBUTES section', () => {
+        test('shows both the VALUES options and the compare section', () => {
             renderIt(baseRow());
 
             expect(screen.getByText('Values')).toBeInTheDocument();
-            expect(screen.getByText('Channel attributes')).toBeInTheDocument();
+            expect(screen.getByText('Compare with another attribute')).toBeInTheDocument();
             expect(screen.getByText('engineering')).toBeInTheDocument();
-            expect(screen.getByText('Owning team')).toBeInTheDocument();
+            expect(screen.getByText('Channel: Owning team')).toBeInTheDocument();
         });
 
         test('picking a value commits a literal value', () => {
@@ -100,7 +100,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
         test('picking a channel attribute switches to target mode', () => {
             renderIt(baseRow());
 
-            fireEvent.click(screen.getByText('Owning team'));
+            fireEvent.click(screen.getByText('Channel: Owning team'));
             expect(onSelectTarget).toHaveBeenCalledWith('channel', owningTeam);
         });
 
@@ -125,7 +125,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
     describe('text field (no options) with channel targets', () => {
         const owningTeamText = channelField('owningTeamText', 'text', 'Owning team (text)');
 
-        test('renders a free-text input atop the CHANNEL ATTRIBUTES list', () => {
+        test('renders a free-text input atop the compare list', () => {
             renderWithContext(
                 <ValueSelectorMenu
                     row={baseRow({attribute_type: 'text'})}
@@ -138,8 +138,8 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             );
             fireEvent.click(screen.getByTestId('valueSelectorMenuButton'));
 
-            expect(screen.getByText('Channel attributes')).toBeInTheDocument();
-            expect(screen.getByText('Owning team (text)')).toBeInTheDocument();
+            expect(screen.getByText('Compare with another attribute')).toBeInTheDocument();
+            expect(screen.getByText('Channel: Owning team (text)')).toBeInTheDocument();
 
             const input = screen.getByRole('textbox');
             fireEvent.focus(input);
@@ -162,7 +162,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             );
 
             expect(screen.queryByTestId('valueSelectorMenuButton')).not.toBeInTheDocument();
-            expect(screen.queryByText('Channel attributes')).not.toBeInTheDocument();
+            expect(screen.queryByText('Compare with another attribute')).not.toBeInTheDocument();
 
             const input = screen.getByRole('textbox');
             fireEvent.focus(input);
@@ -212,9 +212,9 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             fireEvent.click(screen.getByTestId('valueSelectorMenuButton'));
 
             expect(screen.getByText('engineering')).toBeInTheDocument();
-            expect(screen.getByText('Channel programs')).toBeInTheDocument();
+            expect(screen.getByText('Channel: Channel programs')).toBeInTheDocument();
 
-            fireEvent.click(screen.getByText('Channel programs'));
+            fireEvent.click(screen.getByText('Channel: Channel programs'));
             expect(onSelectTarget).toHaveBeenCalledWith('channel', programs);
         });
 
@@ -226,7 +226,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
     });
 
     describe('no channel targets on an option field', () => {
-        test('renders values only, without the CHANNEL ATTRIBUTES section', () => {
+        test('renders values only, without the compare section', () => {
             renderWithContext(
                 <ValueSelectorMenu
                     row={baseRow()}
@@ -238,7 +238,7 @@ describe('ValueSelectorMenu — consolidated value/channel-attribute dropdown', 
             fireEvent.click(screen.getByTestId('valueSelectorMenuButton'));
 
             expect(screen.getByText('engineering')).toBeInTheDocument();
-            expect(screen.queryByText('Channel attributes')).not.toBeInTheDocument();
+            expect(screen.queryByText('Compare with another attribute')).not.toBeInTheDocument();
 
             // Without a second section the "Values" section header is omitted too.
             expect(screen.queryByText('Values')).not.toBeInTheDocument();

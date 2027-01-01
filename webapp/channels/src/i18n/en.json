@@ -1875,6 +1875,10 @@
     "defaultMessage": "The user has each selected value, or a parent of it. {functionName}",
     "description": "Help text under the 'has each of or a parent of' operator in the System Console access control policy editor, shown only for hierarchical attributes. 'Parent' means an ancestor at any level. {functionName} is the name of the policy-expression function this operator maps to, already wrapped in parentheses and shown as muted text; keep it at the end."
   },
+  "admin.access_control.table_editor.operator.covers_all.description_recipient": {
+    "defaultMessage": "The recipient has each selected value, or a parent of it. {functionName}",
+    "description": "Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name."
+  },
   "admin.access_control.table_editor.operator.covers_any": {
     "defaultMessage": "has any of or a parent of",
     "description": "Operator option in the rule table of the System Console access control policy editor, offered only for hierarchical attributes. 'Parent' means an ancestor at any level. Means the user holds at least one of the selected values, or something above it in the hierarchy; it is followed by the list of selected values."
@@ -1882,6 +1886,10 @@
   "admin.access_control.table_editor.operator.covers_any.description": {
     "defaultMessage": "The user has at least one selected value, or a parent of it. {functionName}",
     "description": "Help text under the 'has any of or a parent of' operator in the System Console access control policy editor, shown only for hierarchical attributes. 'Parent' means an ancestor at any level. {functionName} is the name of the policy-expression function this operator maps to, already wrapped in parentheses and shown as muted text; keep it at the end."
+  },
+  "admin.access_control.table_editor.operator.covers_any.description_recipient": {
+    "defaultMessage": "The recipient has at least one selected value, or a parent of it. {functionName}",
+    "description": "Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name."
   },
   "admin.access_control.table_editor.operator.ends_with": {
     "defaultMessage": "ends with",
@@ -1903,9 +1911,17 @@
     "defaultMessage": "The user has every selected value. A parent or a child is not enough. {functionName}",
     "description": "Help text under the 'has all of' operator in the System Console access control policy editor, shown only for hierarchical attributes. 'Parent' and 'child' mean an ancestor or descendant at any level. {functionName} is the name of the policy-expression function this operator maps to, already wrapped in parentheses and shown as muted text; keep it at the end."
   },
+  "admin.access_control.table_editor.operator.graph.has_all_of.description_recipient": {
+    "defaultMessage": "The recipient has every selected value. A parent or a child is not enough. {functionName}",
+    "description": "Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name."
+  },
   "admin.access_control.table_editor.operator.graph.has_any_of.description": {
     "defaultMessage": "The user has at least one selected value. A parent or a child is not enough. {functionName}",
     "description": "Help text under the 'has any of' operator in the System Console access control policy editor, shown only for hierarchical attributes. 'Parent' and 'child' mean an ancestor or descendant at any level. {functionName} is the name of the policy-expression function this operator maps to, already wrapped in parentheses and shown as muted text; keep it at the end."
+  },
+  "admin.access_control.table_editor.operator.graph.has_any_of.description_recipient": {
+    "defaultMessage": "The recipient has at least one selected value. A parent or a child is not enough. {functionName}",
+    "description": "Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name."
   },
   "admin.access_control.table_editor.operator.has_all_of": {
     "defaultMessage": "has all of",
@@ -1951,6 +1967,14 @@
     "defaultMessage": "is not",
     "description": "Comparison operator option in the access rule table editor dropdown; reads as 'attribute is not value' (inequality). Compact space."
   },
+  "admin.access_control.table_editor.operator.is_not_same_as": {
+    "defaultMessage": "is not same as",
+    "description": "Operator label in the access rule table editor for \"is not\" when the rule compares two attributes."
+  },
+  "admin.access_control.table_editor.operator.is_same_as": {
+    "defaultMessage": "is same as",
+    "description": "Operator label in the access rule table editor for \"is\" when the rule compares two attributes, for example the user's Program with the recipient's Program."
+  },
   "admin.access_control.table_editor.operator.starts_with": {
     "defaultMessage": "starts with",
     "description": "Comparison operator option in the access rule table editor dropdown; reads as 'attribute starts with value'. Compact space."
@@ -1983,6 +2007,10 @@
     "defaultMessage": "The user has at least one value, and each is a selected value or a child of one. {functionName}",
     "description": "Help text under the 'is entirely within' operator in the System Console access control policy editor, shown only for hierarchical attributes. 'Child' means a descendant at any level. {functionName} is the name of the policy-expression function this operator maps to, already wrapped in parentheses and shown as muted text; keep it at the end."
   },
+  "admin.access_control.table_editor.operator.within_all.description_recipient": {
+    "defaultMessage": "The recipient has at least one value, and each is a selected value or a child of one. {functionName}",
+    "description": "Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name."
+  },
   "admin.access_control.table_editor.operator.within_any": {
     "defaultMessage": "has any of or a child of",
     "description": "Operator option in the rule table of the System Console access control policy editor, offered only for hierarchical attributes. 'Child' means a descendant at any level. Means at least one value the user holds sits at or below one of the selected values in the hierarchy; it is followed by the list of selected values."
@@ -1990,6 +2018,10 @@
   "admin.access_control.table_editor.operator.within_any.description": {
     "defaultMessage": "At least one value the user has is a selected value, or a child of one. {functionName}",
     "description": "Help text under the 'has any of or a child of' operator in the System Console access control policy editor, shown only for hierarchical attributes. 'Child' means a descendant at any level. {functionName} is the name of the policy-expression function this operator maps to, already wrapped in parentheses and shown as muted text; keep it at the end."
+  },
+  "admin.access_control.table_editor.operator.within_any.description_recipient": {
+    "defaultMessage": "At least one value the recipient has is a selected value, or a child of one. {functionName}",
+    "description": "Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name."
   },
   "admin.access_control.table_editor.operator.younger_than": {
     "defaultMessage": "younger than (days)",
@@ -1999,25 +2031,21 @@
     "defaultMessage": "Recipient attributes can't be used alongside channel attributes",
     "description": "Reason shown for the recipient attributes in the access rule table editor when the rules already compare against channel attributes, which can't be combined with the recipient."
   },
-  "admin.access_control.table_editor.remove_row": {
-    "defaultMessage": "Remove row",
-    "description": "Accessibility label (not visible) for the trash-icon button that deletes a condition row in the access-rule table editor."
-  },
-  "admin.access_control.table_editor.rhs.channel_attributes_section": {
-    "defaultMessage": "Channel attributes",
-    "description": "Section heading inside the value-picker dropdown of the access rule table editor, grouping the channel attributes that a rule's right-hand side can be compared against (as opposed to literal values)."
+  "admin.access_control.table_editor.remove_rule": {
+    "defaultMessage": "Remove rule on {attribute}",
+    "description": "Accessibility label (not visible) for the trash-icon button that deletes a rule row in the access-rule table editor. {attribute} is the row's attribute as shown, for example \"Recipient: Program\"."
   },
   "admin.access_control.table_editor.rhs.channel_target_label": {
     "defaultMessage": "Channel: {name}",
     "description": "Label on the chip shown in the access rule table editor when a rule compares a user attribute against a channel attribute. {name} is the display name of the channel attribute. The 'Channel:' prefix marks which side of the comparison it is."
   },
+  "admin.access_control.table_editor.rhs.compare_section": {
+    "defaultMessage": "Compare with another attribute",
+    "description": "Section heading in the value dropdown of the access rule table editor, above the attributes (of the user, the recipient or the channel) that a rule can be compared against instead of literal values."
+  },
   "admin.access_control.table_editor.rhs.not_available": {
     "defaultMessage": "Not available ({count})",
     "description": "Submenu label in the value dropdown of the access rule table editor listing attributes that can't be compared with this row's attribute; {count} is how many. Opens a list with the reason for each."
-  },
-  "admin.access_control.table_editor.rhs.recipient_attributes_section": {
-    "defaultMessage": "Recipient attributes",
-    "description": "Section heading in the value dropdown of the access rule table editor, above the recipient's attributes (the other person in a direct or group message) that this row can be compared against."
   },
   "admin.access_control.table_editor.rhs.recipient_target_label": {
     "defaultMessage": "Recipient: {name}",
@@ -2043,10 +2071,6 @@
     "defaultMessage": "Its type can't be compared with this attribute using this operator",
     "description": "Reason shown for an attribute listed as not available in the access rule table editor when its type doesn't match this row's attribute for the chosen operator (for example a list compared with a single value)."
   },
-  "admin.access_control.table_editor.rhs.user_attributes_section": {
-    "defaultMessage": "User attributes",
-    "description": "Section heading in the value dropdown of the access rule table editor, above the user's own attributes that a recipient row can be compared against."
-  },
   "admin.access_control.table_editor.rhs.user_target_label": {
     "defaultMessage": "User: {name}",
     "description": "Value shown in a recipient row of the access rule table editor when it is compared against an attribute of the user the policy applies to. {name} is the attribute's name."
@@ -2058,6 +2082,10 @@
   "admin.access_control.table_editor.selector.custom_attributes": {
     "defaultMessage": "Custom attributes",
     "description": "Section heading inside the attribute picker menu of the access-rule editor, above custom profile attributes."
+  },
+  "admin.access_control.table_editor.selector.dm_gm_header": {
+    "defaultMessage": "Direct and group messages",
+    "description": "Section heading in the attribute menu of the access rule table editor, above the Recipient item (the other people in a direct or group message)."
   },
   "admin.access_control.table_editor.selector.filter_attributes": {
     "defaultMessage": "Search attributes...",
@@ -2074,10 +2102,6 @@
   "admin.access_control.table_editor.selector.recipient": {
     "defaultMessage": "Recipient",
     "description": "Submenu label in the attribute picker of the access rule table editor that lists the recipient's attributes (the other person in a direct or group message). Noun, singular."
-  },
-  "admin.access_control.table_editor.selector.recipient_attribute_label": {
-    "defaultMessage": "Recipient: {name}",
-    "description": "Attribute shown in a row of the access rule table editor when the row checks the recipient (the other person in a direct or group message) instead of the user. {name} is the attribute's name."
   },
   "admin.access_control.table_editor.selector.select_attribute": {
     "defaultMessage": "Select attribute",

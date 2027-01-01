@@ -443,3 +443,72 @@ describe('OperatorSelectorMenu', () => {
         expect(menuTexts[1]).toContain('version is greater than');
     });
 });
+
+describe('OperatorSelectorMenu on a comparison row', () => {
+    const baseProps = {
+        currentOperator: 'is',
+        disabled: false,
+        onChange: jest.fn(),
+    };
+    const open = () => fireEvent.click(screen.getByTestId('operatorSelectorMenuButton'));
+    const labels = () => menuOutline().flatMap((entry) => ('label' in entry ? [entry.label] : []));
+
+    test('reads equality as "is same as" in the cell and the menu', () => {
+        renderWithContext(
+            <OperatorSelectorMenu
+                {...baseProps}
+                attributeType='text'
+                comparesAttribute={true}
+            />,
+        );
+
+        expect(screen.getByTestId('operatorSelectorMenuButton')).toHaveTextContent('is same as');
+        open();
+        expect(labels().slice(0, 2)).toEqual(['is same as', 'is not same as']);
+    });
+
+    test('lists only the operators the comparison allows', () => {
+        renderWithContext(
+            <OperatorSelectorMenu
+                {...baseProps}
+                attributeType='text'
+                comparesAttribute={true}
+                isOperatorAllowed={(operator) => operator === 'is' || operator === 'is not'}
+            />,
+        );
+
+        open();
+        expect(labels()).toEqual(['is same as', 'is not same as']);
+    });
+
+    test('keeps the ranked labels when comparing', () => {
+        renderWithContext(
+            <OperatorSelectorMenu
+                {...baseProps}
+                currentOperator='is at least'
+                attributeType='rank'
+                comparesAttribute={true}
+            />,
+        );
+
+        open();
+        expect(labels()).toEqual(['is exactly', 'is not', 'is at least', 'is greater than', 'is at most', 'is less than']);
+    });
+
+    test('describes hierarchy operators as the recipient on a recipient row', () => {
+        renderWithContext(
+            <OperatorSelectorMenu
+                {...baseProps}
+                currentOperator='has any of'
+                attributeType='graph'
+                party='recipient'
+            />,
+        );
+
+        open();
+        const descriptions = menuOutline().flatMap((entry) => ('description' in entry && entry.description ? [entry.description] : []));
+        expect(descriptions).toHaveLength(6);
+        expect(descriptions[0]).toBe('The recipient has each selected value, or a parent of it. (Covers All)');
+        expect(descriptions.some((d) => d.includes('user'))).toBe(false);
+    });
+});

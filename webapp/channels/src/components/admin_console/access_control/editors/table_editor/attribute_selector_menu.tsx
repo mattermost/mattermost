@@ -6,7 +6,9 @@ import React, {useMemo, useState, useEffect, useCallback, useRef} from 'react';
 import {useIntl} from 'react-intl';
 
 import {
+    AccountOutlineIcon,
     CheckIcon,
+    ChevronRightIcon,
     MenuVariantIcon,
     ChevronDownCircleOutlineIcon,
     EmailOutlineIcon,
@@ -22,7 +24,7 @@ import {
 import type IconProps from '@mattermost/compass-icons/components/props';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
-import {isSessionAttributeField} from '@mattermost/types/properties_user';
+import {SESSION_ATTRIBUTES_OBJECT_TYPE, isSessionAttributeField} from '@mattermost/types/properties_user';
 
 import {isPropertyFieldSynced} from 'mattermost-redux/utils/property_utils';
 
@@ -32,7 +34,7 @@ import * as Menu from 'components/menu';
 
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
-import {SelectedTargetLabel} from './selected_target_label';
+import {partyLabelMessages, SelectedTargetLabel} from './selected_target_label';
 
 import type {Party} from '../recipient';
 import {hasControlledAttributeValues} from '../shared';
@@ -113,6 +115,10 @@ interface AttributeSelectorProps {
      *  grants a channel permission). Shows the submenu entry disabled, with the
      *  reason. */
     recipientUnavailableReason?: string;
+
+    /** Shows a user row as a "User: X" chip, matching recipient rows, when a
+     *  policy can name both parties. */
+    showUserParty?: boolean;
 }
 
 // A CPA attribute and a session attribute can share the same name, so the
@@ -121,7 +127,7 @@ const matchesSelection = (attr: UserPropertyField, name: string, objectType?: st
     return attr.name === name && (attr.object_type || 'user') === (objectType || 'user');
 };
 
-const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes, currentParty = 'user', recipientAttributes, recipientUnavailableReason}: AttributeSelectorProps) => {
+const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes, currentParty = 'user', recipientAttributes, recipientUnavailableReason, showUserParty = false}: AttributeSelectorProps) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
     const prevAutoOpen = useRef(false);
@@ -142,9 +148,15 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         return (selectableAttributes ?? availableAttributes).filter(matchesFilter);
     }, [selectableAttributes, availableAttributes, matchesFilter]);
 
+    const recipientLabel = formatMessage({id: 'admin.access_control.table_editor.selector.recipient', defaultMessage: 'Recipient'});
+    const recipientLabelMatches = filter !== '' && recipientLabel.toLowerCase().includes(filter.toLowerCase());
+
+    // Searching "recipient" lists every recipient attribute, the way the
+    // flat results name them ("Recipient: Program").
     const recipientOptions = useMemo(() => {
-        return (recipientAttributes ?? []).filter(matchesFilter);
-    }, [recipientAttributes, matchesFilter]);
+        const all = recipientAttributes ?? [];
+        return recipientLabelMatches ? all : all.filter(matchesFilter);
+    }, [recipientAttributes, matchesFilter, recipientLabelMatches]);
 
     // Native (built-in) attributes and custom profile attributes are shown in
     // separate sections; session attributes get their own section below both.
@@ -180,8 +192,11 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         selectedAttributeLabel = currentAttribute || formatMessage({id: 'admin.access_control.table_editor.selector.select_attribute', defaultMessage: 'Select attribute'});
     }
     const isRecipientRow = currentParty === 'recipient' && Boolean(currentAttribute);
+    const isUserPartyRow = !isRecipientRow && showUserParty && Boolean(currentAttribute) && currentAttributeObjectType !== SESSION_ATTRIBUTES_OBJECT_TYPE;
     if (isRecipientRow) {
-        selectedAttributeLabel = formatMessage({id: 'admin.access_control.table_editor.selector.recipient_attribute_label', defaultMessage: 'Recipient: {name}'}, {name: selectedAttributeLabel});
+        selectedAttributeLabel = formatMessage(partyLabelMessages.recipient, {name: selectedAttributeLabel});
+    } else if (isUserPartyRow) {
+        selectedAttributeLabel = formatMessage(partyLabelMessages.user, {name: selectedAttributeLabel});
     }
 
     useEffect(() => {
@@ -195,9 +210,12 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         prevAutoOpen.current = autoOpen;
     }, [autoOpen, buttonId, onMenuOpened]);
 
-    const renderOption = (option: UserPropertyField, party: Party = 'user') => {
+    // `withParty` names the party on the item ("Recipient: Program"), for
+    // search results listed outside their submenu.
+    const renderOption = (option: UserPropertyField, party: Party = 'user', withParty = false) => {
         const {name} = option;
-        const displayName = option.attrs?.display_name;
+        const withPartyName = (label: string) => (withParty ? formatMessage(partyLabelMessages[party], {name: label}) : label);
+        const displayName = option.attrs?.display_name ? withPartyName(option.attrs.display_name) : undefined;
 
         // hasSpaces checks the CEL identifier (name), not the display label.
         // New fields cannot have spaces in name but leaving this check for backwards compatibility with grandfathered legacy fields.
@@ -224,7 +242,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                             displayName={displayName}
                             name={name}
                         />
-                    ) : <span>{name}</span>
+                    ) : <span>{withPartyName(name)}</span>
                 }
                 disabled={hasSpaces || !allowed}
                 leadingElement={
@@ -317,7 +335,57 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         return menuItem;
     };
 
-    const recipientLabel = formatMessage({id: 'admin.access_control.table_editor.selector.recipient', defaultMessage: 'Recipient'});
+    // Recipient sits under its own heading, as a step into the recipient's
+    // attributes. While searching, its matches are listed flat instead, so
+    // they show without opening the step. An unavailable Recipient shows only
+    // when it matches the search, like the items above it.
+    const showRecipientGroup = Boolean(recipientAttributes) && (recipientUnavailableReason ? (filter === '' || recipientLabelMatches || recipientOptions.length > 0) : recipientOptions.length > 0);
+    const recipientItems: React.ReactNode[] = [];
+    if (recipientAttributes && showRecipientGroup) {
+        if (options.length > 0) {
+            recipientItems.push(<Menu.Separator key='recipient-separator'/>);
+        }
+        recipientItems.push(
+            <Menu.Title
+                key='recipient-title'
+                role='presentation'
+            >
+                {formatMessage({id: 'admin.access_control.table_editor.selector.dm_gm_header', defaultMessage: 'Direct and group messages', description: 'Section heading in the attribute menu of the access rule table editor, above the Recipient item (the other people in a direct or group message).'})}
+            </Menu.Title>,
+        );
+        if (recipientUnavailableReason) {
+            recipientItems.push(
+                <Menu.Item
+                    id='attribute-recipient-unavailable'
+                    key='attribute-recipient-unavailable'
+                    disabled={true}
+                    leadingElement={<AccountOutlineIcon size={18}/>}
+                    labels={
+                        <>
+                            <span>{recipientLabel}</span>
+                            <span>{recipientUnavailableReason}</span>
+                        </>
+                    }
+                />,
+            );
+        } else if (filter === '') {
+            recipientItems.push(
+                <Menu.SubMenu
+                    id='attribute-recipient'
+                    key='attribute-recipient'
+                    menuId={`${menuId}-recipient`}
+                    menuAriaLabel={recipientLabel}
+                    leadingElement={<AccountOutlineIcon size={18}/>}
+                    labels={<span>{recipientLabel}</span>}
+                    trailingElements={<ChevronRightIcon size={18}/>}
+                >
+                    {recipientOptions.map((option) => renderOption(option, 'recipient'))}
+                </Menu.SubMenu>,
+            );
+        } else {
+            recipientItems.push(...recipientOptions.map((option) => renderOption(option, 'recipient', true)));
+        }
+    }
 
     return (
         <Menu.Container
@@ -326,13 +394,13 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                 class: classNames('btn btn-transparent field-selector-menu-button', {
                     disabled,
                 }),
-                children: isRecipientRow ? (
+                children: (isRecipientRow || isUserPartyRow) ? (
 
                     // The same chip the value side uses for a person's attribute, so a recipient
                     // reads as a reference to someone else rather than the user's own attribute.
                     <WithTooltip title={selectedAttributeLabel}>
                         <SelectedTargetLabel
-                            party='recipient'
+                            party={isRecipientRow ? 'recipient' : 'user'}
                             field={selectedAttributeObject}
                             fallbackName={currentAttribute}
                         />
@@ -388,29 +456,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                 </Menu.Title>
             )}
             {sessionOptions.map((option) => renderOption(option))}
-            {recipientAttributes && options.length > 0 && <Menu.Separator/>}
-            {recipientAttributes && recipientUnavailableReason && (
-                <Menu.Item
-                    id='attribute-recipient-unavailable'
-                    disabled={true}
-                    labels={
-                        <>
-                            <span>{recipientLabel}</span>
-                            <span>{recipientUnavailableReason}</span>
-                        </>
-                    }
-                />
-            )}
-            {recipientAttributes && !recipientUnavailableReason && recipientOptions.length > 0 && (
-                <Menu.SubMenu
-                    id='attribute-recipient'
-                    menuId={`${menuId}-recipient`}
-                    menuAriaLabel={recipientLabel}
-                    labels={<span>{recipientLabel}</span>}
-                >
-                    {recipientOptions.map((option) => renderOption(option, 'recipient'))}
-                </Menu.SubMenu>
-            )}
+            {recipientItems}
         </Menu.Container>
     );
 };

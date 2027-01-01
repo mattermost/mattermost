@@ -10,11 +10,12 @@ import {CHANNEL_ATTRIBUTES_OBJECT_TYPE, SESSION_ATTRIBUTES_OBJECT_TYPE, isSessio
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
-import {CPA_FIELD_NAME_PATTERN} from 'utils/properties';
+import {CPA_FIELD_NAME_PATTERN, getUserPropertyFieldLabel} from 'utils/properties';
 
 import AttributeSelectorMenu from './attribute_selector_menu';
 import type {TargetSection} from './channel_attribute_target';
 import OperatorSelectorMenu from './operator_selector_menu';
+import {partyLabelMessages} from './selected_target_label';
 import type {TableRow} from './value_selector_menu';
 import ValueSelectorMenu from './value_selector_menu';
 
@@ -809,15 +810,40 @@ function TableEditor({
                 newRows[index].operator = defaultOperatorForType(newType);
             }
 
-            // Values were cleared — row is in an intermediate editing state.
-            // Don't regenerate the expression now; it will be updated when
-            // the user selects new values via updateRowValues.
+            // Values were cleared, so the row has no rule yet. Regenerate the
+            // expression now, or Save would submit the old attribute's rule
+            // while the table shows the new one. Keep Save disabled until a
+            // value or a target is picked.
             setRows(newRows);
+            updateExpression(newRows);
+            onValidate?.(false);
             return;
         }
         setRows(newRows);
         updateExpression(newRows);
     }, [updateExpression, onValidate, userAttributes, rows]);
+
+    // The other person's attribute a row compares against, if any.
+    const personTargetFieldForRow = useCallback((row: TableRow): UserPropertyField | undefined => {
+        if (!row.targetAttribute || (row.targetParty ?? 'channel') === 'channel') {
+            return undefined;
+        }
+        return userFields.find((f) => f.name === row.targetAttribute && isNativeField(f) === Boolean(row.targetIsNative) && !isSessionAttributeField(f));
+    }, [userFields]);
+
+    // Whether the row's comparison survives a switch to `operator`. Only rows
+    // that compare against another attribute are narrowed.
+    const keepsTarget = useCallback((row: TableRow, operator: string): boolean => {
+        if (!row.targetAttribute) {
+            return true;
+        }
+        if ((row.targetParty ?? 'channel') === 'channel') {
+            return operatorSupportsChannelTarget(operator);
+        }
+        const field = fieldForRow(row);
+        const target = personTargetFieldForRow(row);
+        return Boolean(field && target) && !personTargetUnavailableReason(field!, target!, operator);
+    }, [fieldForRow, personTargetFieldForRow]);
 
     const updateRowOperator = useCallback((index: number, newOperator: string) => {
         const oldOperator = rows[index].operator;
@@ -846,24 +872,13 @@ function TableEditor({
         // form the server refuses. A person target must also still be
         // comparable under the new operator.
         const current = newRows[index];
-        if (current.targetAttribute) {
-            const targetParty = current.targetParty ?? 'channel';
-            let keep;
-            if (targetParty === 'channel') {
-                keep = operatorSupportsChannelTarget(newOperator);
-            } else {
-                const field = fieldForRow(current);
-                const target = userFields.find((f) => f.name === current.targetAttribute && isNativeField(f) === Boolean(current.targetIsNative) && !isSessionAttributeField(f));
-                keep = Boolean(field && target) && !personTargetUnavailableReason(field!, target!, newOperator);
-            }
-            if (!keep) {
-                newRows[index] = {...current, targetAttribute: undefined, targetParty: undefined, targetIsNative: undefined};
-            }
+        if (!keepsTarget(current, newOperator)) {
+            newRows[index] = {...current, targetAttribute: undefined, targetParty: undefined, targetIsNative: undefined};
         }
 
         setRows(newRows);
         updateExpression(newRows);
-    }, [updateExpression, rows, fieldForRow, userFields]);
+    }, [updateExpression, rows, keepsTarget]);
 
     const updateRowValues = useCallback((index: number, values: string[]) => {
         const newRows = [...rows];
@@ -959,6 +974,22 @@ function TableEditor({
                             // values), and those that can't be, with why.
                             const targetSections = targetSectionsFor(row, field);
                             const cellDisabled = disabled || row.hasMaskedValues;
+
+                            // Named the way the attribute cell shows it, so each
+                            // remove button says which rule it removes.
+                            const attributeName = field ? getUserPropertyFieldLabel(field) : row.attribute;
+                            const isSessionRow = row.attribute_object_type === SESSION_ATTRIBUTES_OBJECT_TYPE;
+                            let rowParty: Party | undefined;
+                            if (row.party === 'recipient') {
+                                rowParty = 'recipient';
+                            } else if (enableRecipientAttributes && !isSessionRow) {
+                                rowParty = 'user';
+                            }
+                            const rowLabel = rowParty ? formatMessage(partyLabelMessages[rowParty], {name: attributeName}) : attributeName;
+
+                            // A comparison narrows the operator menu only when both
+                            // sides resolve; a deleted attribute leaves the menu whole.
+                            const narrowsOperators = Boolean(row.targetAttribute) && ((row.targetParty ?? 'channel') === 'channel' || Boolean(field && personTargetFieldForRow(row)));
                             return (
                                 <tr
                                     key={index}
@@ -980,6 +1011,7 @@ function TableEditor({
                                             currentParty={row.party}
                                             recipientAttributes={enableRecipientAttributes ? recipientPickerFields : undefined}
                                             recipientUnavailableReason={recipientReason}
+                                            showUserParty={enableRecipientAttributes}
                                         />
                                     </td>
                                     <td className='table-editor__cell'>
@@ -994,6 +1026,9 @@ function TableEditor({
                                             // instead of the ranked one.
                                             attributeType={attributeTypeForRow(row)}
                                             allowedOperators={allowedOperatorLabelsForField(field)}
+                                            comparesAttribute={Boolean(row.targetAttribute)}
+                                            isOperatorAllowed={narrowsOperators ? (operator) => keepsTarget(row, operator) : undefined}
+                                            party={row.party === 'recipient' ? 'recipient' : 'user'}
                                         />
                                     </td>
                                     <td className='table-editor__cell'>
@@ -1026,7 +1061,7 @@ function TableEditor({
                                             className='table-editor__row-remove'
                                             onClick={() => requestRemoveRow(index)}
                                             disabled={cellDisabled}
-                                            aria-label={formatMessage({id: 'admin.access_control.table_editor.remove_row', defaultMessage: 'Remove row'})}
+                                            aria-label={formatMessage({id: 'admin.access_control.table_editor.remove_rule', defaultMessage: 'Remove rule on {attribute}', description: 'Accessibility label (not visible) for the trash-icon button that deletes a rule row in the access-rule table editor. {attribute} is the row\'s attribute as shown, for example "Recipient: Program".'}, {attribute: rowLabel})}
                                         >
                                             <i className='icon icon-trash-can-outline'/>
                                         </button>

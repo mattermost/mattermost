@@ -3,7 +3,7 @@
 
 import React, {forwardRef} from 'react';
 import type {HTMLAttributes} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {defineMessages, FormattedMessage} from 'react-intl';
 
 import {CodeBracketsIcon} from '@mattermost/compass-icons/components';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -24,38 +24,32 @@ type Props = HTMLAttributes<HTMLSpanElement> & {
     fallbackName: string;
 };
 
+// How another party's attribute is named wherever it appears: on the chip,
+// and on the menu items that pick it, so the menu reads the way the row will.
+export const partyLabelMessages = defineMessages({
+    recipient: {
+        id: 'admin.access_control.table_editor.rhs.recipient_target_label',
+        defaultMessage: 'Recipient: {name}',
+    },
+    user: {
+        id: 'admin.access_control.table_editor.rhs.user_target_label',
+        defaultMessage: 'User: {name}',
+    },
+    channel: {
+        id: 'admin.access_control.table_editor.rhs.channel_target_label',
+        defaultMessage: 'Channel: {name}',
+    },
+});
+
 // Takes a ref and passes other props to the chip so WithTooltip can wrap it.
 export const SelectedTargetLabel = forwardRef<HTMLSpanElement, Props>(({party = 'channel', field, fallbackName, ...rest}, ref) => {
     const name = field ? getUserPropertyFieldLabel(field) : fallbackName;
-    let label;
-    switch (party) {
-    case 'recipient':
-        label = (
-            <FormattedMessage
-                id='admin.access_control.table_editor.rhs.recipient_target_label'
-                defaultMessage='Recipient: {name}'
-                values={{name}}
-            />
-        );
-        break;
-    case 'user':
-        label = (
-            <FormattedMessage
-                id='admin.access_control.table_editor.rhs.user_target_label'
-                defaultMessage='User: {name}'
-                values={{name}}
-            />
-        );
-        break;
-    default:
-        label = (
-            <FormattedMessage
-                id='admin.access_control.table_editor.rhs.channel_target_label'
-                defaultMessage='Channel: {name}'
-                values={{name}}
-            />
-        );
-    }
+    const label = (
+        <FormattedMessage
+            {...partyLabelMessages[party]}
+            values={{name}}
+        />
+    );
 
     return (
         <span

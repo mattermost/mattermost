@@ -516,3 +516,78 @@ describe('AttributeSelectorMenu', () => {
         });
     });
 });
+
+describe('AttributeSelectorMenu recipient group', () => {
+    const baseProps = {
+        currentAttribute: '',
+        disabled: false,
+        onChange: jest.fn(),
+        menuId: 'attributeMenu',
+        buttonId: 'attributeButton',
+        enableUserManagedAttributes: false,
+        availableAttributes: [userField],
+        recipientAttributes: [userField],
+    };
+    const openMenu = () => fireEvent.click(screen.getByTestId('attributeSelectorMenuButton'));
+    const search = (value: string) => fireEvent.change(screen.getByRole('textbox'), {target: {value}});
+
+    test('puts Recipient under a Direct and group messages heading, as a step with a chevron', () => {
+        renderWithContext(<AttributeSelectorMenu {...baseProps}/>);
+        openMenu();
+
+        expect(screen.getByText('Direct and group messages')).toBeInTheDocument();
+        const recipient = document.getElementById('attribute-recipient')!;
+        expect(recipient).toHaveTextContent('Recipient');
+        expect(recipient.querySelectorAll('svg')).toHaveLength(2);
+    });
+
+    test('lists recipient matches flat while searching, named with the party', () => {
+        renderWithContext(<AttributeSelectorMenu {...baseProps}/>);
+        openMenu();
+        search('depart');
+
+        expect(document.getElementById('attribute-recipient')).toBeNull();
+        expect(document.getElementById(`recipient-attribute-${userField.id}`)).toHaveTextContent('Recipient: Department');
+        expect(document.getElementById(`attribute-${userField.id}`)).toHaveTextContent('Department');
+    });
+
+    test('searching "recipient" lists every recipient attribute', () => {
+        renderWithContext(<AttributeSelectorMenu {...baseProps}/>);
+        openMenu();
+        search('recip');
+
+        expect(document.getElementById(`recipient-attribute-${userField.id}`)).toBeInTheDocument();
+        expect(document.getElementById(`attribute-${userField.id}`)).toBeNull();
+    });
+
+    test('an unavailable Recipient follows the search like the items above it', () => {
+        renderWithContext(
+            <AttributeSelectorMenu
+                {...baseProps}
+                recipientUnavailableReason='Recipient attributes only work with the direct and group message permissions'
+            />,
+        );
+        openMenu();
+        expect(document.getElementById('attribute-recipient-unavailable')).toBeInTheDocument();
+
+        search('zzz');
+        expect(document.getElementById('attribute-recipient-unavailable')).toBeNull();
+        expect(screen.queryByText('Direct and group messages')).not.toBeInTheDocument();
+
+        search('depart');
+        expect(document.getElementById('attribute-recipient-unavailable')).toBeInTheDocument();
+    });
+
+    test('has no recipient group when recipient attributes are off', () => {
+        renderWithContext(
+            <AttributeSelectorMenu
+                {...baseProps}
+                recipientAttributes={undefined}
+            />,
+        );
+        openMenu();
+
+        expect(screen.queryByText('Direct and group messages')).not.toBeInTheDocument();
+        expect(document.getElementById('attribute-recipient')).toBeNull();
+    });
+});

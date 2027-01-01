@@ -657,7 +657,7 @@ test.describe('Team Settings Modal - Team Membership Tab', {tag: ['@abac', '@tea
         await expect(tab.locator('#autoAddMembersCheckbox')).toBeChecked();
 
         // # Remove the only rule via the trash icon
-        await tab.getByRole('button', {name: 'Remove row'}).first().click();
+        await tab.getByRole('button', {name: /^Remove rule on /}).first().click();
 
         // * Auto-add is unchecked and disabled once no rules remain
         await expect(tab.locator('#autoAddMembersCheckbox')).not.toBeChecked();

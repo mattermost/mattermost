@@ -4,7 +4,7 @@
 import React from 'react';
 import type {IntlShape} from 'react-intl';
 
-import {CheckIcon} from '@mattermost/compass-icons/components';
+import {CheckIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import * as Menu from 'components/menu';
@@ -12,6 +12,7 @@ import * as Menu from 'components/menu';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import {AttributeIcon} from './attribute_selector_menu';
+import {partyLabelMessages} from './selected_target_label';
 
 import type {TargetParty} from '../recipient';
 
@@ -64,22 +65,14 @@ const itemIdPrefix: Record<TargetParty, string> = {
     user: 'user-attr',
 };
 
-function sectionTitle(party: TargetParty, formatMessage: IntlShape['formatMessage']): string {
-    switch (party) {
-    case 'recipient':
-        return formatMessage({id: 'admin.access_control.table_editor.rhs.recipient_attributes_section', defaultMessage: 'Recipient attributes'});
-    case 'user':
-        return formatMessage({id: 'admin.access_control.table_editor.rhs.user_attributes_section', defaultMessage: 'User attributes'});
-    default:
-        return formatMessage({id: 'admin.access_control.table_editor.rhs.channel_attributes_section', defaultMessage: 'Channel attributes'});
-    }
-}
-
-// Renders each party's section of the consolidated right-hand-side dropdown: a
-// single-select radio list of the attributes the row may compare against, with
-// a checkmark on the current target, then a "Not available (n)" submenu of the
-// party's other attributes and why each can't be used. Selecting one switches
-// the row from literal values to that attribute (the caller clears the values).
+// Renders the comparison part of the consolidated right-hand-side dropdown:
+// one "Compare with another attribute" heading, then a single-select radio list
+// of every party's attributes the row may compare against, each named the way
+// the chip will read ("Recipient: Program"), with a checkmark on the current
+// target. Attributes that can't be used close the list in one "Not available
+// (n)" step, each with why; a reason they all share shows once, on the step.
+// Selecting one switches the row from literal values to that attribute (the
+// caller clears the values).
 //
 // Returned as a flat array (not a wrapper component) so the items stay direct
 // children of the MUI menu list — matching the option-list render — which keeps
@@ -91,24 +84,27 @@ export function targetMenuItems(
     formatMessage: IntlShape['formatMessage'],
 ): React.ReactNode[] {
     const items: React.ReactNode[] = [];
+    if (!hasTargets(sections)) {
+        return items;
+    }
 
+    const nameFor = (party: TargetParty, field: UserPropertyField) => formatMessage(partyLabelMessages[party], {name: getUserPropertyFieldLabel(field)});
+    const title = formatMessage({id: 'admin.access_control.table_editor.rhs.compare_section', defaultMessage: 'Compare with another attribute', description: 'Section heading in the value dropdown of the access rule table editor, above the attributes (of the user, the recipient or the channel) that a rule can be compared against instead of literal values.'});
+
+    items.push(
+        <Menu.Separator key='target-separator'/>,
+        <Menu.Title
+            key='target-title'
+            role='presentation'
+        >
+            {title}
+        </Menu.Title>,
+    );
+
+    const unavailable: Array<{party: TargetParty; field: UserPropertyField; reason: string}> = [];
     for (const section of sections) {
-        const {party, available, unavailable} = section;
-        if (available.length === 0 && unavailable.length === 0) {
-            continue;
-        }
+        const {party, available} = section;
         const prefix = itemIdPrefix[party];
-
-        items.push(
-            <Menu.Separator key={`${prefix}-separator`}/>,
-            <Menu.Title
-                key={`${prefix}-title`}
-                role='presentation'
-            >
-                {sectionTitle(party, formatMessage)}
-            </Menu.Title>,
-        );
-
         for (const field of available) {
             const isSelected = isSelectedTarget(selected, party, field);
             items.push(
@@ -125,50 +121,55 @@ export function targetMenuItems(
                             size={18}
                         />
                     }
-                    labels={<span>{getUserPropertyFieldLabel(field)}</span>}
+                    labels={<span>{nameFor(party, field)}</span>}
                     trailingElements={isSelected && <CheckIcon/>}
                 />,
             );
         }
+        unavailable.push(...section.unavailable.map((u) => ({party, ...u})));
+    }
 
-        if (unavailable.length > 0) {
-            items.push(
-                <Menu.SubMenu
-                    id={`${prefix}-unavailable`}
-                    key={`${prefix}-unavailable`}
-                    menuId={`${prefix}-unavailable-menu`}
-                    menuAriaLabel={sectionTitle(party, formatMessage)}
-                    labels={
-                        <span>
-                            {formatMessage({
-                                id: 'admin.access_control.table_editor.rhs.not_available',
-                                defaultMessage: 'Not available ({count})',
-                            }, {count: unavailable.length})}
-                        </span>
-                    }
-                >
-                    {unavailable.map(({field, reason}) => (
-                        <Menu.Item
-                            id={`${prefix}-unavailable-${field.id}`}
-                            key={`${prefix}-unavailable-${field.id}`}
-                            disabled={true}
-                            leadingElement={
-                                <AttributeIcon
-                                    attribute={field}
-                                    size={18}
-                                />
-                            }
-                            labels={
-                                <>
-                                    <span>{getUserPropertyFieldLabel(field)}</span>
-                                    <span>{reason}</span>
-                                </>
-                            }
-                        />
-                    ))}
-                </Menu.SubMenu>,
-            );
-        }
+    if (unavailable.length > 0) {
+        const sharedReason = unavailable.every((u) => u.reason === unavailable[0].reason) ? unavailable[0].reason : undefined;
+        const notAvailable = formatMessage({
+            id: 'admin.access_control.table_editor.rhs.not_available',
+            defaultMessage: 'Not available ({count})',
+        }, {count: unavailable.length});
+        items.push(
+            <Menu.SubMenu
+                id='target-unavailable'
+                key='target-unavailable'
+                menuId='target-unavailable-menu'
+                menuAriaLabel={title}
+                labels={sharedReason ? (
+                    <>
+                        <span>{notAvailable}</span>
+                        <span>{sharedReason}</span>
+                    </>
+                ) : <span>{notAvailable}</span>}
+                trailingElements={<ChevronRightIcon size={18}/>}
+            >
+                {unavailable.map(({party, field, reason}) => (
+                    <Menu.Item
+                        id={`${itemIdPrefix[party]}-unavailable-${field.id}`}
+                        key={`${itemIdPrefix[party]}-unavailable-${field.id}`}
+                        disabled={true}
+                        leadingElement={
+                            <AttributeIcon
+                                attribute={field}
+                                size={18}
+                            />
+                        }
+                        labels={sharedReason ? <span>{nameFor(party, field)}</span> : (
+                            <>
+                                <span>{nameFor(party, field)}</span>
+                                <span>{reason}</span>
+                            </>
+                        )}
+                    />
+                ))}
+            </Menu.SubMenu>,
+        );
     }
 
     return items;
