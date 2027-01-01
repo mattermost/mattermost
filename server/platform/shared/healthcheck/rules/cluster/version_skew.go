@@ -47,17 +47,23 @@ func versionCounts(nodes []*healthcheck.NodeSnapshot) map[string]int {
 // majorityVersion returns the version most nodes report. ok is false when no node reports a
 // version, or when the top count is tied, so the odd node never flips between cycles.
 func majorityVersion(nodes []*healthcheck.NodeSnapshot) (version string, ok bool) {
+	return majority(versionCounts(nodes))
+}
+
+// majority returns the key with the highest count. ok is false when counts is empty or the top
+// count is tied.
+func majority(counts map[string]int) (key string, ok bool) {
 	top, tied := 0, false
-	for candidate, count := range versionCounts(nodes) {
+	for candidate, count := range counts {
 		switch {
 		case count > top:
-			version, top, tied = candidate, count, false
+			key, top, tied = candidate, count, false
 		case count == top:
 			tied = true
 		}
 	}
 
-	return version, top > 0 && !tied
+	return key, top > 0 && !tied
 }
 
 func evalVersionSkewGlobal(s *healthcheck.Snapshot) healthcheck.Result {

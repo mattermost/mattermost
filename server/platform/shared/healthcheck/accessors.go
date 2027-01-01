@@ -4,6 +4,7 @@
 package healthcheck
 
 import (
+	"maps"
 	"slices"
 	"time"
 
@@ -227,24 +228,34 @@ func (s *Snapshot) LicenseAllows(feature func(*model.Features) *bool) (allowed, 
 	return value == nil || *value, true
 }
 
-func (s *Snapshot) PluginEnabled(id string) (bool, bool) {
-	if !s.Has(model.SectionPlugins) || s == nil || s.Plugins == nil {
-		return false, false
+func (s *Snapshot) PluginsEnabled() (bool, bool) {
+	return s.ConfigBool(func(cfg *model.Config) *bool { return cfg.PluginSettings.Enable })
+}
+
+// NodesWithPlugins returns the nodes that reported their plugin list.
+func (s *Snapshot) NodesWithPlugins() []*NodeSnapshot {
+	return slices.DeleteFunc(s.Nodes(), func(n *NodeSnapshot) bool {
+		_, ok := n.Plugins()
+		return !ok
+	})
+}
+
+// EnabledPluginIDs returns the IDs of the plugins enabled in the config, sorted, or nil when the
+// config is unavailable.
+func (s *Snapshot) EnabledPluginIDs() []string {
+	cfg, ok := s.ConfigRoot()
+	if !ok {
+		return nil
 	}
 
-	for _, manifest := range s.Plugins.Enabled {
-		if manifest.Id == id {
-			return true, true
+	states := cfg.PluginSettings.PluginStates
+	var ids []string
+	for _, id := range slices.Sorted(maps.Keys(states)) {
+		if states[id] != nil && states[id].Enable {
+			ids = append(ids, id)
 		}
 	}
-
-	for _, manifest := range s.Plugins.Disabled {
-		if manifest.Id == id {
-			return false, true
-		}
-	}
-
-	return false, false
+	return ids
 }
 
 func isCollectedJobType(jobType string) bool {

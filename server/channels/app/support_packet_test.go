@@ -23,6 +23,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8"
+	"github.com/mattermost/mattermost/server/v8/channels/app/platform"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	smocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
@@ -365,14 +366,37 @@ func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
 	assert.Contains(t, names, "goroutines")
 }
 
-func TestGetPluginsList(t *testing.T) {
+func TestGenerateSupportPacketNodePluginsInCluster(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	th.Server.Platform().SetCluster(&queryLogsCluster{info: &model.ClusterInfo{Hostname: "node-1"}})
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ClusterSettings.Enable = true
+		*cfg.ClusterSettings.ClusterName = "production"
+	})
+
+	// Skip the CPU profile: it is process-global and would collide with TestGenerateSupportPacket running in parallel.
+	var noCPUProfile time.Duration
+	fileDatas := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
+
+	files := map[string][]byte{}
+	for _, f := range fileDatas {
+		require.NotContains(t, files, f.Filename)
+		files[f.Filename] = f.Body
+	}
+	assert.Contains(t, files, filepath.Join("node-1", model.SupportPacketPluginsFileName))
+	assert.NotContains(t, files, model.SupportPacketPluginsFileName, "in a cluster every plugin list is in its node's folder")
+}
+
+func TestGetSupportPacketPluginList(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
 
 	getPluginList := func(t *testing.T) *model.SupportPacketPluginList {
 		t.Helper()
 
-		plugins, err := th.App.getPluginsList(th.Context)
+		plugins, err := th.Server.Platform().GetSupportPacketPluginList()
 		assert.NoError(t, err)
 		require.NotNil(t, plugins)
 		return plugins
@@ -416,7 +440,7 @@ func TestGetPluginsList(t *testing.T) {
 		})
 
 		// Plugins off in settings so no fileData and we get a warning instead
-		plugins, err := th.App.getPluginsList(th.Context)
+		plugins, err := th.Server.Platform().GetSupportPacketPluginList()
 		assert.Nil(t, plugins)
 		assert.ErrorContains(t, err, "failed to get plugin list for Support Packet")
 	})
@@ -1200,7 +1224,7 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 			name:     "plugins",
 			filename: "plugins.json",
 			marshal: func() (*model.FileData, error) {
-				return supportPacketPluginsFile(&model.SupportPacketPluginList{
+				return platform.JSONFile(model.SupportPacketPluginsFileName, &model.SupportPacketPluginList{
 					Enabled: []model.Manifest{
 						{Id: "com.mattermost.enabled", Name: "Enabled Plugin", Version: "1.2.3"},
 					},

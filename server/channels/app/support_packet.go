@@ -50,9 +50,6 @@ func (a *App) GenerateSupportPacket(rctx request.CTX, options *model.SupportPack
 		"permissions": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketPermissionsFile(a.getSupportPacketPermissionsInfo(rctx))
 		},
-		"plugins": func(rctx request.CTX) (*model.FileData, error) {
-			return supportPacketPluginsFile(a.getPluginsList(rctx))
-		},
 		"schema": a.getSupportPacketDatabaseSchema,
 		"config_history": func(rctx request.CTX) (*model.FileData, error) {
 			return supportPacketConfigHistoryFile(a.getSupportPacketConfigHistory(rctx))
@@ -199,10 +196,6 @@ func supportPacketJobsFile(j *model.SupportPacketJobList, err error) (*model.Fil
 
 func supportPacketPermissionsFile(p *model.SupportPacketPermissionInfo, err error) (*model.FileData, error) {
 	return platform.YAMLFile("permissions.yaml", p, err)
-}
-
-func supportPacketPluginsFile(p *model.SupportPacketPluginList, err error) (*model.FileData, error) {
-	return platform.JSONFile(model.SupportPacketPluginsFileName, p, err)
 }
 
 func supportPacketConfigHistoryFile(h *model.SupportPacketConfigHistory, err error) (*model.FileData, error) {
@@ -424,24 +417,6 @@ func (a *App) getSupportPacketPermissionsInfo(_ request.CTX) (*model.SupportPack
 	permissions.Roles = roles
 
 	return &permissions, rErr.ErrorOrNil()
-}
-
-func (a *App) getPluginsList(_ request.CTX) (*model.SupportPacketPluginList, error) {
-	// Getting the plugins installed on the server, prettify it, and then add them to the file data array
-	plugins, appErr := a.GetPlugins()
-	if appErr != nil {
-		return nil, errors.Wrap(appErr, "failed to get plugin list for Support Packet")
-	}
-
-	var pluginList model.SupportPacketPluginList
-	for _, p := range plugins.Active {
-		pluginList.Enabled = append(pluginList.Enabled, p.Manifest)
-	}
-	for _, p := range plugins.Inactive {
-		pluginList.Disabled = append(pluginList.Disabled, p.Manifest)
-	}
-
-	return &pluginList, nil
 }
 
 func (a *App) getSupportPacketMetadata(_ request.CTX) (*model.PacketMetadata, error) {

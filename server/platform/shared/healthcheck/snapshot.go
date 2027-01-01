@@ -14,10 +14,9 @@ import (
 type Snapshot struct {
 	CollectedAt time.Time
 
-	Config  *model.SupportPacketConfig
-	Stats   *model.SupportPacketStats
-	Jobs    *model.SupportPacketJobList
-	Plugins *model.SupportPacketPluginList
+	Config *model.SupportPacketConfig
+	Stats  *model.SupportPacketStats
+	Jobs   *model.SupportPacketJobList
 
 	nodes []*NodeSnapshot
 

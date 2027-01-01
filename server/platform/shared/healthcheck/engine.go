@@ -16,7 +16,6 @@ var (
 	ReasonConfigUnavailable      = TranslationId("health.reason.config_unavailable")
 	ReasonStatsUnavailable       = TranslationId("health.reason.stats_unavailable")
 	ReasonJobsUnavailable        = TranslationId("health.reason.jobs_unavailable")
-	ReasonPluginsUnavailable     = TranslationId("health.reason.plugins_unavailable")
 	ReasonLicenseUnavailable     = TranslationId("health.reason.license_unavailable")
 	ReasonDiagnosticsUnavailable = TranslationId("health.reason.diagnostics_unavailable")
 	ReasonDiagnosticsFailed      = TranslationId("health.reason.diagnostics_failed")

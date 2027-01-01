@@ -172,6 +172,9 @@
             },
             "com.mattermost.calls": {
                 "Enable": true
+            },
+            "jira": {
+                "Enable": true
             }
         }
     },

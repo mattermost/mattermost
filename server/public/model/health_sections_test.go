@@ -71,7 +71,7 @@ func TestAllWorkspaceSectionsComplete(t *testing.T) {
 	}
 
 	declared := []WorkspaceSection{
-		SectionStats, SectionJobs, SectionJobSummary, SectionPlugins, SectionConfig, SectionVersion,
+		SectionStats, SectionJobs, SectionJobSummary, SectionConfig, SectionVersion,
 	}
 	for _, section := range declared {
 		require.Contains(t, inAll, section, "constant %q missing from AllWorkspaceSections", section)
@@ -102,6 +102,7 @@ func TestNodeAccessorSectionConstantsCoveredByAllNodeSections(t *testing.T) {
 		"SectionSMTPProbe":        {},
 		"SectionOAuthProbes":      {},
 		"SectionPushProbe":        {},
+		"SectionPlugins":          {},
 	}
 
 	sectionsInAll := make(map[NodeSection]struct{}, len(AllNodeSections()))
@@ -181,6 +182,8 @@ func constantNameToValue(name string) string {
 		return string(SectionOAuthProbes)
 	case "SectionPushProbe":
 		return string(SectionPushProbe)
+	case "SectionPlugins":
+		return string(SectionPlugins)
 	default:
 		return ""
 	}

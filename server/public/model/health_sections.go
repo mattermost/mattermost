@@ -29,10 +29,10 @@ const (
 	SectionSMTPProbe        NodeSection = "smtp_probe"
 	SectionOAuthProbes      NodeSection = "oauth_probes"
 	SectionPushProbe        NodeSection = "push_probe"
+	SectionPlugins          NodeSection = "plugins"
 
 	SectionStats   WorkspaceSection = "stats"
 	SectionJobs    WorkspaceSection = "jobs"
-	SectionPlugins WorkspaceSection = "plugins"
 	SectionConfig  WorkspaceSection = "config"
 	SectionVersion WorkspaceSection = "version"
 	// SectionJobSummary is collected separately from SectionJobs so a failed summary does not hide the per-type job lists.
@@ -62,6 +62,7 @@ func AllNodeSections() []NodeSection {
 		SectionSMTPProbe,
 		SectionOAuthProbes,
 		SectionPushProbe,
+		SectionPlugins,
 	}
 }
 
@@ -70,7 +71,6 @@ func AllWorkspaceSections() []WorkspaceSection {
 		SectionStats,
 		SectionJobs,
 		SectionJobSummary,
-		SectionPlugins,
 		SectionConfig,
 		SectionVersion,
 	}
