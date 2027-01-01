@@ -135,6 +135,62 @@ func trimMentionPrefixes(terms string) string {
 	return strings.Join(words, " ")
 }
 
+// splitMentionSearchTerms separates the search terms that start with @, such as @job, @job*
+// or a quoted "@job", from the rest, which keep their order.
+func splitMentionSearchTerms(input string) (string, []string) {
+	if !strings.Contains(input, "@") {
+		return input, nil
+	}
+
+	isMentionTerm := func(term string) bool {
+		name, ok := strings.CutPrefix(term, "@")
+		return ok && name != "" && !strings.ContainsAny(name, "@\" \t\n")
+	}
+
+	var rest, mentionTerms []string
+	splitUnquoted := func(text string) {
+		for word := range strings.FieldsSeq(text) {
+			if isMentionTerm(word) {
+				mentionTerms = append(mentionTerms, word)
+			} else {
+				rest = append(rest, word)
+			}
+		}
+	}
+
+	last := 0
+	for _, loc := range quotedStringsRegex.FindAllStringIndex(input, -1) {
+		splitUnquoted(input[last:loc[0]])
+		quoted := input[loc[0]:loc[1]]
+		if isMentionTerm(quoted[1 : len(quoted)-1]) {
+			mentionTerms = append(mentionTerms, quoted)
+		} else {
+			rest = append(rest, quoted)
+		}
+		last = loc[1]
+	}
+	splitUnquoted(input[last:])
+
+	return strings.Join(rest, " "), mentionTerms
+}
+
+// mentionTermName returns a term from splitMentionSearchTerms without its quotes and @.
+func mentionTermName(term string) string {
+	return strings.TrimPrefix(strings.Trim(term, `"`), "@")
+}
+
+// mentionTermPattern returns a PostgreSQL regular expression matching posts that @-mention
+// the name in term. Names are made of letters, digits, '.', '-' and '_', so "@job" doesn't
+// match "@jobs-bot", "@job_x" or "@job.smith". As in notifications, a run of '.', '-' or '_'
+// right after the name doesn't count, as in "thanks @job." or "@job-", and neither do
+// underscores right before the @, as in "_@job_". Otherwise the @ must not follow a letter,
+// digit or '_', so "foo@job.com" doesn't match. A * matches any run of name characters.
+func mentionTermPattern(term string) string {
+	const nameChar = `[[:alnum:]._-]`
+	name := strings.ReplaceAll(regexp.QuoteMeta(mentionTermName(term)), `\*`, nameChar+"*")
+	return `(^|[^[:alnum:]_])_*@` + name + `[._-]*([^[:alnum:]._-]|$)`
+}
+
 // containsAlphaNumericChar returns true in case any letter or digit is present, false otherwise
 func containsAlphaNumericChar(s string) bool {
 	for _, r := range s {

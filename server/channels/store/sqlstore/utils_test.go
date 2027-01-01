@@ -4,6 +4,7 @@
 package sqlstore
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -230,6 +231,85 @@ func TestTrimMentionPrefixes(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			require.Equal(t, test.want, trimMentionPrefixes(test.terms))
+		})
+	}
+}
+
+func TestSplitMentionSearchTerms(t *testing.T) {
+	if enableFullyParallelTests {
+		t.Parallel()
+	}
+
+	tests := []struct {
+		name         string
+		terms        string
+		wantRest     string
+		wantMentions []string
+	}{
+		{name: "empty", terms: "", wantRest: ""},
+		{name: "no mentions", terms: `deploy "release notes" job*`, wantRest: `deploy "release notes" job*`},
+		{name: "mention", terms: "@job", wantRest: "", wantMentions: []string{"@job"}},
+		{name: "quoted mention", terms: `"@job"`, wantRest: "", wantMentions: []string{`"@job"`}},
+		{name: "wildcard mention", terms: "@job*", wantRest: "", wantMentions: []string{"@job*"}},
+		{name: "mentions among words", terms: `review "@job" now @jobs-bot`, wantRest: "review now", wantMentions: []string{`"@job"`, "@jobs-bot"}},
+		{name: "mention inside a quoted phrase", terms: `"hello @job" deploy`, wantRest: `"hello @job" deploy`},
+		{name: "email address", terms: "foo@job.com", wantRest: "foo@job.com"},
+		{name: "lone @", terms: "@ deploy", wantRest: "@ deploy"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			rest, mentions := splitMentionSearchTerms(test.terms)
+			require.Equal(t, test.wantRest, rest)
+			require.Equal(t, test.wantMentions, mentions)
+		})
+	}
+}
+
+func TestMentionTermPattern(t *testing.T) {
+	if enableFullyParallelTests {
+		t.Parallel()
+	}
+
+	tests := []struct {
+		term       string
+		matches    []string
+		mismatches []string
+	}{
+		{
+			term:       "@job",
+			matches:    []string{"@job can you review this?", "Thanks @JOB.", "thanks @job...", "end.@job", "(@job)", "@job: done", "_@job_ please review", "__@job__", "@job_", "@job-"},
+			mismatches: []string{"The job has completed", "two jobs failed", "Ask @jobs-bot", "ping @job.smith", "ping @job_x", "mail foo@job.com", "x_@job"},
+		},
+		{
+			term:       `"@job"`,
+			matches:    []string{"@job can you review this?"},
+			mismatches: []string{"The job has completed"},
+		},
+		{
+			term:       "@job.smith",
+			matches:    []string{"ping @job.smith", "ping @job.smith."},
+			mismatches: []string{"ping @job", "ping @jobxsmith", "ping @job.smithers"},
+		},
+		{
+			term:       "@job*",
+			matches:    []string{"ping @job", "ping @jobs-bot", "ping @job.smith", "ping @job_x"},
+			mismatches: []string{"The job has completed", "mail foo@job.com"},
+		},
+		{
+			term:       "@a+b(c)",
+			matches:    []string{"ping @a+b(c)"},
+			mismatches: []string{"ping @aab", "ping @a+bc"},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.term, func(t *testing.T) {
+			pattern := regexp.MustCompile("(?i)" + mentionTermPattern(test.term))
+			for _, message := range test.matches {
+				require.True(t, pattern.MatchString(message), message)
+			}
+			for _, message := range test.mismatches {
+				require.False(t, pattern.MatchString(message), message)
+			}
 		})
 	}
 }
