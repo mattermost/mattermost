@@ -33,20 +33,62 @@ const keepTaskMarkerAsText = (token: MarkedToken) => {
     }
 };
 
+// The editor has no nodes for backslash escapes or raw HTML: the parser drops the
+// backslash and turns tags into formatting or nothing. Read both back as the text that
+// was posted, so editing a message saves it unchanged.
+const keepSourceAsText = (token: MarkedToken & {block?: boolean}) => {
+    if (token.type === 'escape') {
+        token.text = token.raw;
+    } else if (token.type === 'html' && token.block) {
+        const text = token.raw.trimEnd();
+        Object.assign(token, {type: 'paragraph', text, tokens: [{type: 'text', raw: text, text}]});
+    } else if (token.type === 'html') {
+        Object.assign(token, {type: 'text', text: token.raw});
+    }
+};
+
+// The parser decodes HTML entities in text, and the serializer writes text unchanged, so a
+// typed `&amp;` would come back as `&`. Encoding `&` first makes the decode a no-op and
+// keeps the message as written.
+// A paragraph whose only text is `&nbsp;` would read as the serializer's empty paragraph
+// marker, which serializeToMarkdown never saves, so it must be text the user typed: give it
+// the encoded raw too, so the paragraph keeps it.
+const keepEntitiesAsText = (token: MarkedToken) => {
+    if (token.type === 'text' && token.text) {
+        token.text = token.text.replace(/&/g, '&amp;');
+        if (token.raw === '&nbsp;') {
+            token.raw = token.text;
+        }
+    }
+};
+
 // Extension tokenizers (ordered lists, underline) run on the manager's lexer, so the
 // document must be lexed by that same lexer or later blocks lose their inline content.
 MarkdownManager.prototype.parse = function parse(markdown: string): JSONContent {
     const manager = this as unknown as MarkdownManagerInternals;
     manager.lexer = new manager.instance.Lexer(manager.instance.defaults);
     const tokens = manager.lexer.lex(markdown);
-    manager.instance.walkTokens(tokens, keepTaskMarkerAsText);
+    manager.instance.walkTokens(tokens, (token) => {
+        keepTaskMarkerAsText(token);
+        keepSourceAsText(token);
+        keepEntitiesAsText(token);
+    });
     return {type: 'doc', content: manager.parseTokens(tokens)};
 };
 
 // Text typed into a paragraph is markdown source: `[label](url)`, an unclosed ``` that
-// keeps Enter from sending, `- [ ]` task markers. The serializer's backslash escaping
-// would post those characters literally, so text is written out unchanged.
-(MarkdownManager.prototype as unknown as {escapeMarkdownSyntax: (text: string) => string}).escapeMarkdownSyntax = (text) => text;
+// keeps Enter from sending, `- [ ]` task markers, `<` and `&`. The serializer's backslash
+// escaping and HTML entity encoding would post those characters literally, so text is
+// written out unchanged, as in markdown editing.
+(MarkdownManager.prototype as unknown as {encodeTextForMarkdown: (text: string) => string}).encodeTextForMarkdown = (text) => text;
+
+// Typed `&nbsp;` is held as a placeholder while serializeToMarkdown removes the
+// serializer's own empty paragraph markers, then restored.
+const holdTypedNbsp = (node: JSONContent, placeholder: string): JSONContent => ({
+    ...node,
+    ...(node.text ? {text: node.text.replaceAll('&nbsp;', placeholder)} : {}),
+    ...(node.content ? {content: node.content.map((child) => holdTypedNbsp(child, placeholder))} : {}),
+});
 
 export const isRedundantLinkText = (text: string, href: string): boolean => {
     if (!text || !href) {
@@ -162,14 +204,25 @@ export const plainTextContent = (text: string): JSONContent[] => text.split(/\r?
 }));
 
 export const serializeToMarkdown = (editor: Editor): string => {
+    const doc = stripRedundantLinkMarks(editor.getJSON());
+
+    // Grow the placeholder until it cannot already occur in the document.
+    const docText = JSON.stringify(doc);
+    let hold = '\uE000';
+    while (docText.includes(hold)) {
+        hold += '\uE000';
+    }
+    const placeholder = `${hold}nbsp;`;
+
     const markdown = editor.markdown ?
-        editor.markdown.serialize(stripRedundantLinkMarks(editor.getJSON())) :
+        editor.markdown.serialize(holdTypedNbsp(doc, placeholder)) :
         editor.getMarkdown();
 
     // Strip &nbsp; artifacts the @tiptap/markdown serializer leaves around
     // empty paragraphs at doc start/end.
     return markdown.trimEnd().
-        replace(/\n\n&nbsp;\n/g, '\n').
+        replace(/\n\n&nbsp;(?=\n)/g, '').
         replace(/\n\n&nbsp;$/g, '').
-        replace(/^&nbsp;$/, '');
+        replace(/^&nbsp;$/, '').
+        replaceAll(placeholder, '&nbsp;');
 };

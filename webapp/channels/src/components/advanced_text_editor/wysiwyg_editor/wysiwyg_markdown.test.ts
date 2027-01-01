@@ -140,12 +140,56 @@ describe('serializeToMarkdown', () => {
         expect(serializeToMarkdown(editor)).toBe('[Mattermost](https://mattermost.com)');
     });
 
+    it('keeps a final paragraph that is a typed non-breaking space entity', () => {
+        editor.commands.setContent({type: 'doc',
+            content: [
+                {type: 'paragraph', content: [{type: 'text', text: 'hello'}]},
+                {type: 'paragraph', content: [{type: 'text', text: '&nbsp;'}]},
+            ]});
+
+        expect(serializeToMarkdown(editor)).toBe('hello\n\n&nbsp;');
+    });
+
+    it.each([
+        ['at the end', 'hello\n\n&nbsp;'],
+        ['in the middle', 'a\n\n&nbsp;\n\nb'],
+        ['alone', '&nbsp;'],
+    ])('keeps a typed non-breaking space entity paragraph %s when editing', (_, markdown) => {
+        editor.commands.setContent(parseMarkdownContent(editor, markdown)!);
+
+        expect(serializeToMarkdown(editor)).toBe(markdown);
+    });
+
+    it('saves no empty paragraph marker for a run of empty paragraphs', () => {
+        editor.commands.setContent({type: 'doc',
+            content: [
+                {type: 'paragraph', content: [{type: 'text', text: 'a'}]},
+                {type: 'paragraph'},
+                {type: 'paragraph'},
+                {type: 'paragraph'},
+                {type: 'paragraph', content: [{type: 'text', text: 'b'}]},
+            ]});
+
+        expect(serializeToMarkdown(editor)).toBe('a\n\n\n\nb');
+    });
+
+    it('keeps typed non-breaking space entities in the editor markdown API', () => {
+        editor.commands.setContent(paragraph({type: 'text', text: 'use &nbsp; here'}));
+
+        expect(editor.getMarkdown()).toBe('use &nbsp; here');
+    });
+
     it.each([
         ['an unclosed code fence', '``` - [ ] example'],
         ['a tilde fence', '~~~'],
         ['a typed labelled link', '[Docs](https://docs.mattermost.com)'],
         ['a typed task marker', '- [x] *beta*'],
         ['inline markdown syntax', 'a * b _c_ `code` ~~gone~~ \\n'],
+        ['angle brackets and ampersands', 'Return a List<Invoice> & skip drafts'],
+        ['an HTML tag', '/code <div class="total">Price & tax</div>'],
+        ['a lone non-breaking space entity', '&nbsp;'],
+        ['a non-breaking space entity in text', 'use &nbsp; here'],
+        ['private use characters next to an entity', '\uE000nbsp; \uE000\uE000&nbsp; \uE000'],
     ])('leaves %s in typed text unescaped', (_, text) => {
         editor.commands.setContent(paragraph({type: 'text', text}));
 
@@ -173,6 +217,37 @@ describe('markdown parsing', () => {
 
     it('keeps the inline content of blocks after an ordered list', () => {
         expect(roundTrip('1. first\n\n## Heading\n\nhello *world*\n\n- item ++under++')).toBe('1. first\n\n## Heading\n\nhello *world*\n\n- item ++under++');
+    });
+
+    it.each([
+        'Use <tenant> in the URL',
+        'Price & tax',
+        'Write &amp; to show an ampersand entity',
+    ])('keeps %s unchanged when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it('keeps an entity inside a same-line ordered list', () => {
+        expect(roundTrip('1. 2. &amp;')).toBe('1. 2. &amp;');
+    });
+
+    it.each([
+        'Please name the file \\*final\\* and set the rating to 4\\*.',
+        'Please keep \\# 12 and \\`code\\` as plain text.',
+        'Escaped \\*\\*not bold\\*\\* end',
+        'Version 1\\.2',
+    ])('keeps backslash escapes in %s when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
+    });
+
+    it.each([
+        'Please wrap the price in <span class="total">$40</span> on the checkout page.',
+        'Wrap it in <div class="box">content</div> here',
+        'Put <style>p{}</style> in head then save',
+        'Literal tag <b>html</b> end',
+        '<div class="box">content</div>',
+    ])('keeps HTML tag text in %s when editing', (markdown) => {
+        expect(roundTrip(markdown)).toBe(markdown);
     });
 
     it('keeps task list markers as text', () => {
