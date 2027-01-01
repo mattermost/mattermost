@@ -885,8 +885,10 @@ const AdvancedTextEditor = ({
             if (!messageStatusElement) {
                 return;
             }
+            // The second wording differs only by a non-breaking space, so a repeated success is
+            // announced again without a literal entity reaching the screen reader.
             if (messageStatusElement.textContent === 'Message Sent') {
-                messageStatusElement.textContent = 'Message Sent &nbsp;';
+                messageStatusElement.textContent = 'Message Sent\u00A0';
             } else {
                 messageStatusElement.textContent = 'Message Sent';
             }
@@ -898,11 +900,7 @@ const AdvancedTextEditor = ({
             return result;
         }
 
-        if (!schedulingInfo) {
-            announceMessageSent();
-            return result;
-        }
-
+        // Only a submit that went through is announced; a failed one is not a sent message.
         return result.then((response) => {
             if (!response?.error && !response?.skipped) {
                 announceMessageSent();
@@ -1688,6 +1686,7 @@ const AdvancedTextEditor = ({
                 ref={messageStatusRef}
                 aria-live='assertive'
                 className='sr-only'
+                data-testid='message-status'
             />
             {linkPopoverEditor && !linkPopoverEditor.isDestroyed && (
                 <LinkPopover
