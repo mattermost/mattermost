@@ -82,6 +82,9 @@ func (tr *TestRunner) Run(ctx context.Context) error {
 	if err := tr.runPostTests(ctx); err != nil {
 		tr.logger.Error("Post tests had errors", mlog.Err(err))
 	}
+	if err := tr.runFileTests(ctx); err != nil {
+		tr.logger.Error("File tests had errors", mlog.Err(err))
+	}
 	if err := tr.runReactionTests(ctx); err != nil {
 		tr.logger.Error("Reaction tests had errors", mlog.Err(err))
 	}
