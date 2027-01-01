@@ -36,7 +36,7 @@
     "@babel/preset-env": "7.29.20",
     "@babel/preset-react": "7.29.17",
     "@babel/preset-typescript": "7.29.17",
-    "@formatjs/cli": "6.24.8",
+    "@formatjs/cli": "6.8.8",
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
