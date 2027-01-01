@@ -1536,6 +1536,67 @@ func TestTestExpression(t *testing.T) {
 		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 		require.True(t, ok, "SetLicense should return true")
 
+		mockACS := newMockAccessControlService()
+		th.App.Srv().Channels().AccessControl = mockACS
+		mockACS.On("QueryUsersForExpression", mock.AnythingOfType("*request.Context"), "true", mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.TeamID == th.BasicTeam.Id
+		})).Return([]*model.User{{Id: th.BasicUser.Id}}, int64(1), nil).Once()
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+
+		usersResp, resp, err := client.TestExpression(context.Background(), model.QueryExpressionParams{
+			Expression: "true",
+			ChannelId:  th.BasicChannel.Id,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Equal(t, int64(1), usersResp.Total)
+		mockACS.AssertExpectations(t)
+	}, "system admin with channelId scopes results to the channel's team")
+
+	t.Run("channel admin with channelId scopes results to the channel's team", func(t *testing.T) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+
+		privateChannel := th.CreatePrivateChannel(t)
+		channelAdmin := th.CreateUser(t)
+		th.LinkUserToTeam(t, channelAdmin, th.BasicTeam)
+		th.AddUserToChannel(t, channelAdmin, privateChannel)
+		th.MakeUserChannelAdmin(t, channelAdmin, privateChannel)
+		channelAdminClient := th.CreateClient()
+		_, _, err := channelAdminClient.Login(context.Background(), channelAdmin.Email, channelAdmin.Password)
+		require.NoError(t, err)
+
+		mockACS := newMockAccessControlService()
+		th.App.Srv().Channels().AccessControl = mockACS
+		mockACS.On("QueryUsersForExpression", mock.Anything, "true", mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.SubjectID == channelAdmin.Id
+		})).Return([]*model.User{{Id: channelAdmin.Id}}, int64(1), nil).Maybe()
+		mockACS.On("QueryUsersForExpression", mock.Anything, "true", mock.MatchedBy(func(o model.SubjectSearchOptions) bool {
+			return o.SubjectID == "" && o.TeamID == th.BasicTeam.Id
+		})).Return([]*model.User{{Id: th.BasicUser.Id}}, int64(1), nil).Once()
+
+		usersResp, resp, err := channelAdminClient.TestExpression(context.Background(), model.QueryExpressionParams{
+			Expression: "true",
+			ChannelId:  privateChannel.Id,
+		})
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		require.Len(t, usersResp.Users, 1)
+		require.Equal(t, th.BasicUser.Id, usersResp.Users[0].Id)
+		mockACS.AssertExpectations(t)
+	})
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+
 		complexExpr := `(user.attributes.Location == "US" || user.attributes.Location == "EU") && user.attributes.Department == "Eng"`
 		mockACS := &mocks.AccessControlServiceInterface{}
 		th.App.Srv().Channels().AccessControl = mockACS
