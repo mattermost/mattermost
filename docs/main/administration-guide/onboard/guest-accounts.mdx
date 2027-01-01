@@ -54,7 +54,7 @@ To configure magic link authentication for guests:
 2.  Set **Enable passwordless authentication for guests using magic links via email** to **True**.
 3.  Select **Save**.
 
-When a guest is initially invited to Mattermost, they will receive an email with a link that allows them to log in without a password. The link expires in 48 hours for security purposes. When that guest returns to Mattermost and enters their email address, Mattermost sends them a new link to their email address that expires in 5 minutes. See the [magic link login for guests](/end-user-guide/access/access-your-workspace#magic-link-login-for-guests) documentation for details on how guests can use magic links to log in.
+When a guest is initially invited to Mattermost, they will receive an email with a link that allows them to log in without a password. By default, the link expires in 48 hours for security purposes. System admins can shorten this to as little as 1 minute with the [Magic link invitation expiry](/administration-guide/configure/authentication-configuration-settings#magic-link-invitation-expiry) setting in **System Console \> Authentication \> Guest Access**. When that guest returns to Mattermost and enters their email address, Mattermost sends them a new link to their email address that expires in 5 minutes. See the [magic link login for guests](/end-user-guide/access/access-your-workspace#magic-link-login-for-guests) documentation for details on how guests can use magic links to log in.
 
 ### Configure AD/LDAP authentication
 
@@ -158,6 +158,10 @@ If the number of single-channel guests exceeds the 1:1 allowance, Mattermost sho
 ### Can I set an expiration date for guests?
 
 Currently, you cannot. This feature may be added at a later stage.
+
+### Can I change how long guest magic link invitations stay valid?
+
+Yes. Magic link invitations are valid for 48 hours by default. Go to **System Console \> Authentication \> Guest Access** and set **Magic link invitation expiry (minutes)** to a value from 1 to 2880 minutes. A shorter expiry also applies to invitations that were already sent. Magic links that returning guests request to log in always expire after 5 minutes, and other email invitations always expire after 48 hours.
 
 ### Can MFA be applied selectively?
 

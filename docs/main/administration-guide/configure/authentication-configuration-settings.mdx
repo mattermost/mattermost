@@ -2462,3 +2462,20 @@ This configuration setting applies to all Mattermost clients, including web, des
 See the [guest accounts](/administration-guide/onboard/guest-accounts#configure-magic-links-for-guests) documentation for guest user setup details.
 
 </Note>
+
+### Magic link invitation expiry
+
+<PlanAvailability slug="entry-ent" />
+
+<table>
+<colgroup>
+<col style={{width: '49%'}} />
+<col style={{width: '50%'}} />
+</colgroup>
+<tbody>
+<tr>
+<td><p>How long, in minutes, the magic link in a guest invitation email stays valid. Numerical input from 1 to 2880 (48 hours). Default is <strong>2880</strong>.</p><p>Shortening the expiry also applies to invitations that were already sent. Magic links that returning guests request to log in always expire after 5 minutes.</p></td>
+<td><ul><li>System Config path: <strong>Authentication &gt; Guest Access</strong></li><li><code>config.json</code> setting: <code>GuestAccountsSettings</code> &gt; <code>MagicLinkInvitationExpiryMinutes</code> &gt; <code>2880</code></li><li>Environment variable: <code>MM_GUESTACCOUNTSSETTINGS_MAGICLINKINVITATIONEXPIRYMINUTES</code></li></ul></td>
+</tr>
+</tbody>
+</table>

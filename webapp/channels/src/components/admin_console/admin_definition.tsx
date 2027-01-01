@@ -6231,6 +6231,21 @@ const AdminDefinition: AdminDefinitionType = {
                             key: 'GuestAccountsSettings.EnableGuestMagicLink',
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.GUEST_ACCESS)),
                         },
+                        {
+                            type: 'number',
+                            key: 'GuestAccountsSettings.MagicLinkInvitationExpiryMinutes',
+                            label: defineMessage({id: 'admin.guest_access.magicLinkInvitationExpiryTitle', defaultMessage: 'Magic link invitation expiry (minutes):'}),
+                            help_text: defineMessage({id: 'admin.guest_access.magicLinkInvitationExpiryDescription', defaultMessage: 'How long the magic link in a guest invitation email stays valid, from 1 minute to 2880 minutes (48 hours). Shortening it also applies to invitations that were already sent. Magic links that returning guests request to log in always expire after 5 minutes.'}),
+                            placeholder: defineMessage({id: 'admin.guest_access.magicLinkInvitationExpiryExample', defaultMessage: 'E.g.: "2880"'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.AUTHENTICATION.GUEST_ACCESS)),
+                                it.stateIsFalse('GuestAccountsSettings.EnableGuestMagicLink'),
+                            ),
+                            validate: validators.requiredNumberInRange(1, 2880, defineMessage({
+                                id: 'admin.guest_access.magicLinkInvitationExpiryRange',
+                                defaultMessage: 'Must be a number between 1 and 2880 minutes (48 hours).',
+                            })),
+                        },
                     ],
                 },
                 restrictedIndicator: getRestrictedIndicator(),
