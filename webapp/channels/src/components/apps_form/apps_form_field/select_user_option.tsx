@@ -42,7 +42,7 @@ export const SelectUserOption = (props: OptionProps<UserProfile>) => {
                 <Avatar
                     size='xxs'
                     username={username}
-                    url={imageURLForUser(props.data.id)}
+                    url={imageURLForUser(props.data.id, props.data.last_picture_update)}
                 />
                 <div className='select-option-item-label'>
                     <span className='select-option-main'>

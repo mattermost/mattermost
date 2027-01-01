@@ -256,7 +256,7 @@ function SystemUsers(props: Props) {
                                 <img
                                     className='profilePicture'
                                     data-testid='profilePicture'
-                                    src={imageURLForUser(info.row.original.id)}
+                                    src={imageURLForUser(info.row.original.id, info.row.original.last_picture_update)}
                                     aria-hidden='true'
                                 />
                             </div>

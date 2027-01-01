@@ -97,7 +97,7 @@ export default class AppsFormSelectField extends React.PureComponent<Props, Stat
         return usersSearchResults.users.filter((user) => !user.is_bot).map((user) => {
             const label = this.props.teammateNameDisplay ? displayUsername(user, this.props.teammateNameDisplay) : user.username;
 
-            return {...user, label, value: user.id, icon_data: imageURLForUser(user.id)};
+            return {...user, label, value: user.id, icon_data: imageURLForUser(user.id, user.last_picture_update)};
         });
     };
 

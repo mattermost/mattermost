@@ -68,7 +68,7 @@ const ViewUserGroupListItem = (props: Props) => {
                 <Avatar
                     username={user.username}
                     size={'sm'}
-                    url={Utils.imageURLForUser(user?.id ?? '')}
+                    url={Utils.imageURLForUser(user?.id ?? '', user?.last_picture_update)}
                     className={'avatar-post-preview'}
                 />
                 {statusBadgeProps && (

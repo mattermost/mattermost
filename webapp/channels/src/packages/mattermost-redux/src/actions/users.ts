@@ -1194,8 +1194,8 @@ export function setDefaultProfileImage(userId: string): ActionFuncAsync {
         }
 
         const profile = getState().entities.users.profiles[userId];
-        if (profile) {
-            dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...profile, last_picture_update: 0}});
+        if (profile && profile.last_picture_update > 0) {
+            dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...profile, last_picture_update: -Date.now()}});
         }
 
         return {data: true};
