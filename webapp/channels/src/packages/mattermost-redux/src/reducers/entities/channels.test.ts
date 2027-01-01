@@ -1231,6 +1231,36 @@ describe('myMembers', () => {
                 },
             });
         });
+
+        test.each([
+            {name: 'should keep a higher mention count when the received member is not newer', receivedUpdateAt: 10000, expected: 1},
+            {name: 'should clear the mention count when the post that mentioned the user was deleted', receivedUpdateAt: 10001, expected: 0},
+        ])('$name', ({receivedUpdateAt, expected}) => {
+            const existing = {
+                ...TestHelper.fakeChannelMember(userId, channelId),
+                last_viewed_at: 5000,
+                last_update_at: 10000,
+                mention_count: 1,
+                mention_count_root: 1,
+                urgent_mention_count: 1,
+            };
+            const state = deepFreeze({[channelId]: existing});
+
+            const nextState = Reducers.myMembers(state, {
+                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                data: {
+                    ...existing,
+                    last_update_at: receivedUpdateAt,
+                    mention_count: 0,
+                    mention_count_root: 0,
+                    urgent_mention_count: 0,
+                },
+            });
+
+            expect(nextState[channelId].mention_count).toBe(expected);
+            expect(nextState[channelId].mention_count_root).toBe(expected);
+            expect(nextState[channelId].urgent_mention_count).toBe(expected);
+        });
     });
 
     describe('RECEIVED_MY_CHANNEL_MEMBERS', () => {

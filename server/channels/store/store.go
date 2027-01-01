@@ -322,6 +322,10 @@ type ChannelStore interface {
 	CountPostsAfter(channelID string, timestamp int64, excludedUserID string) (int, int, error)
 	CountUrgentPostsAfter(channelID string, timestamp int64, excludedUserID string) (int, error)
 	IncrementMentionCount(channelID string, userIDs []string, isRoot, isUrgent bool) error
+	// MarkDeletedPostAsRead takes a deleted post back out of the unread and mention counts of the channel members
+	// who hadn't viewed the channel since the post was created. mentionedUserIDs are the users that the post
+	// mentioned. It returns the members who lost a mention or who have nothing left to read in the channel.
+	MarkDeletedPostAsRead(rctx request.CTX, post *model.Post, mentionedUserIDs []string, isUrgent bool) (model.ChannelMembers, error)
 	AnalyticsTypeCount(teamID string, channelType model.ChannelType) (int64, error)
 	AnalyticsDeletedTypeCount(teamID string, channelType model.ChannelType) (int64, error)
 	AnalyticsCountAll(teamID string) (map[model.ChannelType]int64, error)

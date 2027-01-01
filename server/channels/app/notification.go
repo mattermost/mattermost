@@ -945,93 +945,129 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 }
 
 func (a *App) RemoveNotifications(rctx request.CTX, post *model.Post, channel *model.Channel) error {
+	var team *model.Team
+	if channel.TeamId != "" {
+		t, err1 := a.Srv().Store().Team().Get(channel.TeamId)
+		if err1 != nil {
+			return model.NewAppError("RemoveNotifications", "app.post.delete_post.get_team.app_error", nil, "", http.StatusInternalServerError).Wrap(err1)
+		}
+		team = t
+	} else {
+		// Blank team for DMs
+		team = &model.Team{}
+	}
+
+	pCh := make(chan store.StoreResult[map[string]*model.User], 1)
+	go func() {
+		props, err := a.Srv().Store().User().GetAllProfilesInChannel(rctx, channel.Id, true)
+		pCh <- store.StoreResult[map[string]*model.User]{Data: props, NErr: err}
+		close(pCh)
+	}()
+
+	cmnCh := make(chan store.StoreResult[map[string]model.StringMap], 1)
+	go func() {
+		props, err := a.Srv().Store().Channel().GetAllChannelMembersNotifyPropsForChannel(channel.Id, true)
+		cmnCh <- store.StoreResult[map[string]model.StringMap]{Data: props, NErr: err}
+		close(cmnCh)
+	}()
+
+	var gCh chan store.StoreResult[map[string]*model.Group]
+	if a.allowGroupMentions(rctx, post) {
+		gCh = make(chan store.StoreResult[map[string]*model.Group], 1)
+		go func() {
+			groupsMap, err := a.getGroupsAllowedForReferenceInChannel(channel, team)
+			gCh <- store.StoreResult[map[string]*model.Group]{Data: groupsMap, NErr: err}
+			close(gCh)
+		}()
+	}
+
+	resultP := <-pCh
+	if resultP.NErr != nil {
+		return resultP.NErr
+	}
+	profileMap := resultP.Data
+
+	resultCmn := <-cmnCh
+	if resultCmn.NErr != nil {
+		return resultCmn.NErr
+	}
+	channelMemberNotifyPropsMap := resultCmn.Data
+
+	groups := make(map[string]*model.Group)
+	if gCh != nil {
+		resultG := <-gCh
+		if resultG.NErr != nil {
+			return resultG.NErr
+		}
+		groups = resultG.Data
+	}
+
+	var parentPostList *model.PostList
+	if post.RootId != "" {
+		// Needed to find the users who get notified of any reply to a thread.
+		postList, err := a.Srv().Store().Post().Get(rctx, post.RootId, model.GetPostsOptions{}, "", a.Config().GetSanitizeOptions())
+		if err != nil {
+			rctx.Logger().Warn("Failed to get the thread of a deleted reply", mlog.String("post_id", post.Id), mlog.String("root_id", post.RootId), mlog.Err(err))
+		} else {
+			parentPostList = postList
+		}
+	}
+
+	// Mentions are only counted when a post is sent, so ignore any that were added or removed by editing it.
+	sentPost := post
+	if post.EditAt != 0 {
+		history, err := a.Srv().Store().Post().GetEditHistoryForPost(post.Id)
+		if err != nil {
+			rctx.Logger().Warn("Failed to get the original version of a deleted post", mlog.String("post_id", post.Id), mlog.Err(err))
+		} else {
+			sentPost = history[len(history)-1]
+		}
+	}
+
+	mentions, _ := a.getExplicitMentionsAndKeywords(rctx, sentPost, channel, profileMap, groups, channelMemberNotifyPropsMap, parentPostList)
+
+	userIDs := []string{}
+	const groupMembersPerPage = 100
+	for groupID := range mentions.GroupMentions {
+		for page := 0; ; page++ {
+			groupMemberPage, _, appErr := a.GetGroupMemberUsersPage(groupID, page, groupMembersPerPage, &model.ViewUsersRestrictions{Channels: []string{channel.Id}})
+			if appErr != nil {
+				return appErr
+			}
+
+			for _, user := range groupMemberPage {
+				userIDs = append(userIDs, user.Id)
+			}
+
+			// A short page means there are no more users left to query.
+			if len(groupMemberPage) < groupMembersPerPage {
+				break
+			}
+		}
+	}
+
+	// A group mention doesn't count for the sender, even if they're in the group.
+	channelUserIDs := slices.DeleteFunc(slices.Clone(userIDs), func(userID string) bool { return userID == post.UserId })
+	// @here only counted for the users who were online at the time, and there's no record of who they were.
+	onlyHere := mentions.HereMentioned && !mentions.ChannelMentioned && !mentions.AllMentioned && channel.Type != model.ChannelTypeGroup
+	for userID, mentionType := range mentions.Mentions {
+		if mentionType != ThreadMention && mentionType != CommentMention {
+			userIDs = append(userIDs, userID)
+		}
+		if mentionType != ChannelMention || !onlyHere {
+			channelUserIDs = append(channelUserIDs, userID)
+		}
+	}
+
+	if err := a.removeChannelUnread(rctx, post, channel, channelUserIDs); err != nil {
+		// The thread counts below don't depend on this.
+		rctx.Logger().Warn("Failed to update the unread counts of a channel for a deleted post", mlog.String("post_id", post.Id), mlog.String("channel_id", channel.Id), mlog.Err(err))
+	}
+
 	isCRTAllowed := *a.Config().ServiceSettings.CollapsedThreads != model.CollapsedThreadsDisabled
 
 	// CRT is the main issue in this case as notifications indicator are not updated when accessing threads from the sidebar.
 	if isCRTAllowed && post.RootId != "" {
-		var team *model.Team
-		if channel.TeamId != "" {
-			t, err1 := a.Srv().Store().Team().Get(channel.TeamId)
-			if err1 != nil {
-				return model.NewAppError("RemoveNotifications", "app.post.delete_post.get_team.app_error", nil, "", http.StatusInternalServerError).Wrap(err1)
-			}
-			team = t
-		} else {
-			// Blank team for DMs
-			team = &model.Team{}
-		}
-
-		pCh := make(chan store.StoreResult[map[string]*model.User], 1)
-		go func() {
-			props, err := a.Srv().Store().User().GetAllProfilesInChannel(rctx, channel.Id, true)
-			pCh <- store.StoreResult[map[string]*model.User]{Data: props, NErr: err}
-			close(pCh)
-		}()
-
-		cmnCh := make(chan store.StoreResult[map[string]model.StringMap], 1)
-		go func() {
-			props, err := a.Srv().Store().Channel().GetAllChannelMembersNotifyPropsForChannel(channel.Id, true)
-			cmnCh <- store.StoreResult[map[string]model.StringMap]{Data: props, NErr: err}
-			close(cmnCh)
-		}()
-
-		var gCh chan store.StoreResult[map[string]*model.Group]
-		if a.allowGroupMentions(rctx, post) {
-			gCh = make(chan store.StoreResult[map[string]*model.Group], 1)
-			go func() {
-				groupsMap, err := a.getGroupsAllowedForReferenceInChannel(channel, team)
-				gCh <- store.StoreResult[map[string]*model.Group]{Data: groupsMap, NErr: err}
-				close(gCh)
-			}()
-		}
-
-		resultP := <-pCh
-		if resultP.NErr != nil {
-			return resultP.NErr
-		}
-		profileMap := resultP.Data
-
-		resultCmn := <-cmnCh
-		if resultCmn.NErr != nil {
-			return resultCmn.NErr
-		}
-		channelMemberNotifyPropsMap := resultCmn.Data
-
-		groups := make(map[string]*model.Group)
-		if gCh != nil {
-			resultG := <-gCh
-			if resultG.NErr != nil {
-				return resultG.NErr
-			}
-			groups = resultG.Data
-		}
-
-		mentions, _ := a.getExplicitMentionsAndKeywords(rctx, post, channel, profileMap, groups, channelMemberNotifyPropsMap, nil)
-
-		userIDs := []string{}
-		const groupMembersPerPage = 100
-		for groupID := range mentions.GroupMentions {
-			for page := 0; ; page++ {
-				groupMemberPage, _, appErr := a.GetGroupMemberUsersPage(groupID, page, groupMembersPerPage, &model.ViewUsersRestrictions{Channels: []string{channel.Id}})
-				if appErr != nil {
-					return appErr
-				}
-
-				for _, user := range groupMemberPage {
-					userIDs = append(userIDs, user.Id)
-				}
-
-				// A short page means there are no more users left to query.
-				if len(groupMemberPage) < groupMembersPerPage {
-					break
-				}
-			}
-		}
-
-		for userID := range mentions.Mentions {
-			userIDs = append(userIDs, userID)
-		}
-
 		for _, userID := range userIDs {
 			threadMembership, appErr := a.GetThreadMembershipForUser(userID, post.RootId)
 			if appErr != nil {
@@ -1095,6 +1131,47 @@ func (a *App) RemoveNotifications(rctx request.CTX, post *model.Post, channel *m
 				a.Publish(message)
 			}
 		}
+	}
+
+	return nil
+}
+
+// removeChannelUnread takes a deleted post back out of the channel's unread and mention counts for the members who
+// hadn't seen it, and tells their clients.
+func (a *App) removeChannelUnread(rctx request.CTX, post *model.Post, channel *model.Channel, mentionedUserIDs []string) error {
+	// A post that is permanently deleted after being deleted has already been taken out.
+	if post.DeleteAt != 0 {
+		return nil
+	}
+
+	// SendNotifications didn't count mentions for these posts.
+	if post.IsNotificationSuppressed() || a.shouldSuppressMembershipSystemPost(rctx, channel, post) {
+		mentionedUserIDs = nil
+	}
+
+	isUrgent := false
+	if len(mentionedUserIDs) > 0 && post.RootId == "" && a.IsPostPriorityEnabled() {
+		priority, appErr := a.GetPriorityForPost(post.Id)
+		if appErr != nil {
+			return appErr
+		}
+		isUrgent = priority != nil && priority.Priority != nil && *priority.Priority == model.PostPriorityUrgent
+	}
+
+	members, err := a.Srv().Store().Channel().MarkDeletedPostAsRead(rctx, post, mentionedUserIDs, isUrgent)
+	if err != nil {
+		return err
+	}
+
+	for _, member := range members {
+		memberJSON, err := json.Marshal(member)
+		if err != nil {
+			return err
+		}
+
+		evt := model.NewWebSocketEvent(model.WebsocketEventChannelMemberUpdated, "", "", member.UserId, nil, "")
+		evt.Add("channelMember", string(memberJSON))
+		a.Publish(evt)
 	}
 
 	return nil

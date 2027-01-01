@@ -3016,6 +3016,22 @@ func (s *TimerLayerChannelStore) IsReadOnlyChannel(channelID string) (bool, erro
 	return result, err
 }
 
+func (s *TimerLayerChannelStore) MarkDeletedPostAsRead(rctx request.CTX, post *model.Post, mentionedUserIDs []string, isUrgent bool) (model.ChannelMembers, error) {
+	start := time.Now()
+
+	result, err := s.ChannelStore.MarkDeletedPostAsRead(rctx, post, mentionedUserIDs, isUrgent)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("ChannelStore.MarkDeletedPostAsRead", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerChannelStore) MigrateChannelMembers(fromChannelID string, fromUserID string) (map[string]string, error) {
 	start := time.Now()
 

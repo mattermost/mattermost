@@ -2831,6 +2831,36 @@ func (_m *ChannelStore) IsReadOnlyChannel(channelID string) (bool, error) {
 	return r0, r1
 }
 
+// MarkDeletedPostAsRead provides a mock function with given fields: rctx, post, mentionedUserIDs, isUrgent
+func (_m *ChannelStore) MarkDeletedPostAsRead(rctx request.CTX, post *model.Post, mentionedUserIDs []string, isUrgent bool) (model.ChannelMembers, error) {
+	ret := _m.Called(rctx, post, mentionedUserIDs, isUrgent)
+
+	if len(ret) == 0 {
+		panic("no return value specified for MarkDeletedPostAsRead")
+	}
+
+	var r0 model.ChannelMembers
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Post, []string, bool) (model.ChannelMembers, error)); ok {
+		return rf(rctx, post, mentionedUserIDs, isUrgent)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Post, []string, bool) model.ChannelMembers); ok {
+		r0 = rf(rctx, post, mentionedUserIDs, isUrgent)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(model.ChannelMembers)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.Post, []string, bool) error); ok {
+		r1 = rf(rctx, post, mentionedUserIDs, isUrgent)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // MigrateChannelMembers provides a mock function with given fields: fromChannelID, fromUserID
 func (_m *ChannelStore) MigrateChannelMembers(fromChannelID string, fromUserID string) (map[string]string, error) {
 	ret := _m.Called(fromChannelID, fromUserID)
