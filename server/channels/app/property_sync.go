@@ -107,15 +107,15 @@ type syncDefinition struct {
 // also logs at the LDAP-specific levels, like the rest of the LDAP sync, so its
 // messages follow the AD/LDAP logging settings.
 type propertySyncLogLevels struct {
-	debug, info, warn, error []mlog.Level
+	trace, info, warn, error []mlog.Level
 }
 
 func propertySyncLogLevelsFor(source string) propertySyncLogLevels {
 	if source == model.PropertySyncSourceLDAP {
-		return propertySyncLogLevels{debug: mlog.MlvlLDAPDebug, info: mlog.MlvlLDAPInfo, warn: mlog.MlvlLDAPWarn, error: mlog.MlvlLDAPError}
+		return propertySyncLogLevels{trace: mlog.MlvlLDAPTrace, info: mlog.MlvlLDAPInfo, warn: mlog.MlvlLDAPWarn, error: mlog.MlvlLDAPError}
 	}
 	return propertySyncLogLevels{
-		debug: []mlog.Level{mlog.LvlDebug},
+		trace: []mlog.Level{mlog.LvlTrace},
 		info:  []mlog.Level{mlog.LvlInfo},
 		warn:  []mlog.Level{mlog.LvlWarn},
 		error: []mlog.Level{mlog.LvlError},
@@ -756,7 +756,7 @@ func (s *PropertySyncer) publishValuesUpdated(userID string, values []*model.Pro
 }
 
 // logOutcomes reports what the sync did to each field of one user: changes at
-// debug, values that could not be synced as warnings, failed writes as errors.
+// trace, values that could not be synced as warnings, failed writes as errors.
 // Attribute values are counted, never logged.
 func (s *PropertySyncer) logOutcomes(rctx request.CTX, result *model.PropertySyncResult) {
 	for _, outcome := range result.Fields {
@@ -783,7 +783,7 @@ func (s *PropertySyncer) logOutcomes(rctx request.CTX, result *model.PropertySyn
 		case outcome.Status == model.PropertySyncFieldSkipped || len(outcome.DroppedValues) > 0:
 			rctx.Logger().LogM(s.logLevels.warn, "Could not sync every value of a custom profile attribute", fields...)
 		case outcome.Status == model.PropertySyncFieldUpdated || outcome.Status == model.PropertySyncFieldCleared:
-			rctx.Logger().LogM(s.logLevels.debug, "Synced custom profile attribute", fields...)
+			rctx.Logger().LogM(s.logLevels.trace, "Synced custom profile attribute", fields...)
 		}
 	}
 }

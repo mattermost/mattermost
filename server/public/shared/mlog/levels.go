@@ -165,6 +165,7 @@ var (
 	MlvlLDAPWarn  = []Level{LvlWarn, LvlLDAPWarn}
 	MlvlLDAPInfo  = []Level{LvlInfo, LvlLDAPInfo}
 	MlvlLDAPDebug = []Level{LvlDebug, LvlLDAPDebug}
+	MlvlLDAPTrace = []Level{LvlTrace, LvlLDAPTrace}
 
 	MlvlNotificationError = []Level{LvlError, LvlNotificationError}
 	MlvlNotificationWarn  = []Level{LvlWarn, LvlNotificationWarn}
