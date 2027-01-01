@@ -2223,7 +2223,7 @@ const AdminDefinition: AdminDefinitionType = {
                             type: 'bool',
                             key: 'LogSettings.EnableFile',
                             label: defineMessage({id: 'admin.log.fileTitle', defaultMessage: 'Output logs to file: '}),
-                            help_text: defineMessage({id: 'admin.log.fileDescription', defaultMessage: 'Typically set to true in production. When true, logged events are written to the mattermost.log file in the directory specified in the File Log Directory field. The logs are rotated at 100 MB and archived to a file in the same directory, and given a name with a datestamp and serial number. For example, mattermost.2017-03-31.001. Changing this setting requires a server restart before taking effect.'}),
+                            help_text: defineMessage({id: 'admin.log.fileRotationDescription', defaultMessage: 'Typically set to true in production. When true, logged events are written to the mattermost.log file in the directory specified in the File Log Directory field. When the file reaches the Maximum Log File Size, it is compressed and archived in the same directory, with the time of rotation in its name. For example, mattermost-2017-03-31T15-04-05.000.log.gz.'}),
                             isDisabled: it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
                         },
                         {
@@ -2253,6 +2253,28 @@ const AdminDefinition: AdminDefinitionType = {
                             label: defineMessage({id: 'admin.log.locationTitle', defaultMessage: 'File Log Directory:'}),
                             help_text: defineMessage({id: 'admin.log.locationDescription', defaultMessage: 'The location of the log files. If blank, they are stored in the ./logs directory. The path that you set must exist and Mattermost must have write permissions in it. Changing this setting requires a server restart before taking effect.'}),
                             placeholder: defineMessage({id: 'admin.log.locationPlaceholder', defaultMessage: 'Enter your file location'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
+                                it.stateIsFalse('LogSettings.EnableFile'),
+                            ),
+                        },
+                        {
+                            type: 'number',
+                            key: 'LogSettings.FileMaxSizeMB',
+                            label: defineMessage({id: 'admin.log.fileMaxSizeTitle', defaultMessage: 'Maximum Log File Size (MB):'}),
+                            help_text: defineMessage({id: 'admin.log.fileMaxSizeDescription', defaultMessage: 'The size in megabytes at which mattermost.log is rotated. Must be 1 or more.'}),
+                            placeholder: defineMessage({id: 'admin.log.fileMaxSizeExample', defaultMessage: 'E.g.: "100"'}),
+                            isDisabled: it.any(
+                                it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
+                                it.stateIsFalse('LogSettings.EnableFile'),
+                            ),
+                        },
+                        {
+                            type: 'number',
+                            key: 'LogSettings.FileMaxAgeDays',
+                            label: defineMessage({id: 'admin.log.fileMaxAgeTitle', defaultMessage: 'Maximum Log File Age (days):'}),
+                            help_text: defineMessage({id: 'admin.log.fileMaxAgeDescription', defaultMessage: 'Rotated log files older than this many days are deleted. Set to 0 to keep them forever. Lowering this value deletes the older rotated files the next time a log entry is written. The current mattermost.log file is never deleted.'}),
+                            placeholder: defineMessage({id: 'admin.log.fileMaxAgeExample', defaultMessage: 'E.g.: "90"'}),
                             isDisabled: it.any(
                                 it.not(it.userHasWritePermissionOnResource(RESOURCE_KEYS.ENVIRONMENT.LOGGING)),
                                 it.stateIsFalse('LogSettings.EnableFile'),

@@ -53,6 +53,105 @@ func TestMloggerConfigFromAuditConfig(t *testing.T) {
 	})
 }
 
+func TestMloggerConfigFromAuditConfigKeepsFixedRotation(t *testing.T) {
+	auditSettings := model.ExperimentalAuditSettings{
+		FileEnabled: new(true),
+		FileName:    new("audit.log"),
+	}
+
+	cfg, err := MloggerConfigFromAuditConfig(auditSettings, nil)
+	require.NoError(t, err)
+
+	var opts struct {
+		MaxSize int `json:"max_size"`
+		MaxAge  int `json:"max_age"`
+	}
+	require.NoError(t, json.Unmarshal(cfg["_defAudit"].Options, &opts))
+	assert.Equal(t, LogRotateSizeMB, opts.MaxSize)
+	assert.Zero(t, opts.MaxAge, "audit backups are kept forever")
+}
+
+// startFileLogger writes one record through the main log file target built from logSettings,
+// then waits for the target's mill pass over the existing backups in dir to finish.
+func startFileLogger(t *testing.T, dir string, logSettings model.LogSettings, write func(logger *mlog.Logger)) {
+	t.Helper()
+
+	// The mill removes expired backups before it compresses the remaining ones, so once this
+	// file is compressed, every removal decision of that pass has been applied.
+	pending := filepath.Join(dir, "mattermost-"+time.Now().Add(-time.Hour).Format("2006-01-02T15-04-05.000")+".log")
+	require.NoError(t, os.WriteFile(pending, []byte("{}\n"), 0600))
+
+	logSettings.EnableConsole = new(false)
+	logSettings.EnableFile = new(true)
+	logSettings.FileLocation = new(dir)
+	logSettings.SetDefaults(false)
+
+	cfg, err := MloggerConfigFromLoggerConfig(&logSettings, nil, GetLogFileLocation)
+	require.NoError(t, err)
+
+	logger, err := mlog.NewLogger()
+	require.NoError(t, err)
+	require.NoError(t, logger.ConfigureTargets(cfg, nil))
+	write(logger)
+	require.NoError(t, logger.Shutdown())
+
+	require.Eventually(t, func() bool {
+		_, err := os.Stat(pending + ".gz")
+		return err == nil
+	}, 10*time.Second, 20*time.Millisecond, "the mill never compressed the pending backup")
+}
+
+func TestMainLogFileRotationSettings(t *testing.T) {
+	writeOne := func(logger *mlog.Logger) { logger.Info("hello") }
+
+	backup := func(dir string, age time.Duration) string {
+		name := filepath.Join(dir, "mattermost-"+time.Now().Add(-age).Format("2006-01-02T15-04-05.000")+".log.gz")
+		require.NoError(t, os.WriteFile(name, nil, 0600))
+		return name
+	}
+
+	t.Run("backups older than FileMaxAgeDays are deleted", func(t *testing.T) {
+		dir := t.TempDir()
+		expired := backup(dir, 31*24*time.Hour)
+		recent := backup(dir, 29*24*time.Hour)
+
+		startFileLogger(t, dir, model.LogSettings{FileMaxAgeDays: new(30)}, writeOne)
+
+		assert.NoFileExists(t, expired)
+		assert.FileExists(t, recent)
+		assert.FileExists(t, filepath.Join(dir, LogFilename))
+	})
+
+	t.Run("a FileMaxAgeDays of 0 keeps every backup", func(t *testing.T) {
+		dir := t.TempDir()
+		old := backup(dir, 5*365*24*time.Hour)
+
+		startFileLogger(t, dir, model.LogSettings{FileMaxAgeDays: new(0)}, writeOne)
+
+		assert.FileExists(t, old)
+	})
+
+	t.Run("the file rotates at FileMaxSizeMB", func(t *testing.T) {
+		dir := t.TempDir()
+		line := strings.Repeat("x", 1024)
+
+		startFileLogger(t, dir, model.LogSettings{FileMaxSizeMB: new(1)}, func(logger *mlog.Logger) {
+			for range 1500 {
+				logger.Info(line)
+			}
+		})
+
+		backups, err := filepath.Glob(filepath.Join(dir, "mattermost-*.log*"))
+		require.NoError(t, err)
+		// The pending backup plus at least one rotated at 1 MB.
+		assert.GreaterOrEqual(t, len(backups), 2)
+
+		info, err := os.Stat(filepath.Join(dir, LogFilename))
+		require.NoError(t, err)
+		assert.LessOrEqual(t, info.Size(), int64(1024*1024))
+	})
+}
+
 func TestGetLogRootPath(t *testing.T) {
 	t.Run("returns MM_LOG_PATH when set", func(t *testing.T) {
 		// Create a temp directory to use as MM_LOG_PATH

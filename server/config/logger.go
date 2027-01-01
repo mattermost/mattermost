@@ -61,7 +61,7 @@ func MloggerConfigFromLoggerConfig(s *model.LogSettings, configSrc LogConfigSrc,
 	}
 
 	if *s.EnableFile {
-		targetCfg, err = makeSimpleFileTarget(getFileFunc(*s.FileLocation), *s.FileLevel, *s.FileJson)
+		targetCfg, err = makeSimpleFileTarget(getFileFunc(*s.FileLocation), *s.FileLevel, *s.FileJson, model.SafeDereference(s.FileMaxSizeMB), model.SafeDereference(s.FileMaxAgeDays))
 		if err != nil {
 			return cfg, err
 		}
@@ -87,7 +87,7 @@ func MloggerConfigFromAuditConfig(auditSettings model.ExperimentalAuditSettings,
 
 	// add the simple audit config
 	if model.SafeDereference(auditSettings.FileEnabled) {
-		targetCfg, err = makeSimpleFileTarget(model.SafeDereference(auditSettings.FileName), "error", true)
+		targetCfg, err = makeSimpleFileTarget(model.SafeDereference(auditSettings.FileName), "error", true, LogRotateSizeMB, LogRotateMaxAge)
 		if err != nil {
 			return nil, err
 		}
@@ -711,13 +711,13 @@ func makeSimpleConsoleTarget(level string, outputJSON bool, color bool) (mlog.Ta
 	return target, nil
 }
 
-func makeSimpleFileTarget(filename string, level string, json bool) (mlog.TargetCfg, error) {
+func makeSimpleFileTarget(filename string, level string, json bool, maxSizeMB, maxAgeDays int) (mlog.TargetCfg, error) {
 	levels, err := stdLevels(level)
 	if err != nil {
 		return mlog.TargetCfg{}, err
 	}
 
-	fileOpts, err := makeFileOptions(filename)
+	fileOpts, err := makeFileOptions(filename, maxSizeMB, maxAgeDays)
 	if err != nil {
 		return mlog.TargetCfg{}, fmt.Errorf("cannot encode file options: %w", err)
 	}
@@ -775,7 +775,7 @@ func makePlainFormatOptions(enableColor bool) json.RawMessage {
 	return json.RawMessage(str)
 }
 
-func makeFileOptions(filename string) (json.RawMessage, error) {
+func makeFileOptions(filename string, maxSizeMB, maxAgeDays int) (json.RawMessage, error) {
 	opts := struct {
 		Filename    string `json:"filename"`
 		Max_size    int    `json:"max_size"`
@@ -784,8 +784,8 @@ func makeFileOptions(filename string) (json.RawMessage, error) {
 		Compress    bool   `json:"compress"`
 	}{
 		Filename:    filename,
-		Max_size:    LogRotateSizeMB,
-		Max_age:     LogRotateMaxAge,
+		Max_size:    maxSizeMB,
+		Max_age:     maxAgeDays,
 		Max_backups: LogRotateMaxBackups,
 		Compress:    LogCompress,
 	}
