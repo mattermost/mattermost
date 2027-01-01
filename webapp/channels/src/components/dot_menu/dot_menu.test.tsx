@@ -7,6 +7,8 @@ import type {ChannelType} from '@mattermost/types/channels';
 import type {Post, PostType} from '@mattermost/types/posts';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
+import {Client4} from 'mattermost-redux/client';
+
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {Locations, PostTypes} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
@@ -195,6 +197,7 @@ describe('components/dot_menu/DotMenu', () => {
             burnPostNow: jest.fn(),
             savePreferences: jest.fn(),
             quoteTextFromPost: jest.fn(),
+            ensureDmGmDecisionsWith: jest.fn(),
         },
         canEdit: false,
         canDelete: false,
@@ -444,6 +447,65 @@ describe('components/dot_menu/DotMenu', () => {
             await userEvent.click(screen.getByTestId(`PostDotMenu-Button-${post1.id}`));
 
             expect(screen.getByTestId(`forward_post_${post1.id}`)).toBeVisible();
+        });
+    });
+
+    describe('while a rule about a conversation\'s members decides dm_gm_write_access', () => {
+        // The fixture's DM is stored under a key that isn't its id; a real one's id is its key.
+        const dependsOnMembersState = {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                channels: {
+                    ...initialState.entities?.channels,
+                    channels: {
+                        ...initialState.entities?.channels?.channels,
+                        dm_channel: {...initialState.entities?.channels?.channels?.dm_channel, id: 'dm_channel'},
+                    },
+                },
+                general: {config: {...initialState.entities?.general?.config, FeatureFlagPermissionPolicies: 'true'}},
+                renderPermissions: {byResource: {permission: {'': {dm_gm_write_access: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}}}}},
+            },
+        };
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        test('should ask for the conversation\'s decision when opened, and drop Forward once it denies', async () => {
+            const search = jest.spyOn(Client4, 'searchAccessControlDecisionActions').mockResolvedValue({
+                decisions: {dm_gm_write_access: {allowed: false, evaluated: true}},
+            } as any);
+
+            renderWithContext(
+                <DotMenuRoot
+                    {...baseProps}
+                    post={dmPost}
+                />,
+                dependsOnMembersState,
+            );
+
+            await userEvent.click(screen.getByTestId(`PostDotMenu-Button-${dmPost.id}`));
+
+            expect(search).toHaveBeenCalledWith('permission', '', ['dm_gm_write_access'], {channel_id: dmPost.channel_id});
+            await waitFor(() => expect(screen.queryByTestId(`forward_post_${dmPost.id}`)).not.toBeInTheDocument());
+        });
+
+        test('should not ask about a channel post', async () => {
+            const search = jest.spyOn(Client4, 'searchAccessControlDecisionActions');
+
+            renderWithContext(
+                <DotMenuRoot
+                    {...baseProps}
+                    post={post1}
+                />,
+                dependsOnMembersState,
+            );
+
+            await userEvent.click(screen.getByTestId(`PostDotMenu-Button-${post1.id}`));
+
+            expect(screen.getByTestId(`forward_post_${post1.id}`)).toBeVisible();
+            expect(search).not.toHaveBeenCalled();
         });
     });
 

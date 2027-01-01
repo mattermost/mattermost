@@ -173,6 +173,21 @@ describe('component/user_group_popover/group_member_list', () => {
             expect(openDirectChannelToUserId).toHaveBeenCalledWith(members[0].user.id);
         });
 
+        test('should hide only the button of a member a Read rule is about', () => {
+            const state = withDecisions({}) as any;
+            state.entities.renderPermissions.byResource.permission = {
+                '': {dm_gm_read_access: {allowed: true, evaluated: true, depends_on_other_users: true, generation: 1}},
+                [`users:${members[0].user.id}`]: {dm_gm_read_access: {allowed: false, evaluated: true, generation: 1}},
+            };
+
+            renderWithContext(<GroupMemberList {...baseProps}/>, state);
+
+            const buttons = sendMessageButtons();
+            expect(buttons.length).toBeGreaterThan(0);
+            expect(screen.queryByRole('button', {name: `Send message to ${members[0].displayName}`})).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: `Send message to ${members[1].displayName}`})).toBeInTheDocument();
+        });
+
         test('a refused DM leaves the other members\' buttons working', async () => {
             const openDirectChannelToUserId = jest.fn().
                 mockResolvedValueOnce({error: {server_error_id: 'start_denied'}}).

@@ -87,6 +87,12 @@ export function isDmGmReadDeniedWith(state: GlobalState, userIds: string[]): boo
     return isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_READ_ACCESS, {other_user_ids: userIds});
 }
 
+// Whether the user can't write in a conversation with these people, such as one not started yet:
+// the session's decision, or a rule about them.
+export function isDmGmWriteDeniedWith(state: GlobalState, userIds: string[]): boolean {
+    return isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS, {other_user_ids: userIds});
+}
+
 // Without channelId, the session's decision alone: a conversation's members can deny it further.
 export function isDmGmWriteDenied(state: GlobalState, channelId?: string): boolean {
     return isDmGmActionDenied(state, ACCESS_CONTROL_ACTION_DM_GM_WRITE_ACCESS, channelId ? {channel_id: channelId} : undefined);

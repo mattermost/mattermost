@@ -16,7 +16,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {Client4} from 'mattermost-redux/client';
 import {hasDirectChannelWithUser} from 'mattermost-redux/selectors/entities/channels';
-import {canStartDmGm, isDmGmReadDenied, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
+import {canStartDmGm, isDmGmReadDeniedWith, isDmGmStartDeniedForUsers} from 'mattermost-redux/selectors/entities/render_permissions';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
 
 import ChannelMembersDropdown from 'components/channel_members_dropdown';
@@ -42,7 +42,10 @@ interface Props {
 
 const Member = ({channel, member, index, totalUsers, editing, actions}: Props) => {
     const {formatMessage} = useIntl();
-    const dmGmReadDenied = useSelector(isDmGmReadDenied);
+
+    // Read, the session's or a rule's about this member, decides whether there is a DM to open. A
+    // refused click on an existing DM caches the rule's answer, which hides the button.
+    const dmGmReadDenied = useSelector((state: GlobalState) => isDmGmReadDeniedWith(state, [member.user.id]));
 
     // Messaging a member the user has no DM with yet starts a conversation.
     // A rule about the member decides too, once known: a refused click caches it. Not fetched for

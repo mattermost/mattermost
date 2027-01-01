@@ -35,7 +35,7 @@ import {getUserPropertyFieldLabel} from 'utils/properties';
 import {SelectedTargetLabel} from './selected_target_label';
 
 import type {Party} from '../recipient';
-import {hasControlledAttributeValues} from '../shared';
+import {hasControlledAttributeValues, isFieldForRow} from '../shared';
 
 import './selector_menus.scss';
 
@@ -87,6 +87,10 @@ export const AttributeIcon = (props: IconProps & {attribute?: UserPropertyField}
 interface AttributeSelectorProps {
     currentAttribute: string;
     currentAttributeObjectType?: string;
+
+    /** Whether the current attribute is a built-in one, which a custom profile
+     *  attribute of the same name is not. */
+    currentAttributeIsNative?: boolean;
     availableAttributes: UserPropertyField[];
 
     /** Subset of availableAttributes the menu lists. The current value's label
@@ -115,13 +119,7 @@ interface AttributeSelectorProps {
     recipientUnavailableReason?: string;
 }
 
-// A CPA attribute and a session attribute can share the same name, so the
-// current selection is matched on both name and namespace.
-const matchesSelection = (attr: UserPropertyField, name: string, objectType?: string): boolean => {
-    return attr.name === name && (attr.object_type || 'user') === (objectType || 'user');
-};
-
-const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes, currentParty = 'user', recipientAttributes, recipientUnavailableReason}: AttributeSelectorProps) => {
+const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, currentAttributeIsNative, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes, currentParty = 'user', recipientAttributes, recipientUnavailableReason}: AttributeSelectorProps) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
     const prevAutoOpen = useRef(false);
@@ -169,9 +167,10 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         setFilter(''); // Reset filter after selection
     }, [onChange]); // setFilter is stable, onChange is a dependency
 
+    const currentRow = useMemo(() => ({attribute: currentAttribute, attribute_object_type: currentAttributeObjectType, isNative: currentAttributeIsNative}), [currentAttribute, currentAttributeObjectType, currentAttributeIsNative]);
     const selectedAttributeObject = useMemo(() => {
-        return availableAttributes.find((attr) => matchesSelection(attr, currentAttribute, currentAttributeObjectType));
-    }, [currentAttribute, currentAttributeObjectType, availableAttributes]);
+        return availableAttributes.find((attr) => isFieldForRow(attr, currentRow));
+    }, [currentRow, availableAttributes]);
 
     let selectedAttributeLabel;
     if (selectedAttributeObject) {
@@ -204,7 +203,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         const hasSpaces = name.includes(' ');
         const isSessionAttribute = isSessionAttributeField(option);
         const isNative = option.attrs?.native;
-        const isSelected = party === currentParty && matchesSelection(option, currentAttribute, currentAttributeObjectType);
+        const isSelected = party === currentParty && isFieldForRow(option, currentRow);
         const isSynced = isPropertyFieldSynced(option);
         const allowed = isSessionAttribute || isNative || hasControlledAttributeValues(option) || enableUserManagedAttributes;
 

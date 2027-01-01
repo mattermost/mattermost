@@ -141,7 +141,7 @@ Some work happens on the server without the user's session, so it can't evaluate
 
 <Important>
 
-A **Read Direct and Group Messages** policy applies to every DM and GM in the workspace. Any user who doesn't meet its conditions loses all of them at once, including conversations with bots. Always [simulate the policy](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) against real users before saving.
+A **Read Direct and Group Messages** policy applies to every DM and GM in the workspace. A rule that checks only the user takes all of them at once from any user who doesn't meet it, including conversations with bots. A [recipient rule](#recipient-rules) takes only the conversations whose members don't meet it. Always [simulate the policy](/administration-guide/manage/admin/abac-system-wide-policies#simulate-access) against real users before saving.
 
 </Important>
 
@@ -156,6 +156,7 @@ A **Read Direct and Group Messages** policy applies to every DM and GM in the wo
 | Read access is lost while a DM or GM is open | A **No longer available** dialog, and the user is returned to their default team |
 | Writing to direct and group messages is denied | The message box is disabled with **You do not have permission to send direct or group messages.** Through the API, the same message. |
 | A recipient rule denies writing to a conversation | The message box is disabled with the same text. Through the API: **You can't send messages to the people in this conversation.** |
+| Forwarding a message to a DM or GM the user can't write to | In the **Forward message** modal, **Forward** is disabled with **You can't forward messages to this conversation.** When the DM doesn't exist yet and starting one is denied: **You can't start a conversation with this person.** **Forward** is absent from the message menu of a DM or GM the user can't write to. |
 
 Requests that fetch a specific conversation return an explicit error, while requests that return a list silently omit what the policy denies.
 

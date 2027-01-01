@@ -21,7 +21,7 @@ import ValueSelectorMenu from './value_selector_menu';
 import CELHelpModal from '../../modals/cel_help/cel_help_modal';
 import type {Party, TargetParty} from '../recipient';
 import {operatorSupportsPersonTarget, parsePersonPath, personPathFor, personTargetReasonMessages, personTargetUnavailableReason, recipientChannelMixMessages, recipientFields} from '../recipient';
-import {AddAttributeButton, TestButton, TestResults, HelpText, OPERATOR_CONFIG, OPERATOR_LABELS, OperatorLabel, isMultiValueOperator, isMultiselectOperator, isGraphOperator, isRankOperator, isNativeMethodOperator, isFieldAdvertisedOperator, graphOptionOwner, operatorSupportsChannelTarget, celPathFor, excludeHiddenNativeFields, isNativeField, isNativeBooleanField, hasControlledAttributeValues, allowedOperatorLabelsForField, defaultOperatorForField, isValidYoungerThanDaysValue, valuePlaceholderForOperator, RESOURCE_ATTRIBUTES_PREFIX, VISUAL_AST_ATTRIBUTE_VALUE_TYPE, SESSION_ATTRIBUTE_CEL_PREFIX, USER_ATTRIBUTE_CEL_PREFIX} from '../shared';
+import {AddAttributeButton, TestButton, TestResults, HelpText, OPERATOR_CONFIG, OPERATOR_LABELS, OperatorLabel, isMultiValueOperator, isMultiselectOperator, isGraphOperator, isRankOperator, isNativeMethodOperator, isFieldAdvertisedOperator, graphOptionOwner, operatorSupportsChannelTarget, celPathFor, excludeHiddenNativeFields, isFieldForRow, isNativeField, isNativeBooleanField, hasControlledAttributeValues, allowedOperatorLabelsForField, defaultOperatorForField, isValidYoungerThanDaysValue, valuePlaceholderForOperator, RESOURCE_ATTRIBUTES_PREFIX, VISUAL_AST_ATTRIBUTE_VALUE_TYPE, SESSION_ATTRIBUTE_CEL_PREFIX, USER_ATTRIBUTE_CEL_PREFIX} from '../shared';
 
 import './table_editor.scss';
 
@@ -495,13 +495,12 @@ function TableEditor({
         [userFields, hiddenPickerAttributeNames],
     );
 
-    // The field definition behind a row. Resolved by name AND namespace: a CPA
-    // and a session attribute can share a name, so object_type disambiguates.
-    // The left picker only offers user attributes, so this resolves against
-    // userFields (channel fields are right-hand-side targets only). Undefined
-    // when the rule names an attribute that no longer exists.
+    // The field definition behind a row, matched by isFieldForRow. The left
+    // picker only offers user attributes, so this resolves against userFields
+    // (channel fields are right-hand-side targets only). Undefined when the
+    // rule names an attribute that no longer exists.
     const fieldForRow = useCallback((row: TableRow): UserPropertyField | undefined => {
-        return userFields.find((attr) => attr.name === row.attribute && (attr.object_type || 'user') === (row.attribute_object_type || 'user'));
+        return userFields.find((attr) => isFieldForRow(attr, row));
     }, [userFields]);
 
     // A row's live attribute type. The type stored on the row is a snapshot —
@@ -876,7 +875,7 @@ function TableEditor({
 
         // A row loaded as an attribute-to-attribute comparison carries no boolean
         // flag, so a native boolean literal would be quoted as a string.
-        const field = userAttributes.find((attr) => attr.name === row.attribute && (attr.object_type || 'user') === (row.attribute_object_type || 'user'));
+        const field = userAttributes.find((attr) => isFieldForRow(attr, row));
         if (!row.isBoolean && isNativeBooleanField(field)) {
             newRows[index].isBoolean = true;
         }
@@ -968,6 +967,7 @@ function TableEditor({
                                         <AttributeSelectorMenu
                                             currentAttribute={row.attribute}
                                             currentAttributeObjectType={row.attribute_object_type}
+                                            currentAttributeIsNative={row.isNative}
                                             availableAttributes={userFields}
                                             selectableAttributes={pickerFields}
                                             disabled={cellDisabled}

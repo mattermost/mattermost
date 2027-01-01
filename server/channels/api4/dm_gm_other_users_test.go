@@ -11,7 +11,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
 	"github.com/mattermost/mattermost/server/public/shared/request"
-	"github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,10 +22,12 @@ const (
 
 // installDMGMOtherUserRule governs every action and answers Start and Write the way a
 // rule about context.other_user does: denied with no other users, denied as theirs when
-// deniedUserID is among them, allowed otherwise. Every other evaluation allows.
-func installDMGMOtherUserRule(t *testing.T, th *TestHelper, deniedUserID string) *mocks.AccessControlServiceInterface {
+// deniedUserID is among them, allowed otherwise. Every other evaluation allows. It
+// returns the evaluations made.
+func installDMGMOtherUserRule(t *testing.T, th *TestHelper, deniedUserID string) *accessEvaluations {
 	t.Helper()
 
+	evaluations := &accessEvaluations{}
 	mockACS := installMockACS(t, th)
 	mockACS.On("ActionHasPermissionPolicy", mock.Anything, mock.Anything).Return(true, nil)
 	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
@@ -41,8 +42,8 @@ func installDMGMOtherUserRule(t *testing.T, th *TestHelper, deniedUserID string)
 				return model.NewDenyAccessDecision(model.AccessDecisionReasonOtherUserDenied), nil
 			}
 			return model.AccessDecision{Decision: true}, nil
-		})
-	return mockACS
+		}).Run(evaluations.record)
+	return evaluations
 }
 
 func TestDMGMStartWithOtherUsers(t *testing.T) {
@@ -156,12 +157,12 @@ func TestDMGMDecisionSearchContext(t *testing.T) {
 
 	t.Run("an unknown user is refused like a hidden one", func(t *testing.T) {
 		th := setupDMGMServer(t)
-		mockACS := installDMGMOtherUserRule(t, th, model.NewId())
+		evaluations := installDMGMOtherUserRule(t, th, model.NewId())
 
 		_, resp, err := search(th, &model.ActionSearchContext{OtherUserIDs: []string{model.NewId()}}, model.AccessControlPolicyActionDMGMStart)
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
-		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Empty(t, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 	})
 
 	t.Run("a user hidden from the session user is refused", func(t *testing.T) {
@@ -169,7 +170,7 @@ func TestDMGMDecisionSearchContext(t *testing.T) {
 		th.App.UpdateConfig(func(cfg *model.Config) { *cfg.GuestAccountsSettings.Enable = true })
 		_, guestClient := th.CreateGuestAndClient(t)
 		hidden := th.CreateUser(t)
-		mockACS := installDMGMOtherUserRule(t, th, model.NewId())
+		evaluations := installDMGMOtherUserRule(t, th, model.NewId())
 
 		_, resp, err := guestClient.SearchAccessControlDecisionActions(context.Background(), model.ActionSearchRequest{
 			Resource: model.Resource{Type: model.AccessControlPolicyTypePermission},
@@ -178,7 +179,7 @@ func TestDMGMDecisionSearchContext(t *testing.T) {
 		})
 		require.Error(t, err)
 		CheckForbiddenStatus(t, resp)
-		require.Empty(t, evaluatedSubjects(mockACS, model.AccessControlPolicyActionDMGMStart))
+		require.Empty(t, evaluations.subjects(model.AccessControlPolicyActionDMGMStart))
 
 		// Someone the guest shares a channel with is still evaluated.
 		out, _, err := guestClient.SearchAccessControlDecisionActions(context.Background(), model.ActionSearchRequest{

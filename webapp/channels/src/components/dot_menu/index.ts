@@ -9,6 +9,7 @@ import type {Dispatch} from 'redux';
 import type {Post} from '@mattermost/types/posts';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
+import {ensureDmGmDecisionsWith} from 'mattermost-redux/actions/render_permissions';
 import {setThreadFollow} from 'mattermost-redux/actions/threads';
 import {General} from 'mattermost-redux/constants';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
@@ -152,8 +153,9 @@ export function makeMapStateToProps() {
             );
         }
 
-        // A conversation post can only be forwarded back into its own conversation, and the
-        // forward modal doesn't check write permission for that.
+        // A conversation post can only be forwarded back into its own conversation. Its Write
+        // decision may not be cached, as for a post in search results or Saved messages, so the
+        // menu asks for it when it opens.
         const isConversation = channel?.type === General.DM_CHANNEL || channel?.type === General.GM_CHANNEL;
         const forwardDenied = isConversation && isDmGmWriteDenied(state, channel?.id);
 
@@ -176,6 +178,7 @@ export function makeMapStateToProps() {
             isMilitaryTime,
             canReply: !systemMessage && !isBoRPost && ownProps.location === Locations.CENTER && !isChannelWriteDenied(state, post.channel_id),
             canForward: !systemMessage && !isBoRPost && !forwardDenied,
+            isDmOrGmPost: isConversation,
             canFollowThread: !systemMessage && !isBoRPost && collapsedThreads && (
                 !ownProps.location ||
                 ownProps.location === Locations.CENTER ||
@@ -209,6 +212,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
             burnPostNow,
             savePreferences,
             quoteTextFromPost,
+            ensureDmGmDecisionsWith,
         }, dispatch),
     };
 }
