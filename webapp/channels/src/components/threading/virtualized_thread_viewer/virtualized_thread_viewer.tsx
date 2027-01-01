@@ -37,7 +37,7 @@ type Props = {
     directTeammate: UserProfile | undefined;
     highlightedPostId?: Post['id'];
     selectedPostFocusedAt?: number;
-    lastPost: Post;
+    lastPost: Post | undefined;
     onCardClick: (post: Post) => void;
     replyListIds: string[];
     selected: Post | FakePost;
@@ -59,7 +59,7 @@ type Props = {
 };
 
 type RowProps = Pick<Props, 'selected' | 'useRelativeTimestamp' | 'onCardClick' | 'newMessagesSeparatorActions' | 'isChannelAutotranslated'> & {
-    lastPostId: string;
+    lastPostId: string | undefined;
 };
 
 type State = {
@@ -164,7 +164,8 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
             prevProps.selectedPostFocusedAt !== selectedPostFocusedAt) {
             this.scrollToHighlightedPost();
         } else if (
-            prevProps.lastPost.id !== lastPost.id &&
+            lastPost &&
+            prevProps.lastPost?.id !== lastPost.id &&
             (lastPost.user_id === currentUserId || this.state.userScrolledToBottom)
         ) {
             this.scrollToBottom();
@@ -351,7 +352,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
 
     getRowRenderer = () => this.makeRowRenderer({
         selected: this.props.selected,
-        lastPostId: this.props.lastPost.id,
+        lastPostId: this.props.lastPost?.id,
         useRelativeTimestamp: this.props.useRelativeTimestamp,
         onCardClick: this.props.onCardClick,
         newMessagesSeparatorActions: this.props.newMessagesSeparatorActions,
