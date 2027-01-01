@@ -97,6 +97,9 @@ func (tr *TestRunner) Run(ctx context.Context) error {
 	if err := tr.runCatchUpTests(ctx); err != nil {
 		tr.logger.Error("Outage catch-up tests had errors", mlog.Err(err))
 	}
+	if err := tr.runNewAuthorFileTests(ctx); err != nil {
+		tr.logger.Error("New author file tests had errors", mlog.Err(err))
+	}
 	if err := tr.runCursorRewindTests(ctx); err != nil {
 		tr.logger.Error("Cursor rewind tests had errors", mlog.Err(err))
 	}

@@ -50,7 +50,7 @@ func (tr *TestRunner) runFileTests(ctx context.Context) error {
 		return err
 	}
 
-	postB, ok := tr.expectFilesOnB(ctx, "file/sync-create", channelB, message, want)
+	postB, ok := tr.expectFilesOnB(ctx, "file/sync-create", channelB, message, want, 30*time.Second)
 	if !ok {
 		return nil
 	}
@@ -89,34 +89,67 @@ func (tr *TestRunner) runFileTests(ctx context.Context) error {
 		tr.fail("file/edit-add", err.Error())
 		return err
 	}
-	tr.expectFilesOnB(ctx, "file/sync-edit-adds-file", channelB, message, want)
+	tr.expectFilesOnB(ctx, "file/sync-edit-adds-file", channelB, message, want, 30*time.Second)
 
-	// ── Test: Attachment from a user who has not synced yet ──
-	tr.logger.Info("Posting an attachment from a new user on Server A...")
-	newUsers, err := tr.createContentUsers(ctx, "filenew", 1, channelA)
+	return nil
+}
+
+// runNewAuthorFileTests covers an attachment from a user Server B has never seen.
+// Server B is stopped before the user joins the channel, so the user, the file and
+// the post all reach it in the same catch-up sync.
+//
+// The test requires managing the Server B lifecycle, so it is skipped in unmanaged mode.
+func (tr *TestRunner) runNewAuthorFileTests(ctx context.Context) error {
+	tr.logger.Info("=== New Author File Attachment Sync Tests ===")
+
+	if !tr.cfg.Manage || tr.mgr == nil {
+		tr.logger.Info("Skipping new-author attachment test (requires managed mode to stop/restart Server B)")
+		return nil
+	}
+
+	channelA, channelB, err := tr.setupSharedChannel(ctx, "file-new-author-test")
 	if err != nil {
-		tr.fail("file/create-new-user", err.Error())
+		tr.fail("file/new-author-setup", err.Error())
 		return err
 	}
-	// No wait for the user to sync: the upload must be accepted for a user Server B
-	// learns about in the same sync.
-	newWant := map[string][]byte{}
-	newIDs, err := uploadFiles(ctx, newUsers[0].client, channelA, newWant, "newuser.txt")
-	if err != nil {
-		tr.fail("file/upload-new-user", err.Error())
+
+	tr.mgr.StopServerB()
+
+	tr.logger.Info("Posting an attachment from a new user on Server A while Server B is offline...")
+	message := "File from a new user " + model.NewId()[:8]
+	want := map[string][]byte{}
+	postErr := tr.postFromNewUser(ctx, channelA, message, want)
+
+	if err = tr.mgr.StartServerB(ctx); err != nil {
+		tr.fail("file/new-author-restart", "failed to restart Server B: "+err.Error())
 		return err
 	}
-	newMessage := "File from a new user " + model.NewId()[:8]
-	if _, _, err = newUsers[0].client.CreatePost(ctx, &model.Post{
+	if postErr != nil {
+		tr.fail("file/new-author-post", postErr.Error())
+		return postErr
+	}
+
+	// Retries run every SyncRetryDelay and remotes are pinged every minute.
+	tr.expectFilesOnB(ctx, "file/sync-new-author", channelB, message, want, 5*time.Minute)
+	return nil
+}
+
+func (tr *TestRunner) postFromNewUser(ctx context.Context, channelA, message string, want map[string][]byte) error {
+	users, err := tr.createContentUsers(ctx, "filenew", 1, channelA)
+	if err != nil {
+		return err
+	}
+	fileIDs, err := uploadFiles(ctx, users[0].client, channelA, want, "newuser.txt")
+	if err != nil {
+		return err
+	}
+	if _, _, err = users[0].client.CreatePost(ctx, &model.Post{
 		ChannelId: channelA,
-		Message:   newMessage,
-		FileIds:   newIDs,
+		Message:   message,
+		FileIds:   fileIDs,
 	}); err != nil {
-		tr.fail("file/create-new-user-post", err.Error())
-		return err
+		return fmt.Errorf("create post: %w", err)
 	}
-	tr.expectFilesOnB(ctx, "file/sync-new-author", channelB, newMessage, newWant)
-
 	return nil
 }
 
@@ -140,11 +173,11 @@ func uploadFiles(ctx context.Context, client *model.Client4, channelA string, wa
 }
 
 // expectFilesOnB waits for the post with message to reach Server B carrying exactly
-// the files in want, records the result under testName, and returns the post's ID on
-// Server B.
-func (tr *TestRunner) expectFilesOnB(ctx context.Context, testName, channelB, message string, want map[string][]byte) (string, bool) {
+// the files in want within timeout, records the result under testName, and returns
+// the post's ID on Server B.
+func (tr *TestRunner) expectFilesOnB(ctx context.Context, testName, channelB, message string, want map[string][]byte, timeout time.Duration) (string, bool) {
 	var postB string
-	if err := tr.waitFor(ctx, 30*time.Second, func() bool {
+	if err := tr.waitFor(ctx, timeout, func() bool {
 		postB = tr.findPostOnB(ctx, channelB, message)
 		return postB != ""
 	}); err != nil {
