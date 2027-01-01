@@ -23,7 +23,7 @@ func TestLogrus(t *testing.T) {
 		{logrus.WarnLevel, "LogWarn"},
 		{logrus.InfoLevel, "LogInfo"},
 		{logrus.DebugLevel, "LogDebug"},
-		{logrus.TraceLevel, "LogDebug"},
+		{logrus.TraceLevel, "LogTrace"},
 	}
 
 	for _, testCase := range testCases {
@@ -34,6 +34,7 @@ func TestLogrus(t *testing.T) {
 
 			api := &plugintest.API{}
 			defer api.AssertExpectations(t)
+			api.On("GetServerVersion").Return("12.4.0").Maybe()
 			client := pluginapi.NewClient(api, &plugintest.Driver{})
 
 			pluginapi.ConfigureLogrus(logger, client)
@@ -64,7 +65,12 @@ func TestLogrus(t *testing.T) {
 
 			// Assert the required API call was executed at most once.
 			if api.AssertNumberOfCalls(t, testCase.APICall, 1) {
-				call := api.Calls[0]
+				var call mock.Call
+				for _, c := range api.Calls {
+					if c.Method == testCase.APICall {
+						call = c
+					}
+				}
 				for i := 1; i < len(call.Arguments)-1; i += 2 {
 					argument := call.Arguments[i]
 					value := call.Arguments[i+1]
@@ -83,6 +89,24 @@ func TestLogrus(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestLogrusTraceOnOlderServer(t *testing.T) {
+	api := &plugintest.API{}
+	defer api.AssertExpectations(t)
+	api.On("GetServerVersion").Return("12.3.0").Once()
+	api.On("LogDebug", "logrus trace", "plugin_caller", mock.AnythingOfType("string")).Times(2)
+	api.On("LogDebug", "service trace").Once()
+	client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+	logger := logrus.New()
+	pluginapi.ConfigureLogrus(logger, client)
+
+	logger.Trace("logrus trace")
+	client.Log.Trace("service trace")
+	logger.Trace("logrus trace")
+
+	api.AssertNotCalled(t, "LogTrace", mock.Anything)
 }
 
 // TestConfigureLogrusConcurrentWithLogging guards against a data race between

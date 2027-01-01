@@ -1588,6 +1588,10 @@ func (api *PluginAPI) UpdateUserRoles(userID string, newRoles string) (*model.Us
 	return api.app.UpdateUserRoles(api.ctx, userID, newRoles, true)
 }
 
+func (api *PluginAPI) LogTrace(msg string, keyValuePairs ...any) {
+	api.logger.Tracew(msg, keyValuePairs...)
+}
+
 func (api *PluginAPI) LogDebug(msg string, keyValuePairs ...any) {
 	api.logger.Debugw(msg, keyValuePairs...)
 }

@@ -40,9 +40,9 @@ func (h *hclogAdapter) Log(level hclog.Level, msg string, args ...any) {
 func (h *hclogAdapter) Trace(msg string, args ...any) {
 	extras := strings.TrimSpace(fmt.Sprint(args...))
 	if extras != "" {
-		h.wrappedLogger.Debug(msg, mlog.String(h.extrasKey, extras))
+		h.wrappedLogger.Trace(msg, mlog.String(h.extrasKey, extras))
 	} else {
-		h.wrappedLogger.Debug(msg)
+		h.wrappedLogger.Trace(msg)
 	}
 }
 
@@ -83,7 +83,7 @@ func (h *hclogAdapter) Error(msg string, args ...any) {
 }
 
 func (h *hclogAdapter) IsTrace() bool {
-	return false
+	return true
 }
 
 func (h *hclogAdapter) IsDebug() bool {

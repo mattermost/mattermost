@@ -5142,6 +5142,14 @@ func (_m *API) LogInfo(msg string, keyValuePairs ...interface{}) {
 	_m.Called(_ca...)
 }
 
+// LogTrace provides a mock function with given fields: msg, keyValuePairs
+func (_m *API) LogTrace(msg string, keyValuePairs ...interface{}) {
+	var _ca []interface{}
+	_ca = append(_ca, msg)
+	_ca = append(_ca, keyValuePairs...)
+	_m.Called(_ca...)
+}
+
 // LogWarn provides a mock function with given fields: msg, keyValuePairs
 func (_m *API) LogWarn(msg string, keyValuePairs ...interface{}) {
 	var _ca []interface{}

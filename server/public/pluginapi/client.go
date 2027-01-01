@@ -59,7 +59,7 @@ func NewClient(api plugin.API, driver plugin.Driver) *Client {
 		Frontend:      FrontendService{api: api},
 		Group:         GroupService{api: api},
 		KV:            KVService{api: api},
-		Log:           LogService{api: api},
+		Log:           newLogService(api),
 		Mail:          MailService{api: api},
 		Plugin:        PluginService{api: api},
 		Post:          PostService{api: api},
