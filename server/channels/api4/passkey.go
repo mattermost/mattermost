@@ -316,7 +316,7 @@ func finishPasskeyVerification(c *Context, w http.ResponseWriter, r *http.Reques
 	defer c.LogAuditRec(auditRec)
 	// Resolved before the gate, so the record names the account rather than "me".
 	c.RequireUserId()
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
+	auditRec.AddEventParameter("user_id", c.Params.UserId)
 
 	if !requirePasskeyEnrollment(c) {
 		return
@@ -372,8 +372,8 @@ func deletePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Resolved before the gate, so a refused request's record still names the account.
 	c.RequireUserId()
 	passkeyID := mux.Vars(r)["passkey_id"]
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
-	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+	auditRec.AddEventParameter("user_id", c.Params.UserId)
+	auditRec.AddEventParameter("passkey_id", passkeyID)
 
 	if c.AppContext.Session().IsOAuth {
 		c.SetPermissionError(model.PermissionEditOtherUsers)
@@ -423,8 +423,8 @@ func renamePasskey(c *Context, w http.ResponseWriter, r *http.Request) {
 	// Resolved before the gate, so a refused request's record still names the account.
 	c.RequireUserId()
 	passkeyID := mux.Vars(r)["passkey_id"]
-	model.AddEventParameterToAuditRec(auditRec, "user_id", c.Params.UserId)
-	model.AddEventParameterToAuditRec(auditRec, "passkey_id", passkeyID)
+	auditRec.AddEventParameter("user_id", c.Params.UserId)
+	auditRec.AddEventParameter("passkey_id", passkeyID)
 
 	if !requirePasskeys(c) {
 		return

@@ -198,8 +198,8 @@ func getRecaps(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec := c.MakeAuditRecord(model.AuditEventGetRecaps, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelAPI)
-	model.AddEventParameterToAuditRec(auditRec, "page", c.Params.Page)
-	model.AddEventParameterToAuditRec(auditRec, "per_page", c.Params.PerPage)
+	auditRec.AddEventParameter("page", c.Params.Page)
+	auditRec.AddEventParameter("per_page", c.Params.PerPage)
 
 	recaps, err := c.App.GetRecapsForUser(c.AppContext, c.Params.Page, c.Params.PerPage)
 	if err != nil {
@@ -355,7 +355,7 @@ func deleteRecap(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec := c.MakeAuditRecord(model.AuditEventDeleteRecap, model.AuditStatusFail)
 	defer c.LogAuditRecWithLevel(auditRec, app.LevelContent)
 	auditRec.AddEventObjectType("recap")
-	model.AddEventParameterToAuditRec(auditRec, "recap_id", c.Params.RecapId)
+	auditRec.AddEventParameter("recap_id", c.Params.RecapId)
 
 	// Check permissions
 	recap, err := c.App.GetRecap(c.AppContext, c.Params.RecapId)
