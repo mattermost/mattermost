@@ -158,13 +158,13 @@ func evalPushProxyUnreachable(s *healthcheck.Snapshot) healthcheck.Result {
 		return healthcheck.Resolved()
 	}
 
-	return probes.Eval(s, pushProxyProbe,
+	return probes.Eval(s, model.SectionPushProbe, pushProxyProbe,
 		healthcheck.TranslationId("health.rule.push_proxy_unreachable.message"),
 		healthcheck.TranslationId("health.rule.push_proxy_unreachable.message.partial"))
 }
 
 func pushProxyProbe(n *healthcheck.NodeSnapshot) (status, probeErr string) {
-	diag, ok := n.SectionDiag(model.SectionPushProbe)
+	diag, ok := n.Diag()
 	if !ok {
 		return "", ""
 	}

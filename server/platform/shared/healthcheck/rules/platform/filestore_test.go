@@ -503,6 +503,19 @@ func TestFilestoreUnreachable(t *testing.T) {
 			want:  firing("health.rule.filestore_unreachable.message", map[string]string{"nodes": "app-1", "error": permissionDenied}),
 		},
 		{
+			name: "a node whose connection test did not finish is unknown",
+			nodes: func() []*healthcheck.NodeSnapshot {
+				timedOut := diagNode("app-3", false, func(diag *model.SupportPacketDiagnostics) { diag.FileStore.Status = "" })
+				timedOut.Diagnostics.Errors[model.SectionFilestoreConn] = errors.New("file store: probe did not complete: context deadline exceeded")
+				return []*healthcheck.NodeSnapshot{diagNode("app-1", true, nil), diagNode("app-2", false, nil), timedOut}
+			}(),
+			want: want{
+				state:     healthcheck.StateUnknown,
+				messageID: healthcheck.ReasonDiagnosticsFailed,
+				details:   map[string]string{"nodes": "app-3", "error": "file store: probe did not complete: context deadline exceeded"},
+			},
+		},
+		{
 			name:  "connection test succeeded",
 			nodes: []*healthcheck.NodeSnapshot{diagNode("app-2", false, nil)},
 			want:  resolved,

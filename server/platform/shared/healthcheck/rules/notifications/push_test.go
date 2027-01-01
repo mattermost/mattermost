@@ -280,7 +280,9 @@ func TestPushProxyUnreachable(t *testing.T) {
 			name: "probe section failed",
 			snapshot: pushProxySnapshot(true, "https://push.example.com",
 				pushProxyNode("app-1", model.StatusFail, "connection refused", errors.New("probe timed out"))),
-			want: healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable),
+			want: healthcheck.Unknown(healthcheck.ReasonDiagnosticsFailed).
+				WithDetail("nodes", "app-1").
+				WithDetail("error", "probe timed out"),
 		},
 		{
 			name: "empty probe status",

@@ -164,19 +164,19 @@ func evalSMTPNotConfigured(s *healthcheck.Snapshot) healthcheck.Result {
 	if cfg, _ := s.ConfigRoot(); *cfg.EmailSettings.SMTPServer == "" || model.SafeDereference(cfg.EmailSettings.SMTPPort) == "" {
 		return healthcheck.Firing(messageID)
 	}
-	return probes.Eval(s, smtpProbe, messageID,
+	return probes.Eval(s, model.SectionSMTPProbe, smtpProbe, messageID,
 		healthcheck.TranslationId("health.rule.smtp_not_configured.message.partial"))
 }
 
 func evalSMTPUnreachable(s *healthcheck.Snapshot) healthcheck.Result {
-	return probes.Eval(s, smtpProbe,
+	return probes.Eval(s, model.SectionSMTPProbe, smtpProbe,
 		healthcheck.TranslationId("health.rule.smtp_unreachable.message"),
 		healthcheck.TranslationId("health.rule.smtp_unreachable.message.partial"))
 }
 
 // A disabled status means the node does not use SMTP, so it counts as passing.
 func smtpProbe(n *healthcheck.NodeSnapshot) (status, probeErr string) {
-	diag, ok := n.SectionDiag(model.SectionSMTPProbe)
+	diag, ok := n.Diag()
 	if !ok {
 		return "", ""
 	}

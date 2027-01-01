@@ -452,9 +452,9 @@ type networkProbe struct {
 	status, errMsg *string
 	// run checks the service and returns its error, or nil if it is reachable.
 	run func(ctx context.Context) error
-	// record, if set, stores further results once run has returned, and returns an error that fails
-	// the section. It runs on the collecting goroutine, so it can read what run left in its closure.
-	record func() error
+	// record, if set, stores further results once run has returned. It runs on the collecting
+	// goroutine, so it can read what run left in its closure.
+	record func()
 }
 
 // networkProbes returns the enabled probes, and marks the disabled ones in d.
@@ -493,11 +493,14 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 			serverName, serverVersion, vendorErr = ldap.GetVendorNameAndVendorVersion(rctx)
 			return nil
 		},
-		record: func() error {
+		// A failed vendor lookup leaves the bind result standing, so it does not fail the section.
+		record: func() {
 			d.LDAP.ClientCertificate = clientCert
 			d.LDAP.ServerName = cmp.Or(serverName, unknownDataPoint)
 			d.LDAP.ServerVersion = cmp.Or(serverVersion, unknownDataPoint)
-			return errors.Wrap(vendorErr, "error while getting LDAP vendor info")
+			if vendorErr != nil {
+				rctx.Logger().Warn("Failed to get LDAP vendor info for the Support Packet", mlog.Err(vendorErr))
+			}
 		},
 	})
 
@@ -527,17 +530,18 @@ func (ps *PlatformService) networkProbes(rctx request.CTX, d *model.SupportPacke
 
 	oauthClient := ps.HTTPService().MakeClient(false)
 	for _, provider := range []struct {
-		name   string
-		sso    *model.SSOSettings
-		status *model.OAuthProviderStatus
+		name    string
+		section model.NodeSection
+		sso     *model.SSOSettings
+		status  *model.OAuthProviderStatus
 	}{
-		{"gitlab", &cfg.GitLabSettings, &d.OAuthProviders.GitLab},
-		{"google", &cfg.GoogleSettings, &d.OAuthProviders.Google},
-		{"office365", cfg.Office365Settings.SSOSettings(), &d.OAuthProviders.Office365},
-		{"openid", &cfg.OpenIdSettings, &d.OAuthProviders.OpenID},
+		{"gitlab", model.SectionOAuthGitLab, &cfg.GitLabSettings, &d.OAuthProviders.GitLab},
+		{"google", model.SectionOAuthGoogle, &cfg.GoogleSettings, &d.OAuthProviders.Google},
+		{"office365", model.SectionOAuthOffice365, cfg.Office365Settings.SSOSettings(), &d.OAuthProviders.Office365},
+		{"openid", model.SectionOAuthOpenID, &cfg.OpenIdSettings, &d.OAuthProviders.OpenID},
 	} {
 		add(model.SafeDereference(provider.sso.Enable), networkProbe{
-			name: provider.name, section: model.SectionOAuthProbes, status: &provider.status.Status, errMsg: &provider.status.Error,
+			name: provider.name, section: provider.section, status: &provider.status.Status, errMsg: &provider.status.Error,
 			run: func(ctx context.Context) error { return probeOAuthProvider(ctx, oauthClient, provider.sso) },
 		})
 	}
@@ -593,9 +597,7 @@ func startNetworkProbes(ctx context.Context, probes []networkProbe, fail func(mo
 				*probe.status, *probe.errMsg = model.StatusFail, r.err.Error()
 			}
 			if probe.record != nil {
-				if err := probe.record(); err != nil {
-					fail(probe.section, err)
-				}
+				probe.record()
 			}
 		}
 		for range probes {

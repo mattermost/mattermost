@@ -302,6 +302,14 @@ func TestESServerError(t *testing.T) {
 	leader, ok := sectionFailed.Leader()
 	require.True(t, ok)
 	leader.Diagnostics.Errors = model.SectionErrors{model.SectionSearchProbe: errors.New("boom")}
+	sectionFailedFollower := func(hostname string) *healthcheck.NodeSnapshot {
+		node := follower(hostname, esDiag("", "", ""))
+		node.Diagnostics.Errors = model.SectionErrors{model.SectionSearchProbe: errors.New("search: probe did not complete: context deadline exceeded")}
+		return node
+	}
+	probeNotFinished := func(hostname, err string) searchWant {
+		return searchWant{state: healthcheck.StateUnknown, messageID: healthcheck.ReasonDiagnosticsFailed, details: map[string]string{"nodes": hostname, "error": err}}
+	}
 
 	testCases := []struct {
 		name     string
@@ -315,9 +323,14 @@ func TestESServerError(t *testing.T) {
 		{name: "fail without database fallback, searching off", snapshot: dbSearchDisabledSearchingOff, want: firing("health.rule.es_server_error.message")},
 		{name: "fail with database search setting absent", snapshot: dbSearchAbsent, want: firing("health.rule.es_server_error.message")},
 		{name: "empty status", snapshot: searchSnapshot(nil, esDiag("", "", ""), nil), want: unknownDiagWant},
-		{name: "leader without diagnostics", snapshot: searchSnapshot(nil, nil, nil), want: unknownDiagWant},
+		{name: "leader without diagnostics", snapshot: searchSnapshot(nil, nil, nil), want: probeNotFinished("app-1", "not collected")},
 		{name: "no leader", snapshot: &healthcheck.Snapshot{}, want: unknownLicenseWant},
-		{name: "probe section failed", snapshot: sectionFailed, want: unknownDiagWant},
+		{name: "probe section failed", snapshot: sectionFailed, want: probeNotFinished("app-1", "boom")},
+		{
+			name:     "a node whose probe did not finish is unknown, not passing",
+			snapshot: withFollowers(searchSnapshot(nil, esDiag(model.StatusOk, "", ""), nil), follower("app-2", esDiag(model.StatusOk, "", "")), sectionFailedFollower("app-3")),
+			want:     probeNotFinished("app-3", "search: probe did not complete: context deadline exceeded"),
+		},
 		{
 			name:     "every node fails",
 			snapshot: withFollowers(searchSnapshot(nil, failed, nil), follower("app-2", failed), follower("app-3", failed)),

@@ -4,6 +4,7 @@
 package probes
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -14,24 +15,45 @@ import (
 func TestEval(t *testing.T) {
 	t.Parallel()
 
-	type outcome struct{ status, err string }
+	type outcome struct {
+		status, err string
+		// sectionErr fails the probe's section, as when the probe did not finish.
+		sectionErr error
+		noReply    bool
+	}
 	pass := outcome{status: model.StatusOk}
 	fail := func(err string) outcome { return outcome{status: model.StatusFail, err: err} }
 	missing := outcome{status: model.StatusDisabled}
+	notFinished := func(err string) outcome { return outcome{sectionErr: errors.New(err)} }
+	noReply := outcome{noReply: true}
 
 	eval := func(outcomes map[string]outcome) healthcheck.Result {
 		var nodes []*healthcheck.NodeSnapshot
 		for _, hostname := range []string{"app-3", "app-2", "app-1"} {
-			if _, ok := outcomes[hostname]; ok {
-				nodes = append(nodes, &healthcheck.NodeSnapshot{Hostname: hostname})
+			o, ok := outcomes[hostname]
+			switch {
+			case !ok:
+				continue
+			case o.noReply:
+				nodes = append(nodes, &healthcheck.NodeSnapshot{Hostname: hostname, CollectErr: healthcheck.ErrNodeNoReply})
+				continue
 			}
+			diag := &model.SupportPacketDiagnostics{}
+			diag.LDAP.Status, diag.LDAP.Error = o.status, o.err
+			// Another probe's failed section must not affect this one.
+			errs := model.SectionErrors{model.SectionLDAPProbe: nil, model.SectionSearchProbe: errors.New("search probe did not complete")}
+			if o.sectionErr != nil {
+				errs[model.SectionLDAPProbe] = o.sectionErr
+			}
+			nodes = append(nodes, &healthcheck.NodeSnapshot{Hostname: hostname, Diagnostics: &model.NodeDiagnostics{Diagnostics: diag, Errors: errs}})
 		}
 		read := func(n *healthcheck.NodeSnapshot) (string, string) {
-			o := outcomes[n.Hostname]
-			return o.status, o.err
+			diag, _ := n.Diag()
+			return diag.LDAP.Status, diag.LDAP.Error
 		}
-		return Eval(healthcheck.NewSnapshot(nodes), read, "msg", "msg.partial")
+		return Eval(healthcheck.NewSnapshot(nodes), model.SectionLDAPProbe, read, "msg", "msg.partial")
 	}
+	diagnosticsFailed := healthcheck.Unknown(healthcheck.ReasonDiagnosticsFailed)
 
 	testCases := []struct {
 		name     string
@@ -71,6 +93,43 @@ func TestEval(t *testing.T) {
 		{
 			name: "no nodes",
 			want: healthcheck.Unknown(healthcheck.ReasonDiagnosticsUnavailable),
+		},
+		{
+			name:     "a node whose probe did not finish makes passing nodes unknown",
+			outcomes: map[string]outcome{"app-1": pass, "app-2": notFinished("ldap: probe did not complete: context deadline exceeded"), "app-3": pass},
+			want: diagnosticsFailed.WithDetail("nodes", "app-2").
+				WithDetail("error", "ldap: probe did not complete: context deadline exceeded"),
+		},
+		{
+			name:     "nodes whose probe did not finish with different errors",
+			outcomes: map[string]outcome{"app-1": notFinished("ldap: probe panicked: boom"), "app-2": notFinished("ldap: probe did not complete: context deadline exceeded")},
+			want: diagnosticsFailed.WithDetail("nodes", "app-1, app-2").
+				WithDetail("error", "app-1: ldap: probe panicked: boom; app-2: ldap: probe did not complete: context deadline exceeded"),
+		},
+		{
+			name:     "a failing node fires over a node whose probe did not finish",
+			outcomes: map[string]outcome{"app-1": fail("refused"), "app-2": notFinished("ldap: probe did not complete: context deadline exceeded")},
+			want:     healthcheck.Firing("msg.partial").WithDetail("nodes", "app-1").WithDetail("error", "refused"),
+		},
+		{
+			name:     "a failed section hides the status the node left behind",
+			outcomes: map[string]outcome{"app-1": {status: model.StatusFail, err: "stale", sectionErr: errors.New("ldap: probe panicked: boom")}},
+			want:     diagnosticsFailed.WithDetail("nodes", "app-1").WithDetail("error", "ldap: probe panicked: boom"),
+		},
+		{
+			name:     "URL credentials in a section error are masked",
+			outcomes: map[string]outcome{"app-1": notFinished("ldap: probe panicked: dial ldap://admin:secret@ldap.example.com")},
+			want:     diagnosticsFailed.WithDetail("nodes", "app-1").WithDetail("error", "ldap: probe panicked: dial ldap://****@ldap.example.com"),
+		},
+		{
+			name:     "a node that did not reply is left out",
+			outcomes: map[string]outcome{"app-1": pass, "app-2": noReply},
+			want:     healthcheck.Resolved(),
+		},
+		{
+			name:     "a node that did not reply does not make a failure partial",
+			outcomes: map[string]outcome{"app-1": fail("refused"), "app-2": noReply},
+			want:     healthcheck.Firing("msg").WithDetail("nodes", "app-1").WithDetail("error", "refused"),
 		},
 	}
 

@@ -100,7 +100,10 @@ func TestNodeAccessorSectionConstantsCoveredByAllNodeSections(t *testing.T) {
 		"SectionSAMLProbe":        {},
 		"SectionSearchProbe":      {},
 		"SectionSMTPProbe":        {},
-		"SectionOAuthProbes":      {},
+		"SectionOAuthGitLab":      {},
+		"SectionOAuthGoogle":      {},
+		"SectionOAuthOffice365":   {},
+		"SectionOAuthOpenID":      {},
 		"SectionPushProbe":        {},
 	}
 
@@ -177,8 +180,14 @@ func constantNameToValue(name string) string {
 		return string(SectionSearchProbe)
 	case "SectionSMTPProbe":
 		return string(SectionSMTPProbe)
-	case "SectionOAuthProbes":
-		return string(SectionOAuthProbes)
+	case "SectionOAuthGitLab":
+		return string(SectionOAuthGitLab)
+	case "SectionOAuthGoogle":
+		return string(SectionOAuthGoogle)
+	case "SectionOAuthOffice365":
+		return string(SectionOAuthOffice365)
+	case "SectionOAuthOpenID":
+		return string(SectionOAuthOpenID)
 	case "SectionPushProbe":
 		return string(SectionPushProbe)
 	default:
