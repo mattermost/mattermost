@@ -65,6 +65,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
     private customConfirmAction: ((handleConfirm: () => void) => void) | null;
     private afterConfirm: (() => void) | null;
     private modalBodyRef: React.RefObject<HTMLDivElement | null>;
+    private settingsContentRef: React.RefObject<HTMLDivElement | null>;
 
     constructor(props: Props) {
         super(props);
@@ -88,6 +89,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
         this.afterConfirm = null;
 
         this.modalBodyRef = React.createRef();
+        this.settingsContentRef = React.createRef();
     }
 
     handleResend = (email: string) => {
@@ -128,9 +130,8 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
     componentDidUpdate(prevProps: Props, prevState: State) {
         if (this.state.active_tab !== prevState.active_tab) {
             // Scroll to top if user changes tabs
-            if (this.modalBodyRef.current) {
-                const el = this.modalBodyRef.current as HTMLDivElement;
-                el.scrollTop = 0;
+            if (this.settingsContentRef.current) {
+                this.settingsContentRef.current.scrollTop = 0;
             }
         }
     }
@@ -397,7 +398,10 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
                                         updateTab={this.updateTab}
                                     />
                                 </div>
-                                <div className='settings-content minimize-settings'>
+                                <div
+                                    ref={this.settingsContentRef}
+                                    className='settings-content minimize-settings'
+                                >
                                     <UserSettings
                                         activeTab={this.state.active_tab}
                                         activeSection={this.state.active_section}
