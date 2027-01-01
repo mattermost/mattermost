@@ -26,7 +26,7 @@ func (ch *Channels) RequestTrialLicenseWithExtraFields(rctx request.CTX, request
 		case errors.As(err, &nfErr):
 			return model.NewAppError("RequestTrialLicense", MissingAccountError, nil, "", http.StatusNotFound).Wrap(err)
 		default:
-			return model.NewAppError("RequestTrialLicense", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return model.NewAppError("RequestTrialLicense", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
 
@@ -76,7 +76,7 @@ func (ch *Channels) RequestTrialLicense(rctx request.CTX, requesterID string, us
 		case errors.As(err, &nfErr):
 			return model.NewAppError("RequestTrialLicense", MissingAccountError, nil, "", http.StatusNotFound).Wrap(err)
 		default:
-			return model.NewAppError("RequestTrialLicense", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			return model.NewAppError("RequestTrialLicense", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 	}
 

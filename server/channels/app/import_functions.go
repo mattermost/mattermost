@@ -550,7 +550,7 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 				user, nErr = a.Srv().Store().User().GetByUsername(*data.Username)
 				if nErr != nil {
 					if _, ok := errors.AsType[*store.ErrNotFound](nErr); !ok {
-						return model.NewAppError("importUser", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+						return model.NewAppError("importUser", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 					}
 					user = &model.User{}
 					user.MakeNonNil()
@@ -570,7 +570,7 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 		user, nErr = a.Srv().Store().User().GetByUsername(*data.Username)
 		if nErr != nil {
 			if _, ok := errors.AsType[*store.ErrNotFound](nErr); !ok {
-				return model.NewAppError("importUser", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+				return model.NewAppError("importUser", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 			}
 			if deactivateMissingUsers {
 				createDeactivated = importedUsers == model.ImportedUsersInactive
@@ -1922,14 +1922,14 @@ func (a *App) importReaction(rctx request.CTX, data *imports.ReactionImportData,
 	var nErr error
 	if user, nErr = a.Srv().Store().User().GetByUsername(*data.User); nErr != nil {
 		if _, ok := errors.AsType[*store.ErrNotFound](nErr); !ok {
-			return model.NewAppError("importReaction", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+			return model.NewAppError("importReaction", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 		}
 		if report != nil {
 			if destUsername, ok := report.Remap.Lookup(*data.User); ok {
 				user, nErr = a.Srv().Store().User().GetByUsername(destUsername)
 				if nErr != nil {
 					if _, ok := errors.AsType[*store.ErrNotFound](nErr); !ok {
-						return model.NewAppError("importReaction", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
+						return model.NewAppError("importReaction", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(nErr)
 					}
 				}
 			}
@@ -3569,7 +3569,7 @@ func (a *App) extractThreadMembers(rctx request.CTX, line *imports.LineImportWor
 			user, uErr = a.Srv().Store().User().GetByUsername(lookupUsername)
 			if uErr != nil {
 				if _, ok := errors.AsType[*store.ErrNotFound](uErr); !ok {
-					return nil, line.LineNumber, model.NewAppError("extractThreadMembers", "app.user.get_by_username.app_error", nil, "", http.StatusInternalServerError).Wrap(uErr)
+					return nil, line.LineNumber, model.NewAppError("extractThreadMembers", "app.user.get.app_error", nil, "", http.StatusInternalServerError).Wrap(uErr)
 				}
 				if deactivateMissingUsers || imports.IsRemoteUsername(*member.User) {
 					rctx.Logger().Warn("Skipping thread follower not found on destination during scoped import", mlog.String("username", *member.User))
