@@ -6,14 +6,18 @@ import React from 'react';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 import type {UserProfile} from '@mattermost/types/users';
 
+import {LogErrorBarMode} from 'mattermost-redux/actions/errors';
+
 import {clearPropertyFieldOptionWalks, pageAllAccessControlFieldOptions} from 'components/property_fields/graph/page_all_access_control_field_options';
 import {clearGraphOptionNameCache} from 'components/property_fields/graph/use_graph_option_names';
 
 import {defaultIntl} from 'tests/helpers/intl-test-helper';
 import {renderWithContext, screen, userEvent, act, fireEvent, waitFor, within} from 'tests/react_testing_utils';
+import {AnnouncementBarMessages, AnnouncementBarTypes} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 import UserSettingsGeneral, {UserSettingsGeneralTab} from './user_settings_general';
+import type {Props} from './user_settings_general';
 
 jest.mock('components/property_fields/graph/page_all_access_control_field_options', () => ({
     ...jest.requireActual('components/property_fields/graph/page_all_access_control_field_options'),
@@ -331,6 +335,119 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             await ref.current!.submitUser(requiredProps.user, false);
         });
         expect(ref.current!.state.serverError).toBe('This username conflicts with an existing group name.');
+    });
+
+    describe('sends only the edited fields to updateMe', () => {
+        const fullUser = {...user, email: 'user@example.com', roles: 'system_user', locale: 'en'};
+
+        const renderSection = (
+            activeSection: string,
+            overrides: Partial<Props> = {},
+            actions: Partial<Props['actions']> = {},
+        ) => {
+            const updateMe = jest.fn().mockResolvedValue({data: true});
+            renderWithContext(
+                <UserSettingsGeneral
+                    {...requiredProps}
+                    user={fullUser}
+                    activeSection={activeSection}
+                    {...overrides}
+                    actions={{...requiredProps.actions, updateMe, ...actions}}
+                />,
+            );
+            return updateMe;
+        };
+
+        const replaceText = async (label: string, value: string) => {
+            await userEvent.clear(screen.getByLabelText(label));
+            await userEvent.type(screen.getByLabelText(label), value);
+        };
+
+        test.each([
+            {
+                section: 'name',
+                edits: {'First Name': 'New First', 'Last Name': 'New Last'},
+                expected: {id: 'user_id', first_name: 'New First', last_name: 'New Last'},
+            },
+            {
+                section: 'username',
+                edits: {Username: 'new_name'},
+                expected: {id: 'user_id', username: 'new_name'},
+            },
+            {
+                section: 'nickname',
+                edits: {Nickname: 'New Nick'},
+                expected: {id: 'user_id', nickname: 'New Nick'},
+            },
+            {
+                section: 'position',
+                edits: {Position: 'Engineer'},
+                expected: {id: 'user_id', position: 'Engineer'},
+            },
+            {
+                section: 'email',
+                edits: {'New Email': 'new@example.com', 'Confirm Email': 'new@example.com', 'Current Password': 'secret'},
+                expected: {id: 'user_id', email: 'new@example.com', password: 'secret'},
+            },
+        ])('$section section', async ({section, edits, expected}) => {
+            const updateMe = renderSection(section);
+
+            for (const [label, value] of Object.entries(edits)) {
+                // eslint-disable-next-line no-await-in-loop
+                await replaceText(label, value);
+            }
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(updateMe).toHaveBeenCalledTimes(1);
+            expect(updateMe).toHaveBeenCalledWith(expected);
+        });
+
+        test('a SAML user whose cached email differs by case saves a nickname without sending the email', async () => {
+            const updateMe = renderSection('nickname', {user: {...fullUser, auth_service: 'saml', email: 'User@Example.com'}});
+
+            await replaceText('Nickname', 'New Nick');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(updateMe).toHaveBeenCalledWith({id: 'user_id', nickname: 'New Nick'});
+        });
+
+        test('does not call updateMe when the value is unchanged', async () => {
+            const updateMe = renderSection('nickname');
+
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(updateMe).not.toHaveBeenCalled();
+            expect(requiredProps.updateSection).toHaveBeenCalledWith('');
+        });
+
+        test('shows the email verification notice after the email is changed', async () => {
+            const logError = jest.fn();
+            const clearErrors = jest.fn();
+            renderSection('email', {requireEmailVerification: true}, {logError, clearErrors});
+
+            await replaceText('New Email', 'new@example.com');
+            await replaceText('Confirm Email', 'new@example.com');
+            await replaceText('Current Password', 'secret');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(logError).toHaveBeenCalledWith(
+                {message: AnnouncementBarMessages.EMAIL_VERIFICATION_REQUIRED, type: AnnouncementBarTypes.SUCCESS},
+                {errorBarMode: LogErrorBarMode.Always},
+            ));
+            expect(clearErrors).toHaveBeenCalled();
+        });
+
+        test('shows an incorrect password error when changing the email fails', async () => {
+            const updateMe = jest.fn().mockResolvedValue({error: {server_error_id: 'api.user.check_user_password.invalid.app_error', message: 'invalid'}});
+            renderSection('email', {}, {updateMe});
+
+            await replaceText('New Email', 'new@example.com');
+            await replaceText('Confirm Email', 'new@example.com');
+            await replaceText('Current Password', 'wrong');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(await screen.findByText('Your password is incorrect.')).toBeInTheDocument();
+        });
     });
 
     test('should show Custom Attribute Field with no value', async () => {
