@@ -21,7 +21,7 @@ import {
     upsertDmGmPolicy,
 } from './helpers';
 
-const WRITE_DENIED_PLACEHOLDER = 'You do not have permission to send direct or group messages.';
+const WRITE_DENIED_PLACEHOLDER = "You can't post in this conversation.";
 
 let policyId = '';
 let savedAdminClient: any;

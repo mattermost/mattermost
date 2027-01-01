@@ -3913,7 +3913,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     describe('dm_gm_write_access policy', () => {
-        const dmGmWritePlaceholder = 'You do not have permission to send direct or group messages.';
+        const dmGmWritePlaceholder = 'You can\'t post in this conversation.';
 
         const withConversation = (type: 'D' | 'G', allowed: boolean) => mergeObjects(initialState, {
             entities: {

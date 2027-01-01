@@ -207,8 +207,8 @@ describe('components/admin_console/permission_policies/policy_details/RuleEditor
 
     describe('copy per scope', () => {
         test.each([
-            ['user', 'User attribute requirements', 'Select attributes and values that users must have for this policy', 'Bot attribute requirements'],
-            ['bot', 'Bot attribute requirements', 'Select attributes and values that bots must have for this policy', 'User attribute requirements'],
+            ['user', 'Attribute requirements', 'Select the attributes and values this policy requires', 'Bot attribute requirements'],
+            ['bot', 'Bot attribute requirements', 'Select attributes and values that bots must have for this policy', 'Attribute requirements'],
         ] as Array<[Props['scope'], string, string, string]>)('%s scope shows its title and subtitle', (scope, title, subtitle, otherTitle) => {
             renderCard({scope});
 
@@ -224,10 +224,10 @@ describe('components/admin_console/permission_policies/policy_details/RuleEditor
             expect(lastTableProps().emptyStateText).toBe('Select a bot attribute and values to create a rule');
         });
 
-        test('user scope leaves the table editor on its default help and empty-state text', () => {
+        test('user scope gives the table editor its own help text and the default empty-state text', () => {
             renderCard();
 
-            expect(lastTableProps().helpText).toBeUndefined();
+            expect(lastTableProps().helpText).toBe('Each row is a single condition that must be met to comply with the policy. All rules are combined with logical AND operator (`&&`).');
             expect(lastTableProps().emptyStateText).toBeUndefined();
         });
     });

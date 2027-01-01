@@ -284,7 +284,7 @@ describe('components/QuickSwitchModal', () => {
 
                 await act(() => instance.handleSubmit({channel: person}));
 
-                expect(screen.getByRole('alert')).toHaveTextContent('You can\'t start a conversation with this person.');
+                expect(screen.getByRole('alert')).toHaveTextContent('You can\'t start new direct or group messages.');
                 expect(screen.getByRole('combobox', {name: 'quick switch input'})).toHaveAttribute('aria-invalid', 'true');
                 expect(screen.getByRole('combobox', {name: 'quick switch input'})).toHaveAttribute('aria-describedby', 'quickSwitchError');
                 expect(screen.getByRole('combobox', {name: 'quick switch input'})).toHaveValue('username');
@@ -304,7 +304,7 @@ describe('components/QuickSwitchModal', () => {
 
                 await act(() => instance.handleSubmit({channel: person}));
 
-                expect(screen.getByRole('alert')).toHaveTextContent('You can\'t start a conversation with these people.');
+                expect(screen.getByRole('alert')).toHaveTextContent('You can\'t start this conversation.');
             });
 
             it('should not show it for other failures', async () => {

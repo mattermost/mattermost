@@ -686,7 +686,7 @@
   },
   {
     "id": "api.channel.dm_gm_read_access.recipient_denied.app_error",
-    "translation": "You can't read messages in this conversation because of the people in it.",
+    "translation": "You can't read messages in this conversation.",
     "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Read Direct and Group Messages action, so the user cannot open or read that particular conversation."
   },
   {
@@ -696,7 +696,7 @@
   },
   {
     "id": "api.channel.dm_gm_start.recipient_denied.app_error",
-    "translation": "You can't start a conversation with these people.",
+    "translation": "You can't start this conversation.",
     "description": "API error (403) when a permission policy rule about the other people in a new direct or group message denies the Start Direct and Group Messages action, so the user cannot create a conversation with those particular people."
   },
   {
@@ -706,7 +706,7 @@
   },
   {
     "id": "api.channel.dm_gm_write_access.recipient_denied.app_error",
-    "translation": "You can't send messages to the people in this conversation.",
+    "translation": "You can't post in this conversation.",
     "description": "API error (403) when a permission policy rule about the other people in a direct or group message denies the Write Direct and Group Messages action, so the user cannot post in, react in or change the content of that particular conversation."
   },
   {

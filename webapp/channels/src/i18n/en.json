@@ -11675,6 +11675,10 @@
     "defaultMessage": "Select a bot attribute and values to create a rule",
     "description": "Message shown in the empty access-rule table editor on the permission policy edit page for Bot accounts policies, before any rule rows are added."
   },
+  "admin.permission_policies.edit.table_help_text": {
+    "defaultMessage": "Each row is a single condition that must be met to comply with the policy. All rules are combined with logical AND operator (`&&`).",
+    "description": "Help text (markdown) under the access-rule table editor on the permission policy edit page for user policies; '&&' inside backticks is a code literal for the logical AND operator."
+  },
   "admin.permission_policies.edit.table_help_text_bot": {
     "defaultMessage": "Each row is a single condition that must be met for a bot to comply with the policy. All rules are combined with logical AND operator (`&&`).",
     "description": "Help text (markdown) under the access-rule table editor for Bot accounts policies; '&&' inside backticks is a code literal for the logical AND operator."
@@ -11684,7 +11688,7 @@
     "description": "Page title of the attribute-based permission policy edit page in the System Console."
   },
   "admin.permission_policies.edit.who.attributes_subtitle": {
-    "defaultMessage": "Select attributes and values that users must have for this policy",
+    "defaultMessage": "Select the attributes and values this policy requires",
     "description": "Subtitle above the attribute rule editor on the permission policy edit page."
   },
   "admin.permission_policies.edit.who.attributes_subtitle_bot": {
@@ -11692,8 +11696,8 @@
     "description": "Subtitle of the attribute rules card when the Bot accounts scope is selected."
   },
   "admin.permission_policies.edit.who.attributes_title": {
-    "defaultMessage": "User attribute requirements",
-    "description": "Heading of the user attribute requirements subsection on the permission policy edit page."
+    "defaultMessage": "Attribute requirements",
+    "description": "Heading of the attribute requirements subsection on the permission policy edit page."
   },
   "admin.permission_policies.edit.who.attributes_title_bot": {
     "defaultMessage": "Bot attribute requirements",
@@ -23864,7 +23868,7 @@
     "description": "Tooltip and accessibility label of the send button when the message can also be scheduled; sends immediately."
   },
   "create_post.dm_gm_write_access_denied": {
-    "defaultMessage": "You do not have permission to send direct or group messages.",
+    "defaultMessage": "You can't post in this conversation.",
     "description": "Placeholder in the disabled message box of a direct or group message when a permission policy denies the user writing to direct and group messages."
   },
   "create_post.dm_or_gm_remote": {
@@ -24408,11 +24412,11 @@
     "description": "Accessible name of the Windows device icon shown next to a session in the Active Sessions modal."
   },
   "direct_channels.start_denied": {
-    "defaultMessage": "You can't start a conversation with this person.",
+    "defaultMessage": "You can't start new direct or group messages.",
     "description": "Error shown when a permission policy stops the user starting direct and group messages and the people they picked have no conversation with them yet. Shown in the Direct Messages modal after selecting people, and under the hint of the Find Channels switcher after picking a person."
   },
   "direct_channels.start_denied_for_users": {
-    "defaultMessage": "You can't start a conversation with these people.",
+    "defaultMessage": "You can't start this conversation.",
     "description": "Error shown in the Direct Messages modal, and under the hint of the Find Channels switcher, when a permission policy rule about the people the user picked, rather than about the user, stops them starting a direct or group message with those people. Other people may still be messaged."
   },
   "discard_changes_modal.leave": {

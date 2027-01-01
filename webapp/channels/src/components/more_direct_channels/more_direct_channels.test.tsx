@@ -366,7 +366,7 @@ describe('components/MoreDirectChannels', () => {
         };
 
         const add = async (username: string) => userEvent.click(await screen.findByRole('button', {name: `Add option ${username}`}));
-        const startDeniedText = 'You can\'t start a conversation with this person.';
+        const startDeniedText = 'You can\'t start new direct or group messages.';
 
         test('should open an existing DM the user can read', async () => {
             const actions = renderModal();
