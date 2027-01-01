@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React, {forwardRef, useState, useEffect, useCallback, useMemo, useRef, type JSX} from 'react';
-import {FormattedMessage, defineMessages, useIntl} from 'react-intl';
+import {FormattedMessage, defineMessage, defineMessages, useIntl} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -95,10 +95,7 @@ const permissionMessages = defineMessages({
     dmGmHeading: {id: 'admin.permission_policies.edit.permissions.dm_gm_heading', defaultMessage: 'Direct and Group Messages'},
 });
 
-const whoSubtitleMessages = defineMessages({
-    user: {id: 'admin.permission_policies.edit.who.subtitle', defaultMessage: 'Define rules based on user attributes and values'},
-    bot: {id: 'admin.permission_policies.edit.who.subtitle_bot', defaultMessage: 'Define rules based on bot attributes and values'},
-});
+const whoSubtitle = defineMessage({id: 'admin.permission_policies.edit.who.subtitle', defaultMessage: 'Select the role this policy applies to'});
 
 const syncedBotMessages = defineMessages({
     title: {
@@ -847,7 +844,7 @@ function PermissionPolicyDetails({
                             <AdminPanel
                                 id='permission_policy_who'
                                 title={panelMessages.whoTitle}
-                                subtitle={whoSubtitleMessages[scope]}
+                                subtitle={whoSubtitle}
                             >
                                 <div className='pp-role-selector'>
                                     <span className='pp-role-selector-label'>

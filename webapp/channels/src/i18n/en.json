@@ -11712,12 +11712,8 @@
     "description": "Accessible label (aria-label) for the role selection dropdown on the permission policy edit page."
   },
   "admin.permission_policies.edit.who.subtitle": {
-    "defaultMessage": "Define rules based on user attributes and values",
-    "description": "Subtitle of the 'who this policy applies to' section on the permission policy edit page."
-  },
-  "admin.permission_policies.edit.who.subtitle_bot": {
-    "defaultMessage": "Define rules based on bot attributes and values",
-    "description": "Subtitle of the 'Who this policy applies to' card when the Bot accounts scope is selected."
+    "defaultMessage": "Select the role this policy applies to",
+    "description": ""
   },
   "admin.permission_policies.edit.who.title": {
     "defaultMessage": "Who this policy applies to",
