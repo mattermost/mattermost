@@ -42,10 +42,12 @@ func (a *App) SaveDeliveryTrackingConfig(rctx request.CTX, cfg *model.DeliveryTr
 		}
 	}
 
-	a.UpdateConfig(func(c *model.Config) {
-		c.DeliveryTrackingSettings.Enable = cfg.Enable
-		c.DeliveryTrackingSettings.EnableForAllChannels = cfg.EnableForAllChannels
-	})
+	updated := a.Config().Clone()
+	updated.DeliveryTrackingSettings.Enable = cfg.Enable
+	updated.DeliveryTrackingSettings.EnableForAllChannels = cfg.EnableForAllChannels
+	if _, _, appErr := a.SaveConfig(updated, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }

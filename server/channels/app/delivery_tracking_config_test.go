@@ -12,11 +12,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	einterfacesmocks "github.com/mattermost/mattermost/server/v8/einterfaces/mocks"
 )
 
 func TestGetDeliveryTrackingConfig(t *testing.T) {
@@ -297,4 +299,35 @@ func TestDeliveryAuditWarnInputsChanged(t *testing.T) {
 		newCfg.ExperimentalAuditSettings.AdvancedLoggingJSON = json.RawMessage(`{"delivery":{"type":"file","levels":[{"id":104,"name":"audit-delivery"}],"options":{"filename":"delivery.log"}}}`)
 		require.False(t, deliveryAuditWarnInputsChanged(newConfig(true, true), newCfg))
 	})
+}
+
+func TestSaveDeliveryTrackingConfigBroadcastsToCluster(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	srv, err := NewServer(
+		StoreOverride(th.Store),
+		SkipPostInitialization(),
+		DisableGlobalLogger(),
+	)
+	require.NoError(t, err)
+	t.Cleanup(srv.Shutdown)
+
+	clusterSpy := &einterfacesmocks.ClusterInterface{}
+	clusterSpy.On("ConfigChanged", mock.Anything, mock.Anything, true).Return(nil).Once()
+	clusterSpy.On("SendClusterMessage", mock.Anything).Return().Maybe()
+	clusterSpy.On("StopInterNodeCommunication").Return().Maybe()
+	clusterSpy.On("Shutdown").Return().Maybe()
+	clusterSpy.On("IsLeader").Return(true).Maybe()
+	srv.Platform().SetCluster(clusterSpy)
+
+	a := New(ServerConnector(srv.Channels()))
+	err = a.SaveDeliveryTrackingConfig(th.Context, &model.DeliveryTrackingConfig{
+		DeliveryTrackingSettings: model.DeliveryTrackingSettings{
+			Enable:               new(true),
+			EnableForAllChannels: new(false),
+		},
+	})
+	require.NoError(t, err)
+	clusterSpy.AssertExpectations(t)
 }

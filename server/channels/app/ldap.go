@@ -291,7 +291,9 @@ func (a *App) AddLdapPublicCertificate(fileData *multipart.FileHeader) *model.Ap
 		return err
 	}
 
-	a.UpdateConfig(func(dest *model.Config) { *dest = *cfg })
+	if _, _, appErr := a.SaveConfig(cfg, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }
@@ -308,7 +310,9 @@ func (a *App) AddLdapPrivateCertificate(fileData *multipart.FileHeader) *model.A
 		return err
 	}
 
-	a.UpdateConfig(func(dest *model.Config) { *dest = *cfg })
+	if _, _, appErr := a.SaveConfig(cfg, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }
@@ -332,7 +336,9 @@ func (a *App) RemoveLdapPublicCertificate() *model.AppError {
 		return err
 	}
 
-	a.UpdateConfig(func(dest *model.Config) { *dest = *cfg })
+	if _, _, appErr := a.SaveConfig(cfg, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }
@@ -349,7 +355,9 @@ func (a *App) RemoveLdapPrivateCertificate() *model.AppError {
 		return err
 	}
 
-	a.UpdateConfig(func(dest *model.Config) { *dest = *cfg })
+	if _, _, appErr := a.SaveConfig(cfg, true); appErr != nil {
+		return appErr
+	}
 
 	return nil
 }
