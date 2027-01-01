@@ -26,6 +26,7 @@ const config = {
         '^mattermost-redux/test/(.*)$':
             '<rootDir>/src/packages/mattermost-redux/test/$1',
         '^mattermost-redux/(.*)$': '<rootDir>/src/packages/mattermost-redux/src/$1',
+        '^date-fns/locale/(.*)\\.js$': '<rootDir>/node_modules/date-fns/locale/$1.cjs',
         '^pdfjs-dist/.*': '<rootDir>/src/tests/pdfjs_mock.ts',
 
         // nock needs the Node build of @mswjs/interceptors, which jsdom's browser export condition hides.
@@ -41,7 +42,7 @@ const config = {
     },
     moduleDirectories: ['node_modules'],
     modulePaths: ['<rootDir>/src'],
-    moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
+    moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'cjs', 'json'],
     transformIgnorePatterns: [
         'node_modules/(?!react-native|react-router|pdfjs-dist|p-queue|p-timeout|@mattermost/compass-icons|cidr-regex|ip-regex|serialize-error|non-error|@redux-devtools/extension|memoize-one|@tiptap|marked|lowlight|devlop|fault|hast-util-to-text|@types/hast|unist-util-find-after|nock|@mswjs/interceptors|rettime|@open-draft/until)',
     ],

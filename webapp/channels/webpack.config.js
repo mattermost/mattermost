@@ -128,6 +128,9 @@ var config = {
             'mattermost-redux': 'packages/mattermost-redux/src',
             '@mui/styled-engine': '@mui/styled-engine-sc',
 
+            // date-fns 4 only exports each locale by name, which dynamic requires of locales can't resolve
+            'date-fns/locale': path.resolve(__dirname, 'node_modules', 'date-fns', 'locale'),
+
             // This alias restricts single version of styled components across all packages
             'styled-components': path.resolve(__dirname, '..', 'node_modules', 'styled-components'),
         },
