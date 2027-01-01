@@ -56,3 +56,42 @@ func (l Line) Compare(other Line) int {
 func (l Line) String() string {
 	return fmt.Sprintf("%d.%d", l.Major, l.Minor)
 }
+
+// Release is a release version, the major.minor.patch of a version.
+type Release struct {
+	Line
+	Patch int64
+}
+
+// ParseRelease reads the release of a version such as "10.11.15". A missing patch reads as 0,
+// and anything after the patch number, such as "-rc1" or a build number, is ignored.
+func ParseRelease(version string) (Release, bool) {
+	line, ok := ParseLine(version)
+	if !ok {
+		return Release{}, false
+	}
+
+	parts := strings.SplitN(version, ".", 3)
+	if len(parts) < 3 {
+		return Release{Line: line}, true
+	}
+	patch, ok := Major(parts[2])
+	if !ok {
+		return Release{}, false
+	}
+
+	return Release{Line: line, Patch: int64(patch)}, true
+}
+
+// Compare orders releases like cmp.Compare.
+func (r Release) Compare(other Release) int {
+	return cmp.Or(r.Line.Compare(other.Line), cmp.Compare(r.Patch, other.Patch))
+}
+
+// String omits a zero patch, so a release that starts a line reads as the line, such as 12.0.
+func (r Release) String() string {
+	if r.Patch == 0 {
+		return r.Line.String()
+	}
+	return fmt.Sprintf("%d.%d.%d", r.Major, r.Minor, r.Patch)
+}
