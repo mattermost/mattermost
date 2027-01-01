@@ -270,6 +270,52 @@ describe('translatePostProps', () => {
     });
 });
 
+describe('translatePostProps text limits', () => {
+    const notice = {type: 'text', text: 'Part of this message is too long to display.', is_subtle: true};
+    const longText = (length: number) => Array.from({length: Math.ceil(length / 50)}, (_, i) => `line ${i}: `.padEnd(49, 'x')).join('\n').slice(0, length);
+
+    it('should keep attachment text above the native limit in full', () => {
+        const text = longText(limits.BLOCK_TRANSLATION_LIMITS.maxMarkdownText * 2);
+        const blocks = translatePostProps({attachments: [{text}, {text: 'SECOND-ATTACHMENT'}]}, mockIntl);
+
+        expect(blocks).toEqual([
+            {type: 'container', border: true, content: [{type: 'text', text}]},
+            {type: 'container', border: true, content: [{type: 'text', text: 'SECOND-ATTACHMENT'}]},
+        ]);
+    });
+
+    it('should cut attachment text over the attachment limit and add the notice', () => {
+        const text = longText(limits.ATTACHMENT_TRANSLATION_LIMITS.maxMarkdownText + 1000) + '\nEND-MARKER';
+        const blocks = translatePostProps({attachments: [{text}, {text: 'SECOND-ATTACHMENT'}]}, mockIntl);
+
+        expect(blocks).toHaveLength(2);
+        expect(blocks![1]).toEqual(notice);
+        const cut = JSON.stringify(blocks![0]);
+        expect(cut).toContain('…');
+        expect(cut).not.toContain('END-MARKER');
+        expect(cut).not.toContain('SECOND-ATTACHMENT');
+    });
+
+    it('should count attachment field values toward the attachment limit', () => {
+        const value = 'v'.repeat(limits.ATTACHMENT_TRANSLATION_LIMITS.maxMarkdownText + 1000) + 'FIELD-END-MARKER';
+        const blocks = translatePostProps({attachments: [{fields: [{title: 'Log', value}]}]}, mockIntl);
+
+        expect(blocks).toHaveLength(2);
+        expect(blocks![1]).toEqual(notice);
+        expect(JSON.stringify(blocks![0])).not.toContain('FIELD-END-MARKER');
+    });
+
+    it('should keep the native limit for mm_blocks', () => {
+        const text = 'x'.repeat(limits.BLOCK_TRANSLATION_LIMITS.maxMarkdownText + 1);
+        const blocks = translatePostProps({mm_blocks: [{type: 'text', text}]}, mockIntl);
+
+        expect(blocks).toEqual([
+            {type: 'text', text: 'x'.repeat(limits.BLOCK_TRANSLATION_LIMITS.maxMarkdownText - 1) + '…'},
+            notice,
+        ]);
+    });
+});
+
 describe('getPostInteractiveIntegrationFormat', () => {
     it('should return mm_block when mm_blocks is non-empty', () => {
         expect(getPostInteractiveIntegrationFormat({mm_blocks: [...MM_BLOCKS_SIMPLE]})).toBe('mm_block');

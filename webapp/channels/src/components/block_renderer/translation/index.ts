@@ -17,7 +17,7 @@ import type {MmBlock} from '@mattermost/types/mm_blocks';
 import {translateAdaptiveCards} from './adaptive_cards';
 import {translateAttachments} from './attachments';
 import {translateBlockKit} from './block_kit';
-import {applyBlockTranslationLimits} from './limits';
+import {applyBlockTranslationLimits, ATTACHMENT_TRANSLATION_LIMITS, BLOCK_TRANSLATION_LIMITS} from './limits';
 import {translateMMBlocks} from './mm_block';
 
 function translationErrorMessage(error: unknown): string {
@@ -72,6 +72,7 @@ export function hasInteractiveMessageProps(props: Record<string, unknown> | unde
 export function translatePostProps(props: Record<string, unknown>, intl: IntlShape): MmBlock[] | null {
     try {
         let blocks: MmBlock[];
+        let limits = BLOCK_TRANSLATION_LIMITS;
         if (Array.isArray(props.mm_blocks) && props.mm_blocks.length > 0) {
             blocks = translateMMBlocks(props.mm_blocks);
         } else if (Array.isArray(props.blocks) && props.blocks.length > 0) {
@@ -80,13 +81,19 @@ export function translatePostProps(props: Record<string, unknown>, intl: IntlSha
             blocks = translateAdaptiveCards(props.cards);
         } else if (Array.isArray(props.attachments) && props.attachments.length > 0) {
             blocks = translateAttachments(props.attachments, intl);
+            limits = ATTACHMENT_TRANSLATION_LIMITS;
         } else {
             return null;
         }
         if (blocks.length === 0) {
             return [];
         }
-        return applyBlockTranslationLimits(blocks);
+        const truncatedNotice = intl.formatMessage({
+            id: 'interactive_messages.truncated',
+            defaultMessage: 'Part of this message is too long to display.',
+            description: 'Subtle note shown at the end of a post\'s interactive message content (such as an integration attachment) when part of it was left out because it exceeds a display limit: text cut for length, or blocks such as buttons and fields dropped because there are too many or they are nested too deeply.',
+        });
+        return applyBlockTranslationLimits(blocks, truncatedNotice, limits);
     } catch (error) {
         console.log('error translating post props', error); // eslint-disable-line no-console
         return buildTranslationErrorBlocks(intl, error);
