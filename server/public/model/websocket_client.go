@@ -6,6 +6,7 @@ package model
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"sync/atomic"
@@ -58,6 +59,7 @@ type WebSocketClient struct {
 	quitPingWatchdog chan struct{}
 
 	quitWriterChan chan struct{}
+	writerDone     chan struct{} // Closed when the writer has stopped.
 	resetTimerChan chan struct{}
 	closed         int32
 }
@@ -105,6 +107,7 @@ func makeClient(dialer *websocket.Dialer, url, connectURL, authToken string, hea
 		writeChan:          make(chan writeMessage),
 		quitPingWatchdog:   make(chan struct{}),
 		quitWriterChan:     make(chan struct{}),
+		writerDone:         make(chan struct{}),
 		resetTimerChan:     make(chan struct{}),
 	}
 
@@ -149,6 +152,7 @@ func (wsc *WebSocketClient) ConnectWithDialer(dialer *websocket.Dialer) *AppErro
 	if atomic.CompareAndSwapInt32(&wsc.closed, 1, 0) {
 		wsc.writeChan = make(chan writeMessage)
 		wsc.quitWriterChan = make(chan struct{})
+		wsc.writerDone = make(chan struct{})
 		go wsc.writer()
 		wsc.resetTimerChan = make(chan struct{})
 		wsc.quitPingWatchdog = make(chan struct{})
@@ -170,7 +174,6 @@ func (wsc *WebSocketClient) Close() {
 		return
 	}
 	wsc.quitWriterChan <- struct{}{}
-	close(wsc.writeChan)
 	// We close the connection, which breaks the reader loop.
 	// Then we let the defer block in the reader do further cleanup.
 	wsc.Conn.Close()
@@ -178,6 +181,7 @@ func (wsc *WebSocketClient) Close() {
 
 // TODO: un-export the Conn so that Write methods go through the writer
 func (wsc *WebSocketClient) writer() {
+	defer close(wsc.writerDone)
 	for {
 		select {
 		case msg := <-wsc.writeChan:
@@ -208,7 +212,7 @@ func (wsc *WebSocketClient) Listen() {
 	// Therefore, we let the cleanup of the reader stuff rely on closing the connection
 	// and then we do the cleanup in the defer block.
 	//
-	// First, we close some channels and then CAS to 1 and proceed to close the writer chan also.
+	// First, we close some channels and then CAS to 1 and proceed to stop the writer also.
 	// This is needed because then the defer clause does not double-close the writer when (2) happens.
 	// But if (1) happens, we set the closed bit, and close the rest of the stuff.
 	go func() {
@@ -222,7 +226,6 @@ func (wsc *WebSocketClient) Listen() {
 				return
 			}
 			wsc.quitWriterChan <- struct{}{}
-			close(wsc.writeChan)
 			wsc.Conn.Close() // This can most likely be removed. Needs to be checked.
 		}()
 
@@ -268,6 +271,18 @@ func (wsc *WebSocketClient) Listen() {
 	}()
 }
 
+// send passes a message to the writer. The writeChan is never closed, because there can be
+// concurrent senders. Instead, they stop when writerDone is closed.
+func (wsc *WebSocketClient) send(msg writeMessage) error {
+	select {
+	case wsc.writeChan <- msg:
+		return nil
+	case <-wsc.writerDone:
+		return errors.New("websocket client is closed")
+	}
+}
+
+// SendMessage sends a message to the server. The message is dropped if the client is closed.
 func (wsc *WebSocketClient) SendMessage(action string, data map[string]any) {
 	req := &WebSocketRequest{}
 	req.Seq = wsc.Sequence
@@ -275,10 +290,10 @@ func (wsc *WebSocketClient) SendMessage(action string, data map[string]any) {
 	req.Data = data
 
 	wsc.Sequence++
-	wsc.writeChan <- writeMessage{
+	_ = wsc.send(writeMessage{
 		msgType: msgTypeJSON,
 		data:    req,
-	}
+	})
 }
 
 func (wsc *WebSocketClient) SendBinaryMessage(action string, data map[string]any) error {
@@ -293,12 +308,10 @@ func (wsc *WebSocketClient) SendBinaryMessage(action string, data map[string]any
 	}
 
 	wsc.Sequence++
-	wsc.writeChan <- writeMessage{
+	return wsc.send(writeMessage{
 		msgType: msgTypeBinary,
 		data:    binaryData,
-	}
-
-	return nil
+	})
 }
 
 // UserTyping will push a user_typing event out to all connected users
@@ -362,9 +375,9 @@ func (wsc *WebSocketClient) pingHandler(appData string) error {
 		return nil
 	}
 	wsc.resetTimerChan <- struct{}{}
-	wsc.writeChan <- writeMessage{
+	_ = wsc.send(writeMessage{
 		msgType: msgTypePong,
-	}
+	})
 	return nil
 }
 

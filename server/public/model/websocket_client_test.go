@@ -167,6 +167,38 @@ func TestWebSocketClose(t *testing.T) {
 	})
 }
 
+func TestWebSocketSendAfterClose(t *testing.T) {
+	for name, closeConn := range map[string]func(cli *WebSocketClient){
+		"ConnectionLoss": func(cli *WebSocketClient) { cli.Conn.Close() },
+		"ExplicitClose":  func(cli *WebSocketClient) { cli.Close() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			var wg sync.WaitGroup
+			wg.Add(1)
+			s := httptest.NewServer(dummyWebsocketHandler(t, &wg))
+			defer func() {
+				s.Close()
+				wg.Wait()
+			}()
+
+			cli, err := NewWebSocketClient4(strings.Replace(s.URL, "http://", "ws://", 1), "authToken")
+			require.NoError(t, err)
+			cli.Listen()
+
+			closeConn(cli)
+
+			// Keep sending while the client shuts down. This must not panic.
+			require.Eventually(t, func() bool {
+				cli.UserTyping("channelId", "parentId")
+				return cli.SendBinaryMessage("binaryAction", nil) != nil
+			}, 5*time.Second, time.Millisecond)
+
+			// The client is closed now, so this must not block either.
+			cli.GetStatuses()
+		})
+	}
+}
+
 func binaryWebsocketHandler(t *testing.T, clientData map[string]any, doneCh chan struct{}) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		defer close(doneCh)
