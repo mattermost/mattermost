@@ -3451,6 +3451,36 @@ func (_m *ChannelStore) Update(rctx request.CTX, channel *model.Channel) (*model
 	return r0, r1
 }
 
+// UpdateArchivedPrivacy provides a mock function with given fields: rctx, channel
+func (_m *ChannelStore) UpdateArchivedPrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	ret := _m.Called(rctx, channel)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateArchivedPrivacy")
+	}
+
+	var r0 *model.Channel
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel) (*model.Channel, error)); ok {
+		return rf(rctx, channel)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel) *model.Channel); ok {
+		r0 = rf(rctx, channel)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Channel)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.Channel) error); ok {
+		r1 = rf(rctx, channel)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // UpdateLastViewedAt provides a mock function with given fields: channelIds, userID
 func (_m *ChannelStore) UpdateLastViewedAt(channelIds []string, userID string) (map[string]int64, error) {
 	ret := _m.Called(channelIds, userID)

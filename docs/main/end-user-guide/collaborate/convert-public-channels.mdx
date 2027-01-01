@@ -60,6 +60,7 @@ Due to potential security concerns with sharing private channel history, only sy
 - The ability to convert private channels to public channels using the [API](https://api.mattermost.com/#tag/channels/operation/UpdateChannelPrivacy) or [mmctl channel modify command](/administration-guide/manage/mmctl-command-line-tool#mmctl-channel-modify) is limited to system admins, team admins, and users with specific granular admin roles. Team admins have this permission by default, but system admins can restrict it or assign it to other roles.
 - Granular roles require permissions for managing User Management Channels and Groups, including `sysconsole_write_user_management_channels` and `sysconsole_write_user_management_groups`. Manage permissions through the [permission scheme](/administration-guide/onboard/advanced-permissions#permissions-structure).
 - If [Sync Group channel management](/administration-guide/manage/team-channel-members#channel-management) is enabled, private channels can't be converted to public channels.
+- From Mattermost v12.3, you can also convert archived channels in the System Console without unarchiving them.
 
 </Note>
 
