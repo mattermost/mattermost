@@ -49,10 +49,13 @@ func extractTarGz(gzipStream io.Reader, dst string) error {
 			continue
 		}
 
-		// filepath.HasPrefix is deprecated, so we just use strings.HasPrefix to ensure
-		// the target path remains rooted at dst and has no `../` escaping outside.
+		// Ensure the target path remains rooted at dst and has no `../` escaping
+		// outside. A plain string prefix is not enough: a sibling directory whose
+		// name starts with dst (for example dst+"-evil") shares it, so compare the
+		// relative path instead.
 		path := filepath.Join(dst, header.Name)
-		if !strings.HasPrefix(path, dst) {
+		rel, err := filepath.Rel(dst, path)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return errors.Errorf("failed to sanitize path %s", header.Name)
 		}
 
