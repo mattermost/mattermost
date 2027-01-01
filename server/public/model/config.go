@@ -1802,6 +1802,8 @@ type LogSettings struct {
 	EnableSentry           *bool           `access:"environment_logging,write_restrictable,cloud_restrictable"` // telemetry: none
 	AdvancedLoggingJSON    json.RawMessage `access:"environment_logging,write_restrictable,cloud_restrictable"`
 	MaxFieldSize           *int            `access:"environment_logging,write_restrictable,cloud_restrictable"`
+	// HTTP request lines for requests that succeed faster than this are logged at trace instead of debug.
+	SlowRequestThresholdMilliseconds *int `access:"environment_logging,write_restrictable,cloud_restrictable"`
 }
 
 func NewLogSettings() *LogSettings {
@@ -1821,6 +1823,10 @@ func (s *LogSettings) isValid() *AppError {
 
 	if *s.MaxFieldSize < 0 {
 		return NewAppError("LogSettings.isValid", "model.config.is_valid.non_negative_number.app_error", map[string]any{"Setting": "LogSettings.MaxFieldSize"}, "", http.StatusBadRequest)
+	}
+
+	if *s.SlowRequestThresholdMilliseconds < 0 {
+		return NewAppError("LogSettings.isValid", "model.config.is_valid.non_negative_number.app_error", map[string]any{"Setting": "LogSettings.SlowRequestThresholdMilliseconds"}, "", http.StatusBadRequest)
 	}
 
 	cfg := make(mlog.LoggerConfiguration)
@@ -1898,6 +1904,10 @@ func (s *LogSettings) SetDefaults() {
 
 	if s.MaxFieldSize == nil {
 		s.MaxFieldSize = new(2048)
+	}
+
+	if s.SlowRequestThresholdMilliseconds == nil {
+		s.SlowRequestThresholdMilliseconds = new(1000)
 	}
 }
 

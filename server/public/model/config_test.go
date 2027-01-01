@@ -3440,6 +3440,18 @@ func TestLogSettingsIsValid(t *testing.T) {
 			},
 			ExpectError: true,
 		},
+		"negative slow request threshold": {
+			LogSettings: LogSettings{
+				SlowRequestThresholdMilliseconds: new(-1),
+			},
+			ExpectError: true,
+		},
+		"zero slow request threshold": {
+			LogSettings: LogSettings{
+				SlowRequestThresholdMilliseconds: new(0),
+			},
+			ExpectError: false,
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			test.LogSettings.SetDefaults()
