@@ -12,33 +12,9 @@ import {setAdminConsoleUsersManagementTableProperties} from 'actions/views/admin
 import * as Menu from 'components/menu';
 import Input from 'components/widgets/inputs/input/input';
 
+import {get30DaysBack, get6MonthsBack, getBeginningOfLastMonth, getEndOfLastMonth} from './date_range';
+
 import './system_users_date_range_menu.scss';
-
-function get30DaysBack(now: Date) {
-    const prev = new Date(now);
-    prev.setDate(prev.getDate() - 30);
-    return prev;
-}
-
-function get6MonthsBack(now: Date) {
-    const prev = new Date(now);
-    prev.setMonth(prev.getMonth() - 6);
-    return prev;
-}
-
-function getBeginningOfLastMonth(now: Date) {
-    const beginningOfMonth = new Date(now);
-    beginningOfMonth.setMonth(beginningOfMonth.getMonth() - 1);
-    beginningOfMonth.setDate(1);
-    return beginningOfMonth;
-}
-
-function getEndOfLastMonth(now: Date) {
-    const endOfMonth = new Date(now);
-    endOfMonth.setDate(1);
-    endOfMonth.setDate(endOfMonth.getDate() - 1);
-    return endOfMonth;
-}
 
 type Props = {
     dateRange: ReportDuration;
