@@ -17,13 +17,13 @@ var backoffTimeouts = []time.Duration{
 func progressiveRetry(operation func() error) error {
 	var err error
 
-	for attempts := range backoffTimeouts {
+	for _, timeout := range backoffTimeouts {
 		err = operation()
 		if err == nil {
 			return nil
 		}
 
-		time.Sleep(backoffTimeouts[attempts])
+		time.Sleep(timeout)
 	}
 
 	return err
