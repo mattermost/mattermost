@@ -2257,27 +2257,27 @@ func (s *Server) GetProfileImage(user *model.User) ([]byte, bool, *model.AppErro
 		if appErr != nil {
 			return nil, false, appErr
 		}
-		return img, false, nil
+		return img, true, nil
 	}
 
 	path := getProfileImagePath(user.Id)
 
-	data, err := s.ReadFile(path)
-	if err != nil {
-		img, appErr := s.GetDefaultProfileImage(user)
-		if appErr != nil {
-			return nil, false, appErr
-		}
-
-		if user.LastPictureUpdate == 0 {
-			if _, err := s.writeFile(bytes.NewReader(img), path); err != nil {
-				return nil, false, err
-			}
-		}
-		return img, true, nil
+	data, readErr := s.ReadFile(path)
+	if readErr == nil {
+		return data, false, nil
 	}
 
-	return data, false, nil
+	img, appErr := s.GetDefaultProfileImage(user)
+	if appErr != nil {
+		return nil, false, appErr
+	}
+
+	if user.LastPictureUpdate == 0 {
+		if _, err := s.writeFile(bytes.NewReader(img), path); err != nil {
+			return nil, false, err
+		}
+	}
+	return img, true, nil
 }
 
 func (s *Server) GetDefaultProfileImage(user *model.User) ([]byte, *model.AppError) {

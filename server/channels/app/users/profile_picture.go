@@ -16,18 +16,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/golang/freetype"
-	"github.com/golang/freetype/truetype"
-
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/filestore"
 	xfont "golang.org/x/image/font"
+	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 )
 
 const (
-	imageProfilePixelDimension = 128
+	imageProfilePixelDimension = 256
 )
 
 func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {
@@ -36,26 +34,26 @@ func (us *UserService) GetProfileImage(user *model.User) ([]byte, bool, error) {
 		if err != nil {
 			return nil, false, err
 		}
-		return img, false, nil
+		return img, true, nil
 	}
 
 	path := path.Join("users", user.Id, "profile.png")
 	data, err := us.ReadFile(path)
-	if err != nil {
-		img, appErr := us.GetDefaultProfileImage(user)
-		if appErr != nil {
-			return nil, false, appErr
-		}
-
-		if user.LastPictureUpdate == 0 {
-			if _, err := us.writeFile(bytes.NewReader(img), path); err != nil {
-				return nil, false, err
-			}
-		}
-		return img, true, nil
+	if err == nil {
+		return data, false, nil
 	}
 
-	return data, false, nil
+	img, appErr := us.GetDefaultProfileImage(user)
+	if appErr != nil {
+		return nil, false, appErr
+	}
+
+	if user.LastPictureUpdate == 0 {
+		if _, err := us.writeFile(bytes.NewReader(img), path); err != nil {
+			return nil, false, err
+		}
+	}
+	return img, true, nil
 }
 
 func (us *UserService) FileBackend() (filestore.FileBackend, error) {
@@ -99,44 +97,52 @@ func (us *UserService) GetDefaultProfileImage(user *model.User) ([]byte, error) 
 		return botDefaultImage, nil
 	}
 
-	return createProfileImage(user.Username, user.Id, *us.config().FileSettings.InitialFont)
+	return createProfileImage(user.FirstName, user.LastName, user.Username, user.Id, *us.config().FileSettings.InitialFont)
 }
 
-func createProfileImage(username string, userID string, initialFont string) ([]byte, error) {
+func profileInitials(firstName, lastName, username string) string {
+	first := []rune(strings.ToUpper(strings.TrimSpace(firstName)))
+	last := []rune(strings.ToUpper(strings.TrimSpace(lastName)))
+	if len(first) > 0 && len(last) > 0 {
+		return string([]rune{first[0], last[0]})
+	}
+	if len(first) > 0 {
+		if len(first) >= 2 {
+			return string(first[:2])
+		}
+		return string(first)
+	}
+	user := []rune(strings.ToUpper(strings.TrimSpace(username)))
+	if len(user) >= 2 {
+		return string(user[:2])
+	}
+	return string(user)
+}
+
+func createProfileImage(firstName, lastName, username, userID, initialFont string) ([]byte, error) {
+	// Light-theme avatar fallback colours from
+	// https://github.com/mattermost/compass-design/pull/450
+	// (white initials; OKLab ΔE >= 10 from US classification markings).
 	colors := []color.NRGBA{
-		{197, 8, 126, 255},
-		{227, 207, 18, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
-		{28, 181, 105, 255},
-		{35, 188, 224, 255},
-		{116, 49, 196, 255},
-		{197, 8, 126, 255},
-		{197, 19, 19, 255},
-		{250, 134, 6, 255},
-		{227, 207, 18, 255},
-		{123, 201, 71, 255},
+		{45, 146, 151, 255},  // teal (#2d9297)
+		{40, 168, 241, 255},  // lagoon (#28a8f1)
+		{97, 125, 100, 255},  // jade (#617d64)
+		{0, 97, 139, 255},    // cornflower (#00618b)
+		{142, 55, 220, 255},  // violet (#8e37dc)
+		{189, 12, 174, 255},  // fuchsia (#bd0cae)
+		{165, 9, 106, 255},   // berry (#a5096a)
+		{241, 48, 117, 255},  // pink (#f13075)
+		{183, 123, 30, 255},  // caramel (#b77b1e)
+		{95, 91, 40, 255},    // ochre (#5f5b28)
+		{73, 42, 15, 255},    // bark (#492a0f)
+		{154, 161, 173, 255}, // neutral (#9aa1ad)
 	}
 
 	h := fnv.New32a()
 	h.Write([]byte(userID))
 	seed := h.Sum32()
 
-	initial := string(strings.ToUpper(username)[0])
+	initials := profileInitials(firstName, lastName, username)
 
 	font, err := getFont(initialFont)
 	if err != nil {
@@ -149,11 +155,17 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 
 	draw.Draw(dstImg, dstImg.Bounds(), &image.Uniform{color}, image.Point{}, draw.Src)
 
-	size := float64(imageProfilePixelDimension / 2)
+	size := float64(imageProfilePixelDimension) * 0.40
 
-	opts := truetype.Options{}
-	opts.Size = size
-	face := truetype.NewFace(font, &opts)
+	face, err := opentype.NewFace(font, &opentype.FaceOptions{
+		Size:    size,
+		DPI:     72,
+		Hinting: xfont.HintingFull,
+	})
+	if err != nil {
+		return nil, DefaultFontError
+	}
+	defer face.Close()
 
 	d := &xfont.Drawer{
 		Dst:  dstImg,
@@ -161,20 +173,32 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 		Face: face,
 	}
 
-	bounds, advance, ok := face.GlyphBounds([]rune(initial)[0])
-
-	if !ok {
-		return nil, GlyphError
+	hasAllGlyphs := func(s string) bool {
+		for _, r := range s {
+			if _, _, ok := face.GlyphBounds(r); !ok {
+				return false
+			}
+		}
+		return true
 	}
 
+	if !hasAllGlyphs(initials) {
+		initials = profileInitials("", "", username)
+		if !hasAllGlyphs(initials) {
+			return nil, GlyphError
+		}
+	}
+
+	bounds, advance := d.BoundString(initials)
+
 	x := (fixed.I(imageProfilePixelDimension) - advance) / 2
-	y := (fixed.I(imageProfilePixelDimension) + (bounds.Max.Y - bounds.Min.Y)) / 2
+	y := (fixed.I(imageProfilePixelDimension) - (bounds.Min.Y + bounds.Max.Y)) / 2
 
 	d.Dot = fixed.Point26_6{
 		X: x,
 		Y: y,
 	}
-	d.DrawString(initial)
+	d.DrawString(initials)
 
 	buf := new(bytes.Buffer)
 
@@ -188,10 +212,10 @@ func createProfileImage(username string, userID string, initialFont string) ([]b
 	return buf.Bytes(), nil
 }
 
-func getFont(initialFont string) (*truetype.Font, error) {
-	// Some people have the old default font still set, so just treat that as if they're using the new default
-	if initialFont == "luximbi.ttf" {
-		initialFont = "nunito-bold.ttf"
+func getFont(initialFont string) (*opentype.Font, error) {
+	// Treat old default fonts as the new default Metropolis SemiBold font.
+	if initialFont == "luximbi.ttf" || initialFont == "nunito-bold.ttf" {
+		initialFont = "metropolis-semibold.otf"
 	}
 
 	fontDir, _ := fileutils.FindDir("fonts")
@@ -200,5 +224,5 @@ func getFont(initialFont string) (*truetype.Font, error) {
 		return nil, err
 	}
 
-	return freetype.ParseFont(fontBytes)
+	return opentype.Parse(fontBytes)
 }
