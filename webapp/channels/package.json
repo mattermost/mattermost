@@ -114,7 +114,7 @@
     "@mattermost/eslint-plugin": "*",
     "@stylistic/stylelint-plugin": "5.3.1",
     "@testing-library/dom": "10.4.2",
-    "@testing-library/jest-dom": "6.10.0",
+    "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
     "@types/country-list": "2.1.4",

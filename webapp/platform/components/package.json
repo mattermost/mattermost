@@ -20,7 +20,7 @@
     "@rollup/plugin-commonjs": "^29.1.2",
     "@rollup/plugin-node-resolve": "^16.1.0",
     "@swc/core": "^1.16.32",
-    "@testing-library/jest-dom": "6.10.0",
+    "@testing-library/jest-dom": "8.0.0",
     "@types/lodash": "^4.17.28",
     "@types/react": "19.3.4",
     "@types/react-bootstrap": "^0.32.37",
