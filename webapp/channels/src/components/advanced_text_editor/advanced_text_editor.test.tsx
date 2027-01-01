@@ -244,14 +244,17 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(screen.getByTestId('message-status')).toHaveTextContent('');
         });
 
-        it('should announce Message Sent once the submit succeeds, without a literal entity', async () => {
+        it('should announce Message Sent on each successful send, with no literal entity in the repeat', async () => {
             mockedOnSubmit.mockImplementation((() => () => Promise.resolve({data: true})) as unknown as typeof onSubmit);
 
             renderWithContext(<AdvancedTextEditor {...baseProps}/>, initialState);
 
             await typeAndSend();
-
             await waitFor(() => expect(screen.getByTestId('message-status')).toHaveTextContent('Message Sent'));
+            const first = screen.getByTestId('message-status').textContent;
+
+            await typeAndSend();
+            await waitFor(() => expect(screen.getByTestId('message-status').textContent).not.toBe(first));
             expect(screen.getByTestId('message-status').textContent).not.toContain('&nbsp;');
         });
     });
