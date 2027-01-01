@@ -65,6 +65,6 @@
     "clean": "rm -rf lib node_modules *.tsbuildinfo"
   },
   "devDependencies": {
-    "@typescript/native": "npm:typescript@7.0.2"
+    "@typescript/native": "npm:typescript@7.1.2"
   }
 }
