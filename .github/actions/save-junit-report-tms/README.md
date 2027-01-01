@@ -42,7 +42,7 @@ GitHub Action to save JUnit test reports to Zephyr Scale Test Management System.
 
 1. Copy `.env.example` to `.env` and fill in your values
 2. Run `npm install` to install dependencies
-3. Run `npm run pretter` to format code
+3. Run `npm run prettier` to format code
 4. Run `npm test` to run unit tests
 5. Run `npm run local-action` to test locally
 6. Run `npm run build` to build for production
