@@ -60,6 +60,7 @@ func TestLocalBackend_GetImage(t *testing.T) {
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 		assert.Equal(t, "max-age=2592000, private", resp.Header.Get("Cache-Control"))
 		assert.Equal(t, "10", resp.Header.Get("Content-Length"))
+		assert.Equal(t, "default-src 'none'; img-src data:; style-src 'unsafe-inline'", resp.Header.Get("Content-Security-Policy"))
 
 		respBody, _ := io.ReadAll(resp.Body)
 		assert.Equal(t, []byte("1111111111"), respBody)
