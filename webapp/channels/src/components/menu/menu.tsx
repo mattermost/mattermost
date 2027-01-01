@@ -664,15 +664,15 @@ export function Menu(props: Props) {
                         // interactive so the list itself still receives them.
                         style={pointerEventsPassThrough ? {pointerEvents: 'none'} : undefined}
                         transitionDuration={compass ? 0 : undefined}
-                        TransitionProps={{
-                            mountOnEnter: true,
-                            unmountOnExit: true,
-                            timeout: compass ? 0 : {
-                                enter: MENU_OPEN_ANIMATION_DURATION,
-                                exit: MENU_CLOSE_ANIMATION_DURATION,
-                            },
-                        }}
                         slotProps={{
+                            transition: {
+                                mountOnEnter: true,
+                                unmountOnExit: true,
+                                timeout: compass ? 0 : {
+                                    enter: MENU_OPEN_ANIMATION_DURATION,
+                                    exit: MENU_CLOSE_ANIMATION_DURATION,
+                                },
+                            },
                             paper: {
                                 style: paperStyle,
                                 onMouseEnter: hoverEnabled ? handleHoverEnter : undefined,

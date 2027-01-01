@@ -59,9 +59,6 @@
     "webpack-dev-server": "5.2.7"
   },
   "overrides": {
-    "@giphy/react-components": {
-      "styled-components": "5.3.11"
-    },
     "@types/redux-mock-store": {
       "redux": "5.0.1"
     },
