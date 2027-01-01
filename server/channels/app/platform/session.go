@@ -141,23 +141,44 @@ func (ps *PlatformService) invalidateSessionAttributes(sessionID string) {
 	}
 }
 
-func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
+func (ps *PlatformService) getSessionFromCache(token string) *model.Session {
 	var session model.Session
-	if err := ps.sessionCache.Get(token, &session); err == nil {
-		if m := ps.metricsIFace; m != nil {
-			m.IncrementMemCacheHitCounterSession()
-		}
-	} else {
+	if err := ps.sessionCache.Get(token, &session); err != nil {
 		if m := ps.metricsIFace; m != nil {
 			m.IncrementMemCacheMissCounterSession()
 		}
+		return nil
 	}
 
-	if session.Id != "" {
-		return &session, nil
+	if m := ps.metricsIFace; m != nil {
+		m.IncrementMemCacheHitCounterSession()
+	}
+	if session.Id == "" {
+		return nil
+	}
+	return &session
+}
+
+// GetSession returns the session for token, from the local cache if present. On a cache miss
+// it loads the session from the store and caches it, unless it is expired or was matched by
+// ID rather than by token. A cache hit is never written back, so it doesn't extend the entry's TTL.
+func (ps *PlatformService) GetSession(rctx request.CTX, token string) (*model.Session, error) {
+	if session := ps.getSessionFromCache(token); session != nil {
+		return session, nil
 	}
 
-	return ps.GetSessionContext(rctx, token)
+	session, err := ps.GetSessionContext(rctx, token)
+	if err != nil {
+		return nil, err
+	}
+
+	if session.Token == token && !session.IsExpired() {
+		if err := ps.AddSessionToCache(session); err != nil {
+			rctx.Logger().Error("Failed to add session to cache", mlog.Err(err))
+		}
+	}
+
+	return session, nil
 }
 
 func (ps *PlatformService) GetSessionByID(rctx request.CTX, sessionID string) (*model.Session, error) {
@@ -285,12 +306,13 @@ func (ps *PlatformService) ExtendSessionExpiry(session *model.Session, newExpiry
 		return err
 	}
 
-	// Update local cache. No need to invalidate cache for cluster as the session cache timeout
+	// Evict from local cache so the next lookup reloads the extended expiry from the DB.
+	// No need to invalidate cache for cluster as the session cache timeout
 	// ensures each node will get an extended expiry within the next 10 minutes.
 	// Worst case is another node may generate a redundant expiry update.
 	session.ExpiresAt = newExpiry
-	if err := ps.AddSessionToCache(session); err != nil {
-		ps.Logger().Error("Failed to update session cache", mlog.Err(err))
+	if err := ps.sessionCache.Remove(session.Token); err != nil {
+		ps.Logger().Error("Failed to remove session from cache", mlog.Err(err))
 	}
 
 	return nil
