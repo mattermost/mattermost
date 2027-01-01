@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useState, useEffect, useCallback} from 'react';
+import React, {useState, useEffect, useCallback, useRef} from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
@@ -9,7 +9,7 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {getProfilesByIds} from 'mattermost-redux/actions/users';
+import {getProfilesByIds, searchProfiles} from 'mattermost-redux/actions/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import SearchableUserList from 'components/searchable_user_list/searchable_user_list_container';
@@ -25,6 +25,8 @@ type ChannelAccessRulesConfirmModalProps = {
     onHide: () => void;
     onConfirm: () => void;
     channelName: string;
+    channelId: string;
+    teamId: string;
     usersToAdd: string[];
     usersToRemove: string[];
     isProcessing?: boolean;
@@ -37,12 +39,15 @@ type ChannelAccessRulesConfirmModalProps = {
 };
 
 const USERS_PER_PAGE = 50;
+const USERS_SEARCH_LIMIT = 1000;
 
 function ChannelAccessRulesConfirmModal({
     show,
     onHide,
     onConfirm,
     channelName,
+    channelId,
+    teamId,
     usersToAdd,
     usersToRemove,
     isProcessing = false,
@@ -57,8 +62,8 @@ function ChannelAccessRulesConfirmModal({
     const [activeTab, setActiveTab] = useState<'allowed' | 'restricted'>('allowed');
     const [allowedUsers, setAllowedUsers] = useState<UserProfile[]>([]);
     const [restrictedUsers, setRestrictedUsers] = useState<UserProfile[]>([]);
-    const [filteredAllowedUsers, setFilteredAllowedUsers] = useState<UserProfile[]>([]);
-    const [filteredRestrictedUsers, setFilteredRestrictedUsers] = useState<UserProfile[]>([]);
+    const [searchResults, setSearchResults] = useState<UserProfile[] | null>(null);
+    const searchRequestId = useRef(0);
 
     // Load user profiles when modal opens or user list is shown
     useEffect(() => {
@@ -73,7 +78,6 @@ function ChannelAccessRulesConfirmModal({
             const result = await dispatch(getProfilesByIds(usersToAdd) as any) as ActionResult<UserProfile[]>;
             if (result?.data) {
                 setAllowedUsers(result.data);
-                setFilteredAllowedUsers(result.data);
             }
         }
 
@@ -82,59 +86,60 @@ function ChannelAccessRulesConfirmModal({
             const result = await dispatch(getProfilesByIds(usersToRemove) as any) as ActionResult<UserProfile[]>;
             if (result?.data) {
                 setRestrictedUsers(result.data);
-                setFilteredRestrictedUsers(result.data);
             }
         }
     }, [usersToAdd, usersToRemove, dispatch]);
+
+    const clearSearch = () => {
+        searchRequestId.current++;
+        setSearchResults(null);
+    };
 
     const handleViewUsers = () => {
         setShowUserList(true);
     };
 
     const handleHideUsers = () => {
+        clearSearch();
         setShowUserList(false);
     };
 
     const handleTabChange = (tab: 'allowed' | 'restricted') => {
+        if (tab === activeTab) {
+            return;
+        }
+        clearSearch();
         setActiveTab(tab);
     };
 
-    const handleSearch = (searchTerm: string) => {
-        if (searchTerm === '') {
-            // Reset to original data when search is empty
-            setFilteredAllowedUsers(allowedUsers);
-            setFilteredRestrictedUsers(restrictedUsers);
-        } else {
-            // Filter allowed users
-            const filteredAllowed = allowedUsers.filter((user) => {
-                return user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.nickname?.toLowerCase().includes(searchTerm.toLowerCase());
-            });
-            setFilteredAllowedUsers(filteredAllowed);
-
-            // Filter restricted users
-            const filteredRestricted = restrictedUsers.filter((user) => {
-                return user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.nickname?.toLowerCase().includes(searchTerm.toLowerCase());
-            });
-            setFilteredRestrictedUsers(filteredRestricted);
+    const handleSearch = async (searchTerm: string) => {
+        const term = searchTerm.trim();
+        if (!term) {
+            clearSearch();
+            return;
         }
+
+        const requestId = ++searchRequestId.current;
+
+        // Allowed users are team members outside the channel; restricted users are channel members.
+        const affectedUserIds = new Set(activeTab === 'allowed' ? usersToAdd : usersToRemove);
+        const scope = activeTab === 'allowed' ? {team_id: teamId, not_in_channel_id: channelId} : {in_channel_id: channelId};
+        const result = await dispatch(searchProfiles(term, {...scope, allow_inactive: true, limit: USERS_SEARCH_LIMIT}) as any) as ActionResult<UserProfile[]>;
+
+        if (requestId !== searchRequestId.current) {
+            return;
+        }
+
+        setSearchResults((result?.data ?? []).filter((user) => affectedUserIds.has(user.id)));
     };
 
     const handleClose = () => {
         // Reset state when closing
+        clearSearch();
         setShowUserList(false);
         setActiveTab('allowed');
         setAllowedUsers([]);
         setRestrictedUsers([]);
-        setFilteredAllowedUsers([]);
-        setFilteredRestrictedUsers([]);
         onHide();
     };
 
@@ -170,7 +175,7 @@ function ChannelAccessRulesConfirmModal({
         />
     );
 
-    const currentUsers = activeTab === 'allowed' ? filteredAllowedUsers : filteredRestrictedUsers;
+    const currentUsers = searchResults ?? (activeTab === 'allowed' ? allowedUsers : restrictedUsers);
     const totalCount = activeTab === 'allowed' ? usersToAdd.length : usersToRemove.length;
 
     // Common buttons component
@@ -276,8 +281,9 @@ function ChannelAccessRulesConfirmModal({
                     </div>
 
                     <div className='ChannelAccessRulesConfirmModal__userList'>
-                        {currentUsers.length > 0 ? (
+                        {totalCount > 0 ? (
                             <SearchableUserList
+                                key={activeTab}
                                 users={currentUsers}
                                 usersPerPage={USERS_PER_PAGE}
                                 total={totalCount}

@@ -921,6 +921,8 @@ function ChannelSettingsAccessRulesTab({
                 }}
                 onConfirm={handleConfirmSave}
                 channelName={channel.display_name}
+                channelId={channel.id}
+                teamId={channel.team_id}
                 usersToAdd={usersToAdd}
                 usersToRemove={usersToRemove}
                 isProcessing={isProcessingSave}

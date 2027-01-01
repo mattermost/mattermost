@@ -1494,6 +1494,8 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                     onHide={this.hideAccessRulesConfirmModal}
                     onConfirm={this.confirmAccessRulesSave}
                     channelName={channel.display_name || channel.name || ''}
+                    channelId={channel.id}
+                    teamId={channel.team_id}
                     usersToAdd={this.state.accessRulesUsersToAdd}
                     usersToRemove={this.state.accessRulesUsersToRemove}
                     autoSyncEnabled={this.state.channelRulesAutoSync}
