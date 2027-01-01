@@ -32,13 +32,13 @@
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "devDependencies": {
-    "@babel/core": "7.29.16",
+    "@babel/core": "7.29.21",
     "@babel/preset-env": "7.29.14",
-    "@babel/preset-react": "7.29.7",
-    "@babel/preset-typescript": "7.29.16",
+    "@babel/preset-react": "7.29.17",
+    "@babel/preset-typescript": "7.29.17",
     "@formatjs/cli": "6.8.8",
-    "@types/node": "24.19.4",
-    "@types/react": "19.3.3",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "babel-loader": "9.2.1",
     "babel-plugin-formatjs": "10.5.41",
