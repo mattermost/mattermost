@@ -181,4 +181,20 @@ describe('isDarkTheme', () => {
         expect(ThemeUtils.isDarkTheme({...Preferences.THEMES.denim, centerChannelBg: '#222'})).toBe(true);
         expect(ThemeUtils.isDarkTheme({...Preferences.THEMES.denim, centerChannelBg: 'rgb(250,250,250)'})).toBe(false);
     });
+
+    // The server checks the scheme of a custom default theme with its own copy of this rule, isDarkCustomTheme in
+    // server/public/model/config.go. Keep these cases the same as TestIsDarkCustomTheme there.
+    it.each([
+        ['#ffffff', false],
+        ['#000000', true],
+        ['#fff', false],
+        ['#222', true],
+        ['#FAFAFA', false],
+        ['#7f7f7f', true],
+        ['#808080', false],
+        ['#0000ff', true],
+        ['#ffff00', false],
+    ])('classifies a %s background as dark: %s', (centerChannelBg, dark) => {
+        expect(ThemeUtils.isDarkTheme({...Preferences.THEMES.denim, centerChannelBg})).toBe(dark);
+    });
 });

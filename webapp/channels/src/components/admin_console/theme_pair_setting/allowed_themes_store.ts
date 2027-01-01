@@ -5,16 +5,12 @@ import {useEffect, useState} from 'react';
 
 import type {AdminConfig} from '@mattermost/types/config';
 
-import type {ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
+import {resolveConfiguredTheme} from 'mattermost-redux/selectors/entities/preferences';
+import type {Theme, ThemeKey} from 'mattermost-redux/selectors/entities/preferences';
 
 export const LIGHT_THEME_KEYS: ThemeKey[] = ['denim', 'sapphire', 'quartz'];
 export const DARK_THEME_KEYS: ThemeKey[] = ['indigo', 'onyx'];
 export const ALL_THEME_KEYS: ThemeKey[] = [...LIGHT_THEME_KEYS, ...DARK_THEME_KEYS];
-
-export function asThemeKey(value: string | undefined, keys: ThemeKey[] = ALL_THEME_KEYS): ThemeKey | undefined {
-    const key = value?.trim().toLowerCase() as ThemeKey | undefined;
-    return key && keys.includes(key) ? key : undefined;
-}
 
 // allowedFromValue turns an Allowed Themes value into the presets it allows, in display order.
 // An empty value allows every preset.
@@ -27,19 +23,24 @@ export function allowedFromValue(value: string[] | undefined): ThemeKey[] {
 
 export type LiveThemeSettings = {
     allowed: ThemeKey[];
-    defaultTheme: ThemeKey;
+    defaultTheme: Theme;
+
+    // The values of Default Light Theme and Default Dark Theme.
+    lightTheme: string;
+    darkTheme: string;
 };
 
 function fromConfig(config: Partial<AdminConfig>): LiveThemeSettings {
     return {
         allowed: allowedFromValue(config.ThemeSettings?.AllowedThemes),
-        defaultTheme: asThemeKey(config.ThemeSettings?.DefaultTheme) ?? 'denim',
+        defaultTheme: resolveConfiguredTheme(config.ThemeSettings?.DefaultTheme),
+        lightTheme: config.ThemeSettings?.DefaultLightTheme ?? '',
+        darkTheme: config.ThemeSettings?.DefaultDarkTheme ?? '',
     };
 }
 
-// The System Console gives each setting only the saved configuration, so the theme pickers can't see
-// unsaved changes to Allowed Themes or Default Theme. Those settings publish their current values here,
-// and the pickers follow them. The Allowed Themes setting clears the store when the page closes, so
+// The System Console gives each setting only the saved configuration, so the theme settings can't see
+// unsaved changes to each other. Each publishes its current values here, and the others follow them. The Allowed Themes setting clears the store when the page closes, so
 // unsaved values don't outlive the page.
 let current: Partial<LiveThemeSettings> = {};
 const listeners = new Set<() => void>();
