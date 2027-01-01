@@ -122,6 +122,9 @@ function TeamMembershipTab({
 
     const saveInProgressRef = useRef(false);
 
+    // The poller tracks the job it started, since older successful jobs for the team stay in the list.
+    const syncJobIdRef = useRef('');
+
     const actions = useChannelAccessControlActions(undefined, team.id);
 
     const hasPolicy = policiesLoaded && (originalExpression !== '' || existingImports.length > 0 || systemPolicies.length > 0);
@@ -148,11 +151,14 @@ function TeamMembershipTab({
     }, [hasPolicy, fetchSyncStatus]);
 
     const handleSyncNow = useCallback(async () => {
+        syncJobIdRef.current = '';
         setSyncing(true);
         try {
             const result = await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
             if (result.error) {
                 setSyncing(false);
+            } else {
+                syncJobIdRef.current = result.data?.id ?? '';
             }
         } catch {
             setSyncing(false);
@@ -170,15 +176,17 @@ function TeamMembershipTab({
                 return;
             }
             if (result.data) {
-                const completedJob = (result.data as Array<{status: string; last_activity_at: number}>).find((job) => job.status === 'success');
-                if (completedJob && completedJob.last_activity_at > lastSyncedAt) {
-                    setLastSyncedAt(completedJob.last_activity_at);
+                const syncJob = (result.data as Array<{id: string; status: string; last_activity_at: number}>).find((job) => job.id === syncJobIdRef.current);
+                if (syncJob?.status === 'success') {
+                    setLastSyncedAt(syncJob.last_activity_at);
+                    setSyncing(false);
+                } else if (syncJob?.status === 'error' || syncJob?.status === 'canceled') {
                     setSyncing(false);
                 }
             }
         }, 3000);
         return () => clearInterval(interval);
-    }, [syncing, dispatch, team.id, lastSyncedAt]);
+    }, [syncing, dispatch, team.id]);
 
     useEffect(() => {
         const loadAttributes = async () => {
@@ -410,7 +418,11 @@ function TeamMembershipTab({
             // even with auto-add off or non-qualifying members linger; public teams no-op.
             if (rulesChanged || autoAddTurnedOn) {
                 try {
-                    await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
+                    const syncResult = await dispatch(createAccessControlTeamSyncJob({policy_id: team.id}));
+                    if (!syncResult.error) {
+                        syncJobIdRef.current = syncResult.data?.id ?? '';
+                        setSyncing(true);
+                    }
                 } catch {
                     // Non-fatal: the periodic scheduler reconciles on its next run.
                 }
