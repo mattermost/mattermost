@@ -9,7 +9,7 @@ import type {MmField, MmFieldsBlock} from '@mattermost/types/mm_blocks';
 import ExternalLink from 'components/external_link';
 import Markdown from 'components/markdown';
 
-import {MmBlocksFieldOpenContext, MmBlocksInlineMarkdownActionsContext, MmBlocksInteractionsDisabledContext} from './context';
+import {MmBlocksFieldOpenContext, MmBlocksInlineMarkdownActionsContext, MmBlocksInteractionsDisabledContext, MmBlocksTextFormattingOptionsContext} from './context';
 
 type FieldsBlockProps = {
     block: MmFieldsBlock;
@@ -57,6 +57,7 @@ function FieldValue({field, postId}: {field: MmField; postId: string}) {
     const onOpen = useContext(MmBlocksFieldOpenContext);
     const {mmBlocksActionCookie, integrationFormat} = useContext(MmBlocksInlineMarkdownActionsContext);
     const interactionsDisabled = useContext(MmBlocksInteractionsDisabledContext);
+    const textFormattingOptions = useContext(MmBlocksTextFormattingOptionsContext);
     const href = field.url ? externalHref(field.url) : '';
     const toneClass = field.tone && field.tone !== 'default' ? `mm-blocks-field__value--tone-${field.tone}` : undefined;
     const valueClass = classNames('mm-blocks-field__value', toneClass);
@@ -91,6 +92,7 @@ function FieldValue({field, postId}: {field: MmField; postId: string}) {
             <Markdown
                 message={field.value}
                 postId={postId}
+                options={textFormattingOptions}
                 allowInlineActions={!interactionsDisabled}
                 mmBlocksActionCookie={mmBlocksActionCookie}
                 integrationFormat={integrationFormat}
@@ -102,6 +104,7 @@ function FieldValue({field, postId}: {field: MmField; postId: string}) {
 function FieldCell({field, postId}: {field: MmField; postId: string}) {
     const {mmBlocksActionCookie, integrationFormat} = useContext(MmBlocksInlineMarkdownActionsContext);
     const interactionsDisabled = useContext(MmBlocksInteractionsDisabledContext);
+    const textFormattingOptions = useContext(MmBlocksTextFormattingOptionsContext);
     return (
         <div className='mm-blocks-field'>
             {field.label ? (
@@ -109,6 +112,7 @@ function FieldCell({field, postId}: {field: MmField; postId: string}) {
                     <Markdown
                         message={field.label}
                         postId={postId}
+                        options={textFormattingOptions}
                         allowInlineActions={!interactionsDisabled}
                         mmBlocksActionCookie={mmBlocksActionCookie}
                         integrationFormat={integrationFormat}
