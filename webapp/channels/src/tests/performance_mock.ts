@@ -27,3 +27,8 @@ export function waitForObservations() {
     // Performance observations are processed after any timeout
     return new Promise((resolve) => setTimeout(resolve));
 }
+
+// Resolves after work scheduled to run once the next frame is painted, such as measureAndReportOnNextPaint
+export function waitForNextPaint() {
+    return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+}

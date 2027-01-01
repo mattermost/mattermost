@@ -4,7 +4,6 @@
 export const enum Mark {
     ChannelLinkClicked = 'SidebarChannelLink#click',
     GlobalThreadsLinkClicked = 'GlobalThreadsLink#click',
-    PostListLoaded = 'PostList#component',
     PostSelected = 'PostList#postSelected',
     TeamLinkClicked = 'TeamLink#click',
 }
@@ -26,7 +25,6 @@ export const enum Measure {
 export function clearChannelSwitchMarks() {
     performance.clearMarks(Mark.ChannelLinkClicked);
     performance.clearMarks(Mark.TeamLinkClicked);
-    performance.clearMarks(Mark.PostListLoaded);
 }
 
 export function markAndReport(name: string): PerformanceMark {
@@ -76,4 +74,44 @@ export function measureAndReport({
 
         return undefined;
     }
+}
+
+/**
+ * Like measureAndReport, but ends the measure after the browser paints the next frame, so it includes rendering
+ * the content that was just committed. The start mark is read immediately, so callers may clear it right away.
+ *
+ * Nothing is reported if the start mark does not exist or if the page is hidden before the frame is painted, since
+ * the browser doesn't paint hidden pages.
+ */
+export function measureAndReportOnNextPaint({
+    name,
+    startMark,
+    labels,
+}: {
+    name: string;
+    startMark: string;
+    labels?: Record<string, string>;
+}) {
+    const startMarks = performance.getEntriesByName(startMark, 'mark');
+    if (startMarks.length === 0 || document.hidden) {
+        return;
+    }
+
+    const startTime = startMarks[startMarks.length - 1].startTime;
+
+    let hidden = false;
+    const onVisibilityChange = () => {
+        hidden = true;
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    requestAnimationFrame(() => {
+        setTimeout(() => {
+            document.removeEventListener('visibilitychange', onVisibilityChange);
+
+            if (!hidden) {
+                measureAndReport({name, startMark: startTime, labels});
+            }
+        }, 0);
+    });
 }

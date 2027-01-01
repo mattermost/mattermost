@@ -44,13 +44,17 @@ import {
     updateSearchTeam,
     updateMentionFilters,
     replyToLatestPostInChannel,
+    selectPost,
+    measureRhsOpened,
 } from 'actions/views/rhs';
 import {getSelectedPostId} from 'selectors/rhs';
 import configureStore from 'store';
 
+import {waitForNextPaint} from 'tests/performance_mock';
 import mockStore from 'tests/test_store';
 import {ActionTypes, RHSStates, Constants} from 'utils/constants';
 import {defaultMentionFilters} from 'utils/mention_search';
+import {Mark, Measure} from 'utils/performance_telemetry';
 import {TestHelper} from 'utils/test_helper';
 import {getUtcOffsetForTimeZone} from 'utils/timezone';
 
@@ -1292,6 +1296,36 @@ describe('rhs view actions', () => {
                 ...batchedActions('44', 2000),
                 {type: ActionTypes.CLEAR_HIGHLIGHT_REPLY},
             ]);
+        });
+    });
+
+    describe('measureRhsOpened', () => {
+        beforeEach(() => {
+            jest.useRealTimers();
+            performance.clearMarks();
+        });
+
+        afterEach(() => {
+            performance.clearMarks();
+            performance.clearMeasures();
+        });
+
+        test('should end rhs_load after the next paint, measured from selecting the post', async () => {
+            store.dispatch(selectPost(previousSelectedPost));
+            const selected = performance.getEntriesByName(Mark.PostSelected, 'mark')[0];
+
+            store.dispatch(measureRhsOpened());
+            const openedAt = performance.now();
+
+            expect(performance.getEntriesByName(Measure.RhsLoad, 'measure')).toHaveLength(0);
+            expect(performance.getEntriesByName(Mark.PostSelected, 'mark')).toHaveLength(0);
+
+            await waitForNextPaint();
+
+            const measures = performance.getEntriesByName(Measure.RhsLoad, 'measure');
+            expect(measures).toHaveLength(1);
+            expect(measures[0].startTime).toBe(selected.startTime);
+            expect(measures[0].startTime + measures[0].duration).toBeGreaterThan(openedAt);
         });
     });
 

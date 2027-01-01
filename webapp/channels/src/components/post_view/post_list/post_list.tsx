@@ -6,14 +6,13 @@ import React from 'react';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import type {updateNewMessagesAtInChannel} from 'actions/global_actions';
-import {mark} from 'actions/telemetry_actions';
 import type {LoadPostsParameters, LoadPostsReturnValue, CanLoadMorePosts} from 'actions/views/channel';
 
 import LoadingScreen from 'components/loading_screen';
 import VirtPostList from 'components/post_view/post_list_virtualized/post_list_virtualized';
 
 import {PostRequestTypes, Constants} from 'utils/constants';
-import {clearChannelSwitchMarks, Mark, Measure, measureAndReport} from 'utils/performance_telemetry';
+import {clearChannelSwitchMarks, Mark, Measure, measureAndReportOnNextPaint} from 'utils/performance_telemetry';
 import {getOldestPostId, getLatestPostId} from 'utils/post_utils';
 
 const MAX_NUMBER_OF_AUTO_RETRIES = 3;
@@ -26,29 +25,22 @@ const AUTO_LOAD_POSTS_PER_PAGE = 200; // Maximum server limit for auto-loading
 // How long to keep posts hidden while waiting for the total user count before showing them anyway
 const TOTAL_USERS_STATS_TIMEOUT = 2000;
 
-// Measures the time between channel or team switch started and the post list component rendering posts.
+// Measures the time between channel or team switch started and the first paint after the post list renders posts.
 // Set "fresh" to true when the posts have not been loaded before.
-function markAndMeasureChannelSwitchEnd(fresh = false) {
-    mark(Mark.PostListLoaded);
+function measureChannelSwitchEnd(fresh = false) {
+    const labels = {
+        fresh: fresh.toString(),
+    };
 
-    // Send new performance metrics to server
-    measureAndReport({
+    measureAndReportOnNextPaint({
         name: Measure.ChannelSwitch,
         startMark: Mark.ChannelLinkClicked,
-        endMark: Mark.PostListLoaded,
-        labels: {
-            fresh: fresh.toString(),
-        },
-        canFail: true,
+        labels,
     });
-    measureAndReport({
+    measureAndReportOnNextPaint({
         name: Measure.TeamSwitch,
         startMark: Mark.TeamLinkClicked,
-        endMark: Mark.PostListLoaded,
-        labels: {
-            fresh: fresh.toString(),
-        },
-        canFail: true,
+        labels,
     });
 
     clearChannelSwitchMarks();
@@ -226,7 +218,7 @@ export default class PostList extends React.PureComponent<Props, State> {
         if (this.props.channelId) {
             this.postsOnLoad(this.props.channelId);
             if (this.props.postListIds) {
-                markAndMeasureChannelSwitchEnd();
+                measureChannelSwitchEnd();
             }
         }
 
@@ -247,7 +239,7 @@ export default class PostList extends React.PureComponent<Props, State> {
         }
 
         if (this.props.postListIds != null && prevProps.postListIds == null) {
-            markAndMeasureChannelSwitchEnd(true);
+            measureChannelSwitchEnd(true);
         }
     }
 
