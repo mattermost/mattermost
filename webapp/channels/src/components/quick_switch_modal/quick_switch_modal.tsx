@@ -33,6 +33,15 @@ import type {RhsState} from 'types/store/rhs';
 
 const CHANNEL_MODE = 'channel';
 
+function QuickSwitchSuggestionList(props: React.ComponentProps<typeof SuggestionList>) {
+    return (
+        <SuggestionList
+            {...props}
+            maxHeight='css'
+        />
+    );
+}
+
 export type Props = WrappedComponentProps & {
     onExited: () => void;
 
@@ -278,7 +287,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                         onChange={this.onChange}
                         value={this.state.text}
                         onItemSelected={this.handleSubmit}
-                        listComponent={SuggestionList}
+                        listComponent={QuickSwitchSuggestionList}
                         listPosition='bottom'
                         maxLength={64}
                         providers={providers}
