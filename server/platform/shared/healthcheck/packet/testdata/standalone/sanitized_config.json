@@ -14,7 +14,8 @@
         "EnableInsecureOutgoingConnections": false,
         "ExtendSessionLengthWithActivity": false,
         "EnableDeveloper": true,
-        "EnableTesting": true
+        "EnableTesting": true,
+        "AllowCorsFrom": "* https://example.com"
     },
     "TeamSettings": {
         "MaxNotificationsPerChannel": 1000,
