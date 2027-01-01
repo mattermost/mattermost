@@ -4,14 +4,13 @@
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import Toast from './toast';
 import type {Props} from './toast';
 
 describe('components/Toast', () => {
-    const defaultProps: Props = {
-        onClick: jest.fn(),
+    const baseProps: Props = {
         show: true,
         showActions: true,
         onClickMessage: (
@@ -23,22 +22,64 @@ describe('components/Toast', () => {
         width: 1000,
     };
 
-    test('should render for showing toast', () => {
-        renderWithContext(<Toast {...defaultProps}><span>{'child'}</span></Toast>);
-        expect(screen.getByTestId('dismissToast')).toBeInTheDocument();
+    test('should render the jump action and the close control as buttons', () => {
+        renderWithContext(<Toast {...baseProps}><span>{'10 new messages'}</span></Toast>);
+
+        expect(screen.getByRole('button', {name: /Jump to recents/})).toHaveTextContent('10 new messages');
+        expect(screen.getByRole('button', {name: 'Close'})).toBeInTheDocument();
     });
 
-    test('should dismiss', () => {
-        defaultProps.onDismiss = jest.fn();
-
+    test('should jump with the keyboard', async () => {
+        const onClick = jest.fn();
         renderWithContext(
-            <Toast {... defaultProps}>
+            <Toast
+                {...baseProps}
+                onClick={onClick}
+            >
                 <span>{'child'}</span>
             </Toast>,
         );
 
-        screen.getByTestId('dismissToast').click();
+        await userEvent.tab();
+        expect(screen.getByRole('button', {name: /Jump to recents/})).toHaveFocus();
 
-        expect(defaultProps.onDismiss).toHaveBeenCalledTimes(1);
+        await userEvent.keyboard('{Enter}');
+        expect(onClick).toHaveBeenCalledTimes(1);
+
+        await userEvent.keyboard(' ');
+        expect(onClick).toHaveBeenCalledTimes(2);
+    });
+
+    test('should dismiss with the keyboard', async () => {
+        const onDismiss = jest.fn();
+        renderWithContext(
+            <Toast
+                {...baseProps}
+                onDismiss={onDismiss}
+            >
+                <span>{'child'}</span>
+            </Toast>,
+        );
+
+        await userEvent.tab();
+        await userEvent.tab();
+        expect(screen.getByRole('button', {name: 'Close'})).toHaveFocus();
+
+        await userEvent.keyboard('{Enter}');
+        expect(onDismiss).toHaveBeenCalledTimes(1);
+    });
+
+    test('should not render a jump button without actions', () => {
+        renderWithContext(
+            <Toast
+                {...baseProps}
+                showActions={false}
+            >
+                <span>{'Viewing message history'}</span>
+            </Toast>,
+        );
+
+        expect(screen.getByText('Viewing message history')).toBeInTheDocument();
+        expect(screen.getAllByRole('button')).toEqual([screen.getByRole('button', {name: 'Close'})]);
     });
 });

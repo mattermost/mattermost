@@ -15,6 +15,7 @@ import PluginIcon from 'components/widgets/icons/plugin_icon';
 
 import {suitePluginIds} from 'utils/constants';
 
+import type {GlobalState} from 'types/store';
 import type {AppBarAction, ChannelHeaderButtonAction} from 'types/store/plugins';
 
 import NewChannelWithBoardTourTip from './new_channel_with_board_tour_tip';
@@ -39,6 +40,7 @@ const AppBarPluginComponent = ({
     const channel = useSelector(getCurrentChannel);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const activeRhsComponent = useSelector(getActiveRhsComponent);
+    const pluginDisplayName = useSelector((state: GlobalState) => state.plugins.plugins[component.pluginId]?.name);
 
     const [imageLoadState, setImageLoadState] = useState<ImageLoadState>(ImageLoadState.LOADING);
 
@@ -61,13 +63,10 @@ const AppBarPluginComponent = ({
 
     const buttonId = `app-bar-icon-${component.pluginId}`;
     const tooltipText = component.tooltipText || dropdownText || component.pluginId;
+    const ariaLabel = [component.tooltipText, dropdownText].find((text): text is string => typeof text === 'string' && text !== '') ?? pluginDisplayName ?? component.pluginId;
 
     let content: React.ReactNode = (
-        <div
-            role='button'
-            tabIndex={0}
-            className='app-bar__icon-inner'
-        >
+        <div className='app-bar__icon-inner'>
             <img
                 src={iconUrl}
                 alt={component.pluginId}
@@ -82,8 +81,6 @@ const AppBarPluginComponent = ({
     if (!iconUrl) {
         content = (
             <div
-                role='button'
-                tabIndex={0}
                 className={classNames('app-bar__old-icon app-bar__icon-inner app-bar__icon-inner--centered', {'app-bar__old-icon--active': isButtonActive})}
             >
                 {icon}
@@ -104,8 +101,10 @@ const AppBarPluginComponent = ({
             title={tooltipText}
             isVertical={false}
         >
-            <div
+            <button
+                type='button'
                 id={buttonId}
+                aria-label={ariaLabel}
                 className={classNames('app-bar__icon', {'app-bar__icon--active': isButtonActive})}
                 onClick={() => {
                     if ('rhsComponentId' in component) {
@@ -118,7 +117,7 @@ const AppBarPluginComponent = ({
             >
                 {content}
                 {boardsEnabled && <NewChannelWithBoardTourTip/>}
-            </div>
+            </button>
         </WithTooltip>
     );
 };

@@ -4,7 +4,7 @@
 import classNames from 'classnames';
 import React from 'react';
 import type {ReactNode, MouseEventHandler} from 'react';
-import {FormattedMessage} from 'react-intl';
+import {FormattedMessage, useIntl} from 'react-intl';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
@@ -17,7 +17,7 @@ import Constants from 'utils/constants';
 import './toast.scss';
 
 export type Props = {
-    onClick?: MouseEventHandler<HTMLDivElement>;
+    onClick?: MouseEventHandler<HTMLButtonElement>;
     onClickMessage?: ReactNode;
     onDismiss?: () => void;
     children?: ReactNode;
@@ -39,6 +39,8 @@ export default function Toast({
     extraClasses = '',
     jumpDirection = 'down',
 }: Props) {
+    const {formatMessage} = useIntl();
+
     function handleDismiss() {
         if (typeof onDismiss === 'function') {
             onDismiss();
@@ -56,18 +58,23 @@ export default function Toast({
 
     return (
         <div className={toastClass}>
-            <div
-                className={toastActionClass}
-                onClick={showActions ? onClick : undefined}
-            >
-                {showActions && (
-                    <div className='toast__jump'>
+            {showActions ? (
+                <button
+                    type='button'
+                    className={toastActionClass}
+                    onClick={onClick}
+                >
+                    <span className='toast__jump'>
                         {jumpDirection === 'down' ? (<UnreadBelowIcon/>) : (<UnreadAboveIcon/>)}
                         {width > Constants.MOBILE_SCREEN_WIDTH && onClickMessage}
-                    </div>
-                )}
-                {children}
-            </div>
+                    </span>
+                    {children}
+                </button>
+            ) : (
+                <div className={toastActionClass}>
+                    {children}
+                </div>
+            )}
             <WithTooltip
                 title={
                     <>
@@ -85,16 +92,18 @@ export default function Toast({
                 }
                 disabled={!showActions || !show}
             >
-                <div
+                <button
+                    type='button'
                     className='toast__dismiss'
                     onClick={handleDismiss}
+                    aria-label={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
                     data-testid={extraClasses ? `dismissToast-${extraClasses}` : 'dismissToast'}
                 >
                     <CloseIcon
                         className='close-btn'
                         id='dismissToast'
                     />
-                </div>
+                </button>
             </WithTooltip>
         </div>
     );

@@ -71,6 +71,8 @@ const TaskItems = styled.div`
     }
 
     .link {
+        border: none;
+        background: none;
         font-size: 12px;
         color: var(--link-color);
         padding: 12px 24px 0;
@@ -297,7 +299,8 @@ const OnBoardingTaskList = (): JSX.Element | null => {
                                     completedStatus={task.status}
                                 />
                             ))}
-                            <span
+                            <button
+                                type='button'
                                 className='link'
                                 onClick={dismissChecklist}
                             >
@@ -305,7 +308,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
                                     id='onboardingTask.checklist.dismiss_link'
                                     defaultMessage='No thanks, I’ll figure it out myself'
                                 />
-                            </span>
+                            </button>
                         </>
                     )}
                 </TaskItems>

@@ -9,7 +9,7 @@ import {Permissions} from 'mattermost-redux/constants';
 import {AppBindingLocations} from 'mattermost-redux/constants/apps';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import type {ChannelHeaderButtonAction, RightHandSidebarComponent} from 'types/store/plugins';
@@ -156,5 +156,21 @@ describe('components/app_bar/app_bar', () => {
         );
 
         expect(screen.queryByLabelText('App Marketplace')).toBeInTheDocument();
+    });
+
+    test('should render plugin and app binding icons as buttons reachable with the keyboard', async () => {
+        renderWithContext(
+            <AppBar/>,
+            initialState,
+        );
+
+        const pluginButton = screen.getByRole('button', {name: 'Playbooks Tooltip'});
+        const bindingButton = screen.getByRole('button', {name: 'Create Subscription'});
+
+        await userEvent.tab();
+        expect(pluginButton).toHaveFocus();
+
+        await userEvent.tab();
+        expect(bindingButton).toHaveFocus();
     });
 });
