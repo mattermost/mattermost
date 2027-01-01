@@ -234,9 +234,10 @@ func (ps *PlatformService) publishSkipClusterSend(event *model.WebSocketEvent, l
 		if hub != nil {
 			hub.Broadcast(event)
 		}
-	} else {
+	} else if len(ps.hubs) > 0 {
+		prepared := prepareHubBroadcast(event)
 		for _, hub := range ps.hubs {
-			hub.Broadcast(event)
+			hub.broadcastPrepared(prepared)
 		}
 	}
 

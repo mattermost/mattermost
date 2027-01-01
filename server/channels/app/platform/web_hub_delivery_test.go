@@ -4,9 +4,13 @@
 package platform
 
 import (
+	"bytes"
+	"encoding/json"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -14,6 +18,7 @@ import (
 
 // deliveryRecorderSpy collects the (marker, userID) pairs the hub hands to the recorder.
 type deliveryRecorderSpy struct {
+	mu    sync.Mutex
 	calls []deliveryRecorderCall
 }
 
@@ -23,7 +28,21 @@ type deliveryRecorderCall struct {
 }
 
 func (s *deliveryRecorderSpy) record(marker *model.PostDeliveryMarker, userID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.calls = append(s.calls, deliveryRecorderCall{marker: marker, userID: userID})
+}
+
+// takeUserIDs returns the recorded user IDs and clears the calls.
+func (s *deliveryRecorderSpy) takeUserIDs() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	userIDs := make([]string, 0, len(s.calls))
+	for _, c := range s.calls {
+		userIDs = append(userIDs, c.userID)
+	}
+	s.calls = nil
+	return userIDs
 }
 
 // newDeliveryTestConn builds an authenticated WebConn with a send buffer of the given size,
@@ -226,6 +245,121 @@ func TestHubBroadcastRejectedByHook(t *testing.T) {
 			require.Equal(t, th.SystemAdminUser.Id, spy.calls[0].userID)
 		})
 	}
+}
+
+// mentionUserHook adds a key to the event for one user, as the channel-mention hook does.
+type mentionUserHook struct {
+	userID string
+}
+
+func (h *mentionUserHook) Process(msg *HookedWebSocketEvent, webConn *WebConn, _ map[string]any) error {
+	if webConn.UserId == h.userID {
+		msg.Add("mentioned", webConn.UserId)
+	}
+	return nil
+}
+
+func TestPublishPreparesEventOnce(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	const hookID = "mention_user"
+	mentioned := model.NewId()
+	ps := newBroadcastBenchPlatformWithHooks(t, th.Service.logger, th.Service.Store, false,
+		map[string]BroadcastHook{hookID: &mentionUserHook{userID: mentioned}})
+	var conns []*WebConn
+	t.Cleanup(func() {
+		broadcastBenchStop(ps, conns, channelEvent(""))
+	})
+
+	spy := &deliveryRecorderSpy{}
+	ps.SetPostDeliveryRecorder(spy.record)
+	requireRecorded := func(t *testing.T, userIDs ...string) {
+		t.Helper()
+		// A hub records a delivery right after queueing the event, so it can trail the read.
+		var recorded []string
+		require.EventuallyWithT(t, func(c *assert.CollectT) {
+			recorded = append(recorded, spy.takeUserIDs()...)
+			assert.ElementsMatch(c, userIDs, recorded)
+		}, 5*time.Second, 10*time.Millisecond)
+	}
+
+	mentionedConn := newBroadcastBenchConn(ps, mentioned)
+	require.NoError(t, ps.HubRegister(mentionedConn))
+	conns = append(conns, mentionedConn)
+	// Two unmentioned connections, each on its own hub.
+	var others []*WebConn
+	usedHubs := map[*Hub]bool{}
+	for len(others) < 2 && len(ps.hubs) >= 2 {
+		userID := model.NewId()
+		hub := ps.GetHubForUserId(userID)
+		if usedHubs[hub] {
+			continue
+		}
+		usedHubs[hub] = true
+		wc := newBroadcastBenchConn(ps, userID)
+		require.NoError(t, ps.HubRegister(wc))
+		conns = append(conns, wc)
+		others = append(others, wc)
+	}
+
+	newEvent := func(userID string) *model.WebSocketEvent {
+		event := model.NewWebSocketEvent(model.WebsocketEventPosted, "", "", userID, nil, "")
+		event.Add("post", `{"id":"post-id"}`)
+		event.GetBroadcast().AddHook(hookID, nil)
+		event.GetBroadcast().RecordPostDelivery = &model.PostDeliveryMarker{PostId: "post-id", UserId: model.NewId()}
+		return event
+	}
+
+	encode := func(t *testing.T, ev *model.WebSocketEvent) map[string]any {
+		t.Helper()
+		var buf bytes.Buffer
+		require.NoError(t, ev.SetSequence(1).Encode(json.NewEncoder(&buf), &buf))
+		var frame map[string]any
+		require.NoError(t, json.Unmarshal(buf.Bytes(), &frame))
+		assert.Equal(t, string(model.WebsocketEventPosted), frame["event"])
+		assert.NotContains(t, frame["broadcast"], "broadcast_hooks")
+		assert.NotContains(t, frame["broadcast"], "broadcast_hook_args")
+		assert.NotContains(t, frame["broadcast"], "record_post_delivery")
+		return frame
+	}
+
+	requireKeptForCluster := func(t *testing.T, event *model.WebSocketEvent) {
+		t.Helper()
+		assert.Equal(t, []string{hookID}, event.GetBroadcast().BroadcastHooks)
+		assert.NotNil(t, event.GetBroadcast().RecordPostDelivery)
+	}
+
+	t.Run("an event for every hub", func(t *testing.T) {
+		if len(others) < 2 {
+			t.Skip("needs at least two hubs")
+		}
+		event := newEvent("")
+		ps.PublishSkipClusterSend(event)
+
+		first := waitForEvent(t, others[0])
+		second := waitForEvent(t, others[1])
+		require.Same(t, first, second, "every hub sends the event prepared once at publish")
+		frame := encode(t, first)
+		assert.Equal(t, map[string]any{"post": `{"id":"post-id"}`}, frame["data"])
+
+		mentionedFrame := encode(t, waitForEvent(t, mentionedConn))
+		assert.Equal(t, mentioned, mentionedFrame["data"].(map[string]any)["mentioned"])
+
+		requireKeptForCluster(t, event)
+		requireRecorded(t, mentioned, others[0].UserId, others[1].UserId)
+	})
+
+	t.Run("an event for one user", func(t *testing.T) {
+		event := newEvent(mentioned)
+		ps.PublishSkipClusterSend(event)
+
+		frame := encode(t, waitForEvent(t, mentionedConn))
+		assert.Equal(t, mentioned, frame["data"].(map[string]any)["mentioned"])
+
+		requireKeptForCluster(t, event)
+		requireRecorded(t, mentioned)
+	})
 }
 
 // deliver calls broadcastToConn with the event's channel decoded, as the hub's broadcast arm does.
