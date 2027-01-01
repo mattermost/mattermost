@@ -5,12 +5,12 @@ import classNames from 'classnames';
 import debounce from 'lodash/debounce';
 import type {CSSProperties} from 'react';
 import React, {useMemo, useRef, useCallback, useEffect} from 'react';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import {VariableSizeList} from 'react-window';
 
 import type {ScheduledPost} from '@mattermost/types/schedule_post';
 import type {UserProfile, UserStatus} from '@mattermost/types/users';
 
+import AutoSizer from 'components/auto_sizer';
 import DraftRow from 'components/drafts/draft_row';
 
 import {useQuery} from 'utils/http_utils';

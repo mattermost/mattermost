@@ -4,7 +4,6 @@
 import memoizeOne from 'memoize-one';
 import React from 'react';
 import {shallowEqual} from 'react-redux';
-import AutoSizer from 'react-virtualized-auto-sizer';
 
 import EventEmitter from 'mattermost-redux/utils/event_emitter';
 import {getNewMessagesIndex, isDateLine, isStartOfNewMessages} from 'mattermost-redux/utils/post_list';
@@ -12,6 +11,7 @@ import {getNewMessagesIndex, isDateLine, isStartOfNewMessages} from 'mattermost-
 import type {updateNewMessagesAtInChannel} from 'actions/global_actions';
 import type {CanLoadMorePosts} from 'actions/views/channel';
 
+import AutoSizer from 'components/auto_sizer';
 import {DynamicVirtualizedList} from 'components/dynamic_virtualized_list';
 import type {OnItemsRenderedArgs, DynamicVirtualizedChildProps, InitialScrollIndex} from 'components/dynamic_virtualized_list';
 import FloatingTimestamp from 'components/post_view/floating_timestamp';

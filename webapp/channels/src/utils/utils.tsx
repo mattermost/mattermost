@@ -1662,7 +1662,7 @@ export function getDatePickerLocalesForDateFns(locale: string, loadedLocales: Re
         for (const tag of new Set([locale, locale.split('-')[0]])) {
             try {
                 /* eslint-disable global-require, @typescript-eslint/no-require-imports */
-                loadedLocales[locale] = require(`date-fns/locale/${tag}/index.js`);
+                loadedLocales[locale] = require(`date-fns/locale/${tag}.js`)[tag.replace('-', '')];
                 /* eslint-enable global-require, @typescript-eslint/no-require-imports */
                 break;
             } catch {

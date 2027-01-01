@@ -14,9 +14,8 @@ import {PostListRowListIds, PostRequestTypes} from 'utils/constants';
 import PostList from './post_list_virtualized';
 
 jest.mock('react-virtualized-auto-sizer', () => ({
-    __esModule: true,
-    default: ({children}: {children: (size: {height: number; width: number}) => React.ReactNode}) => (
-        <>{children({height: 500, width: 500})}</>
+    AutoSizer: ({renderProp}: {renderProp: (size: {height: number; width: number}) => React.ReactNode}) => (
+        <>{renderProp({height: 500, width: 500})}</>
     ),
 }));
 

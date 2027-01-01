@@ -5,7 +5,6 @@ import memoizeOne from 'memoize-one';
 import React, {PureComponent} from 'react';
 import type {RefObject} from 'react';
 import {shallowEqual} from 'react-redux';
-import AutoSizer from 'react-virtualized-auto-sizer';
 
 import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
@@ -13,6 +12,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import {Posts} from 'mattermost-redux/constants';
 import {getNewMessagesIndex, isDateLine, isStartOfNewMessages, isCreateComment} from 'mattermost-redux/utils/post_list';
 
+import AutoSizer from 'components/auto_sizer';
 import type {OnScrollArgs, OnItemsRenderedArgs, InitialScrollIndex, DynamicVirtualizedChildProps} from 'components/dynamic_virtualized_list';
 import {DynamicVirtualizedList} from 'components/dynamic_virtualized_list';
 import NewRepliesBanner from 'components/new_replies_banner';

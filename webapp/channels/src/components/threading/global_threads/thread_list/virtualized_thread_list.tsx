@@ -2,13 +2,14 @@
 // See LICENSE.txt for license information.
 
 import React, {memo, useCallback, useEffect, useMemo} from 'react';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import {FixedSizeList} from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
 
 import type {UserThread} from '@mattermost/types/threads';
 
 import ThreadsConstants from 'mattermost-redux/constants/threads';
+
+import AutoSizer from 'components/auto_sizer';
 
 import {Constants} from 'utils/constants';
 

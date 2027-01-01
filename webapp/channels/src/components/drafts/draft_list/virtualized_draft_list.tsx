@@ -5,13 +5,13 @@ import classNames from 'classnames';
 import debounce from 'lodash/debounce';
 import type {CSSProperties} from 'react';
 import React, {useMemo, useRef, useCallback, useEffect, memo} from 'react';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import {VariableSizeList} from 'react-window';
 
 import type {UserProfile, UserStatus} from '@mattermost/types/users';
 
 import type {Draft} from 'selectors/drafts';
 
+import AutoSizer from 'components/auto_sizer';
 import DraftRow from 'components/drafts/draft_row';
 
 const OVERSCAN_ROW_COUNT = 6; // no. of rows

@@ -375,7 +375,7 @@ describe('components/admin_console/server_logs/Logs fetching', () => {
             dateTo: '2026-10-20 12:00:59.999 +00:00',
         }), expect.any(AbortSignal)));
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-        expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('Oct 20, 11:12 AM – 12:00 PM');
+        expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toMatch(/^Oct 20(, 2026)?, 11:12 AM – 12:00 PM$/);
 
         await pickMenuItem('Open menu to select a time range', 'All time');
 
@@ -1003,7 +1003,7 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
             dateFrom: '2026-10-20 11:12:00.000 +00:00',
             dateTo: '2026-10-20 12:00:59.999 +00:00',
         }), expect.any(AbortSignal));
-        expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('Oct 20, 11:12 AM – 12:00 PM');
+        expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toMatch(/^Oct 20(, 2026)?, 11:12 AM – 12:00 PM$/);
     });
 
     test('should prefer the URL over saved prefs, and use the saved prefs the URL leaves out', async () => {

@@ -2,12 +2,13 @@
 // See LICENSE.txt for license information.
 
 import React, {memo, useEffect, useMemo, useRef, useState, type JSX} from 'react';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import {VariableSizeList} from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
 
 import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
+
+import AutoSizer from 'components/auto_sizer';
 
 import MemberListItem from './member_list_item';
 import type {ItemData} from './member_list_item';

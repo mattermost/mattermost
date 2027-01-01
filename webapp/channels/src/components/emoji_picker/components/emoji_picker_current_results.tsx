@@ -4,7 +4,6 @@
 import throttle from 'lodash/throttle';
 import React, {forwardRef, memo, useCallback, useEffect, useMemo, useRef} from 'react';
 import {useSelector} from 'react-redux';
-import AutoSizer from 'react-virtualized-auto-sizer';
 import {FixedSizeList} from 'react-window';
 import type {ListItemKeySelector, ListOnScrollProps} from 'react-window';
 import InfiniteLoader from 'react-window-infinite-loader';
@@ -15,6 +14,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import {getIsMobileView} from 'selectors/views/browser';
 
+import AutoSizer from 'components/auto_sizer';
 import EmojiPickerCategoryOrEmojiRow from 'components/emoji_picker/components/emoji_picker_category_or_emoji_row';
 import {ITEM_HEIGHT, EMOJI_ROWS_OVERSCAN_COUNT, EMOJI_CONTAINER_HEIGHT, CUSTOM_EMOJIS_PER_PAGE, EMOJI_SCROLL_THROTTLE_DELAY, CATEGORIES_CONTAINER_HEIGHT} from 'components/emoji_picker/constants';
 import type {CategoryOrEmojiRow, EmojiCursor} from 'components/emoji_picker/types';
