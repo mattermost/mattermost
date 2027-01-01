@@ -14,6 +14,7 @@ import type {IDMappedObjects} from '@mattermost/types/utilities';
 
 import * as Menu from 'components/menu';
 
+import type {Party} from '../recipient';
 import {OperatorLabel} from '../shared';
 import './selector_menus.scss';
 
@@ -56,9 +57,20 @@ interface OperatorSelectorProps {
     // When provided (native attributes), the menu is restricted to exactly these
     // operator labels and the multiselect heuristic is bypassed.
     allowedOperators?: string[];
+
+    /** True when the row compares against another attribute rather than
+     *  literal values. Equality then reads "is same as" / "is not same as". */
+    comparesAttribute?: boolean;
+
+    /** Narrows the menu to the operators that keep the row's comparison, so a
+     *  pick can't silently drop the attribute on the right. */
+    isOperatorAllowed?: (operator: string) => boolean;
+
+    /** Whose attribute the row reads; the hierarchy descriptions name them. */
+    party?: Party;
 }
 
-const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeType, allowedOperators}: OperatorSelectorProps) => {
+const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeType, allowedOperators, comparesAttribute = false, isOperatorAllowed, party = 'user'}: OperatorSelectorProps) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
 
@@ -71,9 +83,16 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
         return getOperatorDescriptor(currentOperator);
     }, [currentOperator]);
 
+    // Ranked attributes share "is not" with the default set, but their
+    // comparison already reads as one, so only the default set is relabeled.
+    const relabelsEquality = comparesAttribute && attributeType !== 'rank';
+    const labelFor = React.useCallback((descriptor: OperatorDescriptor) => {
+        return (relabelsEquality && COMPARISON_LABELS[descriptor.id]) || descriptor.label;
+    }, [relabelsEquality]);
+
     const currentOperatorLabel = useMemo(() => {
-        return formatMessage(currentOperatorDescriptor.label);
-    }, [currentOperatorDescriptor, formatMessage]);
+        return formatMessage(labelFor(currentOperatorDescriptor));
+    }, [currentOperatorDescriptor, formatMessage, labelFor]);
 
     const CurrentOperatorIcon = currentOperatorDescriptor.icon;
 
@@ -97,8 +116,9 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
     }, [attributeType]);
 
     const matchesFilter = React.useCallback(
-        (desc: OperatorDescriptor) => formatMessage(desc.label).toLowerCase().includes(filter.toLowerCase()),
-        [filter, formatMessage],
+        (desc: OperatorDescriptor) => (!isOperatorAllowed || isOperatorAllowed(desc.id)) &&
+            formatMessage(labelFor(desc)).toLowerCase().includes(filter.toLowerCase()),
+        [filter, formatMessage, labelFor, isOperatorAllowed],
     );
 
     const filteredOperators = useMemo(() => {
@@ -133,14 +153,18 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
                 key: group.key,
                 title: group.title,
                 entries: group.operators.
-                    map((operator) => ({...operator, descriptor: OPERATOR_DESCRIPTORS[operator.id]})).
+                    map((operator) => ({
+                        ...operator,
+                        description: party === 'recipient' ? operator.recipientDescription : operator.description,
+                        descriptor: OPERATOR_DESCRIPTORS[operator.id],
+                    })).
                     filter(({descriptor}) => matchesFilter(descriptor)),
             })).
 
             // A group whose every operator was filtered out loses its title too,
             // so a narrowed menu never shows a heading over nothing.
             filter((section) => section.entries.length > 0);
-    }, [isGraphMenu, filteredOperators, matchesFilter]);
+    }, [isGraphMenu, filteredOperators, matchesFilter, party]);
 
     // One flat array rather than a fragment per section: MUI's MenuList walks
     // React.Children to prepare its items, which flattens arrays but does not
@@ -160,7 +184,8 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
         }
 
         for (const {descriptor, description, functionName} of section.entries) {
-            const {id, icon: Icon, label} = descriptor;
+            const {id, icon: Icon} = descriptor;
+            const label = labelFor(descriptor);
 
             menuItems.push(
                 <Menu.Item
@@ -468,6 +493,22 @@ type MenuEntry = {
     functionName?: string;
 };
 
+// With an attribute on the right, equality compares two people's (or a person's
+// and the channel's) values, so it reads as a comparison. The ranked, set and
+// hierarchy operators already read as one and keep their labels.
+const COMPARISON_LABELS: Partial<Record<OperatorLabel, MessageDescriptor>> = {
+    [OperatorLabel.IS]: defineMessage({
+        id: 'admin.access_control.table_editor.operator.is_same_as',
+        defaultMessage: 'is same as',
+        description: 'Operator label in the access rule table editor for "is" when the rule compares two attributes, for example the user\'s Program with the recipient\'s Program.',
+    }),
+    [OperatorLabel.IS_NOT]: defineMessage({
+        id: 'admin.access_control.table_editor.operator.is_not_same_as',
+        defaultMessage: 'is not same as',
+        description: 'Operator label in the access rule table editor for "is not" when the rule compares two attributes.',
+    }),
+};
+
 type MenuSection = {
     key: string;
     title?: MessageDescriptor;
@@ -487,7 +528,7 @@ type MenuSection = {
 const GRAPH_OPERATOR_GROUPS: Array<{
     key: string;
     title: MessageDescriptor;
-    operators: Array<Required<Omit<MenuEntry, 'descriptor'>> & {id: OperatorLabel}>;
+    operators: Array<Required<Omit<MenuEntry, 'descriptor'>> & {id: OperatorLabel; recipientDescription: MessageDescriptor}>;
 }> = [
     {
         key: 'graph-parents',
@@ -504,6 +545,12 @@ const GRAPH_OPERATOR_GROUPS: Array<{
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has each selected value, or a parent of it. {functionName}',
                 }),
+                recipientDescription: defineMessage({
+                    id: 'admin.access_control.table_editor.operator.covers_all.description_recipient',
+                    description: 'Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name.',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
+                    defaultMessage: 'The recipient has each selected value, or a parent of it. {functionName}',
+                }),
             },
             {
                 id: OperatorLabel.COVERS_ANY,
@@ -512,6 +559,12 @@ const GRAPH_OPERATOR_GROUPS: Array<{
                     id: 'admin.access_control.table_editor.operator.covers_any.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has at least one selected value, or a parent of it. {functionName}',
+                }),
+                recipientDescription: defineMessage({
+                    id: 'admin.access_control.table_editor.operator.covers_any.description_recipient',
+                    description: 'Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name.',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
+                    defaultMessage: 'The recipient has at least one selected value, or a parent of it. {functionName}',
                 }),
             },
         ],
@@ -531,6 +584,12 @@ const GRAPH_OPERATOR_GROUPS: Array<{
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has at least one value, and each is a selected value or a child of one. {functionName}',
                 }),
+                recipientDescription: defineMessage({
+                    id: 'admin.access_control.table_editor.operator.within_all.description_recipient',
+                    description: 'Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name.',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
+                    defaultMessage: 'The recipient has at least one value, and each is a selected value or a child of one. {functionName}',
+                }),
             },
             {
                 id: OperatorLabel.WITHIN_ANY,
@@ -539,6 +598,12 @@ const GRAPH_OPERATOR_GROUPS: Array<{
                     id: 'admin.access_control.table_editor.operator.within_any.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'At least one value the user has is a selected value, or a child of one. {functionName}',
+                }),
+                recipientDescription: defineMessage({
+                    id: 'admin.access_control.table_editor.operator.within_any.description_recipient',
+                    description: 'Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name.',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
+                    defaultMessage: 'At least one value the recipient has is a selected value, or a child of one. {functionName}',
                 }),
             },
         ],
@@ -558,6 +623,12 @@ const GRAPH_OPERATOR_GROUPS: Array<{
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has at least one selected value. A parent or a child is not enough. {functionName}',
                 }),
+                recipientDescription: defineMessage({
+                    id: 'admin.access_control.table_editor.operator.graph.has_any_of.description_recipient',
+                    description: 'Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name.',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
+                    defaultMessage: 'The recipient has at least one selected value. A parent or a child is not enough. {functionName}',
+                }),
             },
             {
                 id: OperatorLabel.HAS_ALL_OF,
@@ -566,6 +637,12 @@ const GRAPH_OPERATOR_GROUPS: Array<{
                     id: 'admin.access_control.table_editor.operator.graph.has_all_of.description',
                     // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
                     defaultMessage: 'The user has every selected value. A parent or a child is not enough. {functionName}',
+                }),
+                recipientDescription: defineMessage({
+                    id: 'admin.access_control.table_editor.operator.graph.has_all_of.description_recipient',
+                    description: 'Help text under a hierarchy operator in the access rule table editor, on a rule about the recipient (the other people in a direct or group message). {functionName} is the CEL function name.',
+                    // eslint-disable-next-line formatjs/enforce-placeholders -- functionName provided by the menu item that renders it
+                    defaultMessage: 'The recipient has every selected value. A parent or a child is not enough. {functionName}',
                 }),
             },
         ],

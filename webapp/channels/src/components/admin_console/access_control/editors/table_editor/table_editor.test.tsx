@@ -2187,3 +2187,96 @@ describe('TableEditor party switch', () => {
         await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('user.verified == true'));
     });
 });
+
+describe('TableEditor comparison rows and row labels', () => {
+    const getVisualAST = jest.fn();
+    const cpaProgram: UserPropertyField = {
+        ...nativeEmail,
+        id: 'cpa-program',
+        name: 'program',
+        type: 'text',
+        attrs: {sort_order: 0, visibility: 'always', value_type: '', managed: 'admin', display_name: 'Program'},
+    };
+    const cpaRegion: UserPropertyField = {
+        ...cpaProgram,
+        id: 'cpa-region',
+        name: 'region',
+        attrs: {sort_order: 1, visibility: 'always', value_type: '', managed: 'admin', display_name: 'Region'},
+    };
+    const compareCondition = {attribute: 'user.attributes.program', operator: '==', value: 'context.other_user.attributes.program', value_type: 1, attribute_type: 'text'};
+    const programCondition = {attribute: 'user.attributes.program', operator: '==', value: 'alpha', value_type: 0, attribute_type: 'text'};
+
+    const renderEditor = (value: string, props: Partial<React.ComponentProps<typeof TableEditor>> = {}) => renderWithContext(
+        <TableEditor
+            value={value}
+            onChange={jest.fn()}
+            userAttributes={[cpaProgram, cpaRegion]}
+            enableUserManagedAttributes={false}
+            enableRecipientAttributes={true}
+            onParseError={jest.fn()}
+            actions={{getVisualAST}}
+            {...props}
+        />,
+    );
+
+    test('a comparison row reads "is same as" and offers only the operators that keep the comparison', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [compareCondition]}});
+        renderEditor('user.attributes.program == context.other_user.attributes.program');
+
+        const operatorButton = await screen.findByTestId('operatorSelectorMenuButton');
+        expect(operatorButton).toHaveTextContent('is same as');
+
+        await userEvent.click(operatorButton);
+        const items = await screen.findAllByRole('menuitemradio');
+        expect(items.map((item) => item.textContent)).toEqual(['is same as', 'is not same as']);
+    });
+
+    test('a row with a literal value keeps the full operator list and its labels', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [programCondition]}});
+        renderEditor('user.attributes.program == "alpha"');
+
+        const operatorButton = await screen.findByTestId('operatorSelectorMenuButton');
+        expect(operatorButton).toHaveTextContent('is');
+        expect(operatorButton).not.toHaveTextContent('same as');
+
+        await userEvent.click(operatorButton);
+        const items = await screen.findAllByRole('menuitemradio');
+        expect(items.map((item) => item.textContent)).toEqual(['is', 'is not', 'in', 'starts with', 'ends with', 'contains']);
+    });
+
+    test('changing a row\'s attribute removes the old rule from the expression right away', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [programCondition]}});
+        const onChange = jest.fn();
+        const onValidate = jest.fn();
+        renderEditor('user.attributes.program == "alpha"', {onChange, onValidate});
+
+        await userEvent.click(await screen.findByTestId('attributeSelectorMenuButton'));
+        await userEvent.click(document.getElementById(`attribute-${cpaRegion.id}`)!);
+
+        await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(''));
+        expect(onValidate).toHaveBeenLastCalledWith(false);
+    });
+
+    test('names each remove button after its row, with the party when recipients can be used', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [compareCondition, {...programCondition, attribute: 'context.other_user.attributes.region', value: 'emea'}]}});
+        renderEditor('user.attributes.program == context.other_user.attributes.program && context.other_user.attributes.region == "emea"');
+
+        expect(await screen.findByRole('button', {name: 'Remove rule on User: Program'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Remove rule on Recipient: Region'})).toBeInTheDocument();
+    });
+
+    test('names the remove button without a party when recipients can\'t be used', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [programCondition]}});
+        renderEditor('user.attributes.program == "alpha"', {enableRecipientAttributes: false});
+
+        expect(await screen.findByRole('button', {name: 'Remove rule on Program'})).toBeInTheDocument();
+    });
+
+    test('shows a user row as a "User:" chip when recipients can be used', async () => {
+        getVisualAST.mockResolvedValue({data: {conditions: [programCondition]}});
+        renderEditor('user.attributes.program == "alpha"');
+
+        const button = await screen.findByTestId('attributeSelectorMenuButton');
+        await waitFor(() => expect(button.querySelector('.value-selector-menu-button__target-label')).toHaveTextContent('User: Program'));
+    });
+});
