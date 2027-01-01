@@ -149,13 +149,35 @@ describe('translatePostProps', () => {
         });
     });
 
+    describe('attachment text collapse', () => {
+        it('should collapse attachment text at 200px but not its title or footer', () => {
+            expect(translatePostProps({attachments: [{title: 'Alert', text: 'Body', footer: 'Footer'}]}, mockIntl)).toEqual([
+                {
+                    type: 'container',
+                    border: true,
+                    content: [
+                        {type: 'text', text: '**Alert**'},
+                        {type: 'text', text: 'Body', collapse_height: 200},
+                        {type: 'text', text: 'Footer', is_subtle: true, size: 'small'},
+                    ],
+                },
+            ]);
+        });
+
+        it('should not accept collapse_height from native mm_blocks', () => {
+            expect(translatePostProps({mm_blocks: [{type: 'text', text: 'Native', collapse_height: 200}]}, mockIntl)).toEqual([
+                {type: 'text', text: 'Native'},
+            ]);
+        });
+    });
+
     describe('malformed inputs', () => {
         it('should fall through when mm_blocks is not an array and use attachments', () => {
             expect(translatePostProps({
                 mm_blocks: 'not-an-array' as unknown,
                 attachments: [{text: 'fallback attachment'}],
             }, mockIntl)).toEqual([
-                {type: 'container', border: true, content: [{type: 'text', text: 'fallback attachment'}]},
+                {type: 'container', border: true, content: [{type: 'text', text: 'fallback attachment', collapse_height: 200}]},
             ]);
         });
 
@@ -181,7 +203,7 @@ describe('translatePostProps', () => {
                     type: 'container',
                     border: true,
                     content: [
-                        {type: 'text', text: 'Only body survives'},
+                        {type: 'text', text: 'Only body survives', collapse_height: 200},
                         {
                             type: 'container',
                             flow: 'horizontal',
@@ -228,7 +250,7 @@ describe('translatePostProps', () => {
                 cards: undefined,
                 attachments: [{text: 'uses attachments'}],
             }, mockIntl)).toEqual([
-                {type: 'container', border: true, content: [{type: 'text', text: 'uses attachments'}]},
+                {type: 'container', border: true, content: [{type: 'text', text: 'uses attachments', collapse_height: 200}]},
             ]);
         });
     });

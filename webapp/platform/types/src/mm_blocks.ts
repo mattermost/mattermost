@@ -76,6 +76,12 @@ export type MmTextBlock = {
 
     /** Typography scale; omitted is equivalent to `default`. */
     size?: MmTextSize;
+
+    /**
+     * Height in px past which the text collapses behind a "Show more" toggle.
+     * Set only by the attachments translator; native `mm_blocks` payloads cannot set it.
+     */
+    collapse_height?: number;
 };
 
 /**
