@@ -20,15 +20,13 @@
     padding: 0;
     transform: translateX(100%);
 
+    // Matches the fixed width so that the width doesn't change when resize-disabled is removed after collapsing
+    @media screen and (min-width: 901px) and (max-width: 1200px) {
+        width: 304px;
+    }
+
     &:not(.expanded):not(.resize-disabled) {
         min-width: 400px;
-
-        &.sidebar--right--width-holder {
-            @media screen and (min-width: 901px) and (max-width: 1200px) {
-                min-width: 304px;
-                max-width: 304px;
-            }
-        }
 
         @media screen and (max-width: 400px) {
             min-width: unset;
@@ -36,7 +34,7 @@
 
         @media screen and (min-width: 901px) {
             min-width: 304px;
-            max-width: 400px;
+            max-width: 304px;
         }
 
         @media screen and (min-width: 1201px) {
@@ -46,6 +44,12 @@
         @media screen and (min-width: 1681px) {
             max-width: 776px;
         }
+    }
+
+    // There isn't room for the RHS beside the center channel, so the RHS covers it instead
+    &.sidebar--right--width-holder.sidebar--right--overlaps-center {
+        width: 0;
+        min-width: 0;
     }
 
     .sidebar-right__table {
@@ -296,6 +300,10 @@
     height: 100%;
     border-left: var(--border-default);
     box-shadow: var(--elevation-2);
+
+    &.sidebar--right--overlaps-center {
+        box-shadow: var(--elevation-4);
+    }
 
     &.expanded {
         position: absolute;

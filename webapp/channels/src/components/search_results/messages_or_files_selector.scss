@@ -1,12 +1,42 @@
 .MessagesOrFilesSelector {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     padding: 7px 16px 7px 14px;
     border-bottom: 1px solid rgba(var(--center-channel-color-rgb), 0.08);
+    container: messages-or-files-selector / inline-size;
 
     .buttons-container {
-        flex-grow: 1;
+        flex-shrink: 0;
         margin: 7px 0;
+        white-space: nowrap;
+    }
+
+    // With the team selector, the basis is the narrowest the filters get beside
+    // the tabs before they wrap onto their own row
+    &__filters {
+        display: flex;
+        min-width: 0;
+        flex: 1 1 auto;
+        align-items: center;
+        justify-content: flex-end;
+
+        &:has(.team-selector-container) {
+            flex-basis: 84px;
+        }
+
+        &:has(.team-selector-container):has(.FilesFilterMenu) {
+            flex-basis: 116px;
+        }
+    }
+
+    .team-selector-container {
+        display: flex;
+        min-width: 0;
+
+        .search-teams-selector-menu-button {
+            min-width: 0;
+        }
     }
 
     .tab {
@@ -40,5 +70,11 @@
             font-size: 10px;
             font-weight: 600;
         }
+    }
+}
+
+@container messages-or-files-selector (width < 320px) {
+    .MessagesOrFilesSelector .tab {
+        padding: 4px 8px;
     }
 }

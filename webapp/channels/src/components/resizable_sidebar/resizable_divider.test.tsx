@@ -12,7 +12,7 @@ import ResizableDivider from './resizable_divider';
 describe('components/resizable_sidebar/ResizableDivider', () => {
     const dividerId = 'resizable-divider';
 
-    function TestWrapper(props: {onResizeStart: jest.Mock}) {
+    function TestWrapper(props: {onResizeStart: jest.Mock; disabled?: boolean}) {
         const containerRef = useRef<HTMLDivElement>(null);
 
         return (
@@ -23,6 +23,7 @@ describe('components/resizable_sidebar/ResizableDivider', () => {
                     defaultWidth={240}
                     globalCssVar={CssVarKeyForResizable.LHS}
                     dir={ResizeDirection.LEFT}
+                    disabled={props.disabled}
                     containerRef={containerRef}
                     onResizeStart={props.onResizeStart}
                 />
@@ -58,5 +59,22 @@ describe('components/resizable_sidebar/ResizableDivider', () => {
         fireEvent.mouseDown(divider, {button: 2});
 
         expect(onResizeStart).not.toHaveBeenCalled();
+    });
+
+    test('should end an active drag when the divider becomes disabled', () => {
+        const onResizeStart = jest.fn();
+        const {container, rerender} = renderWithContext(<TestWrapper onResizeStart={onResizeStart}/>);
+
+        fireEvent.mouseDown(container.querySelector(`#${dividerId}`)!, {button: 0});
+        expect(document.body.classList.contains('layout-changing')).toBe(true);
+
+        rerender(
+            <TestWrapper
+                onResizeStart={onResizeStart}
+                disabled={true}
+            />,
+        );
+
+        expect(document.body.classList.contains('layout-changing')).toBe(false);
     });
 });

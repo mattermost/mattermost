@@ -331,10 +331,16 @@ body.app__body #root {
 
 .rhs-open #channel_view.channel-view,
 .rhs-open-expanded #channel_view.channel.view {
-    @media screen and (min-width: 1200px) {
+    @media screen and (min-width: 901px) {
         padding-right: 20px;
         margin-right: -20px;
     }
+}
+
+// When the RHS covers the center channel, there is no seam between them to tuck under
+.main-wrapper:has(.sidebar--right--overlaps-center) #channel_view.channel-view {
+    padding-right: 0;
+    margin-right: 0;
 }
 
 img {
