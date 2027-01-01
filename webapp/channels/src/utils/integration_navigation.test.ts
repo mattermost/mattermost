@@ -60,6 +60,7 @@ describe('applyIntegrationGotoLocation', () => {
             'https://mattermost.example.com.evil.com/login',
             'https://mattermost.example.com:8443/app',
             'https://mattermost.example.com@evil.com/phish',
+            'https://user:pass@mattermost.example.com/team',
             'https://mattermost.example.com//evil.com/phish',
             'https://mattermost.example.com/\\evil.com/phish',
             '//evil.com/phish',
@@ -81,7 +82,17 @@ describe('applyIntegrationGotoLocation', () => {
         const escapedSubpathUrls = [
             'https://example.com/chat-docs/guide',
             'https://example.com/chat/../other',
+            'https://example.com/chat/..\\other',
+            'https://example.com/chat/.\t./other',
+            'https://example.com/chat/.\n./other',
+            'https://example.com/chat/..%5Cother',
+            'https://example.com/chat/%5C../other',
             'https://example.com/chat/%2e%2e/other',
+            'https://example.com/chat/%2e%2e%2fother',
+            'https://example.com/chat/%2e%2e%5cother',
+            'https://example.com/chat/%2e%09%2e/other',
+            'https://example.com/chat/.%09./other',
+            'https://example.com/chat//evil.com/phish',
         ];
         for (const url of escapedSubpathUrls) {
             applyIntegrationGotoLocation(url);
@@ -90,11 +101,13 @@ describe('applyIntegrationGotoLocation', () => {
         expect(mockPush).not.toHaveBeenCalled();
 
         applyIntegrationGotoLocation('https://example.com/chat/team/channels/general');
+        applyIntegrationGotoLocation('https://example.com/chat/sub/../page');
         applyIntegrationGotoLocation('https://example.com/chat?tab=2');
         applyIntegrationGotoLocation('https://example.com/chat#bottom');
         expect(mockPush).toHaveBeenNthCalledWith(1, '/team/channels/general');
-        expect(mockPush).toHaveBeenNthCalledWith(2, '/?tab=2');
-        expect(mockPush).toHaveBeenNthCalledWith(3, '/#bottom');
+        expect(mockPush).toHaveBeenNthCalledWith(2, '/page');
+        expect(mockPush).toHaveBeenNthCalledWith(3, '/?tab=2');
+        expect(mockPush).toHaveBeenNthCalledWith(4, '/#bottom');
     });
 
     it('ignores undefined and unsafe urls', () => {
