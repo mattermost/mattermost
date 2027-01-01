@@ -22,6 +22,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
+	"github.com/mattermost/mattermost/server/v8/channels/app/password/hashers"
 	"github.com/mattermost/mattermost/server/v8/channels/utils"
 )
 
@@ -208,7 +209,7 @@ func (h Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	t, _ := i18n.GetTranslationsAndLocaleFromRequest(r)
 	c.AppContext = request.NewContext(
-		context.Background(),
+		hashers.WithRequestContext(context.Background(), r.Context()),
 		requestID,
 		utils.GetIPAddress(r, c.App.Config().ServiceSettings.TrustedProxyIPHeader),
 		r.Header.Get("X-Forwarded-For"),
@@ -457,6 +458,10 @@ func (h Handler) handleContextError(c *Context, w http.ResponseWriter, r *http.R
 			mlog.String("detailed_error", c.Err.DetailedError),
 		)
 		c.Err.StatusCode = http.StatusInternalServerError
+	}
+
+	if errors.Is(c.Err, hashers.ErrBusy) {
+		w.Header().Set("Retry-After", strconv.Itoa(int(hashers.MaxRequestWait.Seconds())))
 	}
 
 	c.Err.RequestId = c.AppContext.RequestId()

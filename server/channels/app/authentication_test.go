@@ -4,10 +4,10 @@
 package app
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"runtime"
 	"strconv"
 	"sync"
 	"testing"
@@ -689,7 +689,7 @@ func TestCheckUserPassword(t *testing.T) {
 
 	t.Run("valid password with current hashing", func(t *testing.T) {
 		user := createUserWithHash(pwdPBKDF2)
-		err := th.App.checkUserPassword(user, pwd)
+		err := th.App.checkUserPassword(th.Context, user, pwd)
 		require.NoError(t, err)
 	})
 
@@ -698,7 +698,7 @@ func TestCheckUserPassword(t *testing.T) {
 	t.Run("invalid password", func(t *testing.T) {
 		user := createUserWithHash(pwdPBKDF2)
 
-		err := th.App.checkUserPassword(user, wrongPassword)
+		err := th.App.checkUserPassword(th.Context, user, wrongPassword)
 		require.Error(t, err)
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
@@ -710,7 +710,7 @@ func TestCheckUserPassword(t *testing.T) {
 		require.Contains(t, user.Password, "$2a$10")
 		require.NotContains(t, user.Password, "pbkdf2")
 
-		err := th.App.checkUserPassword(user, pwd)
+		err := th.App.checkUserPassword(th.Context, user, pwd)
 		require.NoError(t, err)
 
 		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
@@ -719,14 +719,14 @@ func TestCheckUserPassword(t *testing.T) {
 		require.Contains(t, updatedUser.Password, "$pbkdf2")
 
 		// Re-check with updated password
-		err = th.App.checkUserPassword(updatedUser, pwd)
+		err = th.App.checkUserPassword(th.Context, updatedUser, pwd)
 		require.NoError(t, err)
 	})
 
 	t.Run("password migration fails with invalid password", func(t *testing.T) {
 		user := createUserWithHash(pwdBcrypt)
 
-		err := th.App.checkUserPassword(user, wrongPassword)
+		err := th.App.checkUserPassword(th.Context, user, wrongPassword)
 		require.Error(t, err)
 		var appErr *model.AppError
 		require.ErrorAs(t, err, &appErr)
@@ -739,7 +739,7 @@ func TestCheckUserPassword(t *testing.T) {
 		user, appErr := th.App.GetUser(th.Context, user.Id)
 		require.Nil(t, appErr)
 
-		err := th.App.checkUserPassword(user, "")
+		err := th.App.checkUserPassword(th.Context, user, "")
 		require.Error(t, err)
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "api.user.check_user_password.invalid.app_error", appErr.Id)
@@ -751,7 +751,7 @@ func TestCheckUserPassword(t *testing.T) {
 		user, appErr := th.App.GetUser(th.Context, user.Id)
 		require.Nil(t, appErr)
 
-		err := th.App.checkUserPassword(user, pwd)
+		err := th.App.checkUserPassword(th.Context, user, pwd)
 		require.Error(t, err)
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "api.user.check_user_password.invalid.app_error", appErr.Id)
@@ -770,7 +770,7 @@ func TestCheckUserPassword(t *testing.T) {
 		// The user hash contains the old parameter
 		require.Contains(t, user.Password, "w=10000")
 
-		err = th.App.checkUserPassword(user, pwd)
+		err = th.App.checkUserPassword(th.Context, user, pwd)
 		require.NoError(t, err)
 
 		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
@@ -781,7 +781,7 @@ func TestCheckUserPassword(t *testing.T) {
 		require.NotContains(t, updatedUser.Password, "w=10000")
 
 		// Re-check with updated password
-		err = th.App.checkUserPassword(updatedUser, pwd)
+		err = th.App.checkUserPassword(th.Context, updatedUser, pwd)
 		require.NoError(t, err)
 	})
 }
@@ -814,7 +814,7 @@ func TestMigratePassword(t *testing.T) {
 	t.Run("successful migration from BCrypt to PBKDF2", func(t *testing.T) {
 		user := createUserWithHash(pwdBcrypt)
 
-		err := th.App.migratePassword(user, pwd)
+		err := th.App.migratePassword(th.Context, user, pwd)
 		require.NoError(t, err)
 
 		updatedUser, appErr := th.App.GetUser(th.Context, user.Id)
@@ -823,7 +823,7 @@ func TestMigratePassword(t *testing.T) {
 		require.Contains(t, updatedUser.Password, "$pbkdf2")
 
 		// Re-check with updated password
-		err = th.App.checkUserPassword(updatedUser, pwd)
+		err = th.App.checkUserPassword(th.Context, updatedUser, pwd)
 		require.NoError(t, err)
 	})
 }
@@ -862,87 +862,114 @@ func TestMFARequiredPasskeySession(t *testing.T) {
 	})
 }
 
-func TestPasswordCheckLimiter(t *testing.T) {
-	mainHelper.Parallel(t)
+// holdPasswordHashSlots occupies every password hashing slot until the
+// returned function is called.
+func holdPasswordHashSlots(t *testing.T) (release func()) {
+	t.Helper()
 
-	t.Run("runs while a slot is free", func(t *testing.T) {
-		limiter := make(passwordCheckLimiter, 1)
-
-		for range 3 {
-			ran := false
-			limiter.run(func() { ran = true })
-			require.True(t, ran)
-		}
-	})
-
-	t.Run("waits for a slot when every slot is in use", func(t *testing.T) {
-		limiter := make(passwordCheckLimiter, 1)
-		release := make(chan struct{})
+	done := make(chan struct{})
+	var wg sync.WaitGroup
+	for hashers.Run(goneRequestContext(context.Background()), func() {}) == nil {
 		started := make(chan struct{})
-
-		var wg sync.WaitGroup
 		wg.Go(func() {
-			limiter.run(func() {
+			_ = hashers.Run(context.Background(), func() {
 				close(started)
-				<-release
+				<-done
 			})
 		})
 		<-started
+	}
 
-		done := make(chan struct{})
-		wg.Go(func() {
-			limiter.run(func() {})
+	var once sync.Once
+	release = func() {
+		once.Do(func() {
 			close(done)
+			wg.Wait()
 		})
-
-		select {
-		case <-done:
-			require.Fail(t, "ran while every slot was in use")
-		case <-time.After(50 * time.Millisecond):
-		}
-
-		close(release)
-		select {
-		case <-done:
-		case <-time.After(5 * time.Second):
-			require.Fail(t, "did not run once a slot was free")
-		}
-		wg.Wait()
-	})
-
-	t.Run("runs every call without exceeding its capacity", func(t *testing.T) {
-		const capacity = 3
-		limiter := make(passwordCheckLimiter, capacity)
-
-		var mu sync.Mutex
-		var running, peak, ran int
-		var wg sync.WaitGroup
-		for range 50 {
-			wg.Go(func() {
-				limiter.run(func() {
-					mu.Lock()
-					running++
-					ran++
-					peak = max(peak, running)
-					mu.Unlock()
-
-					time.Sleep(time.Millisecond)
-
-					mu.Lock()
-					running--
-					mu.Unlock()
-				})
-			})
-		}
-		wg.Wait()
-
-		require.LessOrEqual(t, peak, capacity)
-		require.Equal(t, 50, ran)
-	})
+	}
+	t.Cleanup(release)
+	return release
 }
 
-func TestPasswordCheckSlots(t *testing.T) {
-	mainHelper.Parallel(t)
+// goneRequestContext returns ctx as seen by a request whose client has gone.
+func goneRequestContext(ctx context.Context) context.Context {
+	gone, cancel := context.WithCancel(context.Background())
+	cancel()
+	return hashers.WithRequestContext(ctx, gone)
+}
 
-	require.Equal(t, max(2, runtime.NumCPU()/2), cap(passwordCheckSlots))
+// Not parallel: it holds the password hashing slots shared by the whole process.
+func TestPasswordHashingWhileBusy(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+
+	pwd := model.NewTestPassword()
+	pwdBcryptBytes, err := bcrypt.GenerateFromPassword([]byte(pwd), 10)
+	require.NoError(t, err)
+	pwdBcrypt := string(pwdBcryptBytes)
+
+	bcryptUser := th.CreateUser(t)
+	require.NoError(t, th.Server.Store().User().UpdatePassword(bcryptUser.Id, pwdBcrypt))
+	th.App.InvalidateCacheForUser(bcryptUser.Id)
+	bcryptUser, appErr := th.App.GetUser(th.Context, bcryptUser.Id)
+	require.Nil(t, appErr)
+
+	user := th.CreateUser(t)
+	user, appErr = th.App.GetUser(th.Context, user.Id)
+	require.Nil(t, appErr)
+
+	holdPasswordHashSlots(t)
+	rctx := th.Context.WithContext(goneRequestContext(th.Context.Context()))
+
+	t.Run("password change fails without hashing", func(t *testing.T) {
+		appErr := th.App.UpdatePassword(rctx, user, model.NewTestPassword())
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.password.hash_busy.app_error", appErr.Id)
+		require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+
+		stored, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.Equal(t, user.Password, stored.Password)
+	})
+
+	t.Run("hash migration is left for a later login", func(t *testing.T) {
+		require.NoError(t, th.App.migratePassword(rctx, bcryptUser, pwd))
+
+		stored, appErr := th.App.GetUser(th.Context, bcryptUser.Id)
+		require.Nil(t, appErr)
+		require.Equal(t, pwdBcrypt, stored.Password)
+	})
+
+	t.Run("sign-up fails without creating the user", func(t *testing.T) {
+		email := model.NewTestEmail()
+		_, appErr := th.App.CreateUser(rctx, &model.User{Email: email, Username: model.NewUsername(), Password: model.NewTestPassword()})
+		require.NotNil(t, appErr)
+		require.Equal(t, "app.password.hash_busy.app_error", appErr.Id)
+		require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+
+		_, appErr = th.App.GetUserByEmail(email)
+		require.NotNil(t, appErr)
+	})
+
+	t.Run("login fails the same way for known and unknown accounts", func(t *testing.T) {
+		for name, loginID := range map[string]string{
+			"known account":   user.Email,
+			"unknown account": model.NewTestEmail(),
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, appErr := th.App.AuthenticateUserForLogin(rctx, "", loginID, model.NewTestPassword(), "", "", false)
+				require.NotNil(t, appErr)
+				require.Equal(t, "app.password.hash_busy.app_error", appErr.Id)
+				require.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+			})
+		}
+	})
+
+	t.Run("busy login does not count as a failed attempt", func(t *testing.T) {
+		_, appErr := th.App.AuthenticateUserForLogin(rctx, "", user.Email, model.NewTestPassword(), "", "", false)
+		require.NotNil(t, appErr)
+
+		stored, appErr := th.App.GetUser(th.Context, user.Id)
+		require.Nil(t, appErr)
+		require.Zero(t, stored.FailedAttempts)
+	})
 }

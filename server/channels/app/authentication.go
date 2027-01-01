@@ -7,7 +7,6 @@ import (
 	"errors"
 	"net/http"
 	"path"
-	"runtime"
 	"strings"
 	"sync"
 
@@ -62,17 +61,23 @@ func (a *App) IsPasswordValid(rctx request.CTX, password string) error {
 	return nil
 }
 
-func (a *App) checkUserPassword(user *model.User, password string) error {
-	return a.verifyUserPassword(user, password, true)
+func newPasswordHashBusyError(where string, err error) error {
+	return model.NewAppError(where, "app.password.hash_busy.app_error", nil, "", http.StatusServiceUnavailable).Wrap(err)
+}
+
+func (a *App) checkUserPassword(rctx request.CTX, user *model.User, password string) error {
+	return a.verifyUserPassword(rctx, user, password, true)
 }
 
 // verifyUserPassword compares password with the stored hash. When migrate is
 // set, a hash made by an outdated hasher is replaced with one from the latest
 // hasher, which also resets the user's failed login attempts.
-func (a *App) verifyUserPassword(user *model.User, password string, migrate bool) error {
+func (a *App) verifyUserPassword(rctx request.CTX, user *model.User, password string, migrate bool) error {
 	if user.Password == "" || password == "" {
 		if password != "" {
-			checkDecoyPassword(a.Log(), password)
+			if err := checkDecoyPassword(rctx, password); err != nil {
+				return err
+			}
 		}
 		return model.NewAppError("checkUserPassword", "api.user.check_user_password.invalid.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized)
 	}
@@ -84,9 +89,11 @@ func (a *App) verifyUserPassword(user *model.User, password string, migrate bool
 	}
 
 	// Compare the password using the hasher that generated it
-	passwordCheckSlots.run(func() {
+	if runErr := hashers.Run(rctx.Context(), func() {
 		err = hasher.CompareHashAndPassword(phc, password)
-	})
+	}); runErr != nil {
+		return newPasswordHashBusyError("checkUserPassword", runErr)
+	}
 	if err != nil && errors.Is(err, hashers.ErrMismatchedHashAndPassword) {
 		return model.NewAppError("checkUserPassword", "api.user.check_user_password.invalid.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized).Wrap(err)
 	} else if err != nil {
@@ -95,7 +102,7 @@ func (a *App) verifyUserPassword(user *model.User, password string, migrate bool
 
 	// Migrate the password if needed
 	if migrate && !hashers.IsLatestHasher(hasher) {
-		if err := a.migratePassword(user, password); err != nil {
+		if err := a.migratePassword(rctx, user, password); err != nil {
 			return err
 		}
 	}
@@ -105,9 +112,15 @@ func (a *App) verifyUserPassword(user *model.User, password string, migrate bool
 
 // migratePassword updates the database with the user's password hashed with the
 // latest hashing method. It assumes that the password has been already validated.
-func (a *App) migratePassword(user *model.User, password string) error {
+// When the server is too busy hashing passwords, the migration is left for a
+// later login.
+func (a *App) migratePassword(rctx request.CTX, user *model.User, password string) error {
 	// Compute the new hash with the latest hashing method
-	newHash, err := hashers.Hash(password)
+	newHash, err := hashers.HashContext(rctx.Context(), password)
+	if errors.Is(err, hashers.ErrBusy) {
+		rctx.Logger().Debug("Skipping password hash migration while the server is busy hashing passwords", mlog.String("user_id", user.Id), mlog.Err(err))
+		return nil
+	}
 	if err != nil {
 		return model.NewAppError("migratePassword", "app.user.check_user_password.failed_migration", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
@@ -152,32 +165,25 @@ func getDecoyPasswordHash() (phcparser.PHC, error) {
 	return phc, nil
 }
 
-type passwordCheckLimiter chan struct{}
-
-// run waits for a free slot, then runs fn.
-func (l passwordCheckLimiter) run(fn func()) {
-	l <- struct{}{}
-	defer func() { <-l }()
-
-	fn()
-}
-
-var passwordCheckSlots = make(passwordCheckLimiter, max(2, runtime.NumCPU()/2))
-
 // checkDecoyPassword compares password against a decoy hash so that login
 // attempts that fail without checking a stored password hash (unknown accounts,
 // accounts without a usable password) cost as much as wrong-password attempts.
-// The result is meaningless and discarded.
-func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
-	passwordCheckSlots.run(func() {
+// The result is meaningless and discarded. It returns the same error as a real
+// password check when the server is too busy hashing passwords, so that callers
+// fail those attempts the same way.
+func checkDecoyPassword(rctx request.CTX, password string) error {
+	if err := hashers.Run(rctx.Context(), func() {
 		phc, err := getDecoyPasswordHash()
 		if err != nil {
-			logger.Warn("Failed to generate decoy password hash", mlog.Err(err))
+			rctx.Logger().Warn("Failed to generate decoy password hash", mlog.Err(err))
 			return
 		}
 
 		_ = hashers.GetLatestHasher().CompareHashAndPassword(phc, password)
-	})
+	}); err != nil {
+		return newPasswordHashBusyError("checkUserPassword", err)
+	}
+	return nil
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
@@ -213,7 +219,7 @@ func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.NewAppError("checkUserLoginAttempts", "api.user.check_user_login_attempts.too_many.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized)
 	}
 
-	if err := a.verifyUserPassword(user, password, !keepAttemptSlot); err != nil {
+	if err := a.verifyUserPassword(rctx, user, password, !keepAttemptSlot); err != nil {
 		// Only keep the claimed slot when the failure is an actual
 		// credential mismatch; backend errors (hasher failures, migration
 		// failures, malformed stored hash) must not consume a slot or a
@@ -273,7 +279,7 @@ func (a *App) DoubleCheckPassword(rctx request.CTX, user *model.User, password s
 		return model.NewAppError("checkUserLoginAttempts", "api.user.check_user_login_attempts.too_many.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized)
 	}
 
-	if err := a.checkUserPassword(user, password); err != nil {
+	if err := a.checkUserPassword(rctx, user, password); err != nil {
 		if appErr, ok := errors.AsType[*model.AppError](err); ok && appErr.Id != "api.user.check_user_password.invalid.app_error" {
 			if passErr := a.Srv().Store().User().DecrementFailedPasswordAttempts(user.Id); passErr != nil {
 				rctx.Logger().Warn("failed to refund login attempt slot", mlog.String("user_id", user.Id), mlog.Err(passErr))
@@ -309,7 +315,9 @@ func (a *App) checkLdapUserPasswordAndAllCriteria(rctx request.CTX, user *model.
 	ldapID := user.AuthData
 
 	if a.Ldap() == nil || ldapID == nil {
-		checkDecoyPassword(rctx.Logger(), password)
+		if err := checkDecoyPassword(rctx, password); err != nil {
+			return nil, model.AsAppError(err)
+		}
 		err := model.NewAppError("doLdapAuthentication", "api.user.login_ldap.not_available.app_error", nil, "", http.StatusNotImplemented)
 		return nil, err
 	}
@@ -555,14 +563,18 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 
 	if user.AuthService == model.UserAuthServiceLdap {
 		if !ldapAvailable {
-			checkDecoyPassword(rctx.Logger(), password)
+			if err := checkDecoyPassword(rctx, password); err != nil {
+				return user, model.AsAppError(err)
+			}
 			err := model.NewAppError("login", "api.user.login_ldap.not_available.app_error", nil, "", http.StatusNotImplemented)
 			return user, err
 		}
 
 		ldapUser, err := a.checkLdapUserPasswordAndAllCriteria(rctx, user, password, mfaToken)
 		if err != nil {
-			err.StatusCode = http.StatusUnauthorized
+			if !errors.Is(err, hashers.ErrBusy) {
+				err.StatusCode = http.StatusUnauthorized
+			}
 			return user, err
 		}
 
@@ -571,7 +583,9 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 	}
 
 	if user.AuthService != "" {
-		checkDecoyPassword(rctx.Logger(), password)
+		if err := checkDecoyPassword(rctx, password); err != nil {
+			return user, model.AsAppError(err)
+		}
 		authService := user.AuthService
 		if authService == model.UserAuthServiceSaml {
 			authService = strings.ToUpper(authService)
@@ -585,7 +599,9 @@ func (a *App) authenticateUser(rctx request.CTX, user *model.User, password, mfa
 			rctx.Logger().LogM(mlog.MlvlLDAPInfo, "A user tried to sign in, which matched a Mattermost account, but the password was incorrect.", mlog.String("username", user.Username))
 		}
 
-		err.StatusCode = http.StatusUnauthorized
+		if !errors.Is(err, hashers.ErrBusy) {
+			err.StatusCode = http.StatusUnauthorized
+		}
 		return user, err
 	}
 
