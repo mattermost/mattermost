@@ -162,8 +162,7 @@ type FeatureFlags struct {
 
 	// ChannelAttributesRequired gates the "required attribute" enforcement
 	// sub-behavior of ChannelAttributes. Must be true for enforcement to be
-	// active. Default false = enforcement off until explicitly enabled, matching
-	// standard Mattermost feature flag lifecycle.
+	// active.
 	ChannelAttributesRequired bool
 
 	// FEATURE_FLAG_REMOVAL: ResourceAttributesInPolicies - Remove this when the
@@ -315,7 +314,7 @@ func (f *FeatureFlags) SetDefaults() {
 
 	f.ChannelAttributes = true
 
-	f.ChannelAttributesRequired = false
+	f.ChannelAttributesRequired = true
 
 	f.MmBlocksEnabled = true
 

@@ -4,7 +4,6 @@
 package model
 
 import (
-	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -190,14 +189,12 @@ func TestFeatureFlagsPermissionPoliciesDependencies(t *testing.T) {
 // TestFeatureFlagsChannelAttributesRequiredEnabled pins down the
 // ChannelAttributesRequired flag contract.
 func TestFeatureFlagsChannelAttributesRequiredEnabled(t *testing.T) {
-	t.Run("sub-flag defaults to false (enforcement off) after SetDefaults", func(t *testing.T) {
+	t.Run("sub-flag defaults to true (enforcement on) after SetDefaults", func(t *testing.T) {
 		var f FeatureFlags
 		f.SetDefaults()
 
-		require.False(t, f.ChannelAttributesRequired)
-
-		f.ChannelAttributes = true
-		require.False(t, f.IsChannelAttributesRequiredEnabled())
+		require.True(t, f.ChannelAttributesRequired)
+		require.True(t, f.IsChannelAttributesRequiredEnabled())
 	})
 
 	t.Run("umbrella off disables enforcement regardless of the sub-flag", func(t *testing.T) {
@@ -213,19 +210,6 @@ func TestFeatureFlagsChannelAttributesRequiredEnabled(t *testing.T) {
 	t.Run("both on enables enforcement", func(t *testing.T) {
 		f := FeatureFlags{ChannelAttributes: true, ChannelAttributesRequired: true}
 		require.True(t, f.IsChannelAttributesRequiredEnabled())
-	})
-
-	t.Run("a field absent from a persisted FeatureFlags block decodes to false (enforcement off)", func(t *testing.T) {
-		// Simulates upgrading a server that already persisted a FeatureFlags
-		// block predating this flag's existence: absent field decodes to Go
-		// zero value (false = enforcement off), the safe default.
-		raw := []byte(`{"ChannelAttributes": true}`)
-		var f FeatureFlags
-		require.NoError(t, json.Unmarshal(raw, &f))
-
-		require.False(t, f.ChannelAttributesRequired)
-		require.False(t, f.IsChannelAttributesRequiredEnabled(),
-			"a server upgrading with a persisted FeatureFlags block leaves required-attribute enforcement off until explicitly enabled")
 	})
 }
 
