@@ -3,7 +3,7 @@
 
 import React from 'react';
 
-import SizeAwareImage from 'components/size_aware_image';
+import SizeAwareImage, {isGifUrl} from 'components/size_aware_image';
 
 import {renderWithContext, act, screen} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
@@ -378,5 +378,112 @@ describe('components/SizeAwareImage', () => {
 
         const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
         expect(container.querySelector('button.size-aware-image__copy_link')).toBeNull();
+    });
+
+    describe('animated GIFs', () => {
+        const autoplayOffState = {
+            ...state,
+            entities: {
+                ...state.entities,
+                preferences: {
+                    myPreferences: {
+                        'display_settings--autoplay_gifs_and_emojis': {
+                            category: 'display_settings',
+                            name: 'autoplay_gifs_and_emojis',
+                            user_id: 'currentUserId',
+                            value: 'false',
+                        },
+                    },
+                },
+            },
+        };
+
+        // The GIF buttons show once the image has loaded.
+        function loadGif(container: HTMLElement) {
+            const image = container.querySelector('img[data-gif-playing]') as HTMLImageElement;
+            return simulateImageLoad(image, 300, 200);
+        }
+
+        test('should show a play button on an uploaded animated GIF when autoplay is off', async () => {
+            const props = {
+                ...baseProps,
+                src: 'https://example.com/animated.gif',
+                fileInfo: TestHelper.getFileInfoMock({extension: 'gif'}),
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, autoplayOffState);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Play GIF'})).toBeVisible();
+        });
+
+        test('should show a pause button on an uploaded animated GIF when autoplay is on', async () => {
+            const props = {
+                ...baseProps,
+                src: 'https://example.com/animated.gif',
+                fileInfo: TestHelper.getFileInfoMock({extension: 'gif'}),
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Pause GIF'})).toBeInTheDocument();
+        });
+
+        test('should show a play button on a linked GIF when autoplay is off', async () => {
+            const props = {
+                ...baseProps,
+                src: 'https://media.giphy.com/media/abc/giphy.gif?cid=123',
+                fileInfo: undefined,
+                dimensions: {height: 200, width: 300, format: 'gif'},
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, autoplayOffState);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Play GIF'})).toBeVisible();
+        });
+
+        test('should show a play button on a GIF that comes through the image proxy', async () => {
+            const props = {
+                ...baseProps,
+                src: '/api/v4/image?url=' + encodeURIComponent('https://example.com/animated.gif'),
+                fileInfo: undefined,
+                dimensions: undefined,
+            };
+
+            const {container} = renderWithContext(<SizeAwareImage {...props}/>, autoplayOffState);
+            await loadGif(container);
+
+            expect(screen.getByRole('button', {name: 'Play GIF'})).toBeVisible();
+        });
+
+        test('should not show GIF buttons on other images', () => {
+            renderWithContext(<SizeAwareImage {...baseProps}/>, autoplayOffState);
+
+            expect(screen.queryByRole('button', {name: 'Play GIF', hidden: true})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Pause GIF', hidden: true})).not.toBeInTheDocument();
+        });
+    });
+});
+
+describe('isGifUrl', () => {
+    test.each([
+        ['https://example.com/animated.gif', true],
+        ['https://media.giphy.com/media/abc/giphy.GIF?cid=123#top', true],
+        ['/api/v4/image?url=' + encodeURIComponent('https://example.com/animated.gif'), true],
+        ['/api/v4/image?url=' + encodeURIComponent('https://example.com/photo.png'), false],
+        ['https://example.com/photo.png', false],
+        ['https://example.com/gif', false],
+        ['https://example.com/animated.gif?url=landing.png', true],
+        ['https://example.com/page?url=' + encodeURIComponent('https://example.com/animated.gif'), false],
+    ])('%s', (src, expected) => {
+        expect(isGifUrl(src)).toBe(expected);
+    });
+
+    test('should unwrap a deeply nested image proxy URL only once', () => {
+        const nested = '/api/v4/image?url='.repeat(20000) + 'https://example.com/animated.gif';
+
+        expect(isGifUrl(nested)).toBe(false);
     });
 });

@@ -5,6 +5,8 @@ import React from 'react';
 
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
+import useEmojiImageUrl from 'components/common/hooks/useEmojiImageUrl';
+
 export interface Props {
     children: React.ReactNode;
     name: string;
@@ -13,7 +15,8 @@ export interface Props {
 
 const PostEmoji = ({children, name, imageUrl}: Props) => {
     const emojiText = `:${name}:`;
-    const backgroundImageUrl = `url(${imageUrl})`;
+    const displayedImageUrl = useEmojiImageUrl(imageUrl);
+    const backgroundImageUrl = `url(${displayedImageUrl})`;
 
     if (!imageUrl) {
         return <>{children}</>;

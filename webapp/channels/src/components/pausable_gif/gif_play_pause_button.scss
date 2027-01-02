@@ -1,0 +1,61 @@
+@use 'utils/mixins';
+
+// The parent of the button sets position: relative and the GifPlayPauseButton__container class.
+.GifPlayPauseButton {
+    @include mixins.button-style--none;
+
+    position: absolute;
+    z-index: 3;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    cursor: pointer;
+    fill: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    gap: 4px;
+    line-height: 20px;
+    transform: translate(-50%, -50%);
+
+    &:focus-visible {
+        box-shadow: 0 0 0 2px var(--button-bg);
+        outline: none;
+    }
+
+    // The pause button is hidden with opacity instead of display: none. It stays in the tab order, so that
+    // keyboard focus can move from the GIF to the button without being lost.
+    &--pause {
+        width: 40px;
+        padding: 0;
+        opacity: 0;
+        pointer-events: none;
+    }
+}
+
+.GifPlayPauseButton__container {
+    position: relative;
+
+    &:hover .GifPlayPauseButton--pause,
+    &:focus-visible .GifPlayPauseButton--pause,
+    &:has(:focus-visible) .GifPlayPauseButton--pause,
+    .GifPlayPauseButton--visible {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}
+
+// Hover stays on after a tap on a touch screen, so there the pause button only shows for a short time after a
+// tap. See isTouchScreen. Keyboard focus still shows it, because a tap doesn't match focus-visible.
+@media (hover: none) {
+    .GifPlayPauseButton__container:hover:not(:focus-visible, :has(:focus-visible)) .GifPlayPauseButton--pause:not(.GifPlayPauseButton--visible) {
+        opacity: 0;
+        pointer-events: none;
+    }
+}

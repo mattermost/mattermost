@@ -26,6 +26,7 @@ import Constants from 'utils/constants';
 import {getBrowserTimezone} from 'utils/timezone';
 import {a11yFocus} from 'utils/utils';
 
+import AutoplayGifsAndEmojis from './autoplay_gifs_and_emojis';
 import ManageLanguages from './manage_languages';
 import ManageTimezones from './manage_timezones';
 import RenderEmoticonsAsEmoji from './render_emoticons_as_emoji';
@@ -125,6 +126,7 @@ type Props = OwnProps & {
     lastActiveDisplay: boolean;
     lastActiveTimeEnabled: boolean;
     renderEmoticonsAsEmoji: string;
+    autoplayGifsAndEmojis: string;
     actions: {
         savePreferences: (userId: string, preferences: PreferenceType[]) => void;
         autoUpdateTimezone: (deviceTimezone: string) => void;
@@ -1203,6 +1205,45 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             </div>
         );
 
+        const autoplayGifsAndEmojisSection = (
+            <div>
+                <SettingItem
+                    active={this.props.activeSection === 'autoplayGifsAndEmojis'}
+                    areAllSectionsInactive={this.props.activeSection === ''}
+                    title={
+                        <FormattedMessage
+                            id='user.settings.display.autoplayGifsAndEmojisTitle'
+                            defaultMessage='Autoplay GIFs and animated emojis'
+                            description='Title of the setting in Settings > Display that turns automatic playing of GIFs and animated custom emojis on or off.'
+                        />
+                    }
+                    describe={
+                        this.props.autoplayGifsAndEmojis === 'false' ? (
+                            <FormattedMessage
+                                id='user.settings.advance.off'
+                                defaultMessage='Off'
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='user.settings.advance.on'
+                                defaultMessage='On'
+                            />
+                        )
+                    }
+                    section='autoplayGifsAndEmojis'
+                    updateSection={this.updateSection}
+                    max={(
+                        <AutoplayGifsAndEmojis
+                            autoplayGifsAndEmojis={this.props.autoplayGifsAndEmojis}
+                            user={this.props.user}
+                            updateSection={this.updateSection}
+                        />
+                    )}
+                />
+                <div className='divider-dark'/>
+            </div>
+        );
+
         const wysiwygEditorSection = (
             <div>
                 <WysiwygEditorSection
@@ -1251,6 +1292,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     {lastActiveSection}
                     {timezoneSelection}
                     {linkPreviewSection}
+                    {autoplayGifsAndEmojisSection}
                     {collapseSection}
                     {messageDisplaySection}
                     {wysiwygEditorSection}

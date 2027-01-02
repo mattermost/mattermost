@@ -26007,6 +26007,18 @@
     "defaultMessage": "Search GIPHY",
     "description": "Placeholder of the search input in the GIF picker; 'GIPHY' is a brand name."
   },
+  "gif_play_pause_button.gif": {
+    "defaultMessage": "GIF",
+    "description": "Short text next to the play icon on a paused GIF in a message. GIF is a file format name."
+  },
+  "gif_play_pause_button.pause": {
+    "defaultMessage": "Pause GIF",
+    "description": "Accessible label of the button on top of a playing GIF in a message that pauses it."
+  },
+  "gif_play_pause_button.play": {
+    "defaultMessage": "Play GIF",
+    "description": "Accessible label of the button on top of a paused GIF in a message that plays it."
+  },
   "global_header.productSettings": {
     "defaultMessage": "Settings",
     "description": "Tooltip/accessibility label for the gear button in the global header that opens the Settings modal."
@@ -35542,6 +35554,14 @@
   "user.settings.custom_theme.sidebarUnreadText": {
     "defaultMessage": "Sidebar Unread Text",
     "description": "Color swatch label in the custom theme editor for unread channel names in the sidebar; compact space."
+  },
+  "user.settings.display.autoplayGifsAndEmojisDesc": {
+    "defaultMessage": "When enabled, GIFs and animated emojis play automatically. When disabled, they show as still images, and you can select the play button on a GIF to play it.",
+    "description": "Help text for the setting in Settings > Display that turns automatic playing of GIFs and animated custom emojis on or off."
+  },
+  "user.settings.display.autoplayGifsAndEmojisTitle": {
+    "defaultMessage": "Autoplay GIFs and animated emojis",
+    "description": "Title of the setting in Settings > Display that turns automatic playing of GIFs and animated custom emojis on or off."
   },
   "user.settings.display.availabilityStatusOnPostsDescription": {
     "defaultMessage": "When enabled, online availability is displayed on profile images in the message list.",

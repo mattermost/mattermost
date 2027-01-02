@@ -8,6 +8,8 @@ import type {Emoji} from '@mattermost/types/emojis';
 
 import {getEmojiImageUrl, isSystemEmoji} from 'mattermost-redux/utils/emoji_utils';
 
+import EmojiImage from 'components/emoji/emoji_image';
+
 import imgTrans from 'images/img_trans.gif';
 
 interface Props {
@@ -44,7 +46,7 @@ function EmojiPickerPreview({emoji}: Props) {
     } else {
         aliases = [emoji.name];
         previewImage = (
-            <img
+            <EmojiImage
                 id='emojiPickerSpritePreview'
                 alt={'emoji preview image'}
                 className='emoji-picker__preview-image'

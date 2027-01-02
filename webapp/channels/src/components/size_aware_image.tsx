@@ -13,15 +13,17 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {FileInfo} from '@mattermost/types/files';
 import type {PostImage} from '@mattermost/types/posts';
 
+import {Client4} from 'mattermost-redux/client';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {getFileMiniPreviewUrl} from 'mattermost-redux/utils/file_utils';
 
 import LoadingImagePreview from 'components/loading_image_preview';
+import PausableGifImage from 'components/pausable_gif';
 
 import {FileTypes} from 'utils/constants';
 import {injectIntl} from 'utils/inject_intl';
 import type {WrappedComponentProps} from 'utils/inject_intl';
-import {copyToClipboard, getFileType} from 'utils/utils';
+import {copyToClipboard, getFileType, isGIFImage} from 'utils/utils';
 
 const MIN_IMAGE_SIZE = 48;
 const MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS = 100;
@@ -151,6 +153,16 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         return dimensions && dimensions.width && dimensions.height;
     };
 
+    // The client can't tell how many frames a GIF has, so every GIF gets the play and pause button.
+    isGif = () => {
+        const {fileInfo, dimensions, src} = this.props;
+        if (fileInfo) {
+            return isGIFImage(fileInfo.extension ?? '');
+        }
+
+        return dimensions?.format === 'gif' || isGifUrl(src);
+    };
+
     isSmallImage = (width: number, height: number) => {
         return width < MIN_IMAGE_SIZE || height < MIN_IMAGE_SIZE;
     };
@@ -260,8 +272,9 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             mergedImgStyle = {...conditionalSVGStyleAttribute, ...this.props.style};
         }
 
+        const ImageComponent = this.isGif() ? PausableGifImage : 'img';
         const image = (
-            <img
+            <ImageComponent
                 {...props}
                 aria-label={ariaLabelImage}
                 tabIndex={0}
@@ -483,7 +496,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
                 style={hidden ? {display: 'none'} : undefined}
             >
                 <figure
-                    className={containerClass}
+                    className={classNames(containerClass, {GifPlayPauseButton__container: this.isGif()})}
                     style={containerStyle}
                 >
                     {children}
@@ -532,6 +545,24 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         return (
             this.renderImageOrFallback()
         );
+    }
+}
+
+// Returns true when the URL points to a GIF file. For a URL of the image proxy, the original URL in its url
+// parameter is checked. The proxy never wraps a proxy URL again (see getImageSrc), so it is unwrapped only once.
+export function isGifUrl(src: string): boolean {
+    try {
+        let url = new URL(src, window.location.origin);
+
+        const imageProxyUrl = new URL(Client4.getBaseRoute() + '/image', window.location.origin);
+        const proxiedUrl = url.searchParams.get('url');
+        if (url.origin === imageProxyUrl.origin && url.pathname === imageProxyUrl.pathname && proxiedUrl) {
+            url = new URL(proxiedUrl, window.location.origin);
+        }
+
+        return (/\.gif$/i).test(url.pathname);
+    } catch {
+        return false;
     }
 }
 

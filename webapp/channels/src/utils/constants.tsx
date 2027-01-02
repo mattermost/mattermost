@@ -118,6 +118,8 @@ export const Preferences = {
     WYSIWYG_EDITOR_DEFAULT: 'false',
     LINK_PREVIEW_DISPLAY: 'link_previews',
     LINK_PREVIEW_DISPLAY_DEFAULT: 'true',
+    AUTOPLAY_GIFS_AND_EMOJIS: 'autoplay_gifs_and_emojis',
+    AUTOPLAY_GIFS_AND_EMOJIS_DEFAULT: 'true',
     COLLAPSE_DISPLAY: 'collapse_previews',
     COLLAPSE_DISPLAY_DEFAULT: 'false',
     COLLAPSE_CATEGORY_WITH_UNREADS: 'collapse_category_with_unreads',

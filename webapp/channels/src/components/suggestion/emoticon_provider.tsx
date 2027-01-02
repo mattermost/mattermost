@@ -12,6 +12,8 @@ import {getEmojiImageUrl, isSystemEmoji} from 'mattermost-redux/utils/emoji_util
 import {getEmojiMap, getRecentEmojisNames} from 'selectors/emojis';
 import store from 'stores/redux_store';
 
+import EmojiImage from 'components/emoji/emoji_image';
+
 import {compareEmojis, emojiMatchesSkin, unifiedToUnicode} from 'utils/emoji_utils';
 import * as Emoticons from 'utils/emoticons';
 
@@ -38,7 +40,7 @@ const EmoticonSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Emoji
             {...props}
         >
             <div className='pull-left emoticon-suggestion__image-container'>
-                <img
+                <EmojiImage
                     className='emoticon-suggestion__image'
                     src={getEmojiImageUrl(emoji)}
                     alt=''

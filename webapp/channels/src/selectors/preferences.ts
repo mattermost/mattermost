@@ -16,6 +16,15 @@ export const arePreviewsCollapsed = (state: GlobalState) => {
     );
 };
 
+export const isAutoplayGifsAndEmojisEnabled = (state: GlobalState) => {
+    return getBoolPreference(
+        state,
+        Preferences.CATEGORY_DISPLAY_SETTINGS,
+        Preferences.AUTOPLAY_GIFS_AND_EMOJIS,
+        Preferences.AUTOPLAY_GIFS_AND_EMOJIS_DEFAULT === 'true',
+    );
+};
+
 export const isSendOnCtrlEnter = (state: GlobalState) => {
     return getBoolPreference(
         state,
