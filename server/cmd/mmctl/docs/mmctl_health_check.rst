@@ -24,7 +24,7 @@ Examples
 
     health check
     health check --include-resolved --include-muted
-    health check --packet mm_support_packet.zip
+    health check --packet mm_support_packet.zip --locale de
 
 Options
 ~~~~~~~
@@ -34,6 +34,7 @@ Options
   -h, --help[=true|false]               help for check
       --include-muted[=true|false]      Include muted findings
       --include-resolved[=true|false]   Include resolved findings
+      --locale string                   Language of the report, as a server locale code such as de, ja or pt-BR (default "en")
       --packet string                   Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 
 Options inherited from parent commands

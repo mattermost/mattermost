@@ -56,11 +56,12 @@ func (s *MmctlE2ETestSuite) TestHealthCheckPacketMatchesLiveFindings() {
 	cmd := newTestCmd(s.T(), SystemSupportPacketCmd)
 	s.Require().NoError(cmd.Flags().Set("output-file", packetPath))
 	s.Require().NoError(systemSupportPacketCmdF(s.th.SystemAdminClient, cmd, nil))
-	// findings runs mmctl health check, on the packet when packetPath is set.
-	findings := func(includeResolved bool, packetPath string) []*model.HealthFinding {
+	// findings runs mmctl health check in locale, on the packet when packetPath is set.
+	findings := func(includeResolved bool, packetPath, locale string) []*model.HealthFinding {
 		printer.Clean()
 		cmd := newTestCmd(s.T(), HealthCheckCmd)
 		s.Require().NoError(cmd.Flags().Set("include-resolved", strconv.FormatBool(includeResolved)))
+		s.Require().NoError(cmd.Flags().Set("locale", locale))
 		if packetPath == "" {
 			s.Require().NoError(healthCheckCmdF(s.th.SystemAdminClient, cmd, nil))
 		} else {
@@ -73,18 +74,32 @@ func (s *MmctlE2ETestSuite) TestHealthCheckPacketMatchesLiveFindings() {
 		return list.Findings
 	}
 
-	for _, includeResolved := range []bool{false, true} {
-		s.Run("include-resolved="+strconv.FormatBool(includeResolved), func() {
-			live := findings(includeResolved, "")
-			offline := findings(includeResolved, packetPath)
-			s.Equal([]string{healthPacketDisclaimer}, printer.GetErrorLines(), "the packet was incomplete, or mmctl couldn't fetch the latest release")
-			// The findings API serves product findings only; a packet is evaluated for support engineers too.
-			offline = slices.DeleteFunc(offline, func(f *model.HealthFinding) bool { return f.Surface != string(healthcheck.SurfaceProduct) })
+	titles := func(findings []model.HealthFinding) []string {
+		result := make([]string, 0, len(findings))
+		for _, finding := range findings {
+			result = append(result, finding.Title)
+		}
+		return result
+	}
 
-			comparableLive := comparableHealthFindings(live)
-			s.Require().NotEmpty(comparableLive)
-			s.Equal(comparableLive, comparableHealthFindings(offline))
-		})
+	// The server renders the live findings in the requested locale; mmctl renders the packet's.
+	for _, locale := range []string{"en", "de"} {
+		for _, includeResolved := range []bool{false, true} {
+			s.Run("locale="+locale+"/include-resolved="+strconv.FormatBool(includeResolved), func() {
+				live := findings(includeResolved, "", locale)
+				offline := findings(includeResolved, packetPath, locale)
+				s.Equal([]string{healthTestT(s.T(), locale)("health.packet.disclaimer")}, printer.GetErrorLines(), "the packet was incomplete, or mmctl couldn't fetch the latest release")
+				// The findings API serves product findings only; a packet is evaluated for support engineers too.
+				offline = slices.DeleteFunc(offline, func(f *model.HealthFinding) bool { return f.Surface != string(healthcheck.SurfaceProduct) })
+
+				comparableLive := comparableHealthFindings(live)
+				s.Require().NotEmpty(comparableLive)
+				s.Equal(comparableLive, comparableHealthFindings(offline))
+				if locale != "en" {
+					s.NotEqual(titles(comparableHealthFindings(findings(includeResolved, "", "en"))), titles(comparableLive), "the server didn't render the findings in %s", locale)
+				}
+			})
+		}
 	}
 }
 

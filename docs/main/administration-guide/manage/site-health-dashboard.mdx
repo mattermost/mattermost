@@ -158,12 +158,13 @@ By default, only open findings and checks that couldn't run are shown. Use the f
 | `--include-resolved` | Include resolved findings. |
 | `--include-muted` | Include muted findings. |
 | `--packet <file>` | Evaluate a [Support Packet](/administration-guide/manage/admin/generating-support-packet) zip file on your own machine instead of querying a server. From Mattermost v12.3, you can also pass the directory the Support Packet was unzipped to, or a zip that holds the Support Packet inside a single folder, such as one re-zipped with macOS Finder. No server connection is needed, and findings intended for support engineers are also included. Can't be combined with `--include-muted`, because findings from a Support Packet are never muted. |
+| `--locale <code>` | From Mattermost v12.3, the language of the report, as a server locale code such as `de`, `ja` or `pt-BR`. Defaults to English, whatever the server's default language. Text that isn't translated into the chosen language yet appears in English. Works with `--packet`. |
 
 Add `--json` for machine-readable output.
 
 Findings from `--packet` describe the server at the time the Support Packet was generated, not its current state.
 
-To run the checks now instead of waiting for the next scheduled run, use `mmctl health run`. It waits for the run to finish, then lists its findings like `health check`, and accepts `--include-resolved` and `--include-muted`. If a run is already in progress, it waits for that run instead of starting another. It gives up after 5 minutes.
+To run the checks now instead of waiting for the next scheduled run, use `mmctl health run`. It waits for the run to finish, then lists its findings like `health check`, and accepts `--include-resolved`, `--include-muted` and `--locale`. If a run is already in progress, it waits for that run instead of starting another. It gives up after 5 minutes.
 
 ```sh
 mmctl health run
@@ -177,7 +178,7 @@ To share the findings as a file, export them as HTML or Markdown with `mmctl hea
 mmctl health export html --output health-report.html
 ```
 
-The report includes resolved and muted findings. Without `--output`, it goes to standard output. Use `--packet` to export a Support Packet without a server connection:
+The report includes resolved and muted findings. Without `--output`, it goes to standard output. Use `--locale` to export it in another language. Use `--packet` to export a Support Packet without a server connection:
 
 ```sh
 mmctl health export md --packet mm_support_packet.zip

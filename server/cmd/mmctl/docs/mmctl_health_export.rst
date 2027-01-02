@@ -24,6 +24,7 @@ Examples
 
     health export html --output health-report.html
     health export md --packet mm_support_packet.zip
+    health export html --locale ja --output health-report.html
 
 Options
 ~~~~~~~
@@ -31,6 +32,7 @@ Options
 ::
 
   -h, --help[=true|false]   help for export
+      --locale string       Language of the report, as a server locale code such as de, ja or pt-BR (default "en")
   -o, --output string       File to write the report to, instead of stdout
       --packet string       Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 
