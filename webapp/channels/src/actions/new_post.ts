@@ -10,7 +10,7 @@ import type {Post} from '@mattermost/types/posts';
 import {
     actionsToMarkChannelAsRead,
     actionsToMarkChannelAsUnread,
-    markChannelAsViewedOnServer,
+    markChannelAsViewedOnServerThrottled,
 } from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
 import {getCurrentChannelId, isManuallyUnread} from 'mattermost-redux/selectors/entities/channels';
@@ -128,7 +128,7 @@ export function setChannelReadAndViewed(dispatch: DispatchFunc, getState: GetSta
 
     if (markAsRead) {
         if (markAsReadOnServer) {
-            dispatch(markChannelAsViewedOnServer(post.channel_id));
+            dispatch(markChannelAsViewedOnServerThrottled(post.channel_id));
         }
 
         return actionsToMarkChannelAsRead(getState, post.channel_id);

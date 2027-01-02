@@ -43,6 +43,7 @@ export type Props = {
         autoUpdateTimezone: (deviceTimezone: string) => void;
         getChannelURLAction: (channelId: string, teamId: string, url: string) => void;
         updateApproximateViewTime: (channelId: string) => void;
+        flushPendingChannelViewOnServer: (keepalive: boolean) => void;
         getCustomProfileAttributeFields: () => void;
     };
     showTermsOfService: boolean;
@@ -230,6 +231,7 @@ export default class LoggedIn extends React.PureComponent<Props> {
         if (doesCookieContainsMMUserId() && this.props.currentChannelId && !this.props.isCurrentChannelManuallyUnread) {
             this.props.actions.updateApproximateViewTime(this.props.currentChannelId);
         }
+        this.props.actions.flushPendingChannelViewOnServer(true);
         WebSocketActions.close();
     };
 }

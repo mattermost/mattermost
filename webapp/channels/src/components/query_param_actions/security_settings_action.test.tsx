@@ -77,6 +77,7 @@ describe('open_security_settings with the passkey enrollment page due', () => {
                         autoUpdateTimezone: jest.fn(),
                         getChannelURLAction: jest.fn(),
                         updateApproximateViewTime: jest.fn(),
+                        flushPendingChannelViewOnServer: jest.fn(),
                         getCustomProfileAttributeFields: jest.fn(),
                     }}
                 >
