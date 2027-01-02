@@ -16,6 +16,7 @@ from datetime import date, datetime, timezone
 from changelog_release import MIGRATIONS_DIR, changelog_path, parse_ls_remote, unreleased_branches
 
 from . import (
+    browsers,
     changelog,
     changelog_run,
     docker_env,
@@ -28,6 +29,7 @@ from . import (
     notice,
     publish,
     release_docs_pr,
+    requirements,
     schedule,
     upgrade_docs,
     version_archive,
@@ -43,6 +45,7 @@ PR_TASKS = ("version-archive", "docker-env", "upgrade-notice", "release-docs")
 # resolve step only says "scheduled".
 SCHEDULED_TASKS = (esr.TASK,)
 TASKS = PR_TASKS + (dot_release.TASK, "github-release") + SCHEDULED_TASKS
+REQUIREMENTS = "requirements"
 SCHEDULED = "scheduled"
 SERVER_REPO = "mattermost/mattermost"
 FINAL_TAG = re.compile(r"v\d+\.\d+\.\d+")
@@ -325,7 +328,7 @@ def run_task(task: str, raw_version: str, env: dict, gh, claude, fetch=None, sle
                     built.notes = result.notes + built.notes
                     result = built
         else:
-            result = build_release_docs(version, env, gh, claude, target, read)
+            result = build_release_docs(version, env, gh, claude, target, read, fetch)
         if result.skipped:
             blocked = f" {target.blocked[0].upper()}{target.blocked[1:]}." if target.blocked else ""
             return Run(result, f"Skipped: {result.skipped}.{blocked}", highlights)
@@ -361,7 +364,7 @@ def run_task(task: str, raw_version: str, env: dict, gh, claude, fetch=None, sle
 
 # ── The release docs PR ─────────────────────────────────────────────────────────────
 
-def build_release_docs(version: Version, env: dict, gh, claude, target, read) -> Result:
+def build_release_docs(version: Version, env: dict, gh, claude, target, read, fetch=None) -> Result:
     result = Result(release_docs_pr.TASK, version.tag)
     days = release_days(gh, result)
     day = days["Server"].get(version.line)
@@ -372,11 +375,33 @@ def build_release_docs(version: Version, env: dict, gh, claude, target, read) ->
         gh.file(SERVER_REPO, release_docs_pr.POSTGRES_REQUIREMENT, branch)
         if gh.branch_sha(SERVER_REPO, branch) else gh.file(SERVER_REPO, release_docs_pr.POSTGRES_REQUIREMENT, target.base))
     upgrade = upgrade_from_marker(env, gh, claude, version, target, result)
-    built = release_docs_pr.build(version, {p: read(p) for p in release_docs_pr.FILES}, env.get("ESR_VERSIONS", ""),
-                                  day, code_minimum, days, upgrade, today_utc(env))
+    files = {p: read(p) for p in release_docs_pr.FILES}
+    data_text = gh.file(SERVER_REPO, requirements.DATA, target.base)
+    data, _ = requirements.load(data_text)
+    minimums = (lambda desktop_page: browsers.findings(gh, fetch or http.fetch, desktop_page, data, day or today_utc(env))) \
+        if data else None
+    built = release_docs_pr.build(version, files, env.get("ESR_VERSIONS", ""),
+                                  day, code_minimum, days, upgrade, today_utc(env),
+                                  requirements_data=data_text,
+                                  requirements_prs=requirements_prs(gh, target.base, result), minimums=minimums)
     built.todos = result.todos + [t for t in built.todos if t not in result.todos]
     built.notes = result.notes + built.notes
     return built
+
+
+def requirements_prs(gh, base: str, result: Result) -> list[str]:
+    """The PRs that changed the software requirements file since the page was last changed."""
+    try:
+        page = gh.commits_for_path(SERVER_REPO, requirements.PAGE, base, limit=1)
+        since = page[0]["date"] if page else None
+        prs = []
+        for commit in gh.commits_for_path(SERVER_REPO, requirements.DATA, base, since):
+            if not page or commit["sha"] != page[0]["sha"]:
+                prs += [f"{SERVER_REPO}#{p['number']}" for p in gh.commit_pulls(SERVER_REPO, commit["sha"])]
+    except GitHubError as err:
+        result.notes.append(f"The PRs that changed {requirements.DATA} could not be listed (GitHub API {err.status}).")
+        return []
+    return list(dict.fromkeys(prs))
 
 
 def upgrade_from_marker(env: dict, gh, claude, version: Version, target, result: Result):
@@ -648,12 +673,159 @@ def check_release_docs_pr(env: dict, gh=None) -> int:
     return 1 if errors else 0
 
 
+def requirements_check(files: dict, code_minimum: int | None, code_where: str, today: date, release_docs: bool = False,
+                       base_page: str | None = None, generated_from: str | None = None, body: str | None = None,
+                       base_data: str | None = None) -> requirements.Check:
+    """The "Software requirements" check on ``files`` (the file and the page, by path).
+
+    A table that doesn't match the file is an error in the release docs PR (its requirements
+    step generated it), and in a PR that edits it by hand (``base_page``: the page on the base
+    branch). A PR that only changes the file leaves the page for the release docs PR: pending.
+    On master (``generated_from``: the file as it was when the page last changed), a table that
+    still matches that older file is pending; anything else was edited by hand.
+
+    The PC web minimums must match the server's unsupported-browser strings (``files`` has
+    browsers.STRINGS). In the release docs PR (``body``: its description, ``base_data``: the file
+    on master), a browser it raises is pending until the server PR after it, and an unticked
+    proposal fails the check."""
+    check = requirements.Check()
+    data, problems = requirements.load(files.get(requirements.DATA))
+    if problems:
+        check.errors += problems
+        return check
+    check.errors += requirements.check_postgres(data, code_minimum, code_where, today)
+    if browsers.STRINGS in files:
+        old = requirements.load(base_data)[0] if base_data else None
+        raised = {name for name in browsers.STRING_BROWSERS
+                  if old and requirements._row(old, "browsers", name) != requirements._row(data, "browsers", name)}
+        errors, pending = requirements.check_strings(data, files[browsers.STRINGS], raised if release_docs else set())
+        check.errors += errors
+        check.pending += pending
+    if release_docs:
+        check.errors += [f"Browser minimum proposal not approved: {p}. Tick it in the PR description, or remove its change "
+                         f"from {requirements.DATA} and the line" for p in requirements.unticked_proposals(body)]
+        check.errors += [f"Browser minimum proposal approved for a value the file no longer sets: {s}. The next run of "
+                         "the release docs PR proposes the file's value again" for s in requirements.stale_ticks(body, data)]
+    marker_problems, differ = requirements.check_page(files.get(requirements.PAGE) or "", data)
+    check.errors += marker_problems
+    page_blocks, _ = requirements.blocks(files.get(requirements.PAGE) or "")
+    base_blocks = requirements.blocks(base_page)[0] if base_page is not None else None
+    old_data = requirements.load(generated_from)[0] if generated_from else None
+    old_render = requirements.render(old_data) if old_data else {}
+    for name in differ:
+        title = requirements.SECTIONS[name]
+        if release_docs:
+            check.errors.append(f"{title}: the table doesn't match {requirements.DATA}. It was edited by hand, or the "
+                                "file changed after this PR was generated; the next run of the release docs PR fixes "
+                                "the second")
+        elif base_blocks is not None and page_blocks.get(name) != base_blocks.get(name):
+            check.errors.append(f"{title}: edited by hand between the requirements markers. Change "
+                                f"{requirements.DATA} instead")
+        elif base_blocks is not None or (name in old_render and
+                                         page_blocks.get(name) == requirements._wrap(name, old_render[name])):
+            check.pending.append(f"{title}: {requirements.DATA} changed; the next release docs PR updates the page")
+        else:
+            check.errors.append(f"{title}: edited by hand between the requirements markers. Change "
+                                f"{requirements.DATA} instead")
+    return check
+
+
+def check_requirements(env: dict, gh=None) -> int:
+    """The "Software requirements" check, run in a checkout: in a PR (BASE_REF is its base
+    commit), in the release docs PR (HEAD_REF is its branch), or on master on a schedule."""
+    import subprocess
+
+    root = env.get("REPO_ROOT") or subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                                                  text=True).stdout.strip()
+
+    def on_disk(path: str) -> str | None:
+        full = os.path.join(root, path)
+        if not os.path.exists(full):
+            return None
+        with open(full, encoding="utf-8") as f:
+            return f.read()
+
+    files = {p: on_disk(p) for p in (requirements.DATA, requirements.PAGE, browsers.STRINGS)}
+    match = RELEASE_DOCS_BRANCH.match(env.get("HEAD_REF", ""))
+    code, where = on_disk(requirements.POSTGRES_CODE), "this branch"
+    base_page = generated_from = body = base_data = None
+    pull_request = env.get("EVENT_NAME") == "pull_request"
+    if match or not pull_request:
+        gh = gh or GitHub(env.get("GITHUB_TOKEN", ""))
+    if match:
+        version = Version.parse(match.group(1))
+        branch = f"release-{version.major}.{version.minor}"
+        if gh.branch_sha(SERVER_REPO, branch):
+            code, where = gh.file(SERVER_REPO, requirements.POSTGRES_CODE, branch), branch
+        pulls = [p for p in gh.pulls_for_branch(SERVER_REPO, env["HEAD_REF"]) if p.get("state") == "open"]
+        body = pulls[0].get("body") or "" if pulls else ""
+        base_data = gh.file(SERVER_REPO, requirements.DATA, gh.default_branch(SERVER_REPO))
+    elif pull_request:
+        shown = subprocess.run(["git", "-C", root, "show", f"{env.get('BASE_REF') or 'HEAD^1'}:{requirements.PAGE}"],
+                               capture_output=True, text=True)
+        base_page = shown.stdout if shown.returncode == 0 else ""
+    else:
+        repo = env.get("GITHUB_REPOSITORY") or SERVER_REPO
+        sha = gh.last_commit_for_path(repo, requirements.PAGE, env.get("GITHUB_REF_NAME") or "master")
+        generated_from = gh.file(repo, requirements.DATA, sha) if sha else None
+    check = requirements_check(files, requirements.postgres_minimum(code), where, today_utc(env), bool(match),
+                               base_page, generated_from, body, base_data)
+    lines = [f"## Software requirements: {check.status}", ""]
+    lines += [f"- Drift: {e}" for e in check.errors] + [f"- Pending: {p}" for p in check.pending]
+    if not check.errors and not check.pending:
+        lines.append(f"- The page matches `{requirements.DATA}`, and the PostgreSQL minimum and browser strings "
+                     "match the server.")
+    text = "\n".join(lines) + "\n"
+    print(text)
+    if env.get("GITHUB_STEP_SUMMARY"):
+        with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(text)
+    for error in check.errors:
+        print(f"::error title=Software requirements drift::{error}")
+    for pending in check.pending:
+        print(f"::notice title=Software requirements pending::{pending}")
+    return 1 if check.errors else 0
+
+
+def generate_requirements(env: dict) -> int:
+    """Regenerate the page's tables from the file in this checkout (optional in a PR that changes it)."""
+    import subprocess
+
+    root = env.get("REPO_ROOT") or subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                                                  text=True).stdout.strip()
+    with open(os.path.join(root, requirements.DATA), encoding="utf-8") as f:
+        data, problems = requirements.load(f.read())
+    page_path = os.path.join(root, requirements.PAGE)
+    with open(page_path, encoding="utf-8") as f:
+        page = f.read()
+    if not problems:
+        generated, problems = requirements.generate(page, data)
+    for problem in problems:
+        print(f"::error title=Software requirements::{problem}")
+    if problems:
+        return 1
+    rows = requirements.changed_rows(page, generated)
+    with open(page_path, "w", encoding="utf-8") as f:
+        f.write(generated)
+    print("\n".join(f"- {row}" for row in rows) or "No row changed: the page already matches the file.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="release_docs")
-    parser.add_argument("command", choices=("resolve", "run", "check"))
-    parser.add_argument("task", choices=TASKS)
+    parser.add_argument("command", choices=("resolve", "run", "check", "generate"))
+    parser.add_argument("task", choices=TASKS + (REQUIREMENTS,))
     args = parser.parse_args(argv)
     env = dict(os.environ)
+
+    if args.task == REQUIREMENTS:
+        if args.command == "check":
+            return check_requirements(env)
+        if args.command == "generate":
+            return generate_requirements(env)
+        parser.error(f"{REQUIREMENTS} is a step of {release_docs_pr.TASK} and a check: use check or generate")
+    if args.command == "generate":
+        parser.error(f"generate is only for {REQUIREMENTS}")
 
     if args.command == "check":
         if args.task == release_docs_pr.TASK:

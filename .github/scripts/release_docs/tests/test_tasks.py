@@ -164,25 +164,6 @@ DESKTOP = """| **Release** | **Support** | **Compatible with** |
 | v6.3 [Download](x) | Released: 2026-08-14<br/>Support Ends: 2026-11-15 | [v12.0](./x) |
 """
 
-POSTGRES = """future PostgreSQL minimum version increases as follows:
-
-<table>
-<tbody>
-<tr>
-<td><a href={useBaseUrl('/product-overview/mattermost-v11-changelog#release-v11-7-extended-support-release')}>v11.7 ESR</a></td>
-<td>2026-5-15</td>
-<td>14.x (EOL 2026-11-12)</td>
-</tr>
-<tr>
-<td><a href={useBaseUrl('/product-overview/mattermost-v12-changelog#release-v12-0-major-release')}>v12.0</a></td>
-<td>2026-10-16</td>
-<td>15.x (EOL 2027-11-11)</td>
-</tr>
-</tbody>
-</table>
-"""
-
-
 class ReleaseDocsTest(unittest.TestCase):
     def setUp(self):
         self.result = release_docs_pr.Result("release-docs", "v12.2.0")
@@ -230,15 +211,26 @@ class ReleaseDocsTest(unittest.TestCase):
         self.assertIn("no longer supported", self.result.todos[0])
 
     def test_postgres_rows(self):
-        regular = release_docs_pr.add_postgres_row(POSTGRES, Version.parse("v12.2.0"), ESR, date(2026, 12, 16), 15, self.result)
-        self.assertEqual(regular, POSTGRES)
-        esr = release_docs_pr.add_postgres_row(POSTGRES, Version.parse("v12.4.0"), ESR, date(2027, 2, 16), 15, self.result)
-        self.assertIn(">v12.4 ESR</a></td>\n<td>2027-2-16</td>\n<td>15.x (EOL 2027-11-11)</td>\n</tr>\n</tbody>", esr)
-        raised = release_docs_pr.add_postgres_row(POSTGRES, Version.parse("v12.2.0"), ESR, date(2026, 12, 16), 16, self.result)
-        self.assertIn(">v12.2</a></td>\n<td>2026-12-16</td>\n<td>16.x</td>", raised)
+        data = real_docs()[release_docs_pr.REQUIREMENTS_DATA]
+        regular = release_docs_pr.add_postgres_row(data, Version.parse("v12.2.0"), ESR, date(2026, 12, 16), 15, self.result)
+        self.assertEqual(regular, data)
+        esr = release_docs_pr.add_postgres_row(data, Version.parse("v12.4.0"), ESR, date(2027, 2, 16), 15, self.result)
+        self.assertIn("    - {version: v12.4, esr: true, released: 2027-02-16, minimum: 15, eol: 2027-11-11, link: "
+                      '"/product-overview/mattermost-v12-changelog#release-v12-4-extended-support-release"}\n\n', esr)
+        raised = release_docs_pr.add_postgres_row(data, Version.parse("v12.2.0"), ESR, date(2026, 12, 16), 16, self.result)
+        self.assertIn("    - {version: v12.2, esr: false, released: 2026-12-16, minimum: 16, link: ", raised)
         self.assertEqual(release_docs_pr.add_postgres_row(esr, Version.parse("v12.4.0"), ESR, date(2027, 2, 16), 15, self.result), esr)
-        release_docs_pr.add_postgres_row(POSTGRES, Version.parse("v12.4.0"), ESR, date(2027, 2, 16), None, self.result)
+        release_docs_pr.add_postgres_row(data, Version.parse("v12.4.0"), ESR, date(2027, 2, 16), None, self.result)
         self.assertIn("MinimumPostgresMajorVersion not found", self.result.todos[0])
+
+    def test_esr_row_on_the_page_comes_from_the_file(self):
+        files = real_docs()
+        page, data = release_docs_pr.update_requirements(files[release_docs_pr.REQUIREMENTS],
+                                                         files[release_docs_pr.REQUIREMENTS_DATA], Version.parse("v12.4.0"),
+                                                         ESR, date(2027, 2, 16), 15, self.result)
+        self.assertIn(">v12.4 ESR</a></td>\n<td>2027-2-16</td>\n<td>15.x (EOL 2027-11-11)</td>\n</tr>\n</tbody>", page)
+        self.assertEqual(self.result.requirements, ["Minimum PostgreSQL by release, v12.4 ESR: added (2027-2-16, 15.x (EOL 2027-11-11))"])
+        self.assertEqual(self.result.todos, [])
 
     def test_postgres_minimum_from_config_go(self):
         self.assertEqual(release_docs_pr.postgres_minimum("const (\n\tMinimumPostgresMajorVersion = 15\n)"), 15)
@@ -262,7 +254,9 @@ class ReleaseDocsTest(unittest.TestCase):
                 "Mobile": {(2, 46): date(2026, 11, 16)}, "Desktop": {(6, 4): date(2026, 11, 16)}}
         first = release_docs_pr.build(Version.parse("v12.2.0"), files, ESR, date(2026, 12, 16), 15, days)
         self.assertEqual(sorted(first.files), sorted(set(release_docs_pr.FILES) - {
-            release_docs_pr.REQUIREMENTS, release_docs_pr.DESKTOP_RELEASES, release_docs_pr.MOBILE_RELEASES}))
+            release_docs_pr.REQUIREMENTS, release_docs_pr.REQUIREMENTS_DATA, release_docs_pr.DESKTOP_RELEASES,
+            release_docs_pr.MOBILE_RELEASES}))
+        self.assertIn("- No row changed: the tables already match the file.", first.body)
         self.assertIn("the newest Desktop App release (v6.3) is no longer supported", first.todos[0])
         for path in (release_docs_pr.UI_ADA_CHANGELOG, release_docs_pr.UPGRADE_NOTES, release_docs_pr.DEPRECATED_FEATURES):
             self.assertIn(f"{{/* {release_docs_pr.PLACEHOLDER_MARKER}: v12.2", first.files[path])

@@ -159,7 +159,7 @@ class ReleaseDocsTaskTest(unittest.TestCase):
         gh.add_repo(cli.SERVER_REPO, {**real_docs(), release_docs_pr.POSTGRES_REQUIREMENT: "\tMinimumPostgresMajorVersion = 15\n"})
         gh.milestone_list[cli.SERVER_REPO] = milestones
         env = {"EVENT_NAME": "workflow_dispatch", "ESR_VERSIONS": ESR, "MODE": "dry_run", "NOW": "2026-10-28", **(env or {})}
-        return cli.run_task("release-docs", "v12.1.0", env, gh, None)
+        return cli.run_task("release-docs", "v12.1.0", env, gh, None, fetch=lambda url, method="GET": (0, ""))
 
     def test_release_day_is_the_milestones_due_date(self):
         run = self.run_release_docs([{"title": "v12.1.0", "due_on": "2026-11-13T08:00:00Z"},

@@ -1,0 +1,88 @@
+# Minimum software requirements for Mattermost, published on software-hardware-requirements.mdx.
+#
+# The tables and lines between the {/* requirements:start NAME */} and {/* requirements:end */}
+# markers on that page are generated from this file by the release docs PR. Change a minimum
+# here, never on the page: an edit inside the markers fails the "Software requirements" check.
+# How to drop a version: _software-requirements.README.md, next to this file.
+#
+# Versions with a dot are quoted ("18.0", "22.04") so YAML keeps them as written.
+
+# Desktop apps table: the operating systems each app build supports.
+desktop_apps:
+  - os: Windows
+    self_hosted: Windows 11+
+    cloud: Windows 11+
+  - os: Mac
+    self_hosted: macOS 15+
+    cloud: macOS 15+
+  - os: Linux
+    self_hosted: Ubuntu LTS releases 22.04 or later
+    cloud: Ubuntu LTS releases 22.04 or later
+
+# PC web table: the minimum browser versions (shown as "v156+"). These must match the server's
+# web.error.unsupported_browser.min_browser_version.* strings in server/i18n/en.json. The release
+# docs PR proposes higher browser and mobile minimums from public sources (rules in the README).
+browsers:
+  - browser: Chrome
+    self_hosted: 156
+    cloud: 156
+  - browser: Firefox
+    self_hosted: 153
+    cloud: 153
+  - browser: Safari
+    self_hosted: 27
+    cloud: 27
+  - browser: Edge
+    self_hosted: 156
+    cloud: 156
+
+# Mobile apps table: the minimum iOS and Android versions.
+mobile_apps:
+  ios: "18.0"
+  android: "11"
+
+# Mobile web table: the minimum OS, and the browsers on it. chrome is Chrome on iOS and Android.
+mobile_web:
+  ios: "18.0"
+  safari: 18
+  chrome: 156
+  android: "11"
+
+# Mattermost server operating systems, in the order the page lists them.
+server_os:
+  - Ubuntu 22.04+
+  - Debian Bookworm+
+  - CentOS Stream 9+
+  - Red Hat Enterprise Linux 9+
+  - Oracle Linux 9+
+
+# PostgreSQL support policy:
+# - The minimum PostgreSQL version changes only at an Extended Support Release (ESR), when the
+#   oldest version Mattermost supports reaches its community end of life.
+# - Customers get nine months' notice: announce a new minimum (a row in esr_table and on the
+#   page) at least nine months before the ESR that requires it.
+# - minimum must match MinimumPostgresMajorVersion in server/public/model/config.go. The
+#   "Software requirements" check fails when they differ.
+#
+# esr_table is the "Minimum PostgreSQL Version" table, oldest first. A row is added for each
+# ESR, and for any release that changes the minimum (v10.6, before this policy applied to ESRs
+# only). eol is the PostgreSQL major's end of life, when the page shows it. The release docs PR
+# adds the row for its release.
+postgresql:
+  minimum: 15
+  esr_table:
+    - {version: v9.11, esr: true, released: 2024-08-16, minimum: 11, link: "/product-overview/unsupported-legacy-releases#release-v9-11-extended-support-release"}
+    - {version: v10.5, esr: true, released: 2025-02-14, minimum: 11, link: "/product-overview/mattermost-v10-changelog#release-v10-5-extended-support-release"}
+    - {version: v10.6, esr: false, released: 2025-03-14, minimum: 13, link: "/product-overview/mattermost-v10-changelog#release-v10-6-feature-release"}
+    - {version: v10.11, esr: true, released: 2025-08-15, minimum: 13, link: "/product-overview/mattermost-v10-changelog#release-v10-11-extended-support-release"}
+    - {version: v11.7, esr: true, released: 2026-05-15, minimum: 14, eol: 2026-11-12, link: "/product-overview/mattermost-v11-changelog#release-v11-7-extended-support-release"}
+    - {version: v12.0, esr: false, released: 2026-10-16, minimum: 15, eol: 2027-11-11, link: "/product-overview/mattermost-v12-changelog#release-v12-0-major-release"}
+
+# Enterprise search: the supported Elasticsearch majors and the minimum OpenSearch major.
+# opensearch_minimum_as_of is the release that set opensearch_minimum. When you change the
+# minimum, set it to `pending`: the release docs PR fills in its release and Release Day.
+search:
+  elasticsearch: ["8", "9"]
+  recommended: Elasticsearch v9.x or AWS OpenSearch
+  opensearch_minimum: "2"
+  opensearch_minimum_as_of: {version: v12.0, released: 2026-10-16}
