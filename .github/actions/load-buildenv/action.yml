@@ -32,7 +32,7 @@ runs:
       id: download
       if: ${{ inputs.fips-enabled != 'true' }}
       continue-on-error: true
-      uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: ${{ env.BUILDENV_ARTIFACT }}
         path: ${{ env.BUILDENV_TMPDIR }}/
@@ -44,7 +44,7 @@ runs:
       id: download-fips
       if: ${{ inputs.fips-enabled == 'true' }}
       continue-on-error: true
-      uses: actions/download-artifact@70fc10c6e5e1ce46ad2ea6f2b72d43f7d47b13c3 # v8.0.0
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: ${{ env.BUILDENV_FIPS_ARTIFACT }}
         path: ${{ env.BUILDENV_TMPDIR }}/
