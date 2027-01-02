@@ -36,6 +36,7 @@ func TestPluginAccessControlGobSafety(t *testing.T) {
 	actingUserID := th.BasicUser.Id
 
 	t.Run("fields autocomplete response including native attribute fields", func(t *testing.T) {
+		enablePluginAccessControl(t, th)
 		th.App.Srv().ch.AccessControl = &mocks.AccessControlServiceInterface{}
 
 		fields, appErr := th.App.GetPluginAccessControlFieldsAutocomplete(th.Context, testAgentsPluginID, actingUserID, "", 100)
