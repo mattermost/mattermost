@@ -5,10 +5,14 @@ import React from 'react';
 
 import type {UserProfile} from '@mattermost/types/users';
 
+import {Client4} from 'mattermost-redux/client';
+
 import {getAllLanguages} from 'i18n/i18n';
-import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import UserSettingsDisplay from './user_settings_display';
+
+import ConnectedUserSettingsDisplay from './index';
 
 jest.mock('./manage_timezones', () => ({
     __esModule: true,
@@ -296,6 +300,21 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         expect(radioA).toBeChecked();
     });
 
+    test('should show the Timezone setting while automatic timezone is being updated', () => {
+        const props = {
+            ...requiredProps,
+            shouldAutoUpdateTimezone: true,
+            userTimezone: {
+                useAutomaticTimezone: 'true',
+                automaticTimezone: '',
+                manualTimezone: '',
+            },
+        };
+        renderWithContext(<UserSettingsDisplay {...props}/>);
+
+        expect(screen.getByText('Timezone')).toBeVisible();
+    });
+
     test('should show the collapse category with unread channels setting', () => {
         renderWithContext(<UserSettingsDisplay {...requiredProps}/>);
 
@@ -324,5 +343,71 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             name: 'collapse_category_with_unreads',
             value: 'true',
         }]));
+    });
+});
+
+describe('components/user_settings/display/UserSettingsDisplay timezone visibility', () => {
+    const emptyAutomaticTimezone = {
+        automaticTimezone: '',
+        manualTimezone: '',
+        useAutomaticTimezone: 'true',
+    };
+
+    const user = {
+        id: 'user_id',
+        username: 'username',
+        locale: 'en',
+        roles: '',
+        timezone: emptyAutomaticTimezone,
+    } as UserProfile;
+
+    const connectedProps = {
+        user,
+        updateSection: jest.fn(),
+        activeSection: '',
+        closeModal: jest.fn(),
+        collapseModal: jest.fn(),
+    };
+
+    const state = {
+        entities: {
+            users: {
+                currentUserId: user.id,
+                profiles: {
+                    [user.id]: user,
+                },
+            },
+            general: {
+                config: {
+                    EnableThemeSelection: 'true',
+                    EnableLinkPreviews: 'true',
+                    DefaultClientLocale: 'en',
+                },
+                license: {},
+            },
+            preferences: {myPreferences: {}},
+        },
+    };
+
+    beforeEach(() => {
+        // Keep the stored timezone at the empty automatic value so the test
+        // observes Display Settings while that database value is still in effect.
+        jest.spyOn(Client4, 'patchMe').mockResolvedValue(user);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test('shows the Timezone option when timezone is empty automatic', async () => {
+        renderWithContext(<ConnectedUserSettingsDisplay {...connectedProps}/>, state);
+
+        await waitFor(() => {
+            expect(Client4.patchMe).toHaveBeenCalled();
+        });
+
+        expect(screen.getByText('Clock Display')).toBeVisible();
+        expect(screen.getByText('Timezone')).toBeVisible();
+        expect(document.querySelector('#timezoneEdit')).toBeVisible();
     });
 });

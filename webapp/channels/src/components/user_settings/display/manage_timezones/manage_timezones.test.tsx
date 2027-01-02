@@ -86,4 +86,160 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
         expect(updateSection).toHaveBeenCalled();
         expect(updateSection).toHaveBeenCalledWith('');
     });
+
+    test('does not overwrite a detected automatic timezone when saving without edits', async () => {
+        const updateMe = jest.fn(() => Promise.resolve({data: true}));
+        const updateSection = jest.fn();
+        const detectedTimezone = 'America/New_York';
+        const detectedTimezoneLabel = '(UTC-05:00) Eastern Time (US & Canada)';
+        const props = {
+            ...requiredProps,
+            updateSection,
+            useAutomaticTimezone: true,
+            automaticTimezone: '',
+            manualTimezone: '',
+            timezoneLabel: '',
+            timezones: [{
+                value: 'Eastern Standard Time',
+                abbr: 'EST',
+                offset: -5,
+                isdst: false,
+                text: detectedTimezoneLabel,
+                utc: [detectedTimezone],
+            }],
+            actions: {...requiredProps.actions, updateMe},
+        };
+        const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
+
+        rerender(
+            <ManageTimezones
+                {...props}
+                automaticTimezone={detectedTimezone}
+                timezoneLabel={detectedTimezoneLabel}
+            />,
+        );
+
+        expect(screen.getByText(detectedTimezoneLabel)).toBeVisible();
+
+        await userEvent.click(screen.getByTestId('saveSetting'));
+
+        expect(updateMe).not.toHaveBeenCalled();
+        expect(updateSection).toHaveBeenCalledWith('');
+    });
+
+    test('preserves a manual timezone edit when automatic timezone detection completes', async () => {
+        const updateMe = jest.fn(() => Promise.resolve({data: true}));
+        const detectedTimezone = 'America/New_York';
+        const detectedTimezoneLabel = '(UTC-05:00) Eastern Time (US & Canada)';
+        const manualTimezone = 'Europe/London';
+        const manualTimezoneLabel = '(UTC) London';
+        const props = {
+            ...requiredProps,
+            useAutomaticTimezone: true,
+            automaticTimezone: '',
+            manualTimezone: '',
+            timezoneLabel: '',
+            timezones: [
+                {
+                    value: 'Eastern Standard Time',
+                    abbr: 'EST',
+                    offset: -5,
+                    isdst: false,
+                    text: detectedTimezoneLabel,
+                    utc: [detectedTimezone],
+                },
+                {
+                    value: 'GMT Standard Time',
+                    abbr: 'GMT',
+                    offset: 0,
+                    isdst: false,
+                    text: manualTimezoneLabel,
+                    utc: [manualTimezone],
+                },
+            ],
+            actions: {...requiredProps.actions, updateMe},
+        };
+        const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
+
+        await userEvent.click(screen.getByRole('checkbox', {name: /automatic/i}));
+        await userEvent.click(screen.getByRole('combobox', {name: 'Timezone'}));
+        await userEvent.click(screen.getByText(manualTimezoneLabel));
+
+        rerender(
+            <ManageTimezones
+                {...props}
+                automaticTimezone={detectedTimezone}
+                timezoneLabel={detectedTimezoneLabel}
+            />,
+        );
+
+        expect(screen.getByText(manualTimezoneLabel)).toBeVisible();
+
+        await userEvent.click(screen.getByTestId('saveSetting'));
+
+        expect(updateMe).toHaveBeenCalledWith({
+            ...props.user,
+            timezone: {
+                useAutomaticTimezone: 'false',
+                automaticTimezone: detectedTimezone,
+                manualTimezone,
+            },
+        });
+    });
+
+    test('keeps the local automatic timezone when the saved manual label changes', async () => {
+        const browserTimezone = 'America/New_York';
+        const browserTimezoneLabel = '(UTC-05:00) Eastern Time (US & Canada)';
+        const savedManualTimezone = 'Europe/London';
+        const updatedManualTimezone = 'Asia/Hong_Kong';
+        const updatedManualTimezoneLabel = '(UTC+08:00) Hong Kong';
+        const props = {
+            ...requiredProps,
+            useAutomaticTimezone: false,
+            automaticTimezone: '',
+            manualTimezone: savedManualTimezone,
+            timezoneLabel: '(UTC) London',
+            timezones: [
+                {
+                    value: 'Eastern Standard Time',
+                    abbr: 'EST',
+                    offset: -5,
+                    isdst: false,
+                    text: browserTimezoneLabel,
+                    utc: [browserTimezone],
+                },
+                {
+                    value: 'GMT Standard Time',
+                    abbr: 'GMT',
+                    offset: 0,
+                    isdst: false,
+                    text: '(UTC) London',
+                    utc: [savedManualTimezone],
+                },
+                {
+                    value: 'Hong Kong Standard Time',
+                    abbr: 'HKT',
+                    offset: 8,
+                    isdst: false,
+                    text: updatedManualTimezoneLabel,
+                    utc: [updatedManualTimezone],
+                },
+            ],
+        };
+        const {rerender} = renderWithContext(<ManageTimezones {...props}/>);
+
+        await userEvent.click(screen.getByRole('checkbox', {name: /automatic/i}));
+        expect(screen.getByText(browserTimezoneLabel)).toBeVisible();
+
+        rerender(
+            <ManageTimezones
+                {...props}
+                manualTimezone={updatedManualTimezone}
+                timezoneLabel={updatedManualTimezoneLabel}
+            />,
+        );
+
+        expect(screen.getByText(browserTimezoneLabel)).toBeVisible();
+        expect(screen.queryByText(updatedManualTimezoneLabel)).not.toBeInTheDocument();
+    });
 });

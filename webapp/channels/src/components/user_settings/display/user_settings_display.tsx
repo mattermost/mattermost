@@ -851,43 +851,40 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             }),
         });
 
-        let timezoneSelection;
-        if (!this.props.shouldAutoUpdateTimezone) {
-            const userTimezone = this.props.userTimezone;
-            const active = this.props.activeSection === 'timezone';
-            let max = null;
-            if (active) {
-                max = (
-                    <ManageTimezones
-                        user={this.props.user}
-                        useAutomaticTimezone={Boolean(userTimezone.useAutomaticTimezone)}
-                        automaticTimezone={userTimezone.automaticTimezone}
-                        manualTimezone={userTimezone.manualTimezone}
-                        updateSection={this.updateSection}
-                        adminMode={this.props.adminMode}
-                    />
-                );
-            }
-            timezoneSelection = (
-                <div>
-                    <SettingItem
-                        active={active}
-                        areAllSectionsInactive={this.props.activeSection === ''}
-                        title={
-                            <FormattedMessage
-                                id='user.settings.display.timezone'
-                                defaultMessage='Timezone'
-                            />
-                        }
-                        describe={this.props.timezoneLabel}
-                        section={'timezone'}
-                        updateSection={this.updateSection}
-                        max={max}
-                    />
-                    <div className='divider-dark'/>
-                </div>
+        const userTimezone = this.props.userTimezone;
+        const timezoneActive = this.props.activeSection === 'timezone';
+        let timezoneMax = null;
+        if (timezoneActive) {
+            timezoneMax = (
+                <ManageTimezones
+                    user={this.props.user}
+                    useAutomaticTimezone={Boolean(userTimezone.useAutomaticTimezone)}
+                    automaticTimezone={userTimezone.automaticTimezone}
+                    manualTimezone={userTimezone.manualTimezone}
+                    updateSection={this.updateSection}
+                    adminMode={this.props.adminMode}
+                />
             );
         }
+        const timezoneSelection = (
+            <div>
+                <SettingItem
+                    active={timezoneActive}
+                    areAllSectionsInactive={this.props.activeSection === ''}
+                    title={
+                        <FormattedMessage
+                            id='user.settings.display.timezone'
+                            defaultMessage='Timezone'
+                        />
+                    }
+                    describe={this.props.timezoneLabel}
+                    section={'timezone'}
+                    updateSection={this.updateSection}
+                    max={timezoneMax}
+                />
+                <div className='divider-dark'/>
+            </div>
+        );
 
         const messageDisplaySection = this.createSection({
             section: Preferences.MESSAGE_DISPLAY,
