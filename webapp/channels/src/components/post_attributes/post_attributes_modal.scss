@@ -60,8 +60,7 @@
     }
 
     &__rows,
-    &__empty,
-    &__add {
+    &__empty {
         margin-inline-start: 44px;
     }
 
@@ -121,9 +120,12 @@
         line-height: var(--line-height-75);
     }
 
-    // A Compass `Button`, which draws itself; this only places it.
+    // A Compass `Button`, which draws itself; this only places it. It is pulled
+    // out by its inline padding (`small` compact) so its plus lines up with the
+    // attribute names rather than its edge.
     &__add {
         align-self: flex-start;
+        margin-inline-start: calc(44px - var(--spacing-s));
     }
 }
 
