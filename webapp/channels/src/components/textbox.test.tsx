@@ -5,7 +5,7 @@ import React from 'react';
 
 import Textbox, {type Props} from 'components/textbox/textbox';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 jest.mock('components/suggestion/suggestion_box', () => {
@@ -89,6 +89,25 @@ describe('components/TextBox', () => {
         createMessage: '',
         characterLimit: 0,
     };
+
+    test('should render Markdown only while preview is open', () => {
+        const {rerender} = renderWithContext(<Textbox {...baseProps}/>);
+        const draft = {...baseProps, value: '**hello**'};
+
+        rerender(<Textbox {...draft}/>);
+        expect(screen.queryByTestId('post-markdown')).not.toBeInTheDocument();
+
+        rerender(
+            <Textbox
+                {...draft}
+                preview={true}
+            />,
+        );
+        expect(screen.getByTestId('post-markdown')).toHaveTextContent(draft.value);
+
+        rerender(<Textbox {...draft}/>);
+        expect(screen.queryByTestId('post-markdown')).not.toBeInTheDocument();
+    });
 
     test('should throw error when value is too long', () => {
         const emptyFunction = jest.fn();

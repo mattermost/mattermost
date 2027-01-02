@@ -307,11 +307,13 @@ export default class Textbox extends React.PureComponent<Props> {
                     onKeyDown={this.handleKeyDown}
                     onBlur={this.handleBlur}
                 >
-                    <PostMarkdown
-                        message={this.props.value}
-                        channelId={this.props.channelId}
-                        imageProps={{hideUtilities: true}}
-                    />
+                    {this.props.preview && (
+                        <PostMarkdown
+                            message={this.props.value}
+                            channelId={this.props.channelId}
+                            imageProps={{hideUtilities: true}}
+                        />
+                    )}
                 </div>
                 <SuggestionBox
                     ref={this.message}
