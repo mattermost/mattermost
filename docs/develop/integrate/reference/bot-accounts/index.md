@@ -23,7 +23,7 @@ Note that currently:
   - Only System Admins or plugins can create or manage bot accounts.
   - In Mattermost Enterprise Edition, service accounts without an email address pulled from LDAP or SAML systems are not yet supported.
 
-If you would like to see improvements to bot accounts, [let us know in the Feature Proposal Forum](https://mattermost.uservoice.com).
+If you would like to see improvements to bot accounts, [let us know in the Feature Proposal Forum](https://forum.mattermost.com/).
 
 ## Configuration settings
 

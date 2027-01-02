@@ -13,7 +13,7 @@ body:
         required: true
       - label: "This issue is not a troubleshooting question. Troubleshooting questions go here: https://forum.mattermost.com/c/trouble-shoot/16."
         required: true
-      - label: "This issue is not a feature request. You can request features and make product suggestions here: https://mattermost.uservoice.com/forums/306457-general/."
+      - label: "This issue is not a feature request. You can request features and make product suggestions here: https://forum.mattermost.com/."
         required: true
       - label: This issue reproduces on one of the [currently supported server versions](https://docs.mattermost.com/about/mattermost-server-releases.html#latest-releases).
         required: true
