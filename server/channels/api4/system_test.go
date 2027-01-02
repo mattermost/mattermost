@@ -4,6 +4,7 @@
 package api4
 
 import (
+	"archive/zip"
 	"bytes"
 	"cmp"
 	"context"
@@ -464,6 +465,14 @@ func smtpPlainAuthRecorder(t *testing.T) (string, <-chan string) {
 	return strconv.Itoa(listener.Addr().(*net.TCPAddr).Port), passwords
 }
 
+// generateTestSupportPacket generates a Support Packet and removes what it leaves behind when the test ends.
+func generateTestSupportPacket(t *testing.T, th *TestHelper, options *model.SupportPacketOptions) []model.FileData {
+	t.Helper()
+	fileDatas, cleanup := th.App.GenerateSupportPacket(th.Context, options)
+	t.Cleanup(cleanup)
+	return fileDatas
+}
+
 func TestGenerateSupportPacket(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -483,6 +492,24 @@ func TestGenerateSupportPacket(t *testing.T) {
 			d, err := io.ReadAll(file)
 			require.NoError(t, err)
 			assert.NotZero(t, len(d))
+
+			// The packet is written to a temporary file before it is sent; it must be a complete zip
+			// with the streamed server log in it.
+			z, err := zip.NewReader(bytes.NewReader(d), int64(len(d)))
+			require.NoError(t, err)
+			var logFile *zip.File
+			for _, f := range z.File {
+				if f.Name == "mattermost.log" {
+					logFile = f
+				}
+			}
+			require.NotNil(t, logFile, "the packet should include mattermost.log")
+			lr, err := logFile.Open()
+			require.NoError(t, err)
+			logData, err := io.ReadAll(lr)
+			require.NoError(t, err)
+			require.NoError(t, lr.Close())
+			assert.NotEmpty(t, logData)
 
 			// Verify that the Cache-Control header is set to prevent caching
 			assert.Equal(t, "no-cache, no-store, must-revalidate", resp.Header.Get("Cache-Control"))

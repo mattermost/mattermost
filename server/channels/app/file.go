@@ -1389,39 +1389,87 @@ func (a *App) CopyFileInfos(rctx request.CTX, userID string, fileIDs []string) (
 	return newFileIds, nil
 }
 
-// WriteZipFile writes a zip file to the provided writer from the provided file data.
+// WriteZipFile writes a zip file to the provided writer from the provided file data. Each file is
+// streamed into the zip, so files set with Open are never held in memory. A file that cannot be
+// read does not stop the zip: its entry holds what was read, and the read errors are returned
+// once the zip is written. An error writing the zip is returned instead.
 func (a *App) WriteZipFile(w io.Writer, fileDatas []model.FileData) error {
-	zipWriter := zip.NewWriter(w)
-
-	// Populate zip file with file data
-	err := populateZipfile(zipWriter, fileDatas)
-	if err != nil {
-		return fmt.Errorf("failed to populate zip file: %w", err)
+	zw := zip.NewWriter(w)
+	readErr, err := writeZipEntries(zw, fileDatas)
+	if err = closeZip(zw, err); err != nil {
+		return fmt.Errorf("failed to write zip file: %w", err)
 	}
-
-	return nil
+	return readErr
 }
 
-// This is a implementation of Go's example of writing files to zip (with slight modification)
-// https://golang.org/src/archive/zip/example_test.go
-func populateZipfile(w *zip.Writer, fileDatas []model.FileData) error {
-	defer w.Close()
+// writeZipEntries streams each file into zw. It returns the files' read errors, joined, separately
+// from err, the first error writing to zw, which stops it.
+func writeZipEntries(zw *zip.Writer, fileDatas []model.FileData) (readErr, err error) {
+	var readErrs []error
 	for _, fd := range fileDatas {
-		f, err := w.CreateHeader(&zip.FileHeader{
-			Name:     fd.Filename,
-			Method:   zip.Deflate,
-			Modified: time.Now(),
-		})
+		f, err := createZipEntry(zw, fd.Filename)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
-		_, err = f.Write(fd.Body)
+		fileReadErr, err := copyFileData(f, &fd)
 		if err != nil {
-			return err
+			return nil, err
+		}
+		if fileReadErr != nil {
+			readErrs = append(readErrs, fmt.Errorf("failed to read %s: %w", fd.Filename, fileReadErr))
 		}
 	}
-	return nil
+	return errors.Join(readErrs...), nil
+}
+
+func createZipEntry(zw *zip.Writer, name string) (io.Writer, error) {
+	return zw.CreateHeader(&zip.FileHeader{
+		Name:     name,
+		Method:   zip.Deflate,
+		Modified: time.Now(),
+	})
+}
+
+// closeZip closes zw unless err, an earlier error writing to it, is set. Close writes what is
+// still buffered and the zip's central directory, so its error matters.
+func closeZip(zw *zip.Writer, err error) error {
+	if err != nil {
+		zw.Close()
+		return err
+	}
+	return zw.Close()
+}
+
+// readErrRecorder records the error from reading r, so that a failed io.Copy can be told apart
+// from a failure to write.
+type readErrRecorder struct {
+	r   io.Reader
+	err error
+}
+
+func (r *readErrRecorder) Read(p []byte) (int, error) {
+	n, err := r.r.Read(p)
+	if err != nil && err != io.EOF {
+		r.err = err
+	}
+	return n, err
+}
+
+// copyFileData streams fd into w. It returns readErr if fd could not be opened or read, in which
+// case w holds what was read before the error, and writeErr if writing to w failed.
+func copyFileData(w io.Writer, fd *model.FileData) (readErr, writeErr error) {
+	r, err := fd.Reader()
+	if err != nil {
+		return err, nil
+	}
+	defer r.Close()
+
+	rec := &readErrRecorder{r: r}
+	if _, err := io.Copy(w, rec); err != nil && rec.err == nil {
+		return nil, err
+	}
+	return rec.err, nil
 }
 
 func (a *App) SearchFilesInTeamForUser(rctx request.CTX, terms string, userId string, teamId string, isOrSearch bool, includeDeletedChannels bool, timeZoneOffset int, page, perPage int) (*model.FileInfoList, bool, *model.AppError) {

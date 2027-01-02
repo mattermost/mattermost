@@ -2589,7 +2589,7 @@ func TestSupportPacketConfigHistory(t *testing.T) {
 	noCPUProfile := time.Duration(0)
 	generate := func(t *testing.T) model.SupportPacketConfigHistory {
 		t.Helper()
-		for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+		for _, file := range generateTestSupportPacket(t, th, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
 			if file.Filename == model.SupportPacketConfigHistoryFileName {
 				var history model.SupportPacketConfigHistory
 				require.NoError(t, json.Unmarshal(file.Body, &history))
@@ -2690,7 +2690,7 @@ func TestSupportPacketConfigHistoryNotSupported(t *testing.T) {
 
 	noCPUProfile := time.Duration(0)
 	var filenames []string
-	for _, file := range th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
+	for _, file := range generateTestSupportPacket(t, th, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile}) {
 		filenames = append(filenames, file.Filename)
 		if file.Filename == model.SupportPacketErrorFile {
 			assert.NotContains(t, string(file.Body), "configuration history", "a configuration store without history should not add a warning")

@@ -59,7 +59,7 @@ func (_m *ClusterInterface) ConfigChanged(previousConfig *model.Config, newConfi
 }
 
 // GenerateSupportPacket provides a mock function with given fields: rctx, options
-func (_m *ClusterInterface) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error) {
+func (_m *ClusterInterface) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, func(), error) {
 	ret := _m.Called(rctx, options)
 
 	if len(ret) == 0 {
@@ -67,8 +67,9 @@ func (_m *ClusterInterface) GenerateSupportPacket(rctx request.CTX, options *mod
 	}
 
 	var r0 map[string][]model.FileData
-	var r1 error
-	if rf, ok := ret.Get(0).(func(request.CTX, *model.SupportPacketOptions) (map[string][]model.FileData, error)); ok {
+	var r1 func()
+	var r2 error
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.SupportPacketOptions) (map[string][]model.FileData, func(), error)); ok {
 		return rf(rctx, options)
 	}
 	if rf, ok := ret.Get(0).(func(request.CTX, *model.SupportPacketOptions) map[string][]model.FileData); ok {
@@ -79,13 +80,21 @@ func (_m *ClusterInterface) GenerateSupportPacket(rctx request.CTX, options *mod
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func(request.CTX, *model.SupportPacketOptions) error); ok {
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.SupportPacketOptions) func()); ok {
 		r1 = rf(rctx, options)
 	} else {
-		r1 = ret.Error(1)
+		if ret.Get(1) != nil {
+			r1 = ret.Get(1).(func())
+		}
 	}
 
-	return r0, r1
+	if rf, ok := ret.Get(2).(func(request.CTX, *model.SupportPacketOptions) error); ok {
+		r2 = rf(rctx, options)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
 }
 
 // GetClusterId provides a mock function with no fields

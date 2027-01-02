@@ -135,7 +135,8 @@ func TestGenerateSupportPacket(t *testing.T) {
 		var rFileNames []string
 		for _, fileData := range fileDatas {
 			require.NotNil(t, fileData)
-			assert.Positive(t, len(fileData.Body))
+			// Don't read the file here: a streamed file can only be read once.
+			assert.True(t, fileData.Open != nil || len(fileData.Body) > 0, "%s is empty", fileData.Filename)
 
 			rFileNames = append(rFileNames, fileData.Filename)
 		}
@@ -248,7 +249,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 		found := false
 		for _, fileData := range fileDatas {
 			if fileData.Filename == "ldap.log" {
-				testlib.AssertLog(t, bytes.NewBuffer(fileData.Body), mlog.LvlLDAPInfo.Name, "Some LDAP info")
+				testlib.AssertLog(t, bytes.NewBuffer(readFileData(t, &fileData)), mlog.LvlLDAPInfo.Name, "Some LDAP info")
 				found = true
 				break
 			}

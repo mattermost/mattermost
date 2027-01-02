@@ -60,8 +60,8 @@ func (c *FakeClusterInterface) QueryLogs(rctx request.CTX, page, perPage int, lo
 	return make(map[string]einterfaces.NodeLogs), nil
 }
 
-func (c *FakeClusterInterface) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, error) {
-	return nil, nil
+func (c *FakeClusterInterface) GenerateSupportPacket(rctx request.CTX, options *model.SupportPacketOptions) (map[string][]model.FileData, func(), error) {
+	return nil, func() {}, nil
 }
 
 func (c *FakeClusterInterface) CollectHealthDiagnostics(rctx request.CTX) map[string]*model.NodeDiagnostics {

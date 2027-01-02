@@ -379,12 +379,12 @@ func TestHealthSnapshotLiveOfflineParity(t *testing.T) {
 	require.NoError(t, err)
 
 	var noCPUProfile time.Duration
-	files := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
+	files := generateSupportPacket(t, th, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
 	readPacket := func(t *testing.T, files []model.FileData) *packet.Packet {
 		t.Helper()
 
 		var zipped bytes.Buffer
-		require.NoError(t, th.App.WriteZipFile(&zipped, files))
+		require.NoError(t, th.App.WriteSupportPacketZip(&zipped, files))
 		p, readErr := packet.Read(bytes.NewReader(zipped.Bytes()), int64(zipped.Len()))
 		require.NoError(t, readErr)
 		assert.Empty(t, p.Warnings)
