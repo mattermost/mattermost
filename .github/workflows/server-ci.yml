@@ -11,6 +11,8 @@ on:
       - master
       - release-*
   pull_request:
+  merge_group:
+    types: [checks_requested]
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.ref) || github.run_id }}
@@ -35,6 +37,8 @@ jobs:
       # than the workflow being skipped entirely,
       # so required status checks always get reported.
       relevant-changed: ${{ github.event_name != 'pull_request' || steps.changed-relevant.outputs.any_changed == 'true' }}
+      # The merge queue runs only the static checks; tests already ran on the PR.
+      run-tests: ${{ github.event_name != 'merge_group' && (github.event_name != 'pull_request' || steps.changed-relevant.outputs.any_changed == 'true') }}
     steps:
       - name: Checkout mattermost project
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
@@ -48,6 +52,7 @@ jobs:
           echo "BUILD_SERVER_TAG=${tag}" >> "${GITHUB_OUTPUT}"
       - name: Check for go.mod changes
         id: changed-files
+        if: github.event_name != 'merge_group'
         uses: tj-actions/changed-files@22103cc46bda19c2b464ffe86db46df6922fd323  # v47.0.5
         with:
           files: |
@@ -179,7 +184,7 @@ jobs:
   test-postgres-normal:
     name: Postgres (shard ${{ matrix.shard }})
     needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
+    if: needs.buildenv.outputs.run-tests == 'true'
     strategy:
       fail-fast: false  # Let all shards complete so we get full test results
       matrix:
@@ -219,7 +224,7 @@ jobs:
   test-elasticsearch-v8:
     name: Elasticsearch v8 Compatibility
     needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
+    if: needs.buildenv.outputs.run-tests == 'true'
     permissions:
       contents: read
       actions: write
@@ -237,7 +242,7 @@ jobs:
   test-opensearch-v2:
     name: OpenSearch v2 Compatibility
     needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
+    if: needs.buildenv.outputs.run-tests == 'true'
     permissions:
       contents: read
       actions: write
@@ -256,7 +261,7 @@ jobs:
   # Sharded for fast iteration. Weekly workflow provides regular full coverage.
   test-postgres-normal-fips:
     if: >-
-      needs.buildenv.outputs.relevant-changed == 'true' &&
+      needs.buildenv.outputs.run-tests == 'true' &&
       (contains(github.head_ref, 'fips') || needs.buildenv.outputs.gomod-changed == 'true')
     name: "Postgres FIPS (shard ${{ matrix.shard }})"
     needs: buildenv
@@ -295,7 +300,7 @@ jobs:
   test-mmctl:
     name: Run mmctl tests
     needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
+    if: needs.buildenv.outputs.run-tests == 'true'
     permissions:
       contents: read
       actions: write
@@ -311,7 +316,7 @@ jobs:
       fips-enabled: false
   test-mmctl-fips:
     if: >-
-      needs.buildenv.outputs.relevant-changed == 'true' &&
+      needs.buildenv.outputs.run-tests == 'true' &&
       (contains(github.head_ref, 'fips') || needs.buildenv.outputs.gomod-changed == 'true')
     name: Run mmctl tests (FIPS)
     needs: buildenv
@@ -334,7 +339,7 @@ jobs:
   build-mattermost-server:
     name: Build mattermost server app
     needs: buildenv
-    if: needs.buildenv.outputs.relevant-changed == 'true'
+    if: needs.buildenv.outputs.run-tests == 'true'
     permissions:
       contents: read
       actions: write
@@ -406,9 +411,8 @@ jobs:
 
   ci-report:
     name: Server CI Report
-    # Skip cleanly (rather than fail) when no relevant Server CI paths
-    # changed, since none of the test jobs it reports on will have run.
-    if: always() && needs.buildenv.outputs.relevant-changed == 'true'
+    # Skip cleanly (rather than fail) when the test jobs it reports on did not run.
+    if: always() && needs.buildenv.outputs.run-tests == 'true'
     permissions:
       contents: read
       actions: read
