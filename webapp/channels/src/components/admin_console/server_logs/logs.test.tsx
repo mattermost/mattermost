@@ -1097,6 +1097,11 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
 
         await pickMenuItem('Open menu to select which log levels to show', 'Debug', 'menuitemcheckbox');
         await pickMenuItem('Open menu to select which log levels to show', 'Info', 'menuitemcheckbox');
+
+        // Checkbox items leave the menu open. Close it as a user would, or it keeps the custom range modal hidden
+        // from assistive technology.
+        await userEvent.keyboard('{escape}');
+
         await pickMenuItem('Open menu to select a node', 'node-b');
         await pickMenuItem('Open menu to select a time range', 'Last 15 minutes');
 

@@ -182,6 +182,40 @@ test(
 );
 
 /**
+ * @objective Verify that the priority picker can be used with the keyboard: it focuses the first
+ * priority on open, and the arrow keys move to another one.
+ */
+test(
+    'selects a priority with the arrow keys and Enter',
+    {tag: ['@message_priority', '@keyboard_navigation']},
+    async ({pw}) => {
+        // # Setup test environment
+        const {user, team} = await pw.initSetup();
+        const {channelsPage, page} = await pw.testBrowser.login(user);
+        await channelsPage.goto(team.name, 'town-square');
+        await channelsPage.toBeVisible();
+
+        const {messagePriority} = channelsPage;
+        const {postCreate} = channelsPage.centerView;
+
+        // # Open priority menu
+        await postCreate.openPriorityMenu();
+
+        // * Verify the first priority has focus
+        await expect(messagePriority.standardPriorityOption).toBeFocused();
+
+        // # Move down to Important and choose it with Enter
+        await page.keyboard.press('ArrowDown');
+        await expect(messagePriority.importantPriorityOption).toBeFocused();
+        await page.keyboard.press('Enter');
+        await messagePriority.applySelection();
+
+        // * Verify the composer shows the Important label
+        await messagePriority.verifyPriorityLabel(postCreate.container, 'Important');
+    },
+);
+
+/**
  * @objective Verify that the composer's remove-labels control becomes visible and shows its tooltip
  * on both pointer hover and keyboard focus, and that it removes the priority label when activated
  * with the keyboard.
