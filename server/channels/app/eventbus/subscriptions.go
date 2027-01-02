@@ -132,8 +132,8 @@ type subscriptionSet struct {
 	mu          sync.RWMutex
 	subscribers map[string]*subscriber
 	// retired holds the done channel of each plugin's last closed queue, whose worker may still be
-	// mid-delivery. The plugin's next queue waits for it. Only the channel is kept so the closed
-	// queue's pending deliveries can be released.
+	// mid-delivery. The plugin's next queue waits for it. Closing a queue releases its pending
+	// deliveries, so only the in-progress call is held until then.
 	retired map[string]<-chan struct{}
 	index   subscriptionIndex
 	metrics Metrics

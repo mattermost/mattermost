@@ -425,6 +425,56 @@ func TestResubscribingDoesNotOverlapDeliveries(t *testing.T) {
 	assert.EqualValues(t, 1, maxInFlight.Load())
 }
 
+func TestRetiredQueueReleasesPendingDeliveries(t *testing.T) {
+	tb := newTestBus(t, 0)
+	tb.registerItemEvents(t)
+	subs := []model.EventSubscription{{ID: "s", Event: publisherID + "/item_created"}}
+	require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{}))
+	started, release := blockFirst(t, tb, subscriberID)
+
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("block"), "", nil))
+	waitClosed(t, started)
+
+	for _, workers := range []int{2, 3} {
+		for range 3 {
+			require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("pending"), "", nil))
+		}
+		retired := subscriberQueue(t, tb, subscriberID)
+		require.Len(t, retired.ch, 3)
+		require.Positive(t, retired.bytes.Load())
+
+		require.NoError(t, tb.SetSubscriptions(subscriberID, subs, model.SubscriptionOptions{Workers: workers}))
+		assert.Empty(t, retired.ch, "a retired queue releases its pending deliveries")
+		assert.Zero(t, retired.bytes.Load(), "a retired queue releases its byte budget")
+	}
+
+	require.NoError(t, tb.Emit(publisherID, "item_created", itemPayload("after"), "", nil))
+	assert.Empty(t, tb.hooks.delivered(subscriberID), "the new queue still waits for the hung call")
+	release()
+	waitForDeliveries(t, tb.hooks, subscriberID, 2)
+	assert.Equal(t, []string{"block", "after"}, itemIDs(tb.hooks.delivered(subscriberID)))
+}
+
+func TestCloseRacingEnqueueLeavesNothingQueued(t *testing.T) {
+	prevDone := make(chan struct{})
+	t.Cleanup(func() { close(prevDone) })
+	q := newQueue(subscriberID, queueOptions{size: 10000, workers: 1}, Limits{}.withDefaults(), noopMetrics{}, prevDone, func(*queue, *queuedDelivery) {})
+
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Go(func() {
+			for range 500 {
+				q.tryEnqueue(&queuedDelivery{size: 10})
+			}
+		})
+	}
+	q.close()
+	wg.Wait()
+
+	assert.Empty(t, q.ch)
+	assert.Zero(t, q.bytes.Load())
+}
+
 func TestResubscribingWaitsForATimedOutCall(t *testing.T) {
 	tb := newTestBusWith(t, func(o *Options) { o.Limits.DeliveryTimeout = 20 * time.Millisecond })
 	tb.registerItemEvents(t)

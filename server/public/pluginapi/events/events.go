@@ -84,7 +84,7 @@ func (f Fields) Float(key string) float64 {
 // Text builds a text value.
 func Text(value string) model.EventValue { return model.EventTextValue(value) }
 
-// Textarea builds a textarea value. Events cannot carry textarea values; actions can.
+// Textarea builds a textarea value. Subscription filters cannot match textarea values.
 func Textarea(value string) model.EventValue { return model.EventTextareaValue(value) }
 
 // Bool builds a bool value.

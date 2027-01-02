@@ -4,6 +4,7 @@
 package eventbus
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"sync"
@@ -154,6 +155,32 @@ func TestRegistry(t *testing.T) {
 		require.ErrorIs(t, tb.RegisterGroup(publisherID, model.EventGroup{Name: "Bad"}), model.ErrEventDescriptorInvalid)
 		require.ErrorIs(t, tb.RegisterEvent(publisherID, model.EventDescriptor{Name: "x", Label: "x"}), model.ErrEventDescriptorInvalid)
 		require.ErrorIs(t, tb.RegisterAction(publisherID, model.ActionDescriptor{Type: "x"}), model.ErrEventDescriptorInvalid)
+	})
+
+	t.Run("a plugin may register a limited number of events and actions", func(t *testing.T) {
+		tb := newTestBus(t, 0)
+		for i := range model.MaxEventsPerPlugin {
+			require.NoError(t, tb.RegisterEvent(publisherID, itemEvent(fmt.Sprintf("event_%d", i), "")))
+		}
+		for i := range model.MaxActionsPerPlugin {
+			action := createItemAction()
+			action.Type = fmt.Sprintf("action_%d", i)
+			require.NoError(t, tb.RegisterAction(publisherID, action))
+		}
+
+		err := tb.RegisterEvent(publisherID, itemEvent("one_too_many", ""))
+		require.ErrorIs(t, err, model.ErrEventRegistrationLimit)
+		require.ErrorContains(t, err, "128 events")
+		action := createItemAction()
+		action.Type = "one_too_many"
+		err = tb.RegisterAction(publisherID, action)
+		require.ErrorIs(t, err, model.ErrEventRegistrationLimit)
+		require.ErrorContains(t, err, "128 actions")
+
+		require.NoError(t, tb.RegisterEvent(publisherID, itemEvent("event_0", "")), "re-registering an existing event is allowed at the limit")
+		action.Type = "action_0"
+		require.NoError(t, tb.RegisterAction(publisherID, action), "re-registering an existing action is allowed at the limit")
+		require.NoError(t, tb.RegisterEvent(publisher2ID, itemEvent("event_0", "")), "the limit is per plugin")
 	})
 
 	t.Run("registering an action requires OnActionCall", func(t *testing.T) {

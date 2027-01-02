@@ -61,7 +61,8 @@ func TestEventValueValidate(t *testing.T) {
 		{name: "unknown declared type", value: EventValue{Type: "date"}, declared: "date", wantErr: "does not match"},
 		{name: "text at the rune cap", value: EventTextValue(strings.Repeat("é", EventTextMaxRunes)), declared: EventTypeText, want: EventTextValue(strings.Repeat("é", EventTextMaxRunes))},
 		{name: "text over the rune cap", value: EventTextValue(strings.Repeat("é", EventTextMaxRunes+1)), declared: EventTypeText, wantErr: "exceeds"},
-		{name: "textarea rejected", value: EventTextareaValue("long"), declared: EventTypeTextarea, wantErr: "textarea"},
+		{name: "textarea rejected", value: EventTextareaValue("long"), declared: EventTypeTextarea, wantErr: "cannot be used as filters"},
+		{name: "text value on a textarea field rejected", value: EventTextValue("long"), declared: EventTypeTextarea, wantErr: "cannot be used as filters"},
 		{name: "textarea allowed and uncapped", value: EventTextareaValue(strings.Repeat("x", 5000)), declared: EventTypeTextarea, allowTextarea: true, want: EventTextareaValue(strings.Repeat("x", 5000))},
 		{name: "bool carrying text", value: EventValue{Type: EventTypeBool, Text: "true"}, declared: EventTypeBool, wantErr: "must not carry text"},
 		{name: "bool clears other members", value: EventValue{Type: EventTypeBool, Bool: true, Int: 3}, declared: EventTypeBool, want: EventBoolValue(true)},
@@ -98,8 +99,8 @@ func TestValidateEventFields(t *testing.T) {
 		{name: "key too long", fields: []EventField{{Key: strings.Repeat("a", 65)}}, wantErr: "must match"},
 		{name: "duplicate key", fields: []EventField{{Key: "a"}, {Key: "a", Type: EventTypeInt}}, wantErr: "declared twice"},
 		{name: "any key name", fields: []EventField{{Key: "message"}, {Key: "userid"}}},
-		{name: "textarea", fields: []EventField{{Key: "body", Type: EventTypeTextarea}}, wantErr: "do not allow"},
-		{name: "unknown type", fields: []EventField{{Key: "when", Type: "date"}}, wantErr: "do not allow"},
+		{name: "textarea", fields: []EventField{{Key: "body", Type: EventTypeTextarea}}},
+		{name: "unknown type", fields: []EventField{{Key: "when", Type: "date"}}, wantErr: "unknown type"},
 		{name: "id format on text", fields: []EventField{{Key: "post", Format: EventFieldFormatID}}},
 		{name: "id format on a non-text type", fields: []EventField{{Key: "post", Type: EventTypeInt, Format: EventFieldFormatID}}, wantErr: "requires type text"},
 		{name: "unknown format", fields: []EventField{{Key: "post", Format: "email"}}, wantErr: "unknown format"},
@@ -182,16 +183,17 @@ func TestValidateEventPayload(t *testing.T) {
 		require.ErrorContains(t, err, `field "count"`)
 	})
 
-	t.Run("encoded payload over 16 KiB", func(t *testing.T) {
-		many := make([]EventField, 0, 200)
-		payload := map[string]EventValue{}
-		for i := range 200 {
-			key := fmt.Sprintf("k%d", i)
-			many = append(many, EventField{Key: key})
-			payload[key] = EventTextValue(strings.Repeat("x", EventTextMaxRunes))
-		}
-		require.NoError(t, ValidateEventFields(many))
-		_, err := ValidateEventPayload(many, payload)
+	t.Run("textarea carries text beyond the text cap", func(t *testing.T) {
+		bodyFields := []EventField{{Key: "body", Type: EventTypeTextarea}}
+		body := EventTextareaValue(strings.Repeat("b", 64*1024))
+		out, err := ValidateEventPayload(bodyFields, map[string]EventValue{"body": body})
+		require.NoError(t, err)
+		assert.Equal(t, body, out["body"])
+	})
+
+	t.Run("encoded payload over the size cap", func(t *testing.T) {
+		bodyFields := []EventField{{Key: "body", Type: EventTypeTextarea}}
+		_, err := ValidateEventPayload(bodyFields, map[string]EventValue{"body": EventTextareaValue(strings.Repeat("b", EventPayloadMaxBytes))})
 		require.ErrorContains(t, err, "exceeds")
 	})
 }

@@ -231,9 +231,9 @@ func (m *eventBusMetrics) ObservePluginEventQueueWait(subscriber string, seconds
 	}
 }
 
-func (m *eventBusMetrics) ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64) {
+func (m *eventBusMetrics) ObservePluginEventDeliveryLatency(subscriber string, seconds float64) {
 	if mi := m.metrics(); mi != nil {
-		mi.ObservePluginEventDeliveryLatency(subscriber, event, seconds)
+		mi.ObservePluginEventDeliveryLatency(subscriber, seconds)
 	}
 }
 

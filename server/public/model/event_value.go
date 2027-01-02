@@ -13,14 +13,15 @@ import (
 )
 
 const (
-	// EventTextMaxRunes caps a text value in an event payload.
-	EventTextMaxRunes = 128
-	// EventPayloadMaxBytes caps the JSON encoded event payload.
-	EventPayloadMaxBytes = 16 * 1024
 	// ActionTextMaxRunes caps a text value in an action request or result.
 	ActionTextMaxRunes = 1024
 	// ActionMaxBytes caps the JSON encoded action request or result.
 	ActionMaxBytes = 1 << 20
+	// EventTextMaxRunes caps a text value in an event payload or subscription filter. It matches
+	// actions, so any event value fits an action input.
+	EventTextMaxRunes = ActionTextMaxRunes
+	// EventPayloadMaxBytes caps the JSON encoded event payload.
+	EventPayloadMaxBytes = ActionMaxBytes
 	// ActionTimeoutMaxSeconds caps ActionDescriptor.TimeoutSeconds.
 	ActionTimeoutMaxSeconds = 300
 	// ActionAttributesMaxKeys caps the number of attributes on an action request.
@@ -119,18 +120,18 @@ func (v EventValue) Equal(other EventValue) bool {
 }
 
 // Validate checks that v matches the declared type and the rune cap for text, and clears the
-// members that don't belong to its type. allowTextarea is false for events.
+// members that don't belong to its type. allowTextarea is false for subscription filters.
 func (v *EventValue) Validate(declared EventValueType, textMaxRunes int, allowTextarea bool) error {
 	if v == nil {
 		return fmt.Errorf("value is missing")
 	}
 	want := declared.Normalize()
 	got := v.Type.Normalize()
+	if (want == EventTypeTextarea || got == EventTypeTextarea) && !allowTextarea {
+		return fmt.Errorf("textarea values cannot be used as filters")
+	}
 	if !want.IsKnown() || !got.IsKnown() || got != want {
 		return fmt.Errorf("value type %q does not match declared type %q", v.Type, declared)
-	}
-	if want == EventTypeTextarea && !allowTextarea {
-		return fmt.Errorf("events cannot carry textarea values")
 	}
 
 	v.Type = want
@@ -194,30 +195,20 @@ func validateFieldFormat(field EventField) error {
 
 // ValidateEventFields checks the fields an event declares and normalizes their types.
 func ValidateEventFields(fields []EventField) error {
-	seen := make(map[string]struct{}, len(fields))
-	for i := range fields {
-		field := &fields[i]
-		if err := validateFieldKey(field.Key, seen, true); err != nil {
-			return err
-		}
-		field.Type = field.Type.Normalize()
-		if !field.Type.IsKnown() || field.Type == EventTypeTextarea {
-			return fmt.Errorf("field %q has type %q, which events do not allow", field.Key, field.Type)
-		}
-		if err := validateFieldFormat(*field); err != nil {
-			return err
-		}
-	}
-	return nil
+	return validateFields(fields, true)
 }
 
 // ValidateActionFields checks the input or result fields an action declares and normalizes
 // their types.
 func ValidateActionFields(fields []EventField) error {
+	return validateFields(fields, false)
+}
+
+func validateFields(fields []EventField, strictKeys bool) error {
 	seen := make(map[string]struct{}, len(fields))
 	for i := range fields {
 		field := &fields[i]
-		if err := validateFieldKey(field.Key, seen, false); err != nil {
+		if err := validateFieldKey(field.Key, seen, strictKeys); err != nil {
 			return err
 		}
 		field.Type = field.Type.Normalize()
@@ -248,7 +239,7 @@ func validateFieldKey(key string, seen map[string]struct{}, strict bool) error {
 // ValidateEventPayload checks a payload against the declared event fields and returns a
 // normalized copy. Every key must be declared.
 func ValidateEventPayload(fields []EventField, payload map[string]EventValue) (map[string]EventValue, error) {
-	out, err := checkValues(fields, payload, EventTextMaxRunes, false, false)
+	out, err := checkValues(fields, payload, EventTextMaxRunes, true, false)
 	if err != nil {
 		return nil, err
 	}

@@ -9,8 +9,14 @@ import (
 	"strings"
 )
 
-// MaxEventSubscriptions caps the subscriptions one plugin may hold.
-const MaxEventSubscriptions = 256
+const (
+	// MaxEventSubscriptions caps the subscriptions one plugin may hold.
+	MaxEventSubscriptions = 256
+	// MaxEventsPerPlugin caps the events one plugin may register.
+	MaxEventsPerPlugin = 128
+	// MaxActionsPerPlugin caps the actions one plugin may register.
+	MaxActionsPerPlugin = 128
+)
 
 // EventBusError is an error from the plugin event bus. Its ID is stable across the plugin RPC
 // boundary, so errors.Is matches a sentinel even when Message carries details. New sentinels
@@ -62,6 +68,7 @@ var (
 	ErrEventRootRateLimited      = &EventBusError{ID: "event_bus.root_rate_limited", Message: "plugin starts event chains too fast"}
 	ErrActingUserNotAllowed      = &EventBusError{ID: "event_bus.acting_user_not_allowed", Message: "plugin may not act as that user"}
 	ErrPluginNotActive           = &EventBusError{ID: "event_bus.plugin_not_active", Message: "plugin is not active"}
+	ErrEventRegistrationLimit    = &EventBusError{ID: "event_bus.registration_limit", Message: "plugin registered too many events or actions"}
 )
 
 // EventGroup is a palette heading that holds a publisher's events and actions.
@@ -222,7 +229,8 @@ type EventSubscription struct {
 	ID string `json:"id"`
 	// Event is "publisher/name", "publisher/group/*", "publisher/*" or "*".
 	Event string `json:"event"`
-	// Filters match declared payload fields by typed equality, combined with AND.
+	// Filters match declared payload fields by typed equality, combined with AND. Textarea
+	// fields cannot be filtered on.
 	Filters map[string]EventValue `json:"filters,omitempty"`
 	// IncludeOwn delivers the subscriber's own events too.
 	IncludeOwn bool `json:"include_own,omitempty"`

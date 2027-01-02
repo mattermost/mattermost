@@ -2100,7 +2100,7 @@ type API interface {
 
 	// RegisterEvent registers an event the calling plugin can emit. If the event names a group,
 	// the plugin must register that group first. Registering an event with the same name again
-	// replaces it.
+	// replaces it. A plugin may register at most model.MaxEventsPerPlugin events.
 	//
 	// Experimental: may change before GA.
 	//
@@ -2110,6 +2110,7 @@ type API interface {
 
 	// RegisterAction registers an action other plugins can call. The calling plugin must
 	// implement the OnActionCall hook. Registering an action with the same type again replaces it.
+	// A plugin may register at most model.MaxActionsPerPlugin actions.
 	//
 	// Experimental: may change before GA.
 	//

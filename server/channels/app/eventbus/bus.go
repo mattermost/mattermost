@@ -65,7 +65,7 @@ type Metrics interface {
 	ObservePluginEventFanout(publisher, event string, subscribers int)
 	ObservePluginEventQueueWait(subscriber string, seconds float64)
 	// ObservePluginEventDeliveryLatency observes the time from emit until OnEvent returned or timed out.
-	ObservePluginEventDeliveryLatency(subscriber, event string, seconds float64)
+	ObservePluginEventDeliveryLatency(subscriber string, seconds float64)
 	SetPluginEventQueueDepth(subscriber string, depth int)
 	SetPluginEventStuckCalls(subscriber string, calls int)
 	// SetPluginEventStuckActionCalls reports the target's action calls past their timeout that have
@@ -95,7 +95,7 @@ func (noopMetrics) IncrementPluginEventActionCall(string, string, string, string
 func (noopMetrics) ObservePluginEventActionCallDuration(string, string, float64)  {}
 func (noopMetrics) ObservePluginEventFanout(string, string, int)                  {}
 func (noopMetrics) ObservePluginEventQueueWait(string, float64)                   {}
-func (noopMetrics) ObservePluginEventDeliveryLatency(string, string, float64)     {}
+func (noopMetrics) ObservePluginEventDeliveryLatency(string, float64)             {}
 func (noopMetrics) SetPluginEventQueueDepth(string, int)                          {}
 func (noopMetrics) SetPluginEventStuckCalls(string, int)                          {}
 func (noopMetrics) SetPluginEventStuckActionCalls(string, int)                    {}

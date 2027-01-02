@@ -93,11 +93,16 @@ func TestCrossPluginCycleIsRefusedAtDepthLimit(t *testing.T) {
 	err := refused.waitFor(t)
 	require.ErrorIs(t, err, model.ErrEventDepthExceeded)
 
-	total := 0
-	for _, id := range ids {
-		total += len(tb.hooks.delivered(id))
+	// The refusal is recorded inside the last OnEvent, before that delivery is counted.
+	total := func() int {
+		n := 0
+		for _, id := range ids {
+			n += len(tb.hooks.delivered(id))
+		}
+		return n
 	}
-	assert.Equal(t, 8, total, "hops 0 to 7 are delivered")
+	require.Eventually(t, func() bool { return total() == 8 }, 5*time.Second, 5*time.Millisecond, "hops 0 to 7 are delivered")
+	assert.Never(t, func() bool { return total() > 8 }, 50*time.Millisecond, 5*time.Millisecond, "nothing past the depth limit is delivered")
 }
 
 func TestWideFanOutExhaustsTheTraceBudgetBeforeDepth(t *testing.T) {

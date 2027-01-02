@@ -588,9 +588,9 @@ func (_m *MetricsInterface) ObservePluginEventActionCallDuration(target string, 
 	_m.Called(target, action, elapsed)
 }
 
-// ObservePluginEventDeliveryLatency provides a mock function with given fields: subscriber, event, elapsed
-func (_m *MetricsInterface) ObservePluginEventDeliveryLatency(subscriber string, event string, elapsed float64) {
-	_m.Called(subscriber, event, elapsed)
+// ObservePluginEventDeliveryLatency provides a mock function with given fields: subscriber, elapsed
+func (_m *MetricsInterface) ObservePluginEventDeliveryLatency(subscriber string, elapsed float64) {
+	_m.Called(subscriber, elapsed)
 }
 
 // ObservePluginEventFanout provides a mock function with given fields: publisher, event, subscribers

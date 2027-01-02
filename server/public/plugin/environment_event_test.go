@@ -170,10 +170,11 @@ func TestEnvironmentLifecycleCallbacks(t *testing.T) {
 		assert.Equal(t, []string{"activate:" + okID}, events.take())
 
 		mu.Lock()
-		require.Len(t, probes, 1)
-		assert.Equal(t, map[string]bool{"OnEvent": true, "OnActionCall": false, "hooksReady": false, "activateCallbackRan": true}, probes[0],
-			"the activate callback has run and implemented hooks are known while OnActivate runs, before hooks are reachable")
+		got := slices.Clone(probes)
 		mu.Unlock()
+		require.Len(t, got, 1)
+		assert.Equal(t, map[string]bool{"OnEvent": true, "OnActionCall": false, "hooksReady": false, "activateCallbackRan": true}, got[0],
+			"the activate callback has run and implemented hooks are known while OnActivate runs, before hooks are reachable")
 
 		assert.True(t, env.PluginImplements(okID, OnEventID))
 		assert.False(t, env.PluginImplements(okID, OnActionCallID))

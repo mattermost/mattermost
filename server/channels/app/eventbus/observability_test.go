@@ -41,13 +41,13 @@ func TestMetricsLabelEventsAndSubscribers(t *testing.T) {
 	close(release)
 	waitForDeliveries(t, tb.hooks, subscriberID, 3)
 	require.Eventually(t, func() bool {
-		return len(tb.metrics.observed("latency:"+subscriberID+":"+event)) == 3
+		return len(tb.metrics.observed("latency:"+subscriberID)) == 3
 	}, 5*time.Second, 5*time.Millisecond)
 
 	assert.Equal(t, 3, tb.metrics.count("emit:"+publisherID+":"+event))
 	assert.Equal(t, 3, tb.metrics.count("delivery:"+subscriberID+":"+event))
 	assert.Len(t, tb.metrics.observed("queue_wait:"+subscriberID), 3)
-	for _, latency := range tb.metrics.observed("latency:" + subscriberID + ":" + event) {
+	for _, latency := range tb.metrics.observed("latency:" + subscriberID) {
 		assert.GreaterOrEqual(t, latency, 0.0)
 	}
 	depth, _ := tb.metrics.gauge("depth:" + subscriberID)

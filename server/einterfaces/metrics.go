@@ -91,7 +91,7 @@ type MetricsInterface interface {
 	ObservePluginEventActionCallDuration(target, action string, elapsed float64)
 	ObservePluginEventFanout(publisher, event string, subscribers float64)
 	ObservePluginEventQueueWait(subscriber string, elapsed float64)
-	ObservePluginEventDeliveryLatency(subscriber, event string, elapsed float64)
+	ObservePluginEventDeliveryLatency(subscriber string, elapsed float64)
 	SetPluginEventQueueDepth(subscriber string, depth float64)
 	SetPluginEventStuckCalls(subscriber string, calls float64)
 	SetPluginEventStuckActionCalls(target string, calls float64)
