@@ -128,7 +128,7 @@ test.describe('Team Settings Modal - Membership Policies Tab', () => {
 
         // # Create policy with one channel assigned
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `Team Policy ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `Team Policy ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const {page} = await pw.testBrowser.login(adminUser);
@@ -185,7 +185,7 @@ test.describe('Team Settings Modal - Membership Policies Tab', () => {
         await ensureDepartmentAttribute(adminClient);
 
         const channel = await createPrivateChannel(adminClient, team.id);
-        const policy = await createParentPolicy(adminClient, `TA Policy ${Date.now()}`);
+        const policy = await createParentPolicy(adminClient, `TA Policy ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, policy.id, [channel.id]);
 
         const teamAdmin = await createTeamAdmin(adminClient, team.id);
@@ -223,7 +223,7 @@ test.describe('Team Settings Modal - Membership Policies Tab', () => {
         const channel1 = await createPrivateChannel(adminClient, team.id);
         const channel2 = await createPrivateChannel(adminClient, otherTeam.id);
 
-        const teamPolicy = await createParentPolicy(adminClient, `TA Visible ${Date.now()}`);
+        const teamPolicy = await createParentPolicy(adminClient, `TA Visible ${Date.now()}`, team.id);
         await assignChannelsToPolicy(adminClient, teamPolicy.id, [channel1.id]);
 
         const crossPolicy = await createParentPolicy(adminClient, `TA Hidden ${Date.now()}`);
