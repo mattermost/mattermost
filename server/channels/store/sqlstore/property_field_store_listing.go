@@ -145,6 +145,15 @@ func listingWhere(opts model.GlobalAttributeListingOpts) sq.Sqlizer {
 	return where
 }
 
+// listingOrderByClause is the canonical SQL ORDER BY for the Global Attributes
+// listing: numeric sort_order ascending (NULLs last), then display name or
+// Name case-insensitively, then ID as a stable tie-breaker.
+//
+// Squirrel treats every '?' as a placeholder; the regex is written without one.
+// Callers must pass three args: PropertyFieldAttrSortOrder (twice) and
+// PropertyFieldAttrDisplayName.
+const listingOrderByClause = "CASE WHEN (Attrs->>?::text) ~ '^(-|)[0-9]+([.][0-9]+){0,1}$' THEN CAST(Attrs->>?::text AS double precision) ELSE NULL END ASC NULLS LAST, LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC"
+
 // SearchGlobalAttributeListing returns the Global Attributes listing rows
 // matching the filters: every live system-level template in the group plus the
 // live system-level fields of an allowed resource type that link to no template.
@@ -162,7 +171,12 @@ func (s *SqlPropertyFieldStore) SearchGlobalAttributeListing(rctx request.CTX, o
 	db := s.DBXFromContext(rctx.Context())
 	builder := s.tableSelectQuery.
 		Where(listingWhere(opts)).
-		OrderByClause("LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC", model.PropertyFieldAttrDisplayName)
+		OrderByClause(
+			listingOrderByClause,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrDisplayName,
+		)
 
 	fields := []*model.PropertyField{}
 	if err := db.SelectBuilder(&fields, builder); err != nil {

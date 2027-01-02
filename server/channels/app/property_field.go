@@ -208,7 +208,9 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 // type while the PropertyFieldRank feature flag is disabled. Consolidated here
 // so that both CreatePropertyField (which blocks creating a rank field) and
 // UpdatePropertyFields (which blocks converting an existing field to rank)
-// share a single check.
+// share a single check. On update only a change of type is gated, so a rank
+// field created while the flag was on stays editable, and reorderable, after
+// it is turned off. existing is nil on create.
 //
 // The gate is scoped to user-object fields, because that is the only place the
 // user-facing rank type can originate: createCPAField forces ObjectType=user
@@ -218,8 +220,11 @@ func (a *App) publishPropertyFieldEvent(rctx request.CTX, eventType model.Websoc
 // rank type and ship behind the separate, GA-by-default ClassificationMarkings
 // flag. Gating those here would break the classification admin panel (create
 // and edit alike) whenever PropertyFieldRank is off.
-func (a *App) rankPropertyFieldGate(where string, field *model.PropertyField) error {
+func (a *App) rankPropertyFieldGate(where string, field, existing *model.PropertyField) error {
 	if field == nil || field.Type != model.PropertyFieldTypeRank {
+		return nil
+	}
+	if existing != nil && existing.Type == field.Type {
 		return nil
 	}
 	if field.ObjectType != model.PropertyFieldObjectTypeUser {
@@ -300,7 +305,7 @@ func (a *App) CreatePropertyField(rctx request.CTX, field *model.PropertyField, 
 		}
 	}
 
-	if err := a.rankPropertyFieldGate("CreatePropertyField", field); err != nil {
+	if err := a.rankPropertyFieldGate("CreatePropertyField", field, nil); err != nil {
 		return nil, model.AsAppError(err)
 	}
 
@@ -518,6 +523,19 @@ func (a *App) UpdatePropertyField(rctx request.CTX, groupID string, field *model
 // value lists the IDs of fields whose dependent property values were cleared
 // as a side effect.
 func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField, bypassProtectedCheck bool, connectionID string) ([]*model.PropertyField, []string, *model.AppError) {
+	updated, clearedFieldIDs, err := a.updatePropertyFields(rctx, groupID, fields, bypassProtectedCheck, connectionID, nil)
+	if err != nil {
+		return nil, nil, model.AsAppError(err)
+	}
+	return updated, clearedFieldIDs, nil
+}
+
+// updatePropertyFields is UpdatePropertyFields for a caller that built fields
+// from its own earlier read. A non-nil expectedUpdateAts holds each field's
+// UpdateAt as that read returned it, and a field changed since fails the call
+// with a 409 before anything is written, so the caller's read is the state the
+// write replaces.
+func (a *App) updatePropertyFields(rctx request.CTX, groupID string, fields []*model.PropertyField, bypassProtectedCheck bool, connectionID string, expectedUpdateAts map[string]int64) ([]*model.PropertyField, []string, error) {
 	if len(fields) == 0 {
 		return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.invalid_input.app_error", nil, "property fields are required", http.StatusBadRequest)
 	}
@@ -550,6 +568,14 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	for _, ex := range existingFields {
 		existingByID[ex.ID] = ex
 		readUpdateAts[ex.ID] = ex.UpdateAt
+	}
+	if expectedUpdateAts != nil {
+		for _, f := range fields {
+			if expected, ok := expectedUpdateAts[f.ID]; !ok || readUpdateAts[f.ID] != expected {
+				return nil, nil, model.NewAppError("UpdatePropertyFields", "app.property_field.update.conflict.app_error", nil, "concurrent modification detected; please retry", http.StatusConflict)
+			}
+		}
+		readUpdateAts = expectedUpdateAts
 	}
 
 	// existingFields is the caller's view: the access control hook lists only
@@ -585,7 +611,7 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 
 		// Rank-type gate: block converting a field to rank while the feature
 		// flag is off (shares the create-path check).
-		if err = a.rankPropertyFieldGate("UpdatePropertyFields", f); err != nil {
+		if err = a.rankPropertyFieldGate("UpdatePropertyFields", f, existing); err != nil {
 			return nil, nil, model.AsAppError(err)
 		}
 
@@ -691,17 +717,19 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	// This runs before the websocket broadcast so a client reacting to the
 	// event never re-reads stale cached metadata (mirrors the ordering in
 	// DeletePropertyField).
-	for _, field := range updated {
-		a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
-	}
-	for _, field := range propagated {
-		a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
-	}
+	if changeAffectsAccessControl(storedByID, updated, propagated) {
+		for _, field := range updated {
+			a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
+		}
+		for _, field := range propagated {
+			a.invalidatePolicyCachesForOptionChange(rctx, field.ID)
+		}
 
-	// Renaming or re-ranking an option rewrites what the matview materializes, and a type change
-	// drops dependent values, none of it touching the rows the per-user epoch is computed from.
-	if anyUserObjectType(updated) || anyUserObjectType(propagated) {
-		a.invalidateAllUserAttributeCaches()
+		// Renaming or re-ranking an option rewrites what the matview materializes, and a type change
+		// drops dependent values, none of it touching the rows the per-user epoch is computed from.
+		if anyUserObjectType(updated) || anyUserObjectType(propagated) {
+			a.invalidateAllUserAttributeCaches()
+		}
 	}
 
 	// Broadcast websocket events for the requested fields and for the linked
@@ -725,6 +753,19 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	}
 
 	return updated, clearedFieldIDs, nil
+}
+
+// changeAffectsAccessControl reports whether a write can change an access
+// control outcome. A field derived from a changed option list always can, and
+// so can any written field that differs from its stored row outside the attrs
+// access control never reads, or that has no stored row to compare with.
+func changeAffectsAccessControl(storedByID map[string]*model.PropertyField, updated, propagated []*model.PropertyField) bool {
+	if len(propagated) > 0 {
+		return true
+	}
+	return slices.ContainsFunc(updated, func(field *model.PropertyField) bool {
+		return model.PropertyFieldChangeAffectsAccessControl(storedByID[field.ID], field)
+	})
 }
 
 // anyUserObjectType reports whether any field is one the AttributeView materializes, and that ABAC

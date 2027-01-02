@@ -106,6 +106,53 @@ type GlobalAttributeListing struct {
 	Rows []*GlobalAttributeListingRow `json:"rows"`
 }
 
+// GlobalAttributeListingOrder is the body of the listing reorder request: the
+// field ids of the current unfiltered listing, in the order to save. It must
+// be a permutation of that listing; the server rejects any other set.
+type GlobalAttributeListingOrder struct {
+	Order []string `json:"order"`
+}
+
+// IsValid rejects an over-long list, any id that is not a Mattermost id and a
+// repeated id. Membership in the live listing is checked by the app, which can see it.
+func (o *GlobalAttributeListingOrder) IsValid() error {
+	if o == nil {
+		return fmt.Errorf("order is required")
+	}
+	if len(o.Order) > AccessControlGroupFieldLimit {
+		return fmt.Errorf("order is longer than %d", AccessControlGroupFieldLimit)
+	}
+	seen := make(map[string]struct{}, len(o.Order))
+	for _, id := range o.Order {
+		if !IsValidId(id) {
+			return fmt.Errorf("invalid field id %q", id)
+		}
+		if _, dup := seen[id]; dup {
+			return fmt.Errorf("duplicate field id %q", id)
+		}
+		seen[id] = struct{}{}
+	}
+	return nil
+}
+
+// IsGlobalAttributeListingRow reports whether field is the kind of field the
+// Global Attributes listing can ever show: a system-level template, or a
+// system-level user, channel or post field linked to no template. Licence and
+// feature flags decide which of those a given caller sees.
+func IsGlobalAttributeListingRow(field *PropertyField) bool {
+	if field.TargetType != string(PropertyFieldTargetLevelSystem) {
+		return false
+	}
+	switch field.ObjectType {
+	case PropertyFieldObjectTypeTemplate:
+		return true
+	case PropertyFieldObjectTypeUser, PropertyFieldObjectTypeChannel, PropertyFieldObjectTypePost:
+		return field.LinkedFieldID == nil || *field.LinkedFieldID == ""
+	default:
+		return false
+	}
+}
+
 // GlobalAttributeListingOpts selects the Global Attributes listing rows from
 // the store. AllowedResourceTypes bounds which unlinked resource fields are rows
 // at all, and ExcludeIDs removes fields the caller has decided to hide, such as

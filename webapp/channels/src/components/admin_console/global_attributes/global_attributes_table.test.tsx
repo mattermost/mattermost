@@ -242,6 +242,167 @@ describe('GlobalAttributesTable', () => {
         expect(names).toEqual(['zeta_field', 'alpha_field']);
     });
 
+    it('saves a keyboard reorder of the unfiltered listing and shows the listing the save returns', async () => {
+        const initial = [
+            makeField({id: 'f1', name: 'first'}),
+            makeField({id: 'f2', name: 'second'}),
+        ];
+        const reordered = [
+            makeField({id: 'f2', name: 'second'}),
+            makeField({id: 'f1', name: 'first'}),
+        ];
+
+        // Only the PUT response carries the new display name, so seeing it
+        // proves the table applied that response rather than its optimistic order.
+        const saved = [
+            makeField({id: 'f2', name: 'second', attrs: {display_name: 'Second (saved)'}}),
+            makeField({id: 'f1', name: 'first'}),
+        ];
+        searchGlobalAttributes.mockResolvedValueOnce(makeListing(initial)).mockResolvedValue(makeListing(reordered));
+        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing(saved));
+
+        const state = getBaseState();
+        state.websocket = {connectionId: 'conn1'} as DeepPartial<GlobalState>['websocket'];
+        renderWithContext(<GlobalAttributesTable/>, state);
+        await screen.findByText('first');
+
+        const handles = screen.getAllByRole('button', {name: /reorder row/i});
+        handles[0].focus();
+        await userEvent.keyboard('{ArrowDown}');
+
+        await waitFor(() => {
+            expect(reorder).toHaveBeenCalledWith(['f2', 'f1'], 'conn1');
+        });
+        await waitFor(() => {
+            const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
+            expect(names).toEqual(['Second (saved)', 'first']);
+        });
+    });
+
+    describe('a reorder save that settles after the table unmounts', () => {
+        const listing = [
+            makeField({id: 'f1', name: 'first'}),
+            makeField({id: 'f2', name: 'second'}),
+        ];
+
+        async function startSave() {
+            let settle: {resolve: (value: GlobalAttributeListing) => void; reject: (reason: unknown) => void} = {resolve: () => {}, reject: () => {}};
+            searchGlobalAttributes.mockResolvedValue(makeListing(listing));
+            const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockReturnValue(new Promise((resolve, reject) => {
+                settle = {resolve, reject};
+            }));
+
+            const {store, unmount} = renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            await screen.findByText('first');
+            screen.getAllByRole('button', {name: /reorder row/i})[0].focus();
+            await userEvent.keyboard('{ArrowDown}');
+            await waitFor(() => expect(reorder).toHaveBeenCalled());
+
+            return {store, unmount, reorder, settle};
+        }
+
+        it('does not write its response into the store', async () => {
+            const {store, unmount, settle} = await startSave();
+            unmount();
+
+            await act(async () => {
+                settle.resolve(makeListing([
+                    makeField({id: 'f2', name: 'second', attrs: {display_name: 'Second (saved)'}}),
+                    makeField({id: 'f1', name: 'first'}),
+                ]));
+            });
+
+            expect(store.getState().entities.properties.fields.byId.f2?.attrs?.display_name).toBeUndefined();
+        });
+
+        it('does not refetch the listing when it fails', async () => {
+            const {unmount, settle} = await startSave();
+            unmount();
+            expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
+
+            await act(async () => {
+                settle.reject(makeClientError(409));
+            });
+
+            expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not start the save queued behind it', async () => {
+            const {unmount, reorder, settle} = await startSave();
+            within(screen.getAllByTestId('listTableBodyRow')[1]).getByRole('button', {name: /reorder row/i}).focus();
+            await userEvent.keyboard('{ArrowUp}');
+            expect(screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent)).toEqual(['first', 'second']);
+            unmount();
+
+            await act(async () => {
+                settle.resolve(makeListing(listing));
+            });
+
+            expect(reorder).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    it('hides reorder handles while a search is active', async () => {
+        mockListing([makeField({id: 'f1', name: 'first'})]);
+        renderWithContext(<GlobalAttributesTable searchQuery='first'/>, getBaseState());
+        await screen.findByText('first');
+        expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+    });
+
+    it('keeps reorder handles hidden after clearing search until the unfiltered rows arrive', async () => {
+        jest.useFakeTimers();
+        try {
+            mockListing([
+                makeField({id: 'f1', name: 'first'}),
+                makeField({id: 'f2', name: 'second'}),
+            ]);
+            const {rerender} = renderWithContext(<GlobalAttributesTable searchQuery='first'/>, getBaseState());
+            await act(async () => {
+                await jest.advanceTimersByTimeAsync(0);
+            });
+            await screen.findByText('first');
+            expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+
+            let resolveUnfiltered: (value: ReturnType<typeof makeListing>) => void = () => {};
+            searchGlobalAttributes.mockReturnValue(new Promise((resolve) => {
+                resolveUnfiltered = resolve;
+            }));
+            rerender(<GlobalAttributesTable searchQuery=''/>);
+            await act(async () => {
+                await jest.advanceTimersByTimeAsync(300);
+            });
+            expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+
+            await act(async () => {
+                resolveUnfiltered(makeListing([
+                    makeField({id: 'f1', name: 'first'}),
+                    makeField({id: 'f2', name: 'second'}),
+                ]));
+            });
+            expect(await screen.findAllByRole('button', {name: /reorder row/i})).toHaveLength(2);
+        } finally {
+            jest.useRealTimers();
+        }
+    });
+
+    it('shows a disabled handle for classification and plugin-owned rows', async () => {
+        mockListing([
+            makeRow(makeClassificationField({id: 'class'})),
+            makeRow(makeField({id: 'plug', name: 'plugin_attr'}), {source_kind: 'plugin'}),
+            makeField({id: 'managed', name: 'managed_attr'}),
+        ]);
+        renderWithContext(<GlobalAttributesTable/>, getReachableState());
+        await screen.findByText('managed_attr');
+
+        const [classificationRow, pluginRow, managedRow] = screen.getAllByTestId('listTableBodyRow');
+        expect(classificationRow.querySelector('.dragHandle--disabled')).toBeInTheDocument();
+        expect(within(classificationRow).queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+        expect(pluginRow.querySelector('.dragHandle--disabled')).toBeInTheDocument();
+        expect(within(pluginRow).queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+        expect(within(managedRow).getByRole('button', {name: /reorder row/i})).toBeInTheDocument();
+        expect(managedRow.querySelector('.dragHandle--disabled')).not.toBeInTheDocument();
+    });
+
     describe('Non-template fields', () => {
         it('lists an unlinked field from each resource scope alongside templates, applying to its own resource', async () => {
             mockListing([

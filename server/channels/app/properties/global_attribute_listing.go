@@ -111,6 +111,21 @@ func (ps *PropertyService) SearchGlobalAttributeListing(rctx request.CTX, groupI
 	return listing, nil
 }
 
+// ListingUniverseOpts selects every row the listing can ever hold for a group:
+// the templates and the unlinked user, channel and post fields, whatever the
+// licence and feature flags let a caller see. Reorder numbers this whole set so
+// a row hidden today does not collide with a visible one once it is shown.
+func ListingUniverseOpts(groupID string) model.GlobalAttributeListingOpts {
+	return model.GlobalAttributeListingOpts{
+		GroupID: groupID,
+		AllowedResourceTypes: []string{
+			model.PropertyFieldObjectTypeUser,
+			model.PropertyFieldObjectTypeChannel,
+			model.PropertyFieldObjectTypePost,
+		},
+	}
+}
+
 // classificationTemplateID returns the ID of the Classification Markings
 // template, or "" when the group has none.
 func (ps *PropertyService) classificationTemplateID(rctx request.CTX, groupID string) (string, error) {

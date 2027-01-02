@@ -290,6 +290,21 @@ describe('Client4', () => {
         });
     });
 
+    describe('reorderGlobalAttributes', () => {
+        test('should PUT the order with the Connection-Id header', async () => {
+            const client = new Client4();
+            client.setUrl('http://mattermost.example.com');
+            const listing = {rows: []};
+            nock(client.getBaseRoute(), {reqheaders: {'Connection-Id': 'conn1'}}).
+                put('/properties/groups/access_control/attributes/order', {order: ['a', 'b']}).
+                reply(200, listing);
+
+            const result = await client.reorderGlobalAttributes(['a', 'b'], 'conn1');
+
+            expect(result).toEqual(listing);
+        });
+    });
+
     describe('access control field autocomplete', () => {
         let client: Client4;
 
