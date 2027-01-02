@@ -15,6 +15,8 @@ import {getServerLimits as getServerLimitsAction} from 'mattermost-redux/actions
 import * as TeamActions from 'mattermost-redux/actions/teams';
 import * as UserActions from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
+import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import {emitUserLoggedOutEvent} from 'actions/global_actions';
 import {getOnNavigationConfirmed} from 'selectors/views/admin';
@@ -22,7 +24,7 @@ import store from 'stores/redux_store';
 
 import {ActionTypes, JobTypes} from 'utils/constants';
 
-import type {ThunkActionFunc} from 'types/store';
+import type {ActionFuncAsync, ThunkActionFunc} from 'types/store';
 import type {AdminConsolePluginComponent} from 'types/store/plugins';
 
 const dispatch = store.dispatch;
@@ -383,6 +385,27 @@ export async function getStandardAnalytics(teamId?: string) {
 
 export async function refreshServerLimits() {
     await dispatch(getServerLimitsAction());
+}
+
+let prevTrialLicenseRequest: Promise<ActionResult> | undefined;
+
+// Only system admins see anything that depends on the previous trial license, and it doesn't change
+// during a session, so components that mount together share a single request.
+export function getPrevTrialLicenseIfNeeded(): ActionFuncAsync {
+    return async (doDispatch, doGetState) => {
+        const state = doGetState();
+        if (!isCurrentUserSystemAdmin(state) || Object.keys(state.entities.admin.prevTrialLicense).length > 0) {
+            return {data: false};
+        }
+
+        if (!prevTrialLicenseRequest) {
+            prevTrialLicenseRequest = doDispatch(AdminActions.getPrevTrialLicense()).finally(() => {
+                prevTrialLicenseRequest = undefined;
+            });
+        }
+
+        return prevTrialLicenseRequest;
+    };
 }
 
 export async function getAdvancedAnalytics(teamId?: string) {

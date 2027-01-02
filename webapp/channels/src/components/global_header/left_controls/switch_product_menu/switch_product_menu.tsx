@@ -7,11 +7,12 @@ import {useDispatch, useSelector} from 'react-redux';
 
 import type {ProductIdentifier} from '@mattermost/types/products';
 
-import {getPrevTrialLicense} from 'mattermost-redux/actions/admin';
 import {getCloudSubscription} from 'mattermost-redux/selectors/entities/cloud';
 import {getConfig, isCloudLicense} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
+
+import {getPrevTrialLicenseIfNeeded} from 'actions/admin_actions';
 
 import * as Menu from 'components/menu';
 import useProductRailShown from 'components/product_rail/use_product_rail_shown';
@@ -77,7 +78,7 @@ export function SwitchProductMenu(props: Props) {
     const productRailShown = useProductRailShown();
 
     useEffect(() => {
-        dispatch(getPrevTrialLicense());
+        dispatch(getPrevTrialLicenseIfNeeded());
     }, [dispatch]);
 
     return (
