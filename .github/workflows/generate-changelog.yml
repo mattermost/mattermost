@@ -102,7 +102,7 @@ jobs:
       base_fetch: ${{ steps.release.outputs.base_fetch }}
     steps:
       - name: Checkout repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -147,7 +147,7 @@ jobs:
       #   CHANGELOG_READ_CLIENT_ID   (variable)  — Client ID from the mattermost+enterprise GitHub App
       #   CHANGELOG_READ_PRIVATE_KEY (secret)    — Private key from the mattermost+enterprise GitHub App
       - name: Get read token (source repos)
-        uses: actions/create-github-app-token@1b10c78c7865c340bc4f6099eb2f838309f1e8c3 # v3.1.1
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: readToken
         with:
           client-id: ${{ vars.CHANGELOG_READ_CLIENT_ID }}
@@ -165,7 +165,7 @@ jobs:
       #   CHANGELOG_WRITE_CLIENT_ID   (variable) — Client ID from the write GitHub App
       #   CHANGELOG_WRITE_PRIVATE_KEY (secret)   — Private key from the write GitHub App
       - name: Get write token (this repo)
-        uses: actions/create-github-app-token@1b10c78c7865c340bc4f6099eb2f838309f1e8c3 # v3.1.1
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: writeToken
         with:
           client-id: ${{ vars.CHANGELOG_WRITE_CLIENT_ID }}
@@ -173,7 +173,7 @@ jobs:
           owner: mattermost
 
       - name: Checkout repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ steps.writeToken.outputs.token }}
 
@@ -234,7 +234,7 @@ jobs:
           git checkout -B "changelog/$VERSION" FETCH_HEAD
 
       - name: Set up Python
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
@@ -291,7 +291,7 @@ jobs:
           fi
 
       - name: Upload changelog output
-        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: changelog-output
           path: ${{ runner.temp }}/changelog-output/
