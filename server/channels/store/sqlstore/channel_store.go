@@ -12,6 +12,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/jmoiron/sqlx"
 	sq "github.com/mattermost/squirrel"
 	"github.com/pkg/errors"
 
@@ -864,7 +865,7 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 		return nil, err
 	}
 
-	res, err := transaction.NamedExec(`UPDATE Channels
+	query, args, err := sqlx.Named(namedParamRegex.ReplaceAllStringFunc(`UPDATE Channels
 		SET CreateAt=:CreateAt,
 			UpdateAt=:UpdateAt,
 			DeleteAt=:DeleteAt,
@@ -874,35 +875,42 @@ func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *mod
 			Name=:Name,
 			Header=:Header,
 			Purpose=:Purpose,
-			LastPostAt=:LastPostAt,
-			TotalMsgCount=:TotalMsgCount,
 			ExtraUpdateAt=:ExtraUpdateAt,
 			CreatorId=:CreatorId,
 			SchemeId=:SchemeId,
 			GroupConstrained=:GroupConstrained,
 			Shared=:Shared,
-			TotalMsgCountRoot=:TotalMsgCountRoot,
-			LastRootPostAt=:LastRootPostAt,
 		    BannerInfo=:BannerInfo,
 			DefaultCategoryName=:DefaultCategoryName,
 			AutoTranslation=:AutoTranslation,
 			Discoverable=:Discoverable,
 			DisableJoinLeaveMessages=:DisableJoinLeaveMessages
-		WHERE Id=:Id`, channel)
+		WHERE Id=:Id
+		RETURNING TotalMsgCount, TotalMsgCountRoot, LastPostAt, LastRootPostAt`, strings.ToLower), channel)
 	if err != nil {
+		return nil, errors.Wrapf(err, "failed to build update query for channel with id=%s", channel.Id)
+	}
+
+	counters := struct {
+		TotalMsgCount     int64
+		TotalMsgCountRoot int64
+		LastPostAt        int64
+		LastRootPostAt    int64
+	}{}
+	if err := transaction.Get(&counters, query, args...); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return channel, nil
+		}
 		if IsUniqueConstraintError(err, []string{"Name", "channels_name_teamid_key"}) {
 			return nil, store.NewErrUniqueConstraint("Name")
 		}
 		return nil, errors.Wrapf(err, "failed to update channel with id=%s", channel.Id)
 	}
 
-	count, err := res.RowsAffected()
-	if err != nil {
-		return nil, errors.Wrap(err, "error while getting rowsAffected in updateChannelT")
-	}
-	if count > 1 {
-		return nil, fmt.Errorf("the expected number of channels to be updated is <=1 but was %d", count)
-	}
+	channel.TotalMsgCount = counters.TotalMsgCount
+	channel.TotalMsgCountRoot = counters.TotalMsgCountRoot
+	channel.LastPostAt = counters.LastPostAt
+	channel.LastRootPostAt = counters.LastRootPostAt
 
 	return channel, nil
 }
