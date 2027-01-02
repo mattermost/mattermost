@@ -301,48 +301,50 @@ For high-scale deployments, the NGINX proxy documentation includes additional **
    proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=mattermost_cache:10m max_size=3g inactive=120m use_temp_path=off;
 
    upstream backend {
-       server ${MM_SERVER_1}:8065 max_fails=3 fail_timeout=10s;           # first node, skipped after three failures
-       server ${MM_SERVER_2}:8065 max_fails=3 fail_timeout=10s;           # second node, same failure handling
-       keepalive 32;                                                      # reuse up to 32 idle connections to Mattermost
-       keepalive_timeout 55s;                                             # close idle ones before Mattermost's 60s limit
+       server ${MM_SERVER_1}:8065 max_fails=3 fail_timeout=10s;                # first node, skipped after three failures
+       server ${MM_SERVER_2}:8065 max_fails=3 fail_timeout=10s;                # second node, same failure handling
+       keepalive 32;                                                           # reuse up to 32 idle connections to Mattermost
+       keepalive_timeout 55s;                                                  # close idle ones before Mattermost's 60s limit
    }
 
    server {
-       listen 80 reuseport;                                               # plain HTTP on IPv4
-       listen [::]:80 reuseport;                                          # plain HTTP on IPv6
-       server_name ${MM_DOMAIN};                                          # your domain name
+       listen 80 reuseport;                                                    # plain HTTP on IPv4
+       listen [::]:80 reuseport;                                               # plain HTTP on IPv6
+       server_name ${MM_DOMAIN};                                               # your domain name
 
        location ~ /api/v[0-9]+/websocket/?\$ {
-           proxy_http_version 1.1;                                        # WebSocket upgrade needs HTTP/1.1
-           proxy_set_header Upgrade \$http_upgrade;                       # forward the WebSocket upgrade request
-           proxy_set_header Connection "upgrade";                         # switch the connection to WebSocket
-           proxy_set_header Host \$host;                                  # pass the original host name
-           proxy_set_header X-Real-IP \$remote_addr;                      # the user's real IP address
-           proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;  # IP chain of all proxies, can be faked
-           proxy_set_header X-Forwarded-Proto \$scheme;                   # pass the original scheme
-           proxy_connect_timeout 10s;                                     # give up after 10s, then try the next node
-           proxy_read_timeout 120s;                                       # longer than Mattermost's 60s WebSocket ping
-           proxy_pass http://backend;                                     # forward to Mattermost
+           proxy_http_version 1.1;                                             # WebSocket upgrade needs HTTP/1.1
+           proxy_set_header Upgrade \$http_upgrade;                            # forward the WebSocket upgrade request
+           proxy_set_header Connection "upgrade";                              # switch the connection to WebSocket
+           proxy_set_header Host \$host;                                       # pass the original host name
+           proxy_set_header X-Real-IP \$remote_addr;                           # the user's real IP address
+           proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;       # IP chain of all proxies, can be faked
+           proxy_set_header X-Forwarded-Proto \$scheme;                        # pass the original scheme
+           proxy_connect_timeout 10s;                                          # give up after 10s, then try the next node
+           proxy_read_timeout 120s;                                            # longer than Mattermost's 60s WebSocket ping
+           proxy_pass http://backend;                                          # forward to Mattermost
        }
 
        location / {
-           proxy_set_header Host \$host;                                  # pass the original host name
-           proxy_set_header X-Real-IP \$remote_addr;                      # the user's real IP address
-           proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;  # IP chain of all proxies, can be faked
-           proxy_set_header X-Forwarded-Proto \$scheme;                   # pass the original scheme
-           proxy_set_header Connection "";                                # lets NGINX reuse upstream connections
-           proxy_http_version 1.1;                                        # needed for upstream connection reuse
-           proxy_connect_timeout 10s;                                     # give up after 10s, then try the next node
-           proxy_read_timeout 300s;                                       # Mattermost ends requests after 5 minutes
-           proxy_buffer_size 16k;                                         # fits large OAuth and SAML response headers
-           proxy_buffers 8 16k;                                           # required with a 16k proxy_buffer_size
-           client_max_body_size 101M;                                     # allow uploads up to Mattermost's 100 MiB limit
-           proxy_pass http://backend;                                     # forward to Mattermost
-           proxy_cache mattermost_cache;                                  # cache static files
-           proxy_cache_revalidate on;                                     # refresh stale entries with conditional requests
-           proxy_cache_min_uses 2;                                        # cache a file after its second request
-           proxy_cache_use_stale timeout;                                 # serve the cached file if Mattermost times out
-           proxy_cache_lock on;                                           # one request fills the cache for a file
+           proxy_set_header Host \$host;                                       # pass the original host name
+           proxy_set_header X-Real-IP \$remote_addr;                           # the user's real IP address
+           proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;       # IP chain of all proxies, can be faked
+           proxy_set_header X-Forwarded-Proto \$scheme;                        # pass the original scheme
+           proxy_set_header Connection "";                                     # lets NGINX reuse upstream connections
+           proxy_http_version 1.1;                                             # needed for upstream connection reuse
+           proxy_connect_timeout 10s;                                          # give up after 10s, then try the next node
+           proxy_read_timeout 300s;                                            # Mattermost ends requests after 5 minutes
+           proxy_buffer_size 16k;                                              # fits large OAuth and SAML response headers
+           proxy_buffers 8 16k;                                                # required with a 16k proxy_buffer_size
+           client_max_body_size 101M;                                          # allow uploads up to Mattermost's 100 MiB limit
+           proxy_pass http://backend;                                          # forward to Mattermost
+           proxy_cache mattermost_cache;                                       # cache static files
+           proxy_cache_revalidate on;                                          # refresh stale entries with conditional requests
+           proxy_cache_min_uses 2;                                             # cache a file after its second request
+           proxy_cache_use_stale timeout;                                      # serve the cached file if Mattermost times out
+           proxy_cache_lock on;                                                # one request fills the cache for a file
+           proxy_cache_convert_head off;                                       # send HEAD to Mattermost as HEAD, not GET
+           proxy_cache_key \$scheme\$proxy_host\$request_method\$request_uri;  # separate cache entries per method
        }
    }
    EOF
@@ -363,14 +365,16 @@ For high-scale deployments, the NGINX proxy documentation includes additional **
 
    **RHEL/CentOS:** The configuration file in `/etc/nginx/conf.d/` is automatically enabled.
 
-4. **Test and apply NGINX configuration:**
+4. **Test and apply NGINX configuration:** If a load balancer or uptime monitor checks an API endpoint such as `/api/v4/system/ping` through NGINX with `HEAD`, switch it to `GET` before you continue. This site file passes `HEAD` requests to Mattermost as `HEAD`, and Mattermost API endpoints answer `HEAD` with 404. `HEAD` checks against `/` keep working. Then test the configuration and restart NGINX:
 
    ```bash
    sudo nginx -t && sudo systemctl restart nginx
    sudo systemctl enable nginx
    ```
 
-5. **Configure health checks:** The `max_fails=3 fail_timeout=10s` setting on each `server` line makes NGINX skip a node for ten seconds after three failed attempts. One slow request doesn't remove a node from rotation. By default, NGINX retries a request on another node only after an error or timeout while connecting to the node, sending the request or reading the response headers, and only before it sends a response to the client. HTTP 500 and 503 responses are not retried. NGINX does not retry `POST`, `LOCK` and `PATCH` requests once they were sent. A `PUT` or `DELETE` request that times out can be retried on another node, so it may run twice. This is rare. To detect failed servers and remove them from rotation, monitor the Mattermost API endpoint `http://SERVER_IP:8065/api/v4/system/ping` (which returns `Status 200` for healthy servers) using an active health check at your load balancer or monitoring system.
+   If you update an existing site file instead, add the `proxy_cache_convert_head` and `proxy_cache_key` lines to `location /`, and write `$` where the script shows `\$`. Then reload NGINX, so that open connections stay up: `sudo nginx -t && sudo systemctl reload nginx`.
+
+5. **Configure health checks:** The `max_fails=3 fail_timeout=10s` setting on each `server` line makes NGINX skip a node for ten seconds after three failed attempts. One slow request doesn't remove a node from rotation. By default, NGINX retries a request on another node only after an error or timeout while connecting to the node, sending the request or reading the response headers, and only before it sends a response to the client. HTTP 500 and 503 responses are not retried. NGINX does not retry `POST`, `LOCK` and `PATCH` requests once they were sent. A `PUT` or `DELETE` request that times out can be retried on another node, so it may run twice. This is rare. To detect failed servers and remove them from rotation, send `GET` requests to the Mattermost API endpoint `http://SERVER_IP:8065/api/v4/system/ping` (which returns `Status 200` for healthy servers) using an active health check at your load balancer or monitoring system.
 
 6. **Verify proxy functionality:** Test access through the proxy using your configured domain name and verify traffic is distributed across backend servers by checking Mattermost server logs.
 
