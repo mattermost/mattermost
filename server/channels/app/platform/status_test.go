@@ -4,13 +4,17 @@
 package platform
 
 import (
+	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 )
 
 func TestSaveStatus(t *testing.T) {
@@ -252,5 +256,157 @@ func TestSetStatusOffline(t *testing.T) {
 		require.Nil(t, err)
 		assert.Equal(t, model.StatusOffline, after.Status)
 		assert.True(t, after.Manual)
+	})
+}
+
+func TestOfflineStatusStoreErrors(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	setup := func(t *testing.T) (*TestHelper, *mocks.StatusStore) {
+		th := SetupWithStoreMock(t)
+		return th, th.Service.Store.Status().(*mocks.StatusStore)
+	}
+
+	t.Run("a failed read sets the user offline with the current time", func(t *testing.T) {
+		th, statusMock := setup(t)
+		userID := model.NewId()
+		statusMock.On("Get", userID).Return(nil, errors.New("connection reset"))
+
+		before := model.GetMillis()
+		th.Service.SetStatusOfflineForDeactivation(th.Context, userID)
+
+		status := th.Service.GetStatusFromCache(userID)
+		require.NotNil(t, status)
+		assert.Equal(t, model.StatusOffline, status.Status)
+		assert.GreaterOrEqual(t, status.LastActivityAt, before)
+		statusMock.AssertCalled(t, "SaveOrUpdate", status)
+	})
+
+	t.Run("deactivation keeps activity recorded during its database read", func(t *testing.T) {
+		th, statusMock := setup(t)
+		online := &model.Status{UserId: model.NewId(), Status: model.StatusOnline, LastActivityAt: 100}
+		th.Service.AddStatusCache(online)
+		statusMock.On("Get", online.UserId).Run(func(mock.Arguments) {
+			// A throttled SetStatusOnline: it reaches the cache, not the database.
+			th.Service.AddStatusCache(&model.Status{UserId: online.UserId, Status: model.StatusOnline, LastActivityAt: 150})
+		}).Return(online, nil)
+
+		th.Service.SetStatusOfflineForDeactivation(th.Context, online.UserId)
+
+		status := th.Service.GetStatusFromCache(online.UserId)
+		require.NotNil(t, status)
+		assert.Equal(t, model.StatusOffline, status.Status)
+		assert.Equal(t, int64(150), status.LastActivityAt)
+	})
+
+	for name, setOffline := range map[string]func(th *TestHelper, userID string){
+		"deactivation": func(th *TestHelper, userID string) {
+			th.Service.SetStatusOfflineForDeactivation(th.Context, userID)
+		},
+		"a disconnect": func(th *TestHelper, userID string) {
+			th.Service.SetStatusOffline(userID, false, false)
+		},
+	} {
+		t.Run("the next disconnect retries a failed write by "+name+" without advancing the last activity", func(t *testing.T) {
+			th, statusMock := setup(t)
+			// Replace the helper's succeeding SaveOrUpdate. Unset can't do it:
+			// it can't match a call registered with mock.AnythingOfType.
+			statusMock.ExpectedCalls = slices.DeleteFunc(statusMock.ExpectedCalls, func(call *mock.Call) bool {
+				return call.Method == "SaveOrUpdate"
+			})
+			var saved []*model.Status
+			record := func(args mock.Arguments) { saved = append(saved, args.Get(0).(*model.Status)) }
+			statusMock.On("SaveOrUpdate", mock.Anything).Run(record).Return(errors.New("connection reset")).Once()
+			statusMock.On("SaveOrUpdate", mock.Anything).Run(record).Return(nil).Once()
+
+			online := &model.Status{UserId: model.NewId(), Status: model.StatusOnline, LastActivityAt: 100}
+			th.Service.AddStatusCache(online)
+			statusMock.On("Get", online.UserId).Return(online, nil)
+
+			setOffline(th, online.UserId)
+			th.Service.SetStatusOffline(online.UserId, false, false)
+
+			require.Len(t, saved, 2)
+			assert.Equal(t, model.StatusOffline, saved[0].Status)
+			assert.Equal(t, saved[0], saved[1])
+		})
+	}
+}
+
+func TestStatusUpdatesForOfflineUsers(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	lastActivityAt := model.GetMillis() - time.Hour.Milliseconds()
+	seedOffline := func() string {
+		userID := model.NewId()
+		th.Service.SaveAndBroadcastStatus(&model.Status{UserId: userID, Status: model.StatusOffline, LastActivityAt: lastActivityAt})
+		return userID
+	}
+	requireStatus := func(t *testing.T, userID, want string) *model.Status {
+		t.Helper()
+		status, appErr := th.Service.GetStatus(userID)
+		require.Nil(t, appErr)
+		require.Equal(t, want, status.Status)
+		return status
+	}
+
+	t.Run("an automatic SetStatusOffline keeps the last activity", func(t *testing.T) {
+		userID := seedOffline()
+
+		th.Service.SetStatusOffline(userID, false, false)
+
+		assert.Equal(t, lastActivityAt, requireStatus(t, userID, model.StatusOffline).LastActivityAt)
+	})
+
+	t.Run("an automatic QueueSetStatusOffline keeps the last activity and repairs the database", func(t *testing.T) {
+		// An offline that never reached the database: the cache has it, the
+		// database still says online.
+		offlineID := model.NewId()
+		require.NoError(t, th.Service.Store.Status().SaveOrUpdate(&model.Status{UserId: offlineID, Status: model.StatusOnline, LastActivityAt: lastActivityAt}))
+		th.Service.AddStatusCache(&model.Status{UserId: offlineID, Status: model.StatusOffline, LastActivityAt: lastActivityAt})
+		onlineID := model.NewId()
+		th.Service.SaveAndBroadcastStatus(&model.Status{UserId: onlineID, Status: model.StatusOnline, LastActivityAt: lastActivityAt})
+
+		th.Service.QueueSetStatusOffline(offlineID, false)
+		th.Service.QueueSetStatusOffline(onlineID, false)
+
+		var offline, online *model.Status
+		require.Eventually(t, func() bool {
+			var err1, err2 error
+			offline, err1 = th.Service.Store.Status().Get(offlineID)
+			online, err2 = th.Service.Store.Status().Get(onlineID)
+			return err1 == nil && err2 == nil && offline.Status == model.StatusOffline && online.Status == model.StatusOffline
+		}, 5*time.Second, 100*time.Millisecond, "both queued updates should reach the database")
+		assert.Equal(t, lastActivityAt, offline.LastActivityAt)
+		assert.Greater(t, online.LastActivityAt, lastActivityAt, "an online user's automatic offline should still advance their last activity")
+	})
+
+	t.Run("SetStatusLastActivityAt keeps the last activity", func(t *testing.T) {
+		userID := seedOffline()
+
+		// What the hub does when one of the user's websockets closes while
+		// an idle one stays open.
+		th.Service.SetStatusLastActivityAt(userID, lastActivityAt-time.Minute.Milliseconds())
+
+		assert.Equal(t, lastActivityAt, requireStatus(t, userID, model.StatusOffline).LastActivityAt)
+	})
+
+	t.Run("a manual offline still marks the status manual", func(t *testing.T) {
+		userID := seedOffline()
+
+		th.Service.SetStatusOffline(userID, true, false)
+
+		assert.True(t, requireStatus(t, userID, model.StatusOffline).Manual)
+	})
+
+	t.Run("an idle check brings a user who is still connected back as away", func(t *testing.T) {
+		userID := seedOffline()
+
+		// What a pong or an inactive-status request from a live websocket
+		// does, when a late disconnect has set its user offline.
+		th.Service.SetStatusAwayIfNeeded(userID, false)
+
+		assert.Equal(t, lastActivityAt, requireStatus(t, userID, model.StatusAway).LastActivityAt)
 	})
 }
