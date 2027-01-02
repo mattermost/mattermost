@@ -4671,6 +4671,252 @@ func TestThreadMembership(t *testing.T) {
 	})
 }
 
+func TestReplyMarksThreadAsReadForAuthor(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.ThreadAutoFollow = true
+		*cfg.ServiceSettings.CollapsedThreads = model.CollapsedThreadsDefaultOn
+	})
+
+	user := th.BasicUser
+	other := th.BasicUser2
+	channel := th.BasicChannel
+	th.AddUserToChannel(t, other, channel)
+
+	createPost := func(post *model.Post) *model.Post {
+		t.Helper()
+		created, _, appErr := th.App.CreatePost(th.Context, post, channel, model.CreatePostFlags{SetOnline: true})
+		require.Nil(t, appErr)
+		return created
+	}
+
+	getThread := func(userID, rootID string) *model.ThreadResponse {
+		t.Helper()
+		membership, appErr := th.App.GetThreadMembershipForUser(userID, rootID)
+		require.Nil(t, appErr)
+		thread, appErr := th.App.GetThreadForUser(th.Context, membership, false)
+		require.Nil(t, appErr)
+		return thread
+	}
+
+	createRoot := func(message string) *model.Post {
+		return createPost(&model.Post{ChannelId: channel.Id, UserId: other.Id, Message: message})
+	}
+
+	createReply := func(rootID, userID, message string) *model.Post {
+		return createPost(&model.Post{ChannelId: channel.Id, UserId: userID, RootId: rootID, Message: message})
+	}
+
+	assertOwnReplyRead := func(t *testing.T, userID, rootID string, reply *model.Post) {
+		t.Helper()
+		thread := getThread(userID, rootID)
+		require.Zero(t, thread.UnreadReplies)
+		require.Zero(t, thread.UnreadMentions)
+		require.GreaterOrEqual(t, thread.LastViewedAt, reply.CreateAt)
+	}
+
+	t.Run("should mark the author's own reply as read", func(t *testing.T) {
+		root := createRoot("root")
+		createReply(root.Id, other.Id, "reply from another user")
+		reply := createReply(root.Id, user.Id, "own reply")
+		assertOwnReplyRead(t, user.Id, root.Id, reply)
+	})
+
+	t.Run("should mark the author's own reply as read when CRT is disabled for them", func(t *testing.T) {
+		err := th.App.Srv().Store().Preference().Save(model.Preferences{{
+			UserId:   user.Id,
+			Category: model.PreferenceCategoryDisplaySettings,
+			Name:     model.PreferenceNameCollapsedThreadsEnabled,
+			Value:    "off",
+		}})
+		require.NoError(t, err)
+		defer func() {
+			delErr := th.App.Srv().Store().Preference().Delete(user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameCollapsedThreadsEnabled)
+			require.NoError(t, delErr)
+		}()
+
+		root := createRoot("root with CRT disabled")
+		createReply(root.Id, other.Id, "reply from another user")
+		reply := createReply(root.Id, user.Id, "own reply")
+		assertOwnReplyRead(t, user.Id, root.Id, reply)
+
+		// Replying marks the thread as read for the author only.
+		require.EqualValues(t, 1, getThread(other.Id, root.Id).UnreadReplies)
+	})
+
+	t.Run("should mark a silenced reply as read for the author", func(t *testing.T) {
+		bot := th.CreateBot(t)
+		botUser, appErr := th.App.GetUser(th.Context, bot.UserId)
+		require.Nil(t, appErr)
+		th.LinkUserToTeam(t, botUser, th.BasicTeam)
+		_, appErr = th.App.AddUserToChannel(th.Context, botUser, channel, false)
+		require.Nil(t, appErr)
+
+		root := createRoot("root with a silenced reply")
+		reply, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    bot.UserId,
+			RootId:    root.Id,
+			Message:   "silenced own reply",
+		}, channel, model.CreatePostFlags{SilentNotification: true})
+		require.Nil(t, appErr)
+		require.True(t, reply.HasSilentNotification())
+		assertOwnReplyRead(t, bot.UserId, root.Id, reply)
+	})
+
+	t.Run("should not mark the thread as read for a plugin reply made as the user", func(t *testing.T) {
+		root := createRoot("root with a plugin reply")
+		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
+
+		before := getThread(user.Id, root.Id)
+		require.EqualValues(t, 1, before.UnreadMentions)
+
+		reply, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "plugin reply",
+		}, channel, model.CreatePostFlags{SilentNotification: true, FromPlugin: true})
+		require.Nil(t, appErr)
+		require.Equal(t, "true", reply.GetProp(model.PostPropsFromPlugin))
+
+		after := getThread(user.Id, root.Id)
+		require.Equal(t, before.LastViewedAt, after.LastViewedAt, "a plugin posting as the user must not advance LastViewed")
+		require.EqualValues(t, 1, after.UnreadMentions, "a plugin posting as the user must not clear unread mentions")
+	})
+
+	t.Run("should report mention deltas for a webhook reply based on the actual increment", func(t *testing.T) {
+		root := createRoot("root with webhook replies")
+		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
+
+		before := getThread(user.Id, root.Id)
+		require.EqualValues(t, 1, before.UnreadMentions)
+
+		messages, closeWS := connectFakeWebSocket(t, th, user.Id, "", []model.WebsocketEventType{model.WebsocketEventThreadUpdated})
+		defer closeWS()
+
+		nextThreadUpdated := func() *model.WebSocketEvent {
+			t.Helper()
+			for {
+				select {
+				case ev := <-messages:
+					if threadData, ok := ev.GetData()["thread"].(string); ok {
+						thread := &model.ThreadResponse{}
+						if json.Unmarshal([]byte(threadData), thread) == nil && thread.Post.Id == root.Id {
+							return ev
+						}
+					}
+				case <-time.After(2 * time.Second):
+					return nil
+				}
+			}
+		}
+
+		// Channel mentions enabled (default): the webhook reply increments
+		// the owner's membership, so previous is current minus one.
+		_, _, appErr := th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "@channel webhook reply",
+		}, channel, model.CreatePostFlags{FromIncomingWebhook: true})
+		require.Nil(t, appErr)
+
+		ev := nextThreadUpdated()
+		require.NotNil(t, ev, "owner should receive a thread updated event for the webhook reply")
+		require.EqualValues(t, 1, ev.GetData()["previous_unread_mentions"])
+
+		thread := &model.ThreadResponse{}
+		require.NoError(t, json.Unmarshal([]byte(ev.GetData()["thread"].(string)), thread))
+		require.EqualValues(t, 2, thread.UnreadMentions)
+
+		// Channel mentions disabled for the owner: the same @channel webhook
+		// reply no longer increments their membership, so previous equals
+		// current and the client delta is zero.
+		_, appErr = th.App.PatchUser(th.Context, user.Id, &model.UserPatch{
+			NotifyProps: model.StringMap{model.ChannelMentionsNotifyProp: "false"},
+		}, true)
+		require.Nil(t, appErr)
+
+		_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "@channel webhook reply with channel mentions disabled",
+		}, channel, model.CreatePostFlags{FromIncomingWebhook: true})
+		require.Nil(t, appErr)
+
+		ev = nextThreadUpdated()
+		require.NotNil(t, ev, "owner should receive a thread updated event for the second webhook reply")
+		require.EqualValues(t, 2, ev.GetData()["previous_unread_mentions"])
+
+		thread = &model.ThreadResponse{}
+		require.NoError(t, json.Unmarshal([]byte(ev.GetData()["thread"].(string)), thread))
+		require.EqualValues(t, 2, thread.UnreadMentions)
+
+		after := getThread(user.Id, root.Id)
+		require.Equal(t, before.LastViewedAt, after.LastViewedAt, "webhook replies must not advance LastViewed")
+		require.EqualValues(t, 2, after.UnreadMentions)
+	})
+
+	t.Run("should not mark the thread as read for an out-of-office auto-responder reply", func(t *testing.T) {
+		// CRT stays enabled for the author, so the follower loop reaches its
+		// author branch; the auto-responder type must exclude the author
+		// from mark-read there and in the fallback behind it.
+		root := createRoot("root with an auto-responder reply")
+		createReply(root.Id, other.Id, "@"+user.Username+" please take a look")
+
+		before := getThread(user.Id, root.Id)
+		require.EqualValues(t, 1, before.UnreadMentions)
+
+		reply := createPost(&model.Post{
+			ChannelId: channel.Id,
+			UserId:    user.Id,
+			RootId:    root.Id,
+			Message:   "out of office auto-response",
+			Type:      model.PostTypeAutoResponder,
+		})
+		require.Equal(t, model.PostTypeAutoResponder, reply.Type)
+
+		after := getThread(user.Id, root.Id)
+		require.Equal(t, before.LastViewedAt, after.LastViewedAt, "an auto-responder reply must not advance LastViewed")
+		require.EqualValues(t, 1, after.UnreadMentions, "an auto-responder reply must not clear unread mentions")
+	})
+
+	t.Run("should not create a membership when auto-follow fails without a membership", func(t *testing.T) {
+		bot := th.CreateBot(t)
+		botUser, appErr := th.App.GetUser(th.Context, bot.UserId)
+		require.Nil(t, appErr)
+		th.LinkUserToTeam(t, botUser, th.BasicTeam)
+		_, appErr = th.App.AddUserToChannel(th.Context, botUser, channel, false)
+		require.Nil(t, appErr)
+
+		root := createRoot("root without an author membership")
+
+		_, appErr = th.App.GetThreadMembershipForUser(bot.UserId, root.Id)
+		require.NotNil(t, appErr, "test must start with no membership for the author")
+
+		originalStore := th.App.Srv().Store()
+		threads := &failingAutoFollowThreadStore{ThreadStore: originalStore.Thread(), userID: bot.UserId, postID: root.Id}
+		th.App.Srv().SetStore(&failingAutoFollowStore{Store: originalStore, threads: threads})
+		t.Cleanup(func() { th.App.Srv().SetStore(originalStore) })
+
+		_, _, appErr = th.App.CreatePost(th.Context, &model.Post{
+			ChannelId: channel.Id,
+			UserId:    bot.UserId,
+			RootId:    root.Id,
+			Message:   "silenced reply after failed auto-follow",
+		}, channel, model.CreatePostFlags{SilentNotification: true})
+		require.Nil(t, appErr, "a failed auto-follow only logs a warning in CreatePost")
+		require.True(t, threads.injectedFailure(), "the auto-follow in CreatePost must have failed exactly as injected")
+
+		_, appErr = th.App.GetThreadMembershipForUser(bot.UserId, root.Id)
+		require.NotNil(t, appErr, "the reply must not leave any membership row behind")
+	})
+}
+
 func TestFollowThreadSkipsParticipants(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -7559,6 +7805,47 @@ type replicaLagStore struct {
 
 func (s *replicaLagStore) Post() store.PostStore {
 	return s.posts
+}
+
+// failingAutoFollowThreadStore fails the first auto-follow-shaped
+// MaintainMembership call (Following with UpdateFollowing) for one user and
+// thread, and delegates everything else to the real store. It reproduces a
+// transient auto-follow failure in CreatePost, which only logs a warning and
+// continues without a membership row.
+type failingAutoFollowThreadStore struct {
+	store.ThreadStore
+
+	mu       sync.Mutex
+	userID   string
+	postID   string
+	injected bool
+}
+
+func (s *failingAutoFollowThreadStore) MaintainMembership(userID, postID string, opts store.ThreadMembershipOpts) (*model.ThreadMembership, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.injected && userID == s.userID && postID == s.postID && opts.Following && opts.UpdateFollowing {
+		s.injected = true
+		return nil, errors.New("injected auto-follow failure")
+	}
+	return s.ThreadStore.MaintainMembership(userID, postID, opts)
+}
+
+func (s *failingAutoFollowThreadStore) injectedFailure() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.injected
+}
+
+// failingAutoFollowStore decorates a real Store, swapping Thread() for the
+// failing implementation above. All other store calls pass through.
+type failingAutoFollowStore struct {
+	store.Store
+	threads *failingAutoFollowThreadStore
+}
+
+func (s *failingAutoFollowStore) Thread() store.ThreadStore {
+	return s.threads
 }
 
 // TestPostMutationsReadFromMaster covers MM-70867 at the app layer. UpdatePost, PatchPost
