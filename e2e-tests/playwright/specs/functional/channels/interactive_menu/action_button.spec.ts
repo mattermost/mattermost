@@ -3,13 +3,7 @@
 
 import {expect, test, testConfig} from '@mattermost/playwright-lib';
 
-import {
-    disableCollapsedThreads,
-    openChannel,
-    postIncomingWebhook,
-    requireWebhook,
-    setupMenuChannel,
-} from './menu_helpers';
+import {disableCollapsedThreads, openChannel, postIncomingWebhook, setupMenuChannel} from './menu_helpers';
 
 /**
  * @objective Verify an interactive button whose integration URL fails shows the integration error on the post.
@@ -54,8 +48,8 @@ test('MM-65023 should display error message when action button fails', {tag: '@i
 test(
     'MM-65023 should clear error message when successful action is triggered',
     {tag: '@interactive_menu'},
-    async ({pw, request}) => {
-        await requireWebhook(request);
+    async ({pw}) => {
+        await pw.requireWebhook();
         const pretext = `Action clear ${pw.random.id()}`;
         const {user, team, adminClient, channel, webhook} = await setupMenuChannel(pw);
         await disableCollapsedThreads(adminClient);

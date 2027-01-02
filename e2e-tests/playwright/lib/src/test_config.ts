@@ -128,7 +128,7 @@ export class TestConfig {
      */
     postgresUrl: string;
     smtpURL: string;
-    /** Base URL of the Cypress/Playwright webhook sidecar (`e2e-tests/cypress`: `npm run start:webhook`). */
+    /** Base URL of the webhook sidecar: started by Testcontainers, otherwise set via `PW_WEBHOOK_BASE_URL`. */
     webhookBaseUrl: string;
     /**
      * How OTHER containers (not the test process) reach Mattermost — used when a URL is embedded

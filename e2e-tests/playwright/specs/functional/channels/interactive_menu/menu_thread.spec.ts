@@ -15,7 +15,6 @@ import {
     openMenu,
     postIncomingWebhook,
     pressEnterOnOption,
-    requireWebhook,
     selectInput,
     setupMenuChannel,
     suggestionList,
@@ -73,8 +72,8 @@ test(
 /**
  * @objective Verify a menu selection is shown on the same post in the thread.
  */
-test('MM-T1747 Selection is mirrored in the message thread', {tag: '@interactive_menu'}, async ({pw, request}) => {
-    await requireWebhook(request);
+test('MM-T1747 Selection is mirrored in the message thread', {tag: '@interactive_menu'}, async ({pw}) => {
+    await pw.requireWebhook();
     const selected = distinctOptions[2];
     const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
     await disableCollapsedThreads(adminClient);
@@ -105,8 +104,8 @@ test('MM-T1747 Selection is mirrored in the message thread', {tag: '@interactive
 /**
  * @objective Verify changing a menu selection in the thread updates the center post and the ephemeral message.
  */
-test('MM-T1748 Change selection in the message thread', {tag: '@interactive_menu'}, async ({pw, request}) => {
-    await requireWebhook(request);
+test('MM-T1748 Change selection in the message thread', {tag: '@interactive_menu'}, async ({pw}) => {
+    await pw.requireWebhook();
     const first = distinctOptions[2];
     const second = distinctOptions[7];
     const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
@@ -147,8 +146,8 @@ test('MM-T1748 Change selection in the message thread', {tag: '@interactive_menu
 test(
     'MM-T1738 Selected options with long usernames are not cut off in the thread',
     {tag: '@interactive_menu'},
-    async ({pw, request}) => {
-        await requireWebhook(request);
+    async ({pw}) => {
+        await pw.requireWebhook();
         const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
         const longUser = await pw.createNewUserProfile(adminClient, {
             prefix: 'with-long-username-abcdefghijklmnopqrstuvwxyz-123456789',
@@ -185,8 +184,8 @@ test(
 /**
  * @objective Verify a long basic option is truncated with an ellipsis in the channel and the thread.
  */
-test('Long basic menu option is truncated with an ellipsis', {tag: '@interactive_menu'}, async ({pw, request}) => {
-    await requireWebhook(request);
+test('Long basic menu option is truncated with an ellipsis', {tag: '@interactive_menu'}, async ({pw}) => {
+    await pw.requireWebhook();
     const longOption = {text: 'Option 0 - This is with very long option', value: 'option0'};
     const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
     await disableCollapsedThreads(adminClient);
@@ -214,8 +213,8 @@ test('Long basic menu option is truncated with an ellipsis', {tag: '@interactive
 /**
  * @objective Verify a long username selected from the user menu is truncated with an ellipsis in the thread.
  */
-test('Long username menu option is truncated with an ellipsis', {tag: '@interactive_menu'}, async ({pw, request}) => {
-    await requireWebhook(request);
+test('Long username menu option is truncated with an ellipsis', {tag: '@interactive_menu'}, async ({pw}) => {
+    await pw.requireWebhook();
     const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
     await disableCollapsedThreads(adminClient);
     const longUser = await pw.createNewUserProfile(adminClient, {
@@ -253,8 +252,8 @@ test('Long username menu option is truncated with an ellipsis', {tag: '@interact
 test(
     'Long channel display name menu option is truncated with an ellipsis',
     {tag: '@interactive_menu'},
-    async ({pw, request}) => {
-        await requireWebhook(request);
+    async ({pw}) => {
+        await pw.requireWebhook();
         const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
         await disableCollapsedThreads(adminClient);
         const displayName = `AAAA Very Long Display Name ${token}`;

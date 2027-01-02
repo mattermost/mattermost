@@ -14,7 +14,6 @@ import {
     optionVisibleInList,
     postIncomingWebhook,
     pressEnterOnOption,
-    requireWebhook,
     selectInput,
     setupMenuChannel,
     suggestionList,
@@ -71,8 +70,8 @@ test('Interactive menu shows its pretext, text, and options', {tag: '@interactiv
 test(
     'MM-T1736 Selected option is displayed and an ephemeral message is posted',
     {tag: '@interactive_menu'},
-    async ({pw, request}) => {
-        await requireWebhook(request);
+    async ({pw}) => {
+        await pw.requireWebhook();
         const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
         await disableCollapsedThreads(adminClient);
 
@@ -194,8 +193,8 @@ test(
 /**
  * @objective Verify Enter selects the highlighted match and the ephemeral message reports that value.
  */
-test('MM-T1745 Enter selects the option', {tag: '@interactive_menu'}, async ({pw, request}) => {
-    await requireWebhook(request);
+test('MM-T1745 Enter selects the option', {tag: '@interactive_menu'}, async ({pw}) => {
+    await pw.requireWebhook();
     const selected = distinctOptions[5];
     const {user, team, adminClient, channel, webhook, token} = await setupMenuChannel(pw);
     await disableCollapsedThreads(adminClient);

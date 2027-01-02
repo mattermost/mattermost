@@ -3,13 +3,7 @@
 
 import {expect, test, testConfig} from '@mattermost/playwright-lib';
 
-import {
-    disableCollapsedThreads,
-    openChannel,
-    postIncomingWebhook,
-    requireWebhook,
-    setupMenuChannel,
-} from './menu_helpers';
+import {disableCollapsedThreads, openChannel, postIncomingWebhook, setupMenuChannel} from './menu_helpers';
 
 const spoiler = 'a < a | b > a';
 
@@ -19,8 +13,8 @@ const spoiler = 'a < a | b > a';
 test(
     'Interactive button parses Slack markdown when skip_slack_parsing is false',
     {tag: '@interactive_menu'},
-    async ({pw, request}) => {
-        await requireWebhook(request);
+    async ({pw}) => {
+        await pw.requireWebhook();
         const pretext = `Slack parse ${pw.random.id()}`;
         const {user, team, adminClient, channel, webhook} = await setupMenuChannel(pw);
         await disableCollapsedThreads(adminClient);
