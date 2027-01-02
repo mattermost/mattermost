@@ -384,6 +384,8 @@ bin/mattermost jobserver
 bin/mattermost jobserver --health-address :8068
 ```
 
+A job server opens its own database connections, with the same limits as an application server. See [size database connections](/deployment-guide/server/database-connection-sizing) to include it in your database's connection limit.
+
 ------------------------------------------------------------------------------------------------------------------------
 
 ## mattermost server

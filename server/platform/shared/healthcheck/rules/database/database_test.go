@@ -113,7 +113,7 @@ func TestRegistered(t *testing.T) {
 		{"DB_NO_READ_REPLICA", healthcheck.SeverityInfo, healthcheck.VolatilityThreshold, "SqlSettings.DataSourceReplicas", false},
 		{"DB_NO_SEARCH_REPLICA", healthcheck.SeverityWarning, healthcheck.VolatilityThreshold, "SqlSettings.DataSourceSearchReplicas", false},
 		{"DB_TRACE_ON", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "SqlSettings.Trace", false},
-		{"DB_MAX_OPEN_CONNS_LOW", healthcheck.SeverityInfo, healthcheck.VolatilityThreshold, "SqlSettings.MaxOpenConns", false},
+		{"DB_MAX_OPEN_CONNS_LOW", healthcheck.SeverityInfo, healthcheck.VolatilityTopology, "SqlSettings.MaxOpenConns", false},
 		{"DB_QUERY_TIMEOUT_HIGH", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "SqlSettings.QueryTimeout", false},
 		{"DB_HA_FAILOVER_STORM_RISK", healthcheck.SeverityWarning, healthcheck.VolatilityTopology, "SqlSettings.MaxOpenConns", false},
 		{"DB_POSTGRES_UNSUPPORTED", healthcheck.SeverityWarning, healthcheck.VolatilityStable, "Database.Version", false},
