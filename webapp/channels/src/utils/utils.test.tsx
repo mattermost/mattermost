@@ -6,7 +6,7 @@ import type React from 'react';
 import {Preferences} from 'mattermost-redux/constants';
 
 import Constants, {FileTypes} from './constants';
-import {applyTheme, copyToClipboard, getAdminConsoleBg, getAdminSidebarColors, getDatePickerLocalesForDateFns, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {applyTheme, copyToClipboard, generateRandomHex, generateSlug, getAdminConsoleBg, getAdminSidebarColors, getDatePickerLocalesForDateFns, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -618,5 +618,32 @@ describe('Utils.getDatePickerLocalesForDateFns', () => {
     test('loads nothing for English or a locale date-fns lacks', () => {
         expect(getDatePickerLocalesForDateFns('en', {})).toEqual({});
         expect(getDatePickerLocalesForDateFns('xx', {})).toEqual({});
+    });
+});
+
+describe('Utils.generateRandomHex', () => {
+    test('returns two lowercase hex characters per byte', () => {
+        expect(generateRandomHex(1)).toMatch(/^[0-9a-f]{2}$/);
+        expect(generateRandomHex(32)).toMatch(/^[0-9a-f]{64}$/);
+    });
+
+    test('zero-pads bytes below 0x10', () => {
+        const spy = jest.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+            (array as Uint8Array).set([0x00, 0x01, 0x0f, 0x10, 0xff]);
+            return array;
+        });
+
+        expect(generateRandomHex(5)).toBe('00010f10ff');
+
+        spy.mockRestore();
+    });
+});
+
+describe('Utils.generateSlug', () => {
+    test('returns a different 32-character lowercase hex string each call', () => {
+        const slug = generateSlug();
+
+        expect(slug).toMatch(/^[0-9a-f]{32}$/);
+        expect(generateSlug()).not.toBe(slug);
     });
 });
