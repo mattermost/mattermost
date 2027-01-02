@@ -145,6 +145,18 @@ Create a link to a phone number by typing `tel:` followed by the number, such as
 
 Phone links display with a phone icon. Click or tap a phone link to call the number using your device's default calling app.
 
+#### Reference-style links
+
+You can define a link separately from the message text using a link label:
+
+``` text
+Read the [Mattermost documentation][docs].
+
+[docs]: https://docs.mattermost.com/
+```
+
+A definition such as `[1]: https://example.com` makes `[1]` a shortcut reference link to that URL. It doesn't create a numbered footnote.
+
 ### Headings
 
 Make a heading by typing `#` and a space before your title. For smaller headings, use more `#`'s.
