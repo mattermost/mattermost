@@ -183,10 +183,10 @@ function makeState(fields: PropertyField[], values: Array<PropertyValue<unknown>
     } as DeepPartial<GlobalState>;
 }
 
-function renderModal(fields: PropertyField[], values: Array<PropertyValue<unknown>>) {
+function renderModal(fields: PropertyField[], values: Array<PropertyValue<unknown>>, shownPost: Post = post) {
     return renderWithContext(
         <PostAttributesModal
-            post={post}
+            post={shownPost}
             onExited={jest.fn()}
         />,
         makeState(fields, values),
@@ -243,6 +243,32 @@ describe('PostAttributesModal', () => {
         expect(add).toHaveAttribute('aria-haspopup', 'true');
         expect(add).toHaveAttribute('aria-expanded', 'false');
         expect(add).not.toBeDisabled();
+    });
+
+    test('renders the reprised message as formatted markdown, as the channel does', () => {
+        patchSpy.mockResolvedValue([]);
+        renderModal([makeField()], [makeValue()], {
+            ...post,
+            message: '`not an attribute` `3` **bold** and _italic_',
+        });
+
+        const reprise = screen.getByTestId('post-attributes-reprise');
+
+        expect(Array.from(reprise.querySelectorAll('code'), (code) => code.textContent)).toEqual(['not an attribute', '3']);
+        expect(reprise.querySelector('strong')).toHaveTextContent('bold');
+        expect(reprise.querySelector('em')).toHaveTextContent('italic');
+        expect(reprise).toHaveTextContent('not an attribute 3 bold and italic');
+        expect(reprise).not.toHaveTextContent(/[`*_]/);
+    });
+
+    test('the reprise of an edited post does not show the edited indicator', () => {
+        patchSpy.mockResolvedValue([]);
+        renderModal([makeField()], [makeValue()], {...post, edit_at: post.create_at + 1000});
+
+        const reprise = screen.getByTestId('post-attributes-reprise');
+
+        expect(reprise).toHaveTextContent('the post being marked');
+        expect(reprise).not.toHaveTextContent('Edited');
     });
 
     test('the add button keeps its tab stop', async () => {
