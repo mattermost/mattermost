@@ -21,7 +21,7 @@ import {
 
 import TestHelper from 'packages/mattermost-redux/test/test_helper';
 import mockStore from 'tests/test_store';
-import {joinPrivateChannelPrompt} from 'utils/channel_utils';
+import {handleChannelJoinFailure, joinPrivateChannelPrompt} from 'utils/channel_utils';
 import {ModalIdentifiers} from 'utils/constants';
 
 import type {Match} from './channel_identifier_router';
@@ -47,6 +47,7 @@ jest.mock('utils/channel_utils', () => ({
             return {data: {join: true}};
         };
     }),
+    handleChannelJoinFailure: jest.fn(() => ({type: 'MOCK_HANDLE_CHANNEL_JOIN_FAILURE'})),
 }));
 
 jest.mock('actions/views/modals', () => ({
@@ -157,6 +158,18 @@ describe('Actions', () => {
             await testStore.dispatch((goToChannelByChannelId({params: {team: 'team1', identifier: 'channel_id3', subpath: 'views/a', path: '/'}, url: ''} as Match, history as any)));
 
             expect(history.replace).toHaveBeenCalledWith('/team1/channels/achannel3/views/a');
+        });
+
+        test('hands a failed join to handleChannelJoinFailure and does not open the channel', async () => {
+            const testStore = await mockStore(initialState);
+            const history = {replace: jest.fn()};
+            const error = {server_error_id: 'api.channel.add_user.to.channel.rejected', status_code: 403};
+            (joinChannel as jest.Mock).mockReturnValueOnce({type: '', error});
+
+            await testStore.dispatch((goToChannelByChannelId({params: {team: 'team1', identifier: 'channel_id3', path: '/'}, url: ''} as Match, history as any)));
+
+            expect(handleChannelJoinFailure).toHaveBeenCalledWith(expect.objectContaining({id: 'team_id1', name: 'team1'}), error);
+            expect(history.replace).not.toHaveBeenCalled();
         });
     });
 
@@ -288,6 +301,35 @@ describe('Actions', () => {
             expect(joinPrivateChannelPrompt).not.toHaveBeenCalled();
             expect(joinChannel).not.toHaveBeenCalled();
             expect(history.replace).toHaveBeenCalled();
+        });
+    });
+
+    describe('goToChannelByChannelName when joining a known private channel fails', () => {
+        const privateChannel = {id: 'channel_id8', name: 'engineering-only', display_name: 'Engineering Only', team_id: 'team_id1', type: 'P' as const};
+
+        test.each([
+            {desc: 'the channel access policy rejects the user', error: {server_error_id: 'api.channel.add_user.to.channel.rejected', status_code: 403}},
+            {desc: 'the join fails for another reason', error: {server_error_id: 'app.channel.add_user.to.channel.rejected_by_plugin', status_code: 403}},
+        ])('hands the error to handleChannelJoinFailure and does not open the channel when $desc', async ({error}) => {
+            const testStore = await mockStore({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    channels: {
+                        ...initialState.entities.channels,
+                        channels: {...initialState.entities.channels.channels, channel_id8: privateChannel},
+                        channelsInTeam: {...initialState.entities.channels.channelsInTeam, team_id1: new Set(['channel_id1', 'channel_id8'])},
+                    },
+                },
+            });
+            (joinChannel as jest.Mock).mockReturnValueOnce({type: '', error});
+
+            await testStore.dispatch(goToChannelByChannelName({params: {team: 'team1', identifier: privateChannel.name, path: '/'}, url: ''} as Match, {} as any));
+
+            expect(joinPrivateChannelPrompt).toHaveBeenCalledWith(expect.objectContaining({id: 'team_id1'}), 'Engineering Only');
+            expect(joinChannel).toHaveBeenCalledWith('current_user_id', 'team_id1', privateChannel.id, privateChannel.name);
+            expect(handleChannelJoinFailure).toHaveBeenCalledWith(expect.objectContaining({id: 'team_id1', name: 'team1'}), error);
+            expect(emitChannelClickEvent).not.toHaveBeenCalled();
         });
     });
 

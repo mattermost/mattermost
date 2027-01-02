@@ -3,10 +3,27 @@
 
 import type React from 'react';
 
+import {joinChannel} from 'mattermost-redux/actions/channels';
 import {Preferences} from 'mattermost-redux/constants';
 
+import store from 'stores/redux_store';
+
+import {getHistory} from 'utils/browser_history';
+import {handleChannelJoinFailure} from 'utils/channel_utils';
+
 import Constants, {FileTypes} from './constants';
-import {applyTheme, copyToClipboard, getAdminConsoleBg, getAdminSidebarColors, getDatePickerLocalesForDateFns, getFileType, getSuggestionBoxAlgn, makeIsEligibleForClick} from './utils';
+import {applyTheme, copyToClipboard, getAdminConsoleBg, getAdminSidebarColors, getDatePickerLocalesForDateFns, getFileType, getSuggestionBoxAlgn, handleFormattedTextClick, makeIsEligibleForClick} from './utils';
+
+jest.mock('mattermost-redux/actions/channels', () => ({
+    ...jest.requireActual('mattermost-redux/actions/channels'),
+    getChannelMember: jest.fn(() => ({type: 'MOCK_GET_CHANNEL_MEMBER', error: {}})),
+    joinChannel: jest.fn(() => ({type: 'MOCK_JOIN_CHANNEL', data: {}})),
+}));
+
+jest.mock('utils/channel_utils', () => ({
+    joinPrivateChannelPrompt: jest.fn(() => ({type: 'MOCK_JOIN_PRIVATE_CHANNEL_PROMPT', data: {join: true}})),
+    handleChannelJoinFailure: jest.fn(() => ({type: 'MOCK_HANDLE_CHANNEL_JOIN_FAILURE'})),
+}));
 
 describe('Utils.getFileType', () => {
     test('should identify image files by extension', () => {
@@ -618,5 +635,59 @@ describe('Utils.getDatePickerLocalesForDateFns', () => {
     test('loads nothing for English or a locale date-fns lacks', () => {
         expect(getDatePickerLocalesForDateFns('en', {})).toEqual({});
         expect(getDatePickerLocalesForDateFns('xx', {})).toEqual({});
+    });
+});
+
+describe('Utils.handleFormattedTextClick on a link to a private channel the user is not in', () => {
+    const team = {id: 'team_id1', name: 'team1', delete_at: 0};
+    const privateChannel = {id: 'channel_id1', name: 'engineering-only', display_name: 'Engineering Only', team_id: 'team_id1', type: 'P', delete_at: 0};
+    const link = '/team1/channels/engineering-only';
+    const state = {
+        entities: {
+            channels: {
+                channels: {channel_id1: privateChannel},
+                channelsInTeam: {team_id1: new Set(['channel_id1'])},
+                myMembers: {},
+            },
+            teams: {currentTeamId: 'team_id1', teams: {team_id1: team}, myMembers: {team_id1: {team_id: 'team_id1'}}},
+            users: {currentUserId: 'current_user_id', profiles: {current_user_id: {id: 'current_user_id', locale: 'en'}}},
+            general: {config: {}, license: {}},
+            preferences: {myPreferences: {}},
+        },
+    };
+
+    function makeLinkClick() {
+        return {
+            target: {getAttributeNode: (name: string) => (name === 'data-link' ? {value: link} : null)},
+            preventDefault: jest.fn(),
+            stopPropagation: jest.fn(),
+        } as unknown as React.UIEvent;
+    }
+
+    beforeEach(() => {
+        jest.spyOn(store, 'getState').mockReturnValue(state as any);
+        jest.spyOn(store, 'dispatch').mockImplementation(((action: unknown) => action) as any);
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
+    test('opens the link after a successful join', async () => {
+        await handleFormattedTextClick(makeLinkClick());
+
+        expect(joinChannel).toHaveBeenCalledWith('current_user_id', 'team_id1', 'channel_id1', 'engineering-only');
+        expect(handleChannelJoinFailure).not.toHaveBeenCalled();
+        expect(getHistory().push).toHaveBeenCalledWith(link);
+    });
+
+    test('stops and hands the error to handleChannelJoinFailure when the join fails', async () => {
+        const error = {server_error_id: 'api.channel.add_user.to.channel.rejected', status_code: 403};
+        jest.mocked(joinChannel).mockReturnValueOnce({type: 'MOCK_JOIN_CHANNEL', error} as any);
+
+        await handleFormattedTextClick(makeLinkClick());
+
+        expect(handleChannelJoinFailure).toHaveBeenCalledWith(team, error, {redirectOnReject: false});
+        expect(getHistory().push).not.toHaveBeenCalled();
     });
 });
