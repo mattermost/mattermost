@@ -2,6 +2,7 @@
 """Regression tests for changelog merge, attribution, and bullet normalization."""
 
 import os
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -69,7 +70,7 @@ FRAGMENT = """### Upgrade Impact
    - Under ``ServiceSettings`` in ``config.json``, added ``AnotherSetting``.
  - Removed ``TeamSettings.OldSetting`` configuration setting from the database.
 
-#### Compatibility
+#### Important Upgrade Notes
  - Updated minimum Firefox version to 140.
 
 ### Bug Fixes
@@ -89,12 +90,19 @@ class MergePlacementTest(unittest.TestCase):
         self.assertLess(config.find("BrandNewSetting"), config.find("<Important>"))
         self.assertLess(config.find("AnotherSetting"), config.find("<Important>"))
         self.assertLess(config.find("TeamSettings.OldSetting"), config.find("<Important>"))
-        self.assertLess(config.find("#### Compatibility"), config.find("<Important>"))
+        self.assertLess(config.find("#### Important Upgrade Notes"), config.find("<Important>"))
         self.assertLess(merged.find("</Important>"), merged.find("### Improvements"))
         self.assertEqual(config.count("**Changes to Enterprise Advanced plan:**"), 1)
         self.assertIn("ExistingSetting", config)
         self.assertIn("sidebar failed to refresh", merged)
         self.assertIn("sidebar kept its old state", merged)
+
+    def test_upgrade_notes_merge_into_an_older_entry_s_compatibility_section(self):
+        entry = V11_STYLE.replace("\n<Important>", "#### Compatibility\n - Existing note.\n\n<Important>", 1)
+        merged = gc.merge_into_entry(entry, "v11.11", FRAGMENT)
+        self.assertNotIn("#### Important Upgrade Notes", merged)
+        self.assertIn("#### Compatibility\n - Existing note.\n - Updated minimum Firefox version to 140.", merged)
+        self.assertLess(merged.find("Firefox"), merged.find("<Important>"))
 
     def test_two_space_plan_label_is_reused(self):
         fragment = """### Upgrade Impact
@@ -399,11 +407,22 @@ ENTRY_V12_1 = """## Release v12.1 - [Feature Release](https://docs.mattermost.co
 
 **Release day: 2026-11-13**
 
+### Upgrade Impact
+
+<Important>
+
+If you upgrade from a release earlier than v12.0, please read the other [Important Upgrade Notes](https://docs.mattermost.com/administration-guide/upgrade/important-upgrade-notes.html). In case of an upgrade failure, please check the [Downgrade Guide](https://docs.mattermost.com/administration-guide/upgrade/downgrading-mattermost-server.html) and the [Recovery Guide](https://docs.mattermost.com/deployment-guide/backup-disaster-recovery.html) for rollback steps and interim mitigation strategy.
+
+</Important>
+
 ### Improvements
 See [this blog post](https://example.com) on the highlights in our latest release.
 
 #### User Interface
  - A reviewer rewrote this bullet completely.
+
+#### Performance
+ - Benchmarking test results: TBD. Added by the changelog workflow once the v12.1 performance comparison is published.
 
 ### Bug Fixes
  - Fixed an issue that was already here.
@@ -427,8 +446,10 @@ class MainTest(unittest.TestCase):
         }
         self.saved_derived = gc.changelog_release.derived_notes
         self.saved_show = gc.changelog_release.git_show
-        self.saved_benchmark = gc.changelog_release.benchmark_notes
-        gc.changelog_release.benchmark_notes = lambda version: []
+        self.saved_benchmark = gc.changelog_release.benchmark
+        gc.changelog_release.benchmark = lambda version: {"notes": [], "gap": {
+            "section": "Benchmarking", "status": "not_yet_checked", "blocks_publish": True,
+            "detail": "no performance comparison published for v12.1 yet"}}
         self.saved_cut = gc.release_branch_cut
         gc.release_branch_cut = lambda ref: "2026-10-16T09:18:58Z"
         self.merged_since = {}
@@ -470,7 +491,7 @@ class MainTest(unittest.TestCase):
             setattr(gc, name, value)
         gc.changelog_release.derived_notes = self.saved_derived
         gc.changelog_release.git_show = self.saved_show
-        gc.changelog_release.benchmark_notes = self.saved_benchmark
+        gc.changelog_release.benchmark = self.saved_benchmark
         gc.release_branch_cut = self.saved_cut
         gc.merged_prs_since = self.saved_merged
         os.environ.clear()
@@ -785,7 +806,7 @@ class MainTest(unittest.TestCase):
         self.assertFalse(self._payload()["changed"])
 
     def _update_with(self, entry, sources):
-        self.changelog.write_text(gc.CHANGELOG_HEADER_TEMPLATE.format(major=12) + "\n\n" + entry)
+        self.changelog.write_text(gc.CHANGELOG_HEADER_TEMPLATE.format(major=12) + "\n" + entry)
         body = self.tmp / "body.md"
         body.write_text(gc.render_pr_body("Changelog.", set(sources)))
         os.environ.update({"MODE": "update", "PR_BODY_FILE": str(body)})
@@ -843,6 +864,73 @@ class MainTest(unittest.TestCase):
                       results["plugin:mattermost-plugin-calls@v1.12.5"]["remedy"])
         self.assertIn("no longer in the release diff", results["websocket:gone@added"]["detail"])
         self.assertEqual(payload["metrics"]["bullets_needing_review"], 2)
+
+    def test_update_adds_the_benchmarking_sentence_once_the_report_appears(self):
+        sentence = ("Benchmarking test results showed no significant difference: a 0.18% decrease in the number of "
+                    "supported users for the new release.")
+        gc.changelog_release.benchmark = lambda version: {
+            "notes": [{"source": "benchmark:v12.1", "text": sentence, "fallback": sentence, "derived": True}],
+            "gap": {"section": "Benchmarking", "status": "ready", "detail": "-0.18%", "blocks_publish": False}}
+        prs = ["mattermost/mattermost#1", "mattermost/mattermost#2", "plugin:mattermost-plugin-calls@v1.12.6"]
+        content, payload = self._update_with(ENTRY_V12_1, prs)
+        self.assertIn(f"#### Performance\n - {sentence}\n", content)
+        self.assertNotRegex(content, gc.BENCHMARK_PENDING_RE)
+        self.assertTrue(payload["changed"])
+        self.assertIn({"section": "Improvements", "subsection": "Performance",
+                       "items": [{"text": sentence, "sources": ["benchmark:v12.1"]}]}, payload["sections"])
+
+    def test_update_marks_benchmarking_pending_in_an_entry_without_the_line(self):
+        entry = ENTRY_V12_1.replace("#### Performance\n - Benchmarking test results: TBD. Added by the changelog workflow "
+                                    "once the v12.1 performance comparison is published.\n\n", "")
+        prs = ["mattermost/mattermost#1", "mattermost/mattermost#2", "plugin:mattermost-plugin-calls@v1.12.6"]
+        content, payload = self._update_with(entry, prs)
+        self.assertRegex(content, gc.BENCHMARK_PENDING_RE)
+        gap = next(g for g in payload["readiness"]["gaps"] if g["section"] == "Benchmarking")
+        self.assertIn("the entry says “Benchmarking test results: TBD”", gap["detail"])
+        self.assertIn("#### Release Note\n```release-note\nNONE\n```", (self.out / "pr_body.md").read_text())
+
+    def test_create_ends_upgrade_impact_with_the_important_block(self):
+        gc.main()
+        content = self.changelog.read_text()
+        entry = content[content.index("## Release v12.1"):]
+        self.assertEqual(entry.count("<Important>"), 1)
+        self.assertIn("### Upgrade Impact\n\n<Important>\n\nIf you upgrade from a release earlier than v12.0, please read the "
+                      "other [Important Upgrade Notes]", entry)
+        self.assertLess(entry.index("</Important>"), entry.index("### Improvements"))
+
+    def test_create_puts_the_plugin_bullet_at_the_top_of_user_interface(self):
+        gc.polish_with_ai = lambda notes: (self.FIRST_ANSWER + "### Bug Fixes\n - Fixed an issue found later. [[N2]]\n", True)
+        gc.main()
+        content = self.changelog.read_text()
+        ui = content[content.index("#### User Interface"):]
+        self.assertLess(ui.index("Pre-packaged Calls plugin version"), ui.index("Added the first thing."))
+
+    def _update_with_plugin_at_the_bottom(self, edited: bool):
+        entry = ENTRY_V12_1.replace(" - A reviewer rewrote this bullet completely.\n",
+                                    " - A reviewer rewrote this bullet completely.\n" + PLUGIN_CALLS + "\n")
+        saved = gc.edited_by_a_person
+        gc.edited_by_a_person = lambda path, bot_email, log=None: edited
+        try:
+            prs = ["mattermost/mattermost#1", "mattermost/mattermost#2", "plugin:mattermost-plugin-calls@v1.12.6"]
+            return self._update_with(entry, prs)
+        finally:
+            gc.edited_by_a_person = saved
+
+    def test_update_moves_plugin_bullets_up_when_no_person_edited_since_the_bot(self):
+        content, payload = self._update_with_plugin_at_the_bottom(edited=False)
+        ui = content[content.index("#### User Interface"):]
+        self.assertLess(ui.index("Pre-packaged Calls"), ui.index("A reviewer rewrote this bullet"))
+        self.assertTrue(payload["changed"])
+        self.assertEqual(payload["readiness"]["plugin_bullets"], {"moved": 1, "left": 0})
+        self.assertIn("Moved 1 plugin bullet(s) from lower in User Interface to its top", (self.out / "summary.md").read_text())
+
+    def test_update_leaves_a_person_s_order_alone(self):
+        content, payload = self._update_with_plugin_at_the_bottom(edited=True)
+        ui = content[content.index("#### User Interface"):]
+        self.assertLess(ui.index("A reviewer rewrote this bullet"), ui.index("Pre-packaged Calls"))
+        self.assertFalse(payload["changed"])
+        self.assertEqual(payload["readiness"]["plugin_bullets"], {"moved": 0, "left": 1})
+        self.assertIn("left where they are; move them to the top by hand", (self.out / "summary.md").read_text())
 
     def test_create_reports_the_go_bullet_in_sections(self):
         gc.main()
@@ -957,7 +1045,7 @@ class MainTest(unittest.TestCase):
         content = self.changelog.read_text()
         self.assertEqual(content.count("Added the first thing."), 1)
         self.assertEqual(content.count("Fixed an issue found later."), 1)
-        self.assertEqual(len(self._payload()["sections"]), 3)
+        self.assertEqual(len(self._payload()["sections"]), 4)  # with Performance's benchmarking line
 
     def test_a_note_placed_only_under_go_version_is_not_recorded(self):
         gc.polish_with_ai = lambda notes: (
@@ -994,10 +1082,13 @@ class MainTest(unittest.TestCase):
         gc.place_missing_with_ai = lambda notes: ("", True)
         gc.main()  # PR #1 is recorded, so it isn't sent again: the list must still name its note
         self.assertIn("- [ ] `mattermost/mattermost#1`: Second note of PR 1.", (self.out / "pr_body.md").read_text())
+        self.assertEqual([(n["source"], n["excerpt"], n["recorded"]) for n in self._payload()["readiness"]["not_placed"]],
+                         [("mattermost/mattermost#1", "Second note of PR 1.", True)])
         body.write_text((self.out / "pr_body.md").read_text().replace("- [ ] `mattermost", "- [x] `mattermost"))
         gc.main()  # a reviewer added it by hand and ticked it
         self.assertNotIn("Second note of PR 1", (self.out / "pr_body.md").read_text())
         self.assertIn("body_changed=true", (self.tmp / "gh_output").read_text())
+        self.assertEqual(self._payload()["readiness"]["not_placed"], [])
 
     def test_update_drops_a_listed_note_once_a_later_run_places_it(self):
         self.changelog.write_text(ENTRY_V12_1)
@@ -1083,6 +1174,99 @@ class MainTest(unittest.TestCase):
                          [{"source": "mattermost/mattermost#2", "migration": "000238_add_number_to_property_field_type"}])
         self.assertIn("### Notes that only restate a migration: 1", (self.out / "summary.md").read_text())
 
+    def test_a_note_that_only_restates_a_plugin_bump_gets_no_bullet(self):
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Prepackaged mattermost-plugin-calls v1.12.6."),
+                               "2026-10-21T10:00:00Z")
+        sent = []
+
+        def polish(notes):
+            sent.extend(note["source"] for note in notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        self.assertNotIn("mattermost/mattermost#2", sent)
+        content = self.changelog.read_text()
+        self.assertEqual(content.count("Calls plugin version"), 1)
+        self.assertNotIn("Prepackaged mattermost-plugin-calls", content)
+        self.assertIn("mattermost/mattermost#2", self._recorded())
+        readiness = self._payload()["readiness"]
+        self.assertEqual(readiness["restated_plugins"],
+                         [{"source": "mattermost/mattermost#2", "plugin": "plugin:mattermost-plugin-calls@v1.12.6"}])
+        self.assertEqual(readiness["restated"], [])
+        self.assertIn("### Notes that only restate a pre-packaged plugin version: 1", (self.out / "summary.md").read_text())
+
+    def test_a_note_that_only_restates_the_go_version_gets_no_bullet(self):
+        # #40741's note became a "#### Compatibility" bullet beside the Go Version section on #40345.
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Updated the Go runtime from 1.27.0 to 1.27.1."),
+                               "2026-10-21T10:00:00Z")
+        sent = []
+
+        def polish(notes):
+            sent.extend(note["source"] for note in notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        self.assertNotIn("mattermost/mattermost#2", sent)
+        content = self.changelog.read_text()
+        self.assertIn("v12.1 is built with Go ``v1.27.1``.", content)
+        self.assertNotIn("Go runtime", content)
+        self.assertIn("mattermost/mattermost#2", self._recorded())
+        readiness = self._payload()["readiness"]
+        self.assertEqual(readiness["restated_go"], ["mattermost/mattermost#2"])
+        self.assertEqual(readiness["restated"], [])
+        self.assertIn("### Notes that only restate the Go version: 1", (self.out / "summary.md").read_text())
+
+    def test_a_go_note_is_kept_when_the_go_version_comes_only_from_the_previous_entry(self):
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Updated Go to 1.27.2."), "2026-10-21T10:00:00Z")
+        os.environ.pop("GO_VERSION", None)
+        gc.changelog_release.git_show = lambda ref, path: None
+        sent = []
+
+        def polish(notes):
+            sent.extend(note["source"] for note in notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        self.assertIn("mattermost/mattermost#2", sent)
+        self.assertIn("Updated Go to 1.27.2.", self.changelog.read_text())
+        self.assertEqual(self._payload()["readiness"]["restated_go"], [])
+
+    def test_update_adds_no_second_bullet_for_a_plugin_bump_the_entry_already_announces(self):
+        # v12.2: the bump PR's note was written on one run; the release branch got the bump the next day.
+        for bullet in (" - Prepackaged the Mattermost Calls plugin version 1.12.6.",
+                       " - Pre-packaged Calls plugin version [v1.12.6]"
+                       "(https://github.com/mattermost/mattermost-plugin-calls/releases/tag/v1.12.6)."):
+            entry = ENTRY_V12_1.replace(" - A reviewer rewrote this bullet completely.", bullet)
+            self.changelog.write_text(entry)
+            body = self.tmp / "body.md"
+            body.write_text(gc.render_pr_body("Body\n", {"mattermost/mattermost#1", "mattermost/mattermost#2"}))
+            os.environ.update({"MODE": "update", "PR_BODY_FILE": str(body)})
+            sent = []
+            gc.polish_with_ai = lambda notes: sent.extend(notes) or ("### Bug Fixes\n", True)
+            gc.place_missing_with_ai = lambda notes: ("", True)
+            gc.main()
+            self.assertEqual(sent, [], bullet)
+            self.assertEqual(self.changelog.read_text(), entry, bullet)
+            self.assertIn("plugin:mattermost-plugin-calls@v1.12.6", self._recorded())
+            self.assertEqual(self._payload()["readiness"]["plugins_listed"], ["plugin:mattermost-plugin-calls@v1.12.6"])
+            self.assertIn("### Pre-packaged plugin versions the entry already announces: 1",
+                          (self.out / "summary.md").read_text())
+
+    def test_update_still_adds_a_plugin_bump_only_an_older_entry_announces(self):
+        older = ENTRY_V12_1.replace("v12.1", "v12.0").replace("v12-1", "v12-0").replace(
+            " - A reviewer rewrote this bullet completely.", " - Pre-packaged Calls plugin version v1.12.6.")
+        self.changelog.write_text(ENTRY_V12_1 + "\n" + older)
+        body = self.tmp / "body.md"
+        body.write_text(gc.render_pr_body("Body\n", {"mattermost/mattermost#1", "mattermost/mattermost#2"}))
+        os.environ.update({"MODE": "update", "PR_BODY_FILE": str(body)})
+        gc.polish_with_ai = lambda notes: ("### Improvements\n\n#### User Interface\n" + gc._raw_bullets(notes), True)
+        gc.place_missing_with_ai = lambda notes: ("", True)
+        gc.main()
+        content = self.changelog.read_text()
+        self.assertEqual(content.count("Calls plugin version"), 2)
+        self.assertIn("#### User Interface\n - Pre-packaged Calls plugin version [v1.12.6](https://example.com).", content)
+        self.assertEqual(self._payload()["readiness"]["plugins_listed"], [])
+
     def test_a_note_whose_pr_added_a_listed_migration_tells_the_model_so(self):
         migration = {"source": "migration:000241_move_access_control_group_to_v3", "derived": True,
                      "text": "Database schema migration 000241.", "fallback": "Added database migration ``000241``."}
@@ -1102,6 +1286,58 @@ class MainTest(unittest.TestCase):
                                           "listed under Database Schema Changes.")
         self.assertIn(note["context"], gc._notes_text([note]))
         self.assertNotIn("listed under Database Schema Changes", self.changelog.read_text())  # model context only
+
+    def test_a_note_whose_pr_changed_no_web_app_code_tells_the_model_so(self):
+        # #39631's "Updated channel update handling." went under User Interface though it changed only the server.
+        self.prs[1] = self._pr(2, NOTE_BODY.replace("Added a thing.", "Updated channel update handling."), "2026-10-21T10:00:00Z")
+        self.prs.append(self._pr(6, NOTE_BODY.replace("Added a thing.", "Pre-packaged Jira plugin version v5.1.1."),
+                                 "2026-10-22T10:00:00Z"))
+        self.details[1] = {"head_ref": "ui", "files": [], "webapp": True}
+        self.details[2] = {"head_ref": "server", "files": [], "webapp": False}
+        self.details[6] = {"head_ref": "jira", "files": [], "webapp": False}
+        sent = []
+
+        def polish(notes):
+            sent.extend(notes)
+            return gc._raw_bullets(notes), False
+        gc.polish_with_ai = polish
+        gc.main()
+        context = {n["source"]: n.get("context") for n in sent}
+        self.assertEqual(context["mattermost/mattermost#2"], gc.NO_WEBAPP_CONTEXT)
+        self.assertIsNone(context["mattermost/mattermost#1"])
+        self.assertIsNone(context["mattermost/mattermost#6"])  # plugin bumps lead User Interface
+        self.assertIn(gc.NO_WEBAPP_CONTEXT, gc._notes_text([n for n in sent if n["source"] == "mattermost/mattermost#2"]))
+        self.assertNotIn(gc.NO_WEBAPP_CONTEXT, self.changelog.read_text())
+        self.assertIn(gc.NO_WEBAPP_CONTEXT, gc.SYSTEM_PROMPT)
+
+    def test_pr_details_say_whether_the_pr_changed_the_web_app(self):
+        class Response:
+            def __init__(self, data):
+                self.data = data
+
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return self.data
+
+        pages = {}
+
+        def get(url, timeout, params=None):
+            if url.endswith("/files"):
+                return Response(pages[params["page"]])
+            return Response({"head": {"ref": "b"}})
+        details = self.saved["get_pr_details"]
+        saved = gc.SESSION.get
+        gc.SESSION.get = get
+        try:
+            pages = {1: [{"filename": f"server/f{i}.go"} for i in range(100)], 2: [{"filename": "webapp/a.tsx"}]}
+            self.assertTrue(details("mattermost/mattermost", 1)["webapp"])
+            pages = {1: [{"filename": "server/a.go"}, {"filename": "docs/main/a.mdx", "status": "modified"}]}
+            self.assertFalse(details("mattermost/mattermost", 1)["webapp"])
+            self.assertNotIn("webapp", details("mattermost/enterprise", 1))
+        finally:
+            gc.SESSION.get = saved
 
     def test_an_endpoint_line_the_router_lacks_is_flagged_not_printed(self):
         self.prs[0] = self._pr(1, NOTE_BODY.replace("Added a thing.", "Removed the unused usage API.\n"
@@ -1327,7 +1563,7 @@ class TidyGeneratedTest(unittest.TestCase):
         redis = "https://docs.mattermost.com/deployment-guide/scale/redis#secure-redis-connections-with-tls"
         preauth = "https://docs.mattermost.com/developers/integrate/plugins/components/webapp#loading-before-login-with-pre_auth"
         text = ("#### config.json\n - **Changes to All plans:**\n   - Added ``CacheSettings.RedisTLS``. [[N1]]\n"
-                "#### Compatibility\n - Unauthenticated users now get only pre-auth plugin manifests. [[N2]]\n"
+                "#### Important Upgrade Notes\n - Unauthenticated users now get only pre-auth plugin manifests. [[N2]]\n"
                 "### Improvements\n#### Administration\n - Added TLS for [Redis]("
                 + redis + ") on the cluster. [[N3]]\n - Added Redis TLS again. [[N1]]\n")
         docs = {"N1": (redis, "Redis"), "N2": (preauth, "Webapp components"), "N3": (redis, "Redis")}
@@ -1367,7 +1603,7 @@ class TidyGeneratedTest(unittest.TestCase):
         # Model-level rules: the v12.2 dry run put the go-crypto swap outside Compatibility and
         # wrote "Added ``GET .../thread`` ... now includes".
         self.assertIn("A note that replaces or upgrades a library and also says what now behaves differently", gc.SYSTEM_PROMPT)
-        self.assertIn("goes under `#### Compatibility`", gc.SYSTEM_PROMPT)
+        self.assertIn("goes under `#### Important Upgrade Notes`", gc.SYSTEM_PROMPT)
         self.assertIn('never put "Added" in front of it', gc.SYSTEM_PROMPT)
         self.assertIn("Never write a migration number", gc.SYSTEM_PROMPT)
 
@@ -1434,6 +1670,521 @@ class GoVersionPruneTest(unittest.TestCase):
         self.assertEqual(referenced, {"N1"})
         self.assertEqual([item["section"] for item in items], ["Bug Fixes"])
         self.assertEqual([n["id"] for n in gc.dropped_notes(notes, referenced)], ["N2"])
+
+
+# The v12.2 auto run (mattermost/mattermost#40345), as the model wrote it.
+REDIS_PAGE = ("https://docs.mattermost.com/deployment-guide/scale/redis#secure-redis-connections-with-tls",
+              "Redis: Secure Redis connections with TLS")
+PREAUTH_PAGE = ("https://docs.mattermost.com/developers/integrate/plugins/components/webapp#loading-before-login-with-pre_auth",
+                "Web app plugins: Loading before login with preauth")
+CONFIG_BULLETS = (
+    "#### config.json\n"
+    " - **Changes to All plans:**\n"
+    "   - Under ``CacheSettings`` in ``config.json``, added ``RedisEnableTLS`` configuration setting to enable TLS for Redis connections. [[N1,N3]]\n"
+    "   - Under ``CacheSettings`` in ``config.json``, added ``RedisTLSCA`` configuration setting. [[N4]]\n"
+    "   - Under ``PluginSettings`` in ``config.json``, added ``RestrictUnauthenticatedWebappPlugins`` configuration setting to control "
+    "whether unauthenticated requests only return plugins that set ``webapp.pre_auth``. [[N2,N5]]\n"
+)
+
+
+class V122FixesTest(unittest.TestCase):
+    """The fixes for the first auto run's changelog PR, mattermost/mattermost#40345."""
+
+    # 1. The PR body's Release Note section
+    def test_a_new_pr_body_has_the_release_note_section(self):
+        body = gc.default_pr_body()
+        self.assertIn("#### Release Note\n```release-note\nNONE\n```", body)
+        self.assertNotIn("Contributor", body)
+
+    def test_an_existing_body_gets_the_section_above_the_sources_list(self):
+        body = gc.render_pr_body("Auto-generated changelog.\n", {"mattermost/mattermost#1"})
+        updated = gc.with_release_note_section(body)
+        self.assertLess(updated.index("#### Release Note"), updated.index("<!-- changelog-sources:"))
+        self.assertEqual(gc.with_release_note_section(updated), updated)  # once
+        self.assertEqual(gc.parse_sources_comment(updated), {"mattermost/mattermost#1"})
+
+    def test_a_release_note_block_only_inside_a_comment_does_not_count(self):
+        body = ("Changelog.\n\n<!--\n```release-note\nAdded new API endpoints.\n```\n-->\n\n"
+                + gc.render_pr_body("", {"mattermost/mattermost#1"}).strip() + "\n")
+        updated = gc.with_release_note_section(body)
+        self.assertIn(gc.RELEASE_NOTE_SECTION, updated)
+        self.assertLess(updated.index(gc.RELEASE_NOTE_SECTION), updated.index("<!-- changelog-sources:"))
+
+    def test_update_mode_writes_the_blog_line_when_it_creates_improvements(self):
+        entry = ("## Release v12.2 - x\n\n**Release day: TBD**\n\n### Bug Fixes\n - Fixed.\n\n"
+                 "### Go Version\n - Go.\n\n## Release v12.1 - y\n")
+        out, action = gc.apply_benchmark(entry, "v12.2", {"notes": [], "gap": {}}, "See [this blog post](https://x) on the highlights.")
+        self.assertEqual(action, "marked")
+        self.assertIn("### Improvements\nSee [this blog post](https://x) on the highlights.\n\n#### Performance\n", out)
+        with open(gc.__file__, encoding="utf-8") as f:
+            source = f.read()
+        update_call = source[source.index("    benchmark_action = \"\"\n"):source.index("if benchmark_action in")]
+        self.assertIn("blog_post_link()", update_call, "update mode passes the blog line, as create mode does")
+
+    # 2. Docs links: a page only on its own PR's bullet, one "See the" per bullet
+    def test_each_pr_s_page_goes_on_its_own_bullet(self):
+        # N1: #39474's note (Redis TLS). #39433's notes: N2 (pre-auth plugins), and its config-checker
+        # lines N3 (RedisEnableTLS, from a branch based on #39474), N4 (RedisTLSCA), N5 (Restrict...).
+        sources = {"N1": "mattermost/mattermost#39474", "N2": "mattermost/mattermost#39433",
+                   "N3": "mattermost/mattermost#39433", "N4": "mattermost/mattermost#39433",
+                   "N5": "mattermost/mattermost#39433"}
+        docs = {"N1": REDIS_PAGE, "N2": PREAUTH_PAGE, "N3": PREAUTH_PAGE, "N4": PREAUTH_PAGE, "N5": PREAUTH_PAGE}
+        lines = gc.link_docs_pages(CONFIG_BULLETS, docs, sources_by_id=sources).split("\n")
+        redis, ca, restrict = lines[2], lines[3], lines[4]
+        self.assertIn(REDIS_PAGE[0], redis)
+        self.assertNotIn(PREAUTH_PAGE[0], redis)
+        self.assertEqual(redis.count("See the"), 1)
+        self.assertIn(PREAUTH_PAGE[0], restrict)  # it names webapp.pre_auth, so it is #39433's bullet for the page
+        self.assertNotIn("See the", ca)
+
+    def test_a_bullet_never_gets_a_second_see_the_sentence(self):
+        text = (" - Added X. See the [X documentation](https://docs.mattermost.com/x) for details. [[N1]]\n")
+        out = gc.link_docs_pages(text, {"N1": ("https://docs.mattermost.com/y", "Y page")},
+                                 sources_by_id={"N1": "mattermost/mattermost#1"})
+        self.assertEqual(out, text)
+
+    def test_another_pr_s_page_never_goes_on_a_shared_bullet_that_doesn_t_name_it(self):
+        text = " - Added ``RedisEnableTLS`` to enable TLS for Redis connections. [[N1,N3]]\n"
+        out = gc.link_docs_pages(text, {"N3": PREAUTH_PAGE}, sources_by_id={
+            "N1": "mattermost/mattermost#39474", "N3": "mattermost/mattermost#39433"})
+        self.assertEqual(out, text)
+
+    # 3. Benchmarking line kept in step
+    NOTE = {"source": "benchmark:v12.2", "text": "Benchmarking test results showed no significant difference: a 0.18% decrease.",
+            "fallback": "", "derived": True}
+    PENDING = {"notes": [], "gap": {"section": "Benchmarking", "status": "not_yet_checked"}}
+    ENTRY = ("## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n### Improvements\nSee [this blog post](x) on the highlights.\n\n"
+             "#### User Interface\n - Added a page.\n\n#### Performance\n - Improved loading.\n\n### Bug Fixes\n - Fixed a thing.\n\n"
+             "## Release v12.1 - Feature Release\n\n - Old.\n")
+
+    def test_a_pending_marker_until_the_report_is_published(self):
+        content, action = gc.apply_benchmark(self.ENTRY, "v12.2", self.PENDING)
+        self.assertEqual(action, "marked")
+        self.assertIn("#### Performance\n - Benchmarking test results: TBD. Added by the changelog workflow once the v12.2 "
+                      "performance comparison is published.\n - Improved loading.", content)
+        self.assertEqual(gc.apply_benchmark(content, "v12.2", self.PENDING), (content, "pending"))  # once
+
+    def test_the_sentence_replaces_the_marker_when_the_report_appears(self):
+        pending, _ = gc.apply_benchmark(self.ENTRY, "v12.2", self.PENDING)
+        content, action = gc.apply_benchmark(pending, "v12.2", {"notes": [self.NOTE], "gap": {"status": "ready"}})
+        self.assertEqual(action, "added")
+        self.assertIn("#### Performance\n - Benchmarking test results showed no significant difference: a 0.18% decrease.\n"
+                      " - Improved loading.", content)
+        self.assertNotRegex(content, gc.BENCHMARK_PENDING_RE)
+        self.assertIn(" - Old.", content)  # the next release untouched
+
+    def test_a_sentence_a_reviewer_edited_is_kept(self):
+        edited = self.ENTRY.replace(" - Improved loading.", " - Benchmarking test results showed a reviewer's wording.")
+        self.assertEqual(gc.apply_benchmark(edited, "v12.2", {"notes": [self.NOTE], "gap": {}}), (edited, "kept"))
+
+    def test_a_flagged_comparison_says_a_person_writes_the_line(self):
+        content, _ = gc.apply_benchmark(self.ENTRY.replace("#### Performance\n - Improved loading.\n\n", ""), "v12.2",
+                                        {"notes": [], "gap": {"status": "needs_review"}})
+        self.assertIn("\n#### Performance\n - Benchmarking test results: TBD. The v12.2 performance comparison needs a "
+                      "person: replace this line with the Performance bullet.\n\n### Bug Fixes", content)
+
+    # 4. mmctl placement
+    def test_bullets_mainly_about_mmctl_move_from_administration(self):
+        for text in ("Added [``mmctl logs``](https://docs.mattermost.com/x) flags ``--follow`` and ``--level``.",
+                     "Added the ``--plugin`` flag to [``mmctl logs``](https://docs.mattermost.com/x), which filters by plugin.",
+                     "Added ``mmctl plugin keys`` and ``mmctl plugin keys add`` commands (local mode only)."):
+            self.assertTrue(gc.is_mmctl_bullet(f" - {text} [[N1]]"), text)
+        for text in ('Added a "Re-run checks" button to the System Console Site health page and an ``mmctl health run`` command.',
+                     "Support Packets now record ``audit_logging_active``, and ``mmctl health check --packet`` uses it.",
+                     "Added scoped migration reporting. After the import, ``mmctl import job show`` displays the count."):
+            self.assertFalse(gc.is_mmctl_bullet(f" - {text} [[N1]]"), text)
+        text = ("### Improvements\n\n#### Administration\n - Added ``mmctl plugin keys`` commands. [[N1]]\n"
+                " - Added a System Console page. [[N2]]\n\n#### Performance\n - Faster. [[N3]]\n")
+        moved = gc.move_mmctl_bullets(text)
+        self.assertEqual(moved, "### Improvements\n\n#### Administration\n - Added a System Console page. [[N2]]\n\n"
+                                "#### mmctl\n - Added ``mmctl plugin keys`` commands. [[N1]]\n\n#### Performance\n - Faster. [[N3]]\n")
+
+    def test_a_whole_entry_keeps_its_heading_when_mmctl_bullets_move(self):
+        entry = ("## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n### Improvements\n\n#### Administration\n"
+                 " - Added ``mmctl plugin keys`` commands.\n - Added a page.\n")
+        moved = gc.move_mmctl_bullets(entry)
+        self.assertTrue(moved.startswith("## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n### Improvements"))
+        self.assertIn("#### mmctl\n - Added ``mmctl plugin keys`` commands.", moved)
+
+    # 5. One Important Upgrade Notes bullet per dependency change
+    def test_compatibility_bullets_for_one_ticket_are_merged(self):
+        text = ("#### Important Upgrade Notes\n"
+                " - Plugin signatures that use the SHA-1 hash algorithm are now rejected. [[N1]]\n"
+                " - Replaced ``golang.org/x/crypto/openpgp`` with ``github.com/ProtonMail/go-crypto`` for plugin signature verification. [[N2]]\n"
+                " - Reserved the plugin ID ``com.mattermost.server``. [[N3]]\n")
+        notes = [{"id": "N1", "source": "mattermost/mattermost#39840", "tickets": ["MM-70987"]},
+                 {"id": "N2", "source": "mattermost/mattermost#39738", "tickets": ["MM-70987"]},
+                 {"id": "N3", "source": "mattermost/mattermost#39000", "tickets": ["MM-1"]}]
+        self.assertEqual(gc.merge_related_compatibility(text, notes), (
+            "#### Important Upgrade Notes\n"
+            " - Plugin signatures that use the SHA-1 hash algorithm are now rejected. Replaced ``golang.org/x/crypto/openpgp`` "
+            "with ``github.com/ProtonMail/go-crypto`` for plugin signature verification. [[N1,N2]]\n"
+            " - Reserved the plugin ID ``com.mattermost.server``. [[N3]]\n"))
+        self.assertIn("Ticket: MM-70987", gc._notes_text([{"id": "N1", "text": "x", "tickets": ["MM-70987"]}]))
+
+    # 6. Formatting
+    def test_plain_words_lose_their_code_formatting(self):
+        self.assertEqual(gc.unformat_plain_words(" - Updated ``AI``-generated recaps."), " - Updated AI-generated recaps.")
+        self.assertEqual(gc.unformat_plain_words("Uses ``SAML`` and ``AI`` now."), "Uses SAML and AI now.")
+        kept = "Set ``GOMAXPROCS``, ``ProductRail``, ``--follow``, ``config.json`` and ``post``-type fields."
+        self.assertEqual(gc.unformat_plain_words(kept), kept)
+
+    def test_one_blank_line_before_the_entry_and_before_the_next_release(self):
+        content = ("</Note>\n\n\n## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n\n### Go Version\n - Go.\n\n\n"
+                   "## Release v12.1 - Feature Release\n\n - Old.\n")
+        self.assertEqual(gc.normalize_entry_spacing(content, "v12.2"),
+                         "</Note>\n\n## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n### Go Version\n - Go.\n\n"
+                         "## Release v12.1 - Feature Release\n\n - Old.\n")
+
+    def test_a_new_entry_is_inserted_with_one_blank_line_each_side(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "c.mdx")
+            with open(path, "w") as f:
+                f.write("---\ntitle: x\n---\n\n<Note>\n" + gc.HEADER_END_MARKER + "\n\n## Release v12.1 - Feature Release\n\n - Old.\n")
+            gc.insert_changelog_entry("## Release v12.2 - Feature Release\n\n - New.\n\n", path)
+            with open(path) as f:
+                text = f.read()
+        self.assertIn("</Note>\n\n## Release v12.2 - Feature Release\n\n - New.\n\n## Release v12.1", text)
+
+
+FIXTURES = Path(__file__).resolve().parent / "fixtures" / "changelog"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+# The v12.2 entry as the first auto run wrote it plus the earlier review edits (5d6de28), and as
+# reviewed on mattermost/mattermost#40345 (76f66438): settings by plan with headings that name every
+# plan, Important Upgrade Notes, the <Important> block, the audit events and endpoints added, and
+# the two settings that shipped in v12.1 taken out.
+V122_BEFORE = (FIXTURES / "v12.2-entry-5d6de28299.mdx").read_text()
+V122_REVIEWED = (FIXTURES / "v12.2-entry-76f66438ba.mdx").read_text()
+# config-change-checker wrote these into #38637's note, but both shipped in v12.1. The release-diff
+# check that drops such lines comes with mattermost/mattermost#40396; here they are taken out first.
+V122_SHIPPED_IN_V12_1 = ("``EnableFileIndexing``", "``AdditionalScopes``")
+
+
+def _upgrade_impact(entry: str) -> str:
+    return entry[entry.index("### Upgrade Impact"):entry.index("### Improvements")]
+
+
+def _config_json(entry: str) -> str:
+    section = entry[entry.index("#### config.json"):]
+    return section[:re.search(r"\n#{2,4} |\n<Important>", section).start()]
+
+
+def _v122_generated(resolver, report) -> str:
+    before = "\n".join(line for line in V122_BEFORE.split("\n") if not any(s in line for s in V122_SHIPPED_IN_V12_1))
+    out = gc.group_config_plans(gc.rename_upgrade_notes(before), resolver, report)
+    return gc.apply_upgrade_important(out, "v12.2", gc.previous_feature_release("v12.2.0", "v12.1.0"))[0]
+
+
+class V122ReviewTest(unittest.TestCase):
+    """Amy's review of the v12.2 changelog (mattermost/mattermost#40345, commit 494e7ad)."""
+
+    def setUp(self):
+        self.resolver = gc.changelog_release.PlanResolver(root=str(REPO_ROOT))
+
+    def test_the_generator_writes_the_reviewed_config_json(self):
+        out = _v122_generated(self.resolver, [])
+        self.assertEqual(_config_json(out), _config_json(V122_REVIEWED))
+        self.assertIn("<Important>", _upgrade_impact(out))
+        self.assertIn("#### Important Upgrade Notes", _upgrade_impact(out))
+
+    # 1. config.json by plan
+    def test_v12_2_settings_by_plan(self):
+        report = []
+        _v122_generated(self.resolver, report)
+        plans = {item["setting"].split(".")[-1]: (item["plan"], item["confirmed"]) for item in report}
+        self.assertEqual(plans, {
+            "RedisEnableTLS": ("Enterprise Advanced", True), "RedisTLSCA": ("Enterprise Advanced", True),
+            "RedisTLSClientCert": ("Enterprise Advanced", True), "RedisTLSClientKey": ("Enterprise Advanced", True),
+            "RedisTLSSkipVerify": ("Enterprise Advanced", True), "RestrictUnauthenticatedWebappPlugins": ("All", True),
+            "PreviewLandingPath": ("All", False)})
+        self.assertIn("the ent-adv badge", next(i["basis"] for i in report if i["setting"].endswith("RedisEnableTLS")))
+
+    def test_headings_only_when_non_empty_and_removed_settings_last(self):
+        text = ("#### config.json\nNew setting options were added.\n - **Changes to All plans:**\n"
+                "   - Under ``CacheSettings`` in ``config.json``, added ``RedisEnableTLS`` configuration setting. [[N1]]\n"
+                " - Removed ``LdapSettings.LoginButtonColor`` configuration setting from the database. [[N2]]\n")
+        out = gc.group_config_plans(text, self.resolver, [])
+        self.assertEqual(out, "#### config.json\nNew setting options were added.\n - **Changes to Enterprise Advanced plan:**\n"
+                              "   - Under ``CacheSettings`` in ``config.json``, added ``RedisEnableTLS`` configuration setting. [[N1]]\n"
+                              " - Removed ``LdapSettings.LoginButtonColor`` configuration setting from the database. [[N2]]\n")
+
+    def test_a_console_plan_gate_wins_and_an_unknown_setting_is_not_confirmed(self):
+        admin = ("  page: {\n    url: 'site/x',\n    isHidden: it.not(it.minLicenseTier(LicenseSkus.Professional)),\n"
+                 "    schema: {\n      settings: [\n        {\n          key: 'XSettings.Gated',\n        },\n      ],\n    },\n  },\n")
+        files = {gc.changelog_release.ADMIN_DEFINITION: admin}
+        resolver = gc.changelog_release.PlanResolver(read=files.get, docs=[])
+        self.assertEqual(resolver.plan("XSettings", "Gated")["plan"], "Professional")
+        unknown = resolver.plan("XSettings", "Nowhere")
+        self.assertEqual((unknown["plan"], unknown["confirmed"]), ("All", False))
+        text = "#### config.json\n - **Changes to All plans:**\n   - Under ``XSettings`` in ``config.json``, added ``Gated``. [[N1]]\n"
+        self.assertIn(" - **Changes to Professional, Enterprise, and Enterprise Advanced plans:**\n", gc.group_config_plans(text, resolver, []))
+
+    def test_a_license_feature_gate_gives_that_feature_s_plan(self):
+        admin = ("  page: {\n    url: 'environment/cache',\n    isHidden: it.any(\n      it.not(it.licensedForFeature('Cluster')),\n    ),\n"
+                 "    schema: {\n      settings: [\n        {\n          key: 'CacheSettings.RedisEnableTLS',\n        },\n      ],\n    },\n  },\n"
+                 "  other: {\n    url: 'site/y',\n    isHidden: it.not(it.licensedForFeature('OpenId')),\n"
+                 "    schema: {settings: [{key: 'OpenIdSettings.Scope'}]},\n  },\n")
+        resolver = gc.changelog_release.PlanResolver(read={gc.changelog_release.ADMIN_DEFINITION: admin}.get, docs=[])
+        result = resolver.plan("CacheSettings", "RedisEnableTLS")
+        self.assertEqual((result["plan"], result["confirmed"]), ("Enterprise", True))
+        self.assertIn("Cluster license feature, which comes with Enterprise", result["basis"])
+        self.assertEqual(resolver.plan("OpenIdSettings", "Scope")["plan"], "Professional")
+        unknown = gc.changelog_release.PlanResolver(read={gc.changelog_release.ADMIN_DEFINITION: admin.replace("'Cluster'", "'Cloud'")}.get,
+                                                    docs=[]).plan("CacheSettings", "RedisEnableTLS")
+        self.assertEqual((unknown["plan"], unknown["confirmed"]), ("All", False))
+
+    def test_the_last_setting_on_a_page_doesn_t_take_the_next_page_s_gate(self):
+        admin = ("  first: {\n    url: 'site/a',\n    schema: {\n      settings: [\n        {\n          key: 'ASettings.Last',\n"
+                 "        },\n      ],\n    },\n  },\n  second: {\n    url: 'site/b',\n"
+                 "    isHidden: it.not(it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)),\n    schema: {settings: [{key: 'BSettings.X'}]},\n  },\n")
+        resolver = gc.changelog_release.PlanResolver(read={gc.changelog_release.ADMIN_DEFINITION: admin}.get, docs=[])
+        self.assertEqual(resolver.console_gates("ASettings", "Last"), ([], []))
+        self.assertEqual(resolver.console_gates("BSettings", "X")[0], ["Enterprise Advanced"])
+
+    def test_the_docs_badge_comes_from_the_exact_section_on_any_page(self):
+        pages = {
+            "a.mdx": "## X settings\n<PlanAvailability slug=\"ent-adv\" />\n\n#### Enable\n<code>XSettings</code> <code>Enable</code>\n",
+            "b.mdx": "## Y settings\n<PlanAvailability slug=\"pro-plus\" />\n\n#### Enable\n<code>YSettings</code> <code>Enable</code>\n",
+        }
+        resolver = gc.changelog_release.PlanResolver(read=pages.get, docs=["a.mdx", "b.mdx"])
+        self.assertEqual(resolver.docs_badge("YSettings", "Enable")[:2], ("pro-plus", True))
+        self.assertEqual(resolver.plan("YSettings", "Enable")["plan"], "Professional")
+        self.assertEqual(resolver.docs_badge("ZSettings", "Enable")[0], "ent-adv")  # no exact match: the name alone
+
+    def test_older_heading_wordings_name_the_same_plan(self):
+        self.assertEqual([gc.changelog_release.heading_plan(f" - {h}") for h in gc.changelog_release.PLAN_HEADINGS.values()],
+                         list(gc.changelog_release.PLAN_ORDER))
+        for old, plan in ((" - **Changes to Enterprise Advanced Plans:**", "Enterprise Advanced"),
+                          (" - **Changes to Enterprise Plans:**", "Enterprise"), (" - **Changes to all plans:**", "All")):
+            self.assertEqual(gc.changelog_release.heading_plan(old), plan)
+
+    def test_a_later_run_adds_to_an_existing_heading_worded_the_old_way(self):
+        entry = ("## Release v12.2 - x\n\n### Upgrade Impact\n\n#### config.json\nNew setting options.\n"
+                 " - **Changes to Enterprise Plans:**\n   - Existing setting.\n - **Changes to All Plans:**\n   - Another.\n"
+                 " - Removed ``A.B`` configuration setting.\n\n### Bug Fixes\n - Fixed.\n")
+        fragment = ("### Upgrade Impact\n#### config.json\n - **Changes to Enterprise Advanced plan:**\n   - New advanced.\n"
+                    " - **Changes to Enterprise and Enterprise Advanced plans:**\n   - New enterprise.\n")
+        config = gc.merge_into_entry(entry, "v12.2", fragment).split("#### config.json\n", 1)[1].split("\n\n", 1)[0]
+        self.assertEqual(config.splitlines()[1:], [
+            " - **Changes to Enterprise Advanced plan:**", "   - New advanced.",
+            " - **Changes to Enterprise Plans:**", "   - Existing setting.", "   - New enterprise.",
+            " - **Changes to All Plans:**", "   - Another.", " - Removed ``A.B`` configuration setting."])
+
+    def test_the_report_lists_settings_whose_plan_isn_t_confirmed(self):
+        status = "\n".join(gc.render_status({"preflight": [], "notes": {"prs_merged": 0, "with_notes": 0, "intentional": 0, "missing": 0},
+                                              "missing_by_owner": [], "note_quality": [], "doc_links": [], "doc_links_unclear": [],
+                                              "repos_unaudited": [], "not_placed": [], "restated": [], "links_checked": 0,
+                                              "broken_links": [], "gaps": [], "config_plans": [
+                                                  {"setting": "CloudSettings.PreviewLandingPath", "plan": "All", "confirmed": False,
+                                                   "basis": "no configuration docs entry or System Console license check found"},
+                                                  {"setting": "CacheSettings.RedisEnableTLS", "plan": "Enterprise Advanced",
+                                                   "confirmed": True, "basis": "the ent-adv badge"}]}))
+        self.assertIn("1 of 2 new setting(s) grouped by a plan", status)
+        self.assertIn("`CloudSettings.PreviewLandingPath`", status)
+        self.assertIn("plan not confirmed: no configuration docs entry or System Console license check found. "
+                      "Listed under All plans", status)
+
+    # 2. Important Upgrade Notes
+    def test_generated_text_uses_the_new_name(self):
+        self.assertEqual(gc.rename_upgrade_notes("### Upgrade Impact\n#### Compatibility\n - x.\n"),
+                         "### Upgrade Impact\n#### Important Upgrade Notes\n - x.\n")
+        self.assertIn("`#### Important Upgrade Notes`", gc.SYSTEM_PROMPT)
+        self.assertNotIn("`#### Compatibility`", gc.SYSTEM_PROMPT)
+        self.assertIn("Important Upgrade Notes", gc.H4_ORDER["Upgrade Impact"])
+
+    def test_the_reviewer_routing_reads_either_name(self):
+        sections = [{"section": "Upgrade Impact", "subsection": "Compatibility", "items": [{"text": "x"}]}]
+        self.assertEqual(gc.changelog_release.reviewers_for(sections, {"Upgrade Impact/Important Upgrade Notes": ["amy"]}), ["amy"])
+        sections[0]["subsection"] = "Important Upgrade Notes"
+        self.assertEqual(gc.changelog_release.reviewers_for(sections, {"Upgrade Impact/Compatibility": ["amy"]}), ["amy"])
+
+    # 3. The <Important> block
+    def test_the_previous_release_is_the_diff_base(self):
+        self.assertEqual(gc.previous_feature_release("v12.2.0", "v12.1.0"), "v12.1")
+        self.assertEqual(gc.previous_feature_release("v12.0.0", "v11.11.0"), "v11.11")
+        self.assertEqual(gc.previous_feature_release("v12.2.0", "origin/release-12.1"), "v12.1")
+        self.assertEqual(gc.previous_feature_release("v12.3.0", ""), "v12.2")
+        self.assertIsNone(gc.previous_feature_release("v13.0.0", ""))
+
+    def test_the_block_is_added_once_and_never_edited(self):
+        self.assertEqual(gc.apply_upgrade_important(V122_REVIEWED, "v12.2", "v12.1"), (V122_REVIEWED, "kept"))
+        edited = V122_REVIEWED.replace("for rollback steps", "for the rollback steps")
+        self.assertEqual(gc.apply_upgrade_important(edited, "v12.2", "v11.11"), (edited, "kept"))
+
+    def test_the_block_is_there_even_with_no_upgrade_notes(self):
+        entry = ("## Release v12.3 - Feature Release\n\n**Release day: TBD**\n\n### Improvements\nSee x.\n\n"
+                 "#### User Interface\n - Added a page.\n")
+        out, action = gc.apply_upgrade_important(entry, "v12.3", "v12.2")
+        self.assertEqual(action, "added")
+        self.assertIn("**Release day: TBD**\n\n### Upgrade Impact\n\n<Important>\n\nIf you upgrade from a release earlier than "
+                      "v12.2, please read", out)
+        self.assertIn("mitigation strategy.\n\n</Important>\n\n### Improvements", out)
+
+    def test_new_upgrade_notes_merge_above_the_block(self):
+        fragment = "### Upgrade Impact\n#### Important Upgrade Notes\n - A new upgrade note.\n"
+        merged = gc.merge_into_entry(V122_REVIEWED, "v12.2", fragment)
+        self.assertLess(merged.index("A new upgrade note."), merged.index("<Important>"))
+        self.assertEqual(merged.count("<Important>"), 1)
+
+    def test_the_block_s_pages_are_in_the_docs(self):
+        for url in re.findall(r"\]\((https://docs\.mattermost\.com/[^)]+)\)", gc.UPGRADE_IMPORTANT):
+            path = url.removeprefix("https://docs.mattermost.com/").removesuffix(".html")
+            self.assertTrue((REPO_ROOT / "docs" / "main" / f"{path}.mdx").exists(), url)
+
+
+PLUGIN_CALLS = " - Pre-packaged Calls plugin version [v1.12.7](https://github.com/mattermost/mattermost-plugin-calls/releases/tag/v1.12.7)."
+PLUGIN_JIRA = " - Pre-packaged Jira plugin version [v5.1.0](https://github.com/mattermost/mattermost-plugin-jira/releases/tag/v5.1.0)."
+PLUGIN_BOARDS = " - Pre-packaged Boards plugin version [v9.2.0](https://github.com/mattermost/mattermost-plugin-boards/releases/tag/v9.2.0)."
+
+
+def ui_entry(*bullets: str) -> str:
+    return ("## Release v12.2 - Feature Release\n\n**Release day: TBD**\n\n### Improvements\nSee [this blog post](x) on the "
+            "highlights.\n\n#### User Interface\n" + "\n".join(bullets) + "\n\n#### Administration\n - Added a setting.\n\n"
+            "## Release v12.1 - Feature Release\n\n#### User Interface\n - Old.\n")
+
+
+def ui_bullets(content: str) -> list[str]:
+    part = content[content.index("#### User Interface"):content.index("#### Administration")]
+    return [line for line in part.split("\n") if line.startswith(" - ")]
+
+
+class PluginPlacementTest(unittest.TestCase):
+    """Pre-packaged plugin bullets lead the User Interface section, on every run."""
+
+    def merge(self, entry: str, *bullets: str) -> str:
+        return gc.merge_into_entry(entry, "v12.2", "### Improvements\n\n#### User Interface\n" + "\n".join(bullets) + "\n")
+
+    def test_the_one_test_for_a_plugin_change(self):
+        self.assertTrue(gc.is_plugin_change(PLUGIN_CALLS))
+        self.assertTrue(gc.is_plugin_change("Reviewer wording.", ["plugin:mattermost-plugin-calls@v1.12.7"]))
+        for text in (" - Added the plugin marketplace filter.", " - Updated the Calls plugin settings page."):
+            self.assertFalse(gc.is_plugin_change(text), text)
+
+    def test_a_new_plugin_bullet_goes_after_the_last_plugin_bullet_at_the_top(self):
+        entry = ui_entry(PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Redesigned the logs page.")
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_BOARDS)),
+                         [PLUGIN_CALLS, PLUGIN_JIRA, PLUGIN_BOARDS, " - Added a page.", " - Redesigned the logs page."])
+
+    def test_a_new_plugin_bullet_goes_first_when_there_are_none(self):
+        entry = ui_entry(" - Added a page.", " - Redesigned the logs page.")
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_BOARDS)),
+                         [PLUGIN_BOARDS, " - Added a page.", " - Redesigned the logs page."])
+
+    def test_plugin_bullets_left_low_don_t_pull_a_new_one_down(self):
+        entry = ui_entry(" - Added a page.", PLUGIN_CALLS)  # a person's order, left alone
+        self.assertEqual(ui_bullets(self.merge(entry, PLUGIN_JIRA)), [PLUGIN_JIRA, " - Added a page.", PLUGIN_CALLS])
+
+    def test_a_plugin_removal_bullet_also_leads(self):
+        removed = " - Removed the pre-packaged ServiceNow plugin; it is no longer included with the server."
+        entry = ui_entry(PLUGIN_CALLS, " - Added a page.")
+        self.assertEqual(ui_bullets(self.merge(entry, removed)), [PLUGIN_CALLS, removed, " - Added a page."])
+
+    def test_a_plugin_bullet_stays_under_an_empty_user_interface_heading(self):
+        entry = ("## Release v12.2 - Feature Release\n\n### Improvements\n\n#### User Interface\n"
+                 "#### Administration\n - Added a setting.\n")
+        merged = self.merge(entry, PLUGIN_CALLS)
+        self.assertIn(f"#### User Interface\n{PLUGIN_CALLS}\n#### Administration\n - Added a setting.", merged)
+
+    def test_model_wording_of_a_plugin_bullet_is_put_back_so_update_mode_places_it(self):
+        notes = [{"id": "N1", "source": "plugin:mattermost-plugin-jira@v5.1.0", "text": PLUGIN_JIRA.strip()[2:]},
+                 {"id": "N2", "source": "mattermost/mattermost#7", "text": "Added a page."}]
+        text = ("### Improvements\n\n#### User Interface\n - Added a page. [[N2]]\n"
+                " - Updated the Jira integration to v5.1.0. [[N1]]\n - Added a page and Jira v5.1.0. [[N1, N2]]\n")
+        fixed = gc.canonical_plugin_bullets(text, notes)
+        self.assertEqual(fixed.split("\n")[3:6], [" - Added a page. [[N2]]", f"{PLUGIN_JIRA} [[N1]]",
+                                                  " - Added a page and Jira v5.1.0. [[N1, N2]]"])
+        # Without its marker (update mode's fragment), the text alone puts it first.
+        stripped = gc._SOURCE_MARKER_RE.sub("", fixed)
+        merged = self.merge(ui_entry(" - Added a setting page."), *[l for l in stripped.split("\n")[3:5]])
+        self.assertEqual(ui_bullets(merged), [PLUGIN_JIRA, " - Added a setting page.", " - Added a page."])
+
+    def test_a_new_other_bullet_still_goes_at_the_end(self):
+        entry = ui_entry(PLUGIN_CALLS, " - Added a page.")
+        self.assertEqual(ui_bullets(self.merge(entry, " - Added a quote button.", PLUGIN_JIRA)),
+                         [PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Added a quote button."])
+
+    def test_other_sections_are_not_touched(self):
+        entry = ui_entry(" - Added a page.").replace("#### Administration\n - Added a setting.",
+                                                     "#### Administration\n - Added a setting.\n" + PLUGIN_BOARDS)
+        self.assertEqual(gc.lift_plugin_bullets(entry, "v12.2"), (entry, 0))
+        merged = gc.merge_into_entry(entry, "v12.2", "### Improvements\n\n#### Administration\n" + PLUGIN_JIRA + "\n")
+        self.assertTrue(merged.index(PLUGIN_JIRA) > merged.index(PLUGIN_BOARDS))
+
+    def test_the_first_run_puts_every_plugin_bullet_at_the_top(self):
+        text = ("### Improvements\nSee BLOG_POST_LINK on the highlights.\n\n#### User Interface\n - Added a page. [[N1]]\n"
+                " - Pre-packaged Calls plugin version [v1.12.7](https://x). [[N2]]\n - Redesigned logs. [[N3]]\n"
+                " - Reviewer-style plugin wording. [[N4]]\n\n#### Administration\n - Added a setting. [[N5]]\n")
+        out = gc.plugins_first(text, {"N1": "mattermost/mattermost#1", "N2": "plugin:mattermost-plugin-calls@v1.12.7",
+                                      "N3": "mattermost/mattermost#3", "N4": "plugin:mattermost-plugin-jira@v5.1.0",
+                                      "N5": "mattermost/mattermost#5"})
+        self.assertIn("#### User Interface\n - Pre-packaged Calls plugin version [v1.12.7](https://x). [[N2]]\n"
+                      " - Reviewer-style plugin wording. [[N4]]\n - Added a page. [[N1]]\n - Redesigned logs. [[N3]]\n\n"
+                      "#### Administration\n - Added a setting. [[N5]]\n", out)
+
+    def test_plugin_bullets_an_earlier_run_left_at_the_bottom(self):
+        entry = ui_entry(" - Added a page.", PLUGIN_CALLS, " - Redesigned the logs page.", PLUGIN_JIRA)
+        lifted, moved = gc.lift_plugin_bullets(entry, "v12.2")
+        self.assertEqual(moved, 2)
+        self.assertEqual(ui_bullets(lifted), [PLUGIN_CALLS, PLUGIN_JIRA, " - Added a page.", " - Redesigned the logs page."])
+        self.assertEqual(lifted[lifted.index("## Release v12.1"):], entry[entry.index("## Release v12.1"):])
+
+    def test_a_bullet_announcing_a_plugin_bump(self):
+        package, version = "mattermost-plugin-agents", "v2.13.0"
+        for text in ("Pre-packaged Agents plugin version [v2.13.0](https://github.com/mattermost/mattermost-plugin-agents/releases/tag/v2.13.0).",
+                     "Prepackaged the Mattermost Agents plugin version 2.13.0.",
+                     "Prepackage mattermost-plugin-agents v2.13.0",
+                     "Updated the pre-packaged agents plugin to v2.13.0, which adds tool calling."):
+            self.assertTrue(gc.names_plugin_bump(text, package, version), text)
+        for text in ("Fixed an issue in the Agents plugin v2.13.0 where replies were cut off.",
+                     "Prepackaged the Mattermost Agents plugin version 2.13.1.",
+                     "Prepackaged the Mattermost Agents plugin version 12.13.0.",
+                     "Prepackaged the Mattermost Calls plugin version 2.13.0."):
+            self.assertFalse(gc.names_plugin_bump(text, package, version), text)
+        self.assertTrue(gc.names_plugin_bump("Bumping prepackaged mscalendar version to v2.0.1",
+                                             "mattermost-plugin-mscalendar", "v2.0.1"))
+        self.assertTrue(gc.names_plugin_bump("Pre-packaged MS Calendar plugin version v2.0.1.",
+                                             "mattermost-plugin-mscalendar", "v2.0.1"))
+
+    def test_a_note_restates_a_plugin_bump_only_when_it_says_nothing_more(self):
+        bumps = [("mattermost-plugin-calls", "v1.12.7"), ("mattermost-plugin-agents", "v2.13.0")]
+        self.assertEqual(gc.plugin_restated("Prepackaged the Mattermost Agents plugin version 2.13.0.", bumps),
+                         "plugin:mattermost-plugin-agents@v2.13.0")
+        self.assertEqual(gc.plugin_restated("Bumped the pre-packaged mattermost-plugin-calls to v1.12.7.", bumps),
+                         "plugin:mattermost-plugin-calls@v1.12.7")
+        self.assertIsNone(gc.plugin_restated(
+            "Pre-packaged Calls plugin version v1.12.7. Fixed layout regressions in call menus.", bumps))
+        self.assertIsNone(gc.plugin_restated("Prepackaged the Mattermost Agents plugin version 2.12.0.", bumps))
+
+    def test_a_note_restates_the_go_version_only_when_it_says_nothing_more(self):
+        for note in ("Updated the Go runtime from 1.27.3 to 1.27.4.", "Upgraded Go runtime to 1.26.3.",
+                     "Go runtime updated from 1.26.4 to 1.26.7.", "Bumped Go version to v1.27.5", "Upgraded to Golang 1.27."):
+            self.assertTrue(gc.go_restated(note), note)
+        for note in ("Updated the Go runtime to 1.27.4. TLS 1.0 connections are now rejected.",
+                     "Updated the Go runtime.", "Upgraded the AWS SDK to 1.27.4.",
+                     "Updated go-crypto to v0.5.0."):
+            self.assertFalse(gc.go_restated(note), note)
+
+    def test_split_listed_plugin_notes_reads_only_this_entry(self):
+        notes = [{"source": "plugin:mattermost-plugin-agents@v2.13.0", "text": "x"},
+                 {"source": "plugin:mattermost-plugin-mscalendar@v2.0.1", "text": "y"},
+                 {"source": "plugin:mattermost-plugin-jira@removed", "text": "z"},
+                 {"source": "mattermost/mattermost#7", "text": "Prepackaged the MS Calendar plugin version 2.0.1."}]
+        entry = ui_entry(" - Pre-packaged Agents plugin version [v2.13.0]"
+                         "(https://github.com/mattermost/mattermost-plugin-agents/releases/tag/v2.13.0).",
+                         " - Added a page.")
+        entry = entry.replace("## Release v12.1", "## Release v12.1\n - Pre-packaged MS Calendar plugin version v2.0.1.\n\n## Release v12.0")
+        kept, listed = gc.split_listed_plugin_notes(entry, "v12.2", notes)
+        self.assertEqual([n["source"] for n in listed], ["plugin:mattermost-plugin-agents@v2.13.0"])
+        self.assertEqual([n["source"] for n in kept], [n["source"] for n in notes[1:]])
+        self.assertEqual(gc.split_listed_plugin_notes(None, "v12.2", notes), (notes, []))
+
+    def test_only_when_no_person_has_edited_it_since_the_bot(self):
+        bot = "changelog-bot@example.com"
+        self.assertFalse(gc.edited_by_a_person("c.mdx", bot, log=lambda path: "Changelog-Bot@example.com"))
+        self.assertTrue(gc.edited_by_a_person("c.mdx", bot, log=lambda path: "amy@example.com"))
+        self.assertTrue(gc.edited_by_a_person("c.mdx", "", log=lambda path: bot))  # unknown bot: leave it
+        self.assertTrue(gc.edited_by_a_person("c.mdx", bot, log=lambda path: ""))  # no history: leave it
 
 
 if __name__ == "__main__":
