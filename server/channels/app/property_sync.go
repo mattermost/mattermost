@@ -594,10 +594,13 @@ func lostOptionRace(appErr *model.AppError) bool {
 // loadFields reads the synced fields and their definitions from the master:
 // the LDAP job keeps them for its whole run, so a field linked moments earlier
 // on another node must not be missed for all of it.
+//
+// Only system-wide user fields are synced.
 func (s *PropertySyncer) loadFields(rctx request.CTX) *model.AppError {
 	rctx = RequestContextWithMaster(rctx)
 	userFields, appErr := s.app.SearchPropertyFields(rctx, s.groupID, model.PropertyFieldSearchOpts{
 		ObjectTypes: []string{model.PropertyFieldObjectTypeUser},
+		TargetType:  string(model.PropertyFieldTargetLevelSystem),
 		PerPage:     model.AccessControlGroupFieldLimit + 5,
 	})
 	if appErr != nil {
