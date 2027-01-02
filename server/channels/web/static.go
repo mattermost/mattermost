@@ -5,6 +5,8 @@ package web
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"html"
 	"net/http"
@@ -115,7 +117,7 @@ func root(c *Context, w http.ResponseWriter, r *http.Request) {
 		c.Logger.Warn("Failed to read content from file",
 			mlog.String("file_path", filepath.Join(staticDir, "root.html")),
 			mlog.Err(err))
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		http.Error(w, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
@@ -126,12 +128,47 @@ func root(c *Context, w http.ResponseWriter, r *http.Request) {
 		contents = bytes.ReplaceAll(contents, []byte(originalHTML), []byte(modifiedHTML))
 	}
 
+	// The ETag is a hash of the bytes actually sent, so it changes whenever the page does: a new
+	// build, a rewritten subpath, or a new site name or description. It is weak so that it still
+	// matches after a proxy compresses the page and weakens the tag. Last-Modified is deliberately
+	// not sent: file times differ between cluster nodes and would allow stale 304s during upgrades.
+	etag := rootHTMLETag(contents)
+	w.Header().Set("ETag", etag)
+	if ifNoneMatch(r.Header.Get("If-None-Match"), etag) {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+
 	w.Header().Set("Content-Type", "text/html")
 	if _, err = w.Write(contents); err != nil {
 		c.Logger.Warn("Failed to write content to HTTP reply", mlog.Err(err))
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
+}
+
+// rootHTMLETag returns a weak entity tag derived from the given page contents.
+func rootHTMLETag(contents []byte) string {
+	sum := sha256.Sum256(contents)
+	return `W/"` + hex.EncodeToString(sum[:16]) + `"`
+}
+
+// ifNoneMatch reports whether an If-None-Match header value matches etag, using the weak
+// comparison RFC 9110 requires for If-None-Match: the W/ prefix is ignored on both sides.
+// Proxies that compress responses, such as nginx, turn strong tags into weak ones, so a
+// strict string compare would never match.
+func ifNoneMatch(header, etag string) bool {
+	if header == "" {
+		return false
+	}
+	want := strings.TrimPrefix(etag, "W/")
+	for candidate := range strings.SplitSeq(header, ",") {
+		candidate = strings.TrimSpace(candidate)
+		if candidate == "*" || strings.TrimPrefix(candidate, "W/") == want {
+			return true
+		}
+	}
+	return false
 }
 
 // setStaticSecurityHeaders applies defaults shared by static and docs handlers.
