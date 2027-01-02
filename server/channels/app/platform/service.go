@@ -68,6 +68,7 @@ type PlatformService struct {
 	clientConfigHash     atomic.Value
 	limitedClientConfig  atomic.Value
 	auditLoggingActive   atomic.Pointer[func() bool]
+	auditTargets         atomic.Pointer[mlog.LoggerConfiguration]
 
 	isFirstUserAccountLock sync.Mutex
 	isFirstUserAccount     atomic.Bool
