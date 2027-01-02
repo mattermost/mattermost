@@ -1,10 +1,12 @@
 package pluginapi_test
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest"
+	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -115,4 +117,35 @@ func TestConfigureLogrusConcurrentWithLogging(t *testing.T) {
 
 	close(start)
 	wg.Wait()
+}
+
+func TestLogrusErrorFields(t *testing.T) {
+	type S struct {
+		Name string
+		N    int
+	}
+
+	api := &plugintest.API{}
+	defer api.AssertExpectations(t)
+	client := pluginapi.NewClient(api, &plugintest.Driver{})
+
+	logger := logrus.New()
+	pluginapi.ConfigureLogrus(logger, client)
+
+	var got []any
+	api.On("LogError", "message", mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Run(func(args mock.Arguments) { got = args[1:] }).
+		Once()
+
+	err := errors.Wrap(errors.New("root"), "top")
+	logger.WithError(err).WithField("s", S{Name: "a", N: 1}).WithField("stack", fmt.Sprintf("%+v", err)).Error("message")
+
+	values := map[any]any{}
+	for i := 0; i+1 < len(got); i += 2 {
+		values[got[i]] = got[i+1]
+	}
+	assert.Equal(t, err, values[logrus.ErrorKey], "errors should reach the plugin API unformatted")
+	assert.Equal(t, "{Name:a N:1}", values["s"])
+	assert.Equal(t, fmt.Sprintf("%+v", err), values["stack"])
+	assert.Contains(t, values, "plugin_caller")
 }

@@ -13,6 +13,7 @@ import (
 	"net/rpc"
 	"testing"
 
+	pkgerrors "github.com/pkg/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -223,5 +224,52 @@ func TestHasPermissionToChannelActionRPC(t *testing.T) {
 
 		got := (&apiRPCClient{client: client}).HasPermissionToChannelAction(model.NewId(), model.NewId(), model.AccessControlPolicyActionUploadFileAttachment)
 		require.False(t, got)
+	})
+}
+
+type recordingLogAPI struct {
+	API
+	msg           string
+	keyValuePairs []any
+}
+
+func (r *recordingLogAPI) LogError(msg string, keyValuePairs ...any) {
+	r.msg = msg
+	r.keyValuePairs = keyValuePairs
+}
+
+func TestLogErrorRPC(t *testing.T) {
+	logError := func(t *testing.T, keyValuePairs ...any) []any {
+		t.Helper()
+		impl := &recordingLogAPI{}
+		serverConn, clientConn := net.Pipe()
+		server := rpc.NewServer()
+		require.NoError(t, server.RegisterName("Plugin", &apiRPCServer{impl: impl}))
+		go server.ServeConn(serverConn)
+		client := rpc.NewClient(clientConn)
+		t.Cleanup(func() {
+			_ = client.Close()
+			_ = serverConn.Close()
+		})
+
+		(&apiRPCClient{client: client}).LogError("message", keyValuePairs...)
+
+		require.Equal(t, "message", impl.msg)
+		return impl.keyValuePairs
+	}
+
+	t.Run("wrapped pkg/errors error logs its message and origin, not a stack", func(t *testing.T) {
+		origin, root := newRootError()
+		err := pkgerrors.Wrap(pkgerrors.Wrap(root, "mid"), "top")
+
+		got := logError(t, "err", err)
+
+		require.Equal(t, []any{"err", "top: mid: root", "err_origin", origin}, got)
+	})
+
+	t.Run("error as the only argument logs its message without a stack", func(t *testing.T) {
+		got := logError(t, pkgerrors.Wrap(mustRootError(), "top"))
+
+		require.Equal(t, []any{"top: root"}, got)
 	})
 }
