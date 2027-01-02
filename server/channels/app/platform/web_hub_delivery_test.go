@@ -212,7 +212,7 @@ func TestHubBroadcastRejectedByHook(t *testing.T) {
 				order = []*WebConn{denied, allowed}
 			}
 			for _, wc := range order {
-				hub.broadcastToConn(connIndex, wc, event, decodeChannelID(event.GetBroadcast().ChannelId), marker, []string{hookID}, []map[string]any{{}})
+				hub.broadcastToConn(connIndex, wc, event, decodeChannelID(event.GetBroadcast().ChannelId), marker, []string{hookID}, []map[string]any{{}}, nil)
 			}
 
 			require.Empty(t, denied.send, "a rejected event must not be queued")
@@ -230,5 +230,5 @@ func TestHubBroadcastRejectedByHook(t *testing.T) {
 
 // deliver calls broadcastToConn with the event's channel decoded, as the hub's broadcast arm does.
 func deliver(hub *Hub, connIndex *hubConnectionIndex, wc *WebConn, ev *model.WebSocketEvent, marker *model.PostDeliveryMarker) {
-	hub.broadcastToConn(connIndex, wc, ev, decodeChannelID(ev.GetBroadcast().ChannelId), marker, nil, nil)
+	hub.broadcastToConn(connIndex, wc, ev, decodeChannelID(ev.GetBroadcast().ChannelId), marker, nil, nil, nil)
 }
