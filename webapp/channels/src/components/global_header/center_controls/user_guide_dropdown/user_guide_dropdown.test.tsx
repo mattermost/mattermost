@@ -3,9 +3,9 @@
 
 import React from 'react';
 
-import {renderWithContext, screen, userEvent, fireEvent} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, fireEvent, waitFor} from 'tests/react_testing_utils';
 
-import UserGuideDropdown, {getMattermostDocumentationURL, MATTERMOST_DOCS_URL} from './user_guide_dropdown';
+import UserGuideDropdown, {getMattermostDocumentationURL, isMattermostDocsSiteReachable, MATTERMOST_DOCS_URL} from './user_guide_dropdown';
 
 describe('components/channel_header/components/UserGuideDropdown', () => {
     const baseProps = {
@@ -25,6 +25,16 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
         onboardingFlowEnabled: false,
         siteURL: 'http://localhost:8065',
     };
+
+    const originalFetch = global.fetch;
+
+    beforeEach(() => {
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+    });
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
 
     const openMenu = () => {
         const button = screen.getByLabelText('Help');
@@ -88,7 +98,7 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
         expect(screen.queryByText('Report a problem')).not.toBeInTheDocument();
     });
 
-    test('links Mattermost documentation to bundled docs on a root SiteURL', () => {
+    test('links Mattermost documentation to bundled docs on a root SiteURL when the public site is unreachable', async () => {
         renderWithContext(
             <UserGuideDropdown
                 {...baseProps}
@@ -97,10 +107,28 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
         );
 
         openMenu();
+        await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(MATTERMOST_DOCS_URL, expect.objectContaining({mode: 'no-cors'})));
         expect(screen.getByRole('link', {name: 'Mattermost documentation'})).toHaveAttribute(
             'href',
             'https://chat.example.com/_documentation/',
         );
+    });
+
+    test('links Mattermost documentation to the public docs site with tracking when it is reachable', async () => {
+        global.fetch = jest.fn().mockResolvedValue({type: 'opaque'});
+
+        renderWithContext(
+            <UserGuideDropdown
+                {...baseProps}
+                siteURL='https://chat.example.com'
+            />,
+        );
+
+        openMenu();
+        await waitFor(() => expect(screen.getByRole('link', {name: 'Mattermost documentation'})).toHaveAttribute(
+            'href',
+            expect.stringMatching(/^https:\/\/docs\.mattermost\.com\/\?.*utm_medium=in-product/),
+        ));
     });
 
     test('links Mattermost documentation to the public docs site when SiteURL has a subpath', () => {
@@ -129,5 +157,23 @@ describe('getMattermostDocumentationURL', () => {
         ['not a url', MATTERMOST_DOCS_URL],
     ])('maps %s', (siteURL, expected) => {
         expect(getMattermostDocumentationURL(siteURL)).toBe(expected);
+    });
+});
+
+describe('isMattermostDocsSiteReachable', () => {
+    const originalFetch = global.fetch;
+
+    afterEach(() => {
+        global.fetch = originalFetch;
+    });
+
+    test('returns true when the docs site responds', async () => {
+        global.fetch = jest.fn().mockResolvedValue({type: 'opaque'});
+        await expect(isMattermostDocsSiteReachable()).resolves.toBe(true);
+    });
+
+    test('returns false when the docs site cannot be reached', async () => {
+        global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+        await expect(isMattermostDocsSiteReachable()).resolves.toBe(false);
     });
 });
