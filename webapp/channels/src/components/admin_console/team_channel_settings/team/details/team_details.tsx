@@ -648,16 +648,14 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 }
             }
 
-            if (accessControlPoliciesToRemove.length > 0) {
-                const result = await Promise.all(
-                    accessControlPoliciesToRemove.map((policyId) =>
-                        actions.unassignTeamsFromAccessControlPolicy(policyId, [teamID]),
-                    ),
-                );
-                const resultWithError = result.find((r) => r.error);
-                if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+            // One at a time: each unassign rewrites the same team policy.
+            for (const policyId of accessControlPoliciesToRemove) {
+                // eslint-disable-next-line no-await-in-loop
+                const result = await actions.unassignTeamsFromAccessControlPolicy(policyId, [teamID]);
+                if (result.error) {
+                    serverError = <FormError error={result.error.message}/>;
                     saveNeeded = true;
+                    break;
                 }
             }
 
