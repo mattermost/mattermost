@@ -947,6 +947,8 @@ Note the following when laying out a grid:
 - **Grids are usually too wide for the default dialog.** Set `size` to `medium` or `large` on the dialog; see [Dialog width](#dialog-width). A grid that still does not fit scrolls sideways under its sticky first column.
 - **Non-container children render under the table.** Anything in the grid container that is not itself a container cannot be a row, so it is rendered below the table rather than dropped.
 
+On a phone a row of inputs is too wide to edit in place, so the Mattermost mobile app shows each row's current values in the table and lets the user fill a row in on its own screen: each row has a chevron in a trailing column that opens a detail view with that row's fields laid out as an ordinary form. Compact cells — `text`, `select`, `bool`, and `action_button` — are also editable inline in the table, while taller controls such as `radio`, `date`, `datetime`, `file`, a multi-line `textarea`, or a nested section are edited only from that detail view. Earlier mobile app versions render a grid read-only, so whether a user can edit one on a phone depends on their app version rather than the server.
+
 To let users add rows, pair the grid with a [field refresh](#dynamic-field-refresh): when the refresh request arrives, append a row to the grid you return and echo the submitted cell values back as each element's `default`, so half-finished input stays on screen. Carry the grid itself in the dialog's `state`.
 
 ### Preview elements
