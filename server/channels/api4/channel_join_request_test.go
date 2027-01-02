@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,6 +17,9 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/plugin/plugintest/mock"
+	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
+	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
 // setupDiscoverableTH spins up an api4 fixture with the discoverable channels
@@ -234,4 +239,135 @@ func closeBodyOrNil(resp *http.Response) {
 	}
 	_, _ = io.Copy(io.Discard, resp.Body)
 	_ = resp.Body.Close()
+}
+
+// joinRequestFailingWriter is a ResponseWriter whose body writes always fail.
+type joinRequestFailingWriter struct{ header http.Header }
+
+func (w *joinRequestFailingWriter) Header() http.Header       { return w.header }
+func (w *joinRequestFailingWriter) WriteHeader(int)           {}
+func (w *joinRequestFailingWriter) Write([]byte) (int, error) { return 0, io.ErrClosedPipe }
+
+// requireJoinRequestWriteFailureLogged calls a handler directly with a writer
+// that fails, and asserts the handler itself succeeded (c.Err nil) and logged
+// the failed write.
+func requireJoinRequestWriteFailureLogged(t *testing.T, th *TestHelper, handler func(*Context, http.ResponseWriter, *http.Request), session *model.Session, params *web.Params, method, target, body string) {
+	t.Helper()
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(session),
+		Logger:     th.TestLogger,
+		Params:     params,
+	}
+	r, err := http.NewRequest(method, target, strings.NewReader(body))
+	require.NoError(t, err)
+	handler(c, &joinRequestFailingWriter{header: http.Header{}}, r)
+	require.Nil(t, c.Err)
+	require.NoError(t, th.TestLogger.Flush())
+	testlib.AssertLog(t, th.LogBuffer, mlog.LvlWarn.Name, "Error while writing response")
+}
+
+func TestPatchJoinRequestResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	requester := th.CreateUser(t)
+	th.LinkUserToTeam(t, requester, th.BasicTeam)
+	_, req, appErr := th.App.RequestJoinChannel(th.Context, requester.Id, channel.Id, "let me in")
+	require.Nil(t, appErr)
+
+	requireJoinRequestWriteFailureLogged(t, th, patchChannelJoinRequest,
+		&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId},
+		&web.Params{ChannelId: channel.Id, RequestId: req.Id},
+		http.MethodPatch, "/channels/"+channel.Id+"/join_requests/"+req.Id, `{"status":"approved"}`)
+
+	// The review itself succeeded; only the response write failed.
+	member, _, err := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, requester.Id, "")
+	require.NoError(t, err)
+	assert.Equal(t, requester.Id, member.UserId)
+	approved, _, err := th.App.Srv().Store().ChannelJoinRequest().GetForChannel(channel.Id, model.GetChannelJoinRequestsOpts{Status: model.ChannelJoinRequestStatusApproved, PerPage: 200})
+	require.NoError(t, err)
+	assert.Len(t, approved, 1)
+}
+
+func TestWithdrawMyJoinRequestResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	requester := th.CreateUser(t)
+	th.LinkUserToTeam(t, requester, th.BasicTeam)
+	_, req, appErr := th.App.RequestJoinChannel(th.Context, requester.Id, channel.Id, "let me in")
+	require.Nil(t, appErr)
+
+	requireJoinRequestWriteFailureLogged(t, th, withdrawMyChannelJoinRequest, &model.Session{UserId: requester.Id},
+		&web.Params{ChannelId: channel.Id}, http.MethodDelete, "/channels/"+channel.Id+"/join_request", "")
+
+	// The withdrawal itself succeeded; only the response write failed.
+	withdrawn, _, err := th.App.Srv().Store().ChannelJoinRequest().GetForChannel(channel.Id, model.GetChannelJoinRequestsOpts{Status: model.ChannelJoinRequestStatusWithdrawn, PerPage: 200})
+	require.NoError(t, err)
+	require.Len(t, withdrawn, 1)
+	assert.Equal(t, req.Id, withdrawn[0].Id)
+}
+
+func TestGetMyJoinRequestsResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	requester := th.CreateUser(t)
+	th.LinkUserToTeam(t, requester, th.BasicTeam)
+	_, _, appErr := th.App.RequestJoinChannel(th.Context, requester.Id, channel.Id, "let me in")
+	require.Nil(t, appErr)
+
+	requireJoinRequestWriteFailureLogged(t, th, getMyChannelJoinRequests, &model.Session{UserId: requester.Id},
+		&web.Params{UserId: requester.Id}, http.MethodGet, "/users/"+requester.Id+"/channel_join_requests", "")
+}
+
+func TestCountPendingJoinRequestsResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	requireJoinRequestWriteFailureLogged(t, th, countPendingChannelJoinRequests,
+		&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId},
+		&web.Params{ChannelId: channel.Id}, http.MethodGet, "/channels/"+channel.Id+"/join_requests/count", "")
+}
+
+func TestGetMyJoinRequestResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	requester := th.CreateUser(t)
+	th.LinkUserToTeam(t, requester, th.BasicTeam)
+	_, _, appErr := th.App.RequestJoinChannel(th.Context, requester.Id, channel.Id, "let me in")
+	require.Nil(t, appErr)
+	requireJoinRequestWriteFailureLogged(t, th, getMyChannelJoinRequest, &model.Session{UserId: requester.Id},
+		&web.Params{ChannelId: channel.Id}, http.MethodGet, "/channels/"+channel.Id+"/join_request", "")
+}
+
+func TestGetChannelJoinRequestsResponseWriteFailure(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	requireJoinRequestWriteFailureLogged(t, th, getChannelJoinRequests,
+		&model.Session{UserId: th.SystemAdminUser.Id, Roles: model.SystemAdminRoleId},
+		&web.Params{ChannelId: channel.Id}, http.MethodGet, "/channels/"+channel.Id+"/join_requests", "")
+}
+
+// "No pending request" is answered with a bare 404: no app error, no body.
+func TestGetMyJoinRequestNoneIsBare404(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := setupDiscoverableTH(t)
+	channel := markDiscoverableViaAdmin(t, th, th.CreatePrivateChannel(t))
+	rec := httptest.NewRecorder()
+	c := &Context{
+		App:        th.App,
+		AppContext: th.Context.WithSession(&model.Session{UserId: th.BasicUser2.Id}),
+		Logger:     th.TestLogger,
+		Params:     &web.Params{ChannelId: channel.Id},
+	}
+	httpReq, err := http.NewRequest(http.MethodGet, "/channels/"+channel.Id+"/join_request", nil)
+	require.NoError(t, err)
+	getMyChannelJoinRequest(c, rec, httpReq)
+	require.Nil(t, c.Err)
+	assert.Equal(t, http.StatusNotFound, rec.Code)
+	assert.Empty(t, rec.Body.String())
 }
