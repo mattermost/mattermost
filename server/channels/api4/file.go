@@ -22,7 +22,6 @@ import (
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
 	"github.com/mattermost/mattermost/server/v8/channels/app"
-	"github.com/mattermost/mattermost/server/v8/channels/utils"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/web"
 )
 
@@ -1168,13 +1167,11 @@ func getPublicFile(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	if hash == "" {
 		c.Err = model.NewAppError("getPublicFile", "api.file.get_file.public_invalid.app_error", nil, "", http.StatusBadRequest)
-		utils.RenderWebAppError(c.App.Config(), w, r, c.Err, c.App.AsymmetricSigningKey())
 		return
 	}
 
 	if subtle.ConstantTimeCompare([]byte(hash), []byte(app.GeneratePublicLinkHash(info.Id, *c.App.Config().FileSettings.PublicLinkSalt))) != 1 {
 		c.Err = model.NewAppError("getPublicFile", "api.file.get_file.public_invalid.app_error", nil, "", http.StatusBadRequest)
-		utils.RenderWebAppError(c.App.Config(), w, r, c.Err, c.App.AsymmetricSigningKey())
 		return
 	}
 
@@ -1185,7 +1182,6 @@ func getPublicFile(c *Context, w http.ResponseWriter, r *http.Request) {
 		w.Header().Set(model.HeaderRejectReason, rejectionReason)
 		c.Err = model.NewAppError("getPublicFile", "api.file.get_public_file.rejected_by_plugin",
 			map[string]any{"Reason": rejectionReason}, "", http.StatusForbidden)
-		utils.RenderWebAppError(c.App.Config(), w, r, c.Err, c.App.AsymmetricSigningKey())
 		return
 	}
 

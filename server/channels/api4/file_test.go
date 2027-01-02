@@ -2953,3 +2953,47 @@ func TestUploadFileABACEnforcement(t *testing.T) {
 		require.Len(t, fileResp.FileInfos, 1)
 	})
 }
+
+func TestGetPublicFileErrorPageRenderedOnce(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.FileSettings.EnablePublicLink = true })
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.FileSettings.PublicLinkSalt = model.NewRandomString(32) })
+
+	data, err := testutils.ReadTestFile("test.png")
+	require.NoError(t, err)
+
+	fileResp, _, err := client.UploadFile(context.Background(), data, th.BasicChannel.Id, "test.png")
+	require.NoError(t, err)
+	fileId := fileResp.FileInfos[0].Id
+
+	err = th.App.Srv().Store().FileInfo().AttachToPost(th.Context, fileId, th.BasicPost.Id, th.BasicPost.ChannelId, th.BasicUser.Id)
+	require.NoError(t, err)
+
+	info, err := th.App.Srv().Store().FileInfo().Get(fileId)
+	require.NoError(t, err)
+
+	link := th.App.GeneratePublicLink(client.URL, info)
+	noHashLink := link[:strings.LastIndex(link, "?")]
+
+	links := map[string]string{
+		"missing hash": noHashLink,
+		"wrong hash":   noHashLink + "?h=wrong",
+	}
+
+	for name, url := range links {
+		t.Run(name, func(t *testing.T) {
+			resp, err := http.Get(url)
+			require.NoError(t, err)
+			defer resp.Body.Close()
+			require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+
+			body, err := io.ReadAll(resp.Body)
+			require.NoError(t, err)
+			require.Equal(t, 1, strings.Count(strings.ToLower(string(body)), "<!doctype"),
+				"error page should be rendered exactly once")
+		})
+	}
+}
