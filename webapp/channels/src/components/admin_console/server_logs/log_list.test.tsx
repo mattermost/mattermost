@@ -8,7 +8,7 @@ import {LogLevelEnum, LogNodeKey} from '@mattermost/types/admin';
 import {Preferences} from 'mattermost-redux/constants';
 
 import {fakeNow} from 'tests/helpers/date';
-import {act, renderWithContext, fireEvent, screen, waitFor, within} from 'tests/react_testing_utils';
+import {act, renderWithContext, fireEvent, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import LogList, {loadPrefs} from './log_list';
@@ -630,6 +630,7 @@ describe('components/admin_console/server_logs/LogList', () => {
                 enabledLevels: ['error', 'warn', 'info', 'debug'],
                 sortAsc: false,
                 node: '',
+                columnWidths: {},
             });
         });
 
@@ -643,6 +644,7 @@ describe('components/admin_console/server_logs/LogList', () => {
                 enabledLevels: ['error', 'warn', 'info', 'debug'],
                 sortAsc: false,
                 node: '',
+                columnWidths: {},
             });
         });
 
@@ -663,6 +665,7 @@ describe('components/admin_console/server_logs/LogList', () => {
                 enabledLevels: ['error', 'warn', 'info', 'debug'],
                 sortAsc: false,
                 node: '',
+                columnWidths: {},
             });
         });
     });
@@ -677,13 +680,449 @@ describe('components/admin_console/server_logs/LogList', () => {
         test('should load prefs saved before the node existed as all nodes', () => {
             localStorage.setItem(PREFS_KEY, JSON.stringify({pageSize: 50, wrapText: false, enabledLevels: ['error'], sortAsc: true}));
 
-            expect(loadPrefs()).toEqual({pageSize: 50, wrapText: false, enabledLevels: ['error'], sortAsc: true, node: ''});
+            expect(loadPrefs()).toEqual({pageSize: 50, wrapText: false, enabledLevels: ['error'], sortAsc: true, node: '', columnWidths: {}});
         });
 
         test('should save the selected node', () => {
             renderListWith({logs: [makeNodeLog('node-b', 'b')], nodes: ['node-a', 'node-b'], selectedNode: 'node-b'});
 
             expect(storedPrefs().node).toBe('node-b');
+        });
+    });
+
+    describe('resizable columns', () => {
+        const twoNodeProps = {
+            logs: [makeNodeLog('node-a', 'a'), makeNodeLog('node-b', 'b')],
+            nodes: ['node-a', 'node-b'],
+        };
+
+        const viewer = () => document.querySelector('.LogViewer') as HTMLElement;
+        const HANDLE_CELLS: Record<string, string> = {Time: 'timestamp', Node: 'node', Caller: 'caller'};
+
+        // The handles are pointer-only and hidden from assistive tech, so they're found by their header cell
+        const queryHandle = (name: string) => document.querySelector(`.LogViewer__header-${HANDLE_CELLS[name]} .LogViewer__resize-handle`) as HTMLElement | null;
+        const handle = (name: string) => queryHandle(name)!;
+
+        let rectSpy: jest.SpyInstance;
+        beforeEach(() => {
+            // jsdom does no layout, so the cell's default width is stubbed
+            rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+                const widths: Record<string, number> = {
+                    'LogViewer__header-timestamp': 96,
+                    'LogViewer__header-node': 120,
+                    'LogViewer__header-caller': 200,
+                };
+                const width = widths[this.className] ?? 0;
+                return {width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON: () => ({})} as DOMRect;
+            });
+        });
+
+        afterEach(() => {
+            rectSpy.mockRestore();
+        });
+
+        describe('loadPrefs', () => {
+            test('should default to no custom widths', () => {
+                expect(loadPrefs().columnWidths).toEqual({});
+            });
+
+            test('should keep valid widths and clamp them to the bounds', () => {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {timestamp: 10, node: 9999, caller: 250}}));
+
+                expect(loadPrefs().columnWidths).toEqual({timestamp: 48, node: 600, caller: 250});
+            });
+
+            test('should drop widths that are not finite numbers', () => {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {timestamp: '100', node: null, caller: {}, other: 90}}));
+
+                expect(loadPrefs().columnWidths).toEqual({});
+            });
+
+            test('should ignore column widths that are not an object', () => {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: 'wide'}));
+
+                expect(loadPrefs().columnWidths).toEqual({});
+            });
+        });
+
+        test('should only set the width properties for columns with a custom width', () => {
+            localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {node: 150}}));
+            renderListWith(twoNodeProps);
+
+            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+            expect(viewer().style.getPropertyValue('--log-timestamp-width')).toBe('');
+            expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('');
+
+            // 150 / (150 + 200)
+            expect(viewer().style.getPropertyValue('--log-node-share')).toBe('0.4286');
+        });
+
+        test('should share the default widths 120 and 200 as 0.375', () => {
+            renderListWith(twoNodeProps);
+
+            expect(viewer().style.getPropertyValue('--log-node-share')).toBe('0.375');
+        });
+
+        test('should keep the handles out of the tab order and hidden from assistive tech', () => {
+            renderListWith(twoNodeProps);
+
+            for (const name of ['Time', 'Node', 'Caller']) {
+                expect(handle(name)).toHaveAttribute('aria-hidden', 'true');
+                expect(handle(name)).not.toHaveAttribute('tabindex');
+                expect(handle(name)).not.toHaveAttribute('role');
+            }
+            expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+        });
+
+        test('should show how to resize and reset when a handle is hovered', async () => {
+            renderListWith(twoNodeProps);
+
+            await userEvent.hover(handle('Node'));
+
+            expect(await screen.findByText('Drag to resize. Double-click to reset.')).toBeInTheDocument();
+        });
+
+        test('should only have a node handle with two or more nodes', () => {
+            renderListWith({logs: [makeNodeLog('default', 'a')], nodes: ['default']});
+
+            expect(queryHandle('Node')).toBeNull();
+            expect(handle('Time')).toBeInTheDocument();
+            expect(handle('Caller')).toBeInTheDocument();
+        });
+
+        test('should not put the time handle inside the sort button', () => {
+            renderListWith(twoNodeProps);
+
+            expect(screen.getByRole('button', {name: 'Time'})).not.toContainElement(handle('Time'));
+        });
+
+        // jsdom has no PointerEvent, so the coordinates and pointer are set on the event
+        function pointer(element: Element, type: 'pointerDown' | 'pointerMove' | 'pointerUp', clientX: number, pointerId = 1) {
+            const event = new MouseEvent(type.toLowerCase(), {bubbles: true, cancelable: true, clientX, button: 0, buttons: type === 'pointerUp' ? 0 : 1});
+            Object.defineProperty(event, 'pointerId', {value: pointerId});
+            act(() => {
+                element.dispatchEvent(event);
+            });
+        }
+
+        function drag(element: Element, from: number, to: number) {
+            pointer(element, 'pointerDown', from);
+            pointer(element, 'pointerMove', to);
+            pointer(element, 'pointerUp', to);
+        }
+
+        test('should resize the node and caller columns from their default basis', () => {
+            renderListWith(twoNodeProps);
+
+            drag(handle('Node'), 100, 108);
+            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('128px');
+
+            drag(handle('Caller'), 500, 508);
+            expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('192px');
+        });
+
+        test('should merge a column commit into the widths another tab stored', () => {
+            renderListWith(twoNodeProps);
+
+            // Another tab saved a caller width after this one loaded
+            localStorage.setItem(PREFS_KEY, JSON.stringify({...storedPrefs(), columnWidths: {caller: 300}}));
+
+            drag(handle('Node'), 100, 108);
+            expect(storedPrefs().columnWidths).toEqual({node: 128, caller: 300});
+
+            // Another tab changed it again before this one saves its other prefs
+            localStorage.setItem(PREFS_KEY, JSON.stringify({...storedPrefs(), columnWidths: {node: 128, caller: 320}}));
+
+            fireEvent.click(screen.getByRole('button', {name: 'Wrap text'}));
+            expect(storedPrefs().wrapText).toBe(false);
+            expect(storedPrefs().columnWidths).toEqual({node: 128, caller: 320});
+        });
+
+        test('should reset a column to its default on double click', () => {
+            localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {node: 150, caller: 250}}));
+            renderListWith(twoNodeProps);
+
+            fireEvent.doubleClick(handle('Node'));
+
+            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('');
+            expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('250px');
+            expect(storedPrefs().columnWidths).toEqual({caller: 250});
+        });
+
+        test('should not scroll the header sideways', () => {
+            renderListWith(twoNodeProps);
+            const header = document.querySelector('.LogViewer__header') as HTMLElement;
+
+            header.scrollLeft = 50;
+            fireEvent.scroll(header);
+
+            expect(header.scrollLeft).toBe(0);
+        });
+
+        test('should keep widths when a storage write fails and save them with the next change', () => {
+            renderListWith(twoNodeProps);
+
+            const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new Error('quota');
+            });
+            drag(handle('Node'), 100, 108);
+            setItem.mockRestore();
+            drag(handle('Caller'), 500, 492);
+
+            expect(storedPrefs().columnWidths).toEqual({node: 128, caller: 208});
+            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('128px');
+            expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('208px');
+        });
+
+        test('should pick up the width a replaced list saved when its handle unmounted mid-drag', () => {
+            const {rerender} = renderWithContext(
+                <StatefulLogList
+                    key='a'
+                    {...baseProps}
+                    {...twoNodeProps}
+                />,
+            );
+            pointer(handle('Node'), 'pointerDown', 100);
+            pointer(handle('Node'), 'pointerMove', 130);
+
+            rerender(
+                <StatefulLogList
+                    key='b'
+                    {...baseProps}
+                    {...twoNodeProps}
+                />,
+            );
+
+            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+            expect(storedPrefs().columnWidths.node).toBe(150);
+        });
+
+        test('should keep a width whose save failed when the list is replaced mid-drag, and save it later', () => {
+            const {rerender} = renderWithContext(
+                <StatefulLogList
+                    key='a'
+                    {...baseProps}
+                    {...twoNodeProps}
+                />,
+            );
+            pointer(handle('Node'), 'pointerDown', 100);
+            pointer(handle('Node'), 'pointerMove', 130);
+
+            // Both the unmounting handle's save and the replacement's retry fail
+            const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new Error('quota');
+            });
+            rerender(
+                <StatefulLogList
+                    key='b'
+                    {...baseProps}
+                    {...twoNodeProps}
+                />,
+            );
+            setItem.mockRestore();
+
+            expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+            expect(storedPrefs().columnWidths).toEqual({});
+
+            drag(handle('Caller'), 500, 492);
+
+            expect(storedPrefs().columnWidths).toEqual({node: 150, caller: 208});
+        });
+
+        describe('dragging', () => {
+            test('should follow the pointer and save the width on release', () => {
+                renderListWith(twoNodeProps);
+                const nodeHandle = handle('Node');
+
+                pointer(nodeHandle, 'pointerDown', 100);
+                pointer(nodeHandle, 'pointerMove', 130);
+                expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+                expect(viewer()).toHaveClass('LogViewer--resizing');
+
+                // Nothing is saved until the pointer is released
+                expect(storedPrefs().columnWidths).toEqual({});
+
+                pointer(nodeHandle, 'pointerUp', 130);
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+                expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+                expect(storedPrefs().columnWidths).toEqual({node: 150});
+            });
+
+            test('should grow the caller column when dragged left', () => {
+                renderListWith(twoNodeProps);
+                const callerHandle = handle('Caller');
+
+                pointer(callerHandle, 'pointerDown', 500);
+                pointer(callerHandle, 'pointerMove', 450);
+                pointer(callerHandle, 'pointerUp', 450);
+
+                expect(viewer().style.getPropertyValue('--log-caller-width')).toBe('250px');
+                expect(storedPrefs().columnWidths).toEqual({caller: 250});
+            });
+
+            test('should clamp the dragged width', () => {
+                renderListWith(twoNodeProps);
+                const timeHandle = handle('Time');
+
+                pointer(timeHandle, 'pointerDown', 100);
+                pointer(timeHandle, 'pointerMove', -1000);
+                pointer(timeHandle, 'pointerUp', -1000);
+
+                expect(storedPrefs().columnWidths).toEqual({timestamp: 48});
+            });
+
+            test('should keep the automatic width when a drag ends where it started', () => {
+                renderListWith(twoNodeProps);
+                const timeHandle = handle('Time');
+
+                pointer(timeHandle, 'pointerDown', 100);
+                pointer(timeHandle, 'pointerMove', 130);
+                pointer(timeHandle, 'pointerMove', 100);
+                pointer(timeHandle, 'pointerUp', 100);
+
+                expect(storedPrefs().columnWidths).not.toHaveProperty('timestamp');
+                expect(viewer().style.getPropertyValue('--log-timestamp-width')).toBe('');
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+            });
+
+            test('should not touch storage when a drag returns to its start', () => {
+                renderListWith(twoNodeProps);
+                const timeHandle = handle('Time');
+
+                pointer(timeHandle, 'pointerDown', 100);
+                pointer(timeHandle, 'pointerMove', 130);
+
+                // Another tab saved a width meanwhile
+                localStorage.setItem(PREFS_KEY, JSON.stringify({...storedPrefs(), columnWidths: {timestamp: 180}}));
+
+                pointer(timeHandle, 'pointerMove', 100);
+                pointer(timeHandle, 'pointerUp', 100);
+
+                expect(storedPrefs().columnWidths.timestamp).toBe(180);
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+            });
+
+            test('should not save a custom width over another tab when a drag returns to its start', () => {
+                localStorage.setItem(PREFS_KEY, JSON.stringify({columnWidths: {timestamp: 150}}));
+                renderListWith(twoNodeProps);
+                const timeHandle = handle('Time');
+
+                pointer(timeHandle, 'pointerDown', 100);
+                pointer(timeHandle, 'pointerMove', 130);
+                expect(viewer().style.getPropertyValue('--log-timestamp-width')).toBe('180px');
+
+                // Another tab saved a width meanwhile
+                localStorage.setItem(PREFS_KEY, JSON.stringify({...storedPrefs(), columnWidths: {timestamp: 180}}));
+
+                pointer(timeHandle, 'pointerMove', 100);
+                pointer(timeHandle, 'pointerUp', 100);
+
+                expect(storedPrefs().columnWidths.timestamp).toBe(180);
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+            });
+
+            test('should not set a width when the handle is only pressed', () => {
+                renderListWith(twoNodeProps);
+                const nodeHandle = handle('Node');
+
+                pointer(nodeHandle, 'pointerDown', 100);
+                pointer(nodeHandle, 'pointerUp', 100);
+
+                expect(storedPrefs().columnWidths).toEqual({});
+            });
+
+            test('should end the drag when the pointer moves with no button held', () => {
+                renderListWith(twoNodeProps);
+                const nodeHandle = handle('Node');
+
+                pointer(nodeHandle, 'pointerDown', 100);
+                pointer(nodeHandle, 'pointerMove', 130);
+
+                // The release happened where the handle couldn't see it
+                const event = new MouseEvent('pointermove', {bubbles: true, cancelable: true, clientX: 200, buttons: 0});
+                Object.defineProperty(event, 'pointerId', {value: 1});
+                act(() => {
+                    nodeHandle.dispatchEvent(event);
+                });
+
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+                expect(storedPrefs().columnWidths).toEqual({node: 150});
+            });
+
+            test('should ignore a second pointer while one is dragging', () => {
+                renderListWith(twoNodeProps);
+                const nodeHandle = handle('Node');
+
+                pointer(nodeHandle, 'pointerDown', 100, 1);
+                pointer(nodeHandle, 'pointerDown', 300, 2);
+                pointer(nodeHandle, 'pointerMove', 130, 1);
+                expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+
+                pointer(nodeHandle, 'pointerUp', 300, 2);
+                expect(viewer()).toHaveClass('LogViewer--resizing');
+
+                pointer(nodeHandle, 'pointerUp', 130, 1);
+                expect(storedPrefs().columnWidths).toEqual({node: 150});
+            });
+
+            test('should keep another column\'s live drag when a column is committed', () => {
+                renderListWith(twoNodeProps);
+
+                pointer(handle('Node'), 'pointerDown', 100, 1);
+                pointer(handle('Node'), 'pointerMove', 130, 1);
+
+                // A second pointer resizes the caller column meanwhile
+                pointer(handle('Caller'), 'pointerDown', 500, 2);
+                pointer(handle('Caller'), 'pointerMove', 492, 2);
+                pointer(handle('Caller'), 'pointerUp', 492, 2);
+
+                expect(viewer().style.getPropertyValue('--log-node-width')).toBe('150px');
+                expect(viewer()).toHaveClass('LogViewer--resizing');
+
+                pointer(handle('Node'), 'pointerUp', 130, 1);
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+                expect(storedPrefs().columnWidths).toEqual({node: 150, caller: 208});
+            });
+
+            test('should save a drag in progress when the whole list unmounts', () => {
+                const {unmount} = renderListWith(twoNodeProps);
+
+                pointer(handle('Node'), 'pointerDown', 100);
+                pointer(handle('Node'), 'pointerMove', 130);
+                unmount();
+
+                expect(storedPrefs().columnWidths).toEqual({node: 150});
+            });
+
+            test('should keep the width and leave the resizing state when the handle unmounts mid-drag', () => {
+                const {rerender} = renderListWith(twoNodeProps);
+                pointer(handle('Node'), 'pointerDown', 100);
+                pointer(handle('Node'), 'pointerMove', 130);
+
+                // A single node hides the node column and its handle
+                rerender(
+                    <StatefulLogList
+                        {...baseProps}
+                        logs={[makeNodeLog('node-a', 'a')]}
+                        nodes={['node-a']}
+                    />,
+                );
+
+                expect(viewer()).not.toHaveClass('LogViewer--resizing');
+                expect(storedPrefs().columnWidths).toEqual({node: 150});
+            });
+        });
+
+        test('should not toggle the sort when the time handle is used', () => {
+            renderListWith(twoNodeProps);
+            const timeHandle = handle('Time');
+
+            fireEvent.click(timeHandle);
+            fireEvent.doubleClick(timeHandle);
+            drag(timeHandle, 100, 130);
+
+            expect(screen.getByRole('button', {name: 'Time'})).toHaveAttribute('aria-sort', 'descending');
+            expect(storedPrefs().sortAsc).toBe(false);
         });
     });
 
