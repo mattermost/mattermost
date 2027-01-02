@@ -465,6 +465,40 @@ describe('PerformanceReporter INP labels', () => {
     });
 });
 
+describe('PerformanceReporter LCP labels', () => {
+    function reportLCP(attribution?: {target?: string; lcpEntry?: {element: Element | null}}) {
+        const {reporter} = newTestReporter();
+        const internals = reporter as unknown as {
+            handleWebVital: (metric: unknown) => void;
+            histogramMeasures: Array<{metric: string; value: number; labels?: Record<string, string>}>;
+        };
+
+        internals.handleWebVital({name: 'LCP', value: 1200, attribution});
+
+        return internals.histogramMeasures;
+    }
+
+    test('should label LCP with the region of the element it was attributed to', () => {
+        const post = document.createElement('div');
+        post.className = 'post__content';
+        const element = document.createElement('p');
+        post.appendChild(element);
+
+        const measures = reportLCP({target: '#post_1/content', lcpEntry: {element}});
+
+        expect(measures).toHaveLength(1);
+        expect(measures[0]).toMatchObject({metric: 'LCP', value: 1200, labels: {region: 'post'}});
+    });
+
+    test('should record LCP without labels when its target is not a valid selector', () => {
+        const measures = reportLCP({target: '#user_management/system_roles'});
+
+        expect(measures).toHaveLength(1);
+        expect(measures[0].metric).toBe('LCP');
+        expect(measures[0].labels).toBeUndefined();
+    });
+});
+
 class TestPerformanceReporter extends PerformanceReporter {
     public sendBeacon: jest.Mock = jest.fn(() => true);
     public reportPeriodBase = 10;

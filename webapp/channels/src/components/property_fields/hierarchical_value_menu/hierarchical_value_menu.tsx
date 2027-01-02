@@ -372,13 +372,9 @@ export default function HierarchicalValueMenu({
     }, []);
 
     const focusFirstRow = useCallback(() => {
-        const first = visibleRows[0];
-        if (first) {
-            rowRefs.current.get(first.occKey)?.focus();
-            return;
-        }
-
-        statusRowRef.current?.focus();
+        // A status row replaces the tree, so rows from an earlier load may be listed without being rendered.
+        const first = visibleRows[0] && rowRefs.current.get(visibleRows[0].occKey);
+        (first ?? statusRowRef.current)?.focus();
     }, [visibleRows]);
 
     const setRowRef = useCallback((occKey: string) => (element: HTMLLIElement | null) => {

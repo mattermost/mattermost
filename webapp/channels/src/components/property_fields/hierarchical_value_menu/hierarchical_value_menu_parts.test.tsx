@@ -28,6 +28,7 @@ import {
     hintOf,
     httpErrorOf,
     chevronOf,
+    closeMenu,
     labelOf,
     maybeRow,
     openMenu,
@@ -506,6 +507,21 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
             await screen.findByRole('menuitemcheckbox', {name: 'Air Program'});
 
             expect(screen.getByRole('menu')).toBeInTheDocument();
+        });
+
+        test('the error row takes focus from the search box when an earlier load left rows cached', async () => {
+            mockPageAll.mockResolvedValueOnce(hierarchy());
+            mockPageAll.mockRejectedValue(httpErrorOf(500));
+            renderMenu();
+
+            await openMenu();
+            await screen.findByRole('menuitemcheckbox', {name: 'Air Program'});
+            await closeMenu();
+            await openMenu();
+            await screen.findByText(COPY.error);
+            await userEvent.keyboard('{ArrowDown}');
+
+            expect(statusRow()).toHaveFocus();
         });
 
         test('ArrowUp on the error row returns focus to the search box', async () => {
