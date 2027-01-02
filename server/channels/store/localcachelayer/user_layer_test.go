@@ -16,6 +16,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest"
 	"github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	cmocks "github.com/mattermost/mattermost/server/v8/platform/services/cache/mocks"
 )
 
@@ -253,6 +254,46 @@ func TestUserStoreProfilesInChannelCache(t *testing.T) {
 
 		_, _ = cachedStore.User().GetAllProfilesInChannel(rctx, fakeChannelId, true)
 		mockStore.User().(*mocks.UserStore).AssertNumberOfCalls(t, "GetAllProfilesInChannel", 2)
+	})
+
+	t.Run("invalidate by a user who is not a member keeps the channel cached", func(t *testing.T) {
+		mockStore := getMockStore(t)
+		mockCacheProvider := getMockCacheProvider()
+		cachedStore, err := NewLocalCacheLayer(mockStore, nil, nil, mockCacheProvider, logger)
+		require.NoError(t, err)
+
+		_, err = cachedStore.User().GetAllProfilesInChannel(rctx, fakeChannelId, true)
+		require.NoError(t, err)
+
+		cachedStore.User().InvalidateProfilesInChannelCacheByUser("not-a-member")
+
+		_, _ = cachedStore.User().GetAllProfilesInChannel(rctx, fakeChannelId, true)
+		mockStore.User().(*mocks.UserStore).AssertNumberOfCalls(t, "GetAllProfilesInChannel", 1)
+	})
+
+	t.Run("invalidate by user sends one cluster message per removed channel", func(t *testing.T) {
+		mockStore := getMockStore(t)
+		mockCacheProvider := getMockCacheProvider()
+		cluster := &testlib.FakeClusterInterface{}
+		cachedStore, err := NewLocalCacheLayer(mockStore, nil, cluster, mockCacheProvider, logger)
+		require.NoError(t, err)
+
+		_, err = cachedStore.User().GetAllProfilesInChannel(rctx, fakeChannelId, true)
+		require.NoError(t, err)
+
+		cachedStore.User().InvalidateProfilesInChannelCacheByUser(fakeUserId)
+
+		msgs := cluster.SelectMessages(func(msg *model.ClusterMessage) bool {
+			return msg.Event == model.ClusterEventInvalidateCacheForProfileInChannel
+		})
+		require.Len(t, msgs, 1)
+		assert.Equal(t, []byte(fakeChannelId), msgs[0].Data)
+
+		// Nothing is cached for the user any more, so a second call sends nothing.
+		cachedStore.User().InvalidateProfilesInChannelCacheByUser(fakeUserId)
+		assert.Len(t, cluster.SelectMessages(func(msg *model.ClusterMessage) bool {
+			return msg.Event == model.ClusterEventInvalidateCacheForProfileInChannel
+		}), 1)
 	})
 }
 

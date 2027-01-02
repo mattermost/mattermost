@@ -100,6 +100,26 @@ func (L LRUStriped) RemoveMulti(keys []string) error {
 	return err
 }
 
+// SetWithExpiryAndTags does the same as LRU.SetWithExpiryAndTags. Each bucket indexes the
+// tags of its own keys.
+func (L LRUStriped) SetWithExpiryAndTags(key string, value any, ttl time.Duration, tags ...string) error {
+	return L.keyBucket(key).SetWithExpiryAndTags(key, value, ttl, tags...)
+}
+
+// RemoveByTag does the same as LRU.RemoveByTag, one bucket after another. As for Purge, a
+// key set with the tag while this runs may survive it.
+func (L LRUStriped) RemoveByTag(tag string) ([]string, error) {
+	var removed []string
+	for _, lru := range L.buckets {
+		keys, err := lru.RemoveByTag(tag)
+		removed = append(removed, keys...)
+		if err != nil {
+			return removed, err
+		}
+	}
+	return removed, nil
+}
+
 // Scan is basically a copy of Keys in LRU mode.
 // See comment in LRU.Scan.
 func (L LRUStriped) Scan(f func([]string) error) error {
